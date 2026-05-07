@@ -103,6 +103,7 @@ import 'lightgallery/css/lg-thumbnail.css';
 // import plugins
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
+import type { InitDetail } from 'lightgallery/lg-events';
 import type { File } from 'src/components/file-dropzone';
 import { env } from '@/lib/utils/environment';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
@@ -131,9 +132,11 @@ import { FileIcon } from 'src/components/file-icon';
 import { TaskRow } from './asset-bulk-creation/customBulkCreation';
 import { assetsMainApi } from 'src/app/api/assets';
 import { assetTypesApi } from 'src/app/api/assets/asset-types';
-import { AssetGridItem, GetGridFilterOptionsResponse, FilterModel as AssetFilterModel, SortModel as AssetSortModel } from '@/types/assets';
+import { AssetGridItem, GetAssetsGridRequest, GetGridFilterOptionsResponse, FilterModel as AssetFilterModel, SortModel as AssetSortModel } from '@/types/assets';
 import { AssetType } from '@/types/asset-types';
 import { GridLogicOperator } from '@mui/x-data-grid-pro';
+import type { GridRenderCellParams, GridRowClassNameParams } from '@mui/x-data-grid-premium';
+import type { GridRowParams } from '@mui/x-data-grid-pro';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
 import {
   downloadFileFromBase64,
@@ -198,7 +201,7 @@ type AppliedFilters = {
 // ==========================================
 
 /** Normalizes category names by removing spaces and converting to lowercase */
-const normalizeCategoryName: any = (categoryName: string) => {
+const normalizeCategoryName = (categoryName: string): string => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
     .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
@@ -343,7 +346,7 @@ const Page = () => {
   // ========== Light Gallery States ==========
   const lightGallery = useRef<any>(null);
   const [selectedAssetIdForGallery, setSelectedAssetIdForGallery] = useState<string | null>(null);
-  const onInitLightGallery = useCallback((detail: any) => {
+  const onInitLightGallery = useCallback((detail: InitDetail) => {
     if (detail) {
       lightGallery.current = detail.instance;
     }
@@ -401,7 +404,7 @@ const Page = () => {
   // const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   // const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   // const [filterCategories, setFilterCategories] = useState<FilterCategoryMapping[]>([]);
-  const [appliedFilters, setAppliedFilters] = useState({
+  const [appliedFilters, setAppliedFilters] = useState<AppliedFilters>({
     location: [],
     serialized: [],
     status: [],
@@ -427,8 +430,8 @@ const Page = () => {
   const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(true);
 
   const dynamicEl = assetsData
-    .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
-    .map((item: any) => ({
+    .filter((item: AssetGridItem) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
+    .map((item: AssetGridItem) => ({
       src: `${env.api().baseUrl}${item.thumbnailUrl}`,
       thumb: `${env.api().baseUrl}${item.thumbnailUrl}`,
       subHtml: `<div><h4>${item.partName || 'Asset'}</h4><p>${item.partNumber || ''}</p></div>`,
@@ -450,10 +453,10 @@ const Page = () => {
           // Find the asset using selectedAssetIdForGallery or fall back to current index logic
           let asset;
           if (selectedAssetIdForGallery) {
-            asset = assetsData.find((asset: any) => asset.id === selectedAssetIdForGallery);
+            asset = assetsData.find((asset: AssetGridItem) => asset.id === selectedAssetIdForGallery);
           } else {
             const currentIndex = lightGallery.current.index;
-            const filteredAssets = assetsData.filter((asset: any) => asset.thumbnailUrl);
+            const filteredAssets = assetsData.filter((asset: AssetGridItem) => asset.thumbnailUrl);
             asset = filteredAssets[currentIndex];
           }
 
@@ -602,7 +605,10 @@ const Page = () => {
       setGridFilterOptions(response);
 
       // Helper function to populate dropdown list from column
-      const populateDropdownFromColumn = (fieldNames: string[], setter: (data: any[]) => void) => {
+      const populateDropdownFromColumn = (
+        fieldNames: string[],
+        setter: (data: Array<{ id: number; name: string; value: string }>) => void
+      ) => {
         for (const fieldName of fieldNames) {
           const column = response.columns?.find(col => col.field === fieldName || col.filterField === fieldName);
           if (column?.filterOptions && column.filterOptions.length > 0) {
@@ -786,7 +792,7 @@ const Page = () => {
   }, [gridFilterOptions]);
 
   // Helper function to get API value from filter options
-  const getApiValue = useCallback((columnField: string, itemValue: any): any => {
+  const getApiValue = useCallback((columnField: string, itemValue: string): string => {
     // First check the local to API mapping
     const mappedField = localToApiFieldMap[columnField];
     const searchField = mappedField || columnField;
@@ -823,7 +829,7 @@ const Page = () => {
    *
    * @param request - Contains page, pageSize, sortModel, filterModel, searchQuery
    */
-  const fetchAssetsData = async (request: any) => {
+  const fetchAssetsData = async (request: GetAssetsGridRequest) => {
     // Cancel any pending request to avoid race conditions
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -864,7 +870,7 @@ const Page = () => {
         setTotalCount(response.totalCount || 0);
         setIsLoadingAssets(false);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (!currentController.signal.aborted) {
         console.error('Error fetching assets data:', error);
         showSnackbar('error', 'Failed to load assets');
@@ -1205,7 +1211,7 @@ const Page = () => {
           getApiFieldName,
           getApiValue
         );
-        let finalFilterModel: any = {
+        let finalFilterModel: AssetFilterModel = {
           items: [...(baseFilterModel.items || [])],
           linkOperator: baseFilterModel.linkOperator || 'And',
         };
@@ -1405,7 +1411,7 @@ const Page = () => {
       cellClassName: 'option-cell',
       display: 'flex',
       disableExport: true, // Exclude from export
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={60} height={30} />
@@ -1481,7 +1487,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={80} />
@@ -1554,7 +1560,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'location',
@@ -1574,7 +1580,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'serialNo',
@@ -1594,7 +1600,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'category',
@@ -1619,7 +1625,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'status',
@@ -1644,7 +1650,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'manufacturer',
@@ -1669,7 +1675,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'serialized',
@@ -1694,7 +1700,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'assetId',
@@ -1714,7 +1720,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'quantity',
@@ -1738,7 +1744,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => (
         <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value !== null && params.value !== undefined ? params.value : '-'}</>
       ),
     },
@@ -1760,7 +1766,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={120} />
@@ -1796,7 +1802,7 @@ const Page = () => {
       flex: 1,
       display: 'flex',
       disableExport: true, // Exclude from export
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<AssetGridItem>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' height={30} width={30} />
@@ -1838,7 +1844,7 @@ const Page = () => {
     })
     .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
 
-  const handleApplyFilters = (filters: any) => {
+  const handleApplyFilters = (filters: AppliedFilters) => {
     console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
   };
@@ -1885,17 +1891,17 @@ const Page = () => {
   const [serialNumberFiles, setSerialNumberFiles] = useState<File[]>([]);
 
   // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
+  const generateAvatarInitials = (name: string): string => {
     if (Array.isArray(name)) {
       // Handle array of names
       return name
-        .map((item: any) => {
+        .map((item: string) => {
           if (Array.isArray(item)) {
             // Handle nested arrays
             return generateAvatarInitials(item); // Recursively call generateAvatarInitials
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+            return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
@@ -1903,7 +1909,7 @@ const Page = () => {
     } else if (typeof name === 'string') {
       // Handle single string name
       const nameParts = name.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+      return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     } else {
       return '';
     }
@@ -1997,7 +2003,7 @@ const Page = () => {
    * @param delay - Delay in milliseconds
    * @returns Debounced callback function
    */
-  const useDebouncedCallback = (callback: Function, delay: number) => {
+  const useDebouncedCallback = <TArgs extends unknown[]>(callback: (...args: TArgs) => void | Promise<void>, delay: number) => {
     const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
     const callbackRef = useRef(callback);
 
@@ -2006,7 +2012,7 @@ const Page = () => {
     }, [callback]);
 
     const debouncedCallback = useCallback(
-      (...args: any[]) => {
+      (...args: TArgs) => {
         if (timeoutRef.current) {
           clearTimeout(timeoutRef.current);
         }
@@ -2104,7 +2110,7 @@ const Page = () => {
     setAllRowSelectionModels(false);
     setClearAllRowSelection(false);
   };
-  const renderOption = ({ key, ...props }: any, option: any) => (
+  const renderOption = ({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string }, option: { id: number | string; name: string }) => (
     <li key={key} {...props}>
       <Stack direction='row' alignItems='center' spacing={1}>
         <Avatar
@@ -2120,10 +2126,10 @@ const Page = () => {
       </Stack>
     </li>
   );
-  const renderOptionForAutoComplete = ({ key, ...props }: any, id: any) => {
-    const colorNum: string = props.id;
-    const lastChar: any = colorNum.substring(colorNum.length - 1);
-    const intoNum: any = Number(lastChar);
+  const renderOptionForAutoComplete = ({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string }, id: string) => {
+    const colorNum: string = props.id ?? '';
+    const lastChar: string = colorNum.substring(colorNum.length - 1);
+    const intoNum: number = Number(lastChar);
 
     return (
       <li key={key} {...props}>
@@ -2149,8 +2155,8 @@ const Page = () => {
 
     const [selectedValues, setSelectedValues] = React.useState<any>(row);
 
-    const handleValueChange = (event: any, newValue: any) => {
-      const updatedValue = newValue.map((item: any) => item);
+    const handleValueChange = (event: React.SyntheticEvent, newValue: string[]) => {
+      const updatedValue = newValue.map((item: string) => item);
       console.log('updatedValue', updatedValue);
 
       row[field] = updatedValue;
@@ -2168,13 +2174,13 @@ const Page = () => {
       apiRef.current.setEditCellValue({
         id,
         field,
-        value: newValue ? newValue.map((item: any) => item) : '',
+        value: newValue ? newValue.map((item: string) => item) : '',
       });
 
       setEditedCells(prev => ({
         ...prev,
-        [id as string]: {
-          ...prev[id as string],
+        [String(id)]: {
+          ...prev[String(id)],
           [field]: true,
         },
       }));
@@ -2182,8 +2188,8 @@ const Page = () => {
 
     const uniqueOptions = new Set();
 
-    const flattenedOptions = locationRows.flatMap((row: any) =>
-      row[field].filter((option: string) => {
+    const flattenedOptions = locationRows.flatMap((row: typeof locationRows[number]) =>
+      ((row as unknown as Record<string, string[]>)[field] || []).filter((option: string) => {
         if (!uniqueOptions.has(option)) {
           uniqueOptions.add(option);
           return true;
@@ -2191,7 +2197,7 @@ const Page = () => {
         return false;
       })
     );
-    // const flattenedOptions = rowsAssignment.flatMap((row: any) =>
+    // const flattenedOptions = rowsAssignment.flatMap((row: typeof locationRows[number]) =>
     //   row[field].filter((option: string) => {
     //     if (!uniqueOptions.has(option)) {
     //       uniqueOptions.add(option);
@@ -2206,13 +2212,13 @@ const Page = () => {
         <Autocomplete
           className='editableDrawerAutocomplete'
           multiple
-          value={Array.isArray(value) ? value.map((item: any) => item) : []}
+          value={Array.isArray(value) ? value.map((item: string) => item) : []}
           onChange={handleValueChange}
           sx={{ width: '100%' }}
           options={flattenedOptions}
           getOptionLabel={option => option}
           isOptionEqualToValue={(option, value) => option === value}
-          renderOption={option => renderOptionForAutoComplete(option, id)}
+          renderOption={option => renderOptionForAutoComplete(option, String(id))}
           renderInput={params => <TextField {...params} variant='standard' />}
           renderTags={(value, getTagProps) => (
             <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
@@ -2230,7 +2236,7 @@ const Page = () => {
                   }}
                 >
                   <AvatarGroup max={3}>
-                    {selectedValues[field].map((item: any, index: number) => (
+                    {selectedValues[field].map((item: string, index: number) => (
                       <Avatar
                         key={index}
                         sx={{
@@ -2247,7 +2253,7 @@ const Page = () => {
                 </Stack>
               ) : (
                 <Stack direction='row' alignItems='center' gap={1}>
-                  {selectedValues[field].map((item: any, index: number) => (
+                  {selectedValues[field].map((item: string, index: number) => (
                     <>
                       <Avatar
                         key={index}
@@ -3440,11 +3446,11 @@ const Page = () => {
     const newMoveRequestForm = (newValue ?? '') as string;
     setSelectedMoveRequestForm([newMoveRequestForm]);
   };
-  const handleReasonForMovementChange = (event: any) => {
+  const handleReasonForMovementChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setReasonForMovement(event.target.value.slice(0, maxLength)); // Limit input to maxLength
   };
-  const handleLogisticsProviderChange = (event: React.SyntheticEvent, newValue: any) => {
-    setLogisticsProviderValue(newValue); // Track selected part name
+  const handleLogisticsProviderChange = (event: React.SyntheticEvent, newValue: string | null) => {
+    setLogisticsProviderValue(newValue ?? ''); // Track selected part name
   };
   const handleAddLogisticsProvider = () => {
     // Check if the new LogisticsProvider name, identity number, and phone number are not empty
@@ -3607,14 +3613,14 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={(params: any) => {
+            getRowClassName={(params: GridRowClassNameParams) => {
               const statusClass = `super-app-theme--${params.row.status}`;
               const inTransitClass = params.row.inTransit !== 'No' ? 'row-in-transit' : ''; // Apply 'light-orange' class if inTransit is not 'No'
               return `${statusClass} ${inTransitClass}`.trim(); // Combine both classes
             }}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
-            isRowSelectable={(params: any) => params.row.inTransit === 'No'}
+            isRowSelectable={(params: GridRowParams<AssetGridItem>) => params.row.inTransit === 'No'}
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
@@ -3773,7 +3779,7 @@ const Page = () => {
               filterPanelInputLabel: 'Value',
               filterPanelInputPlaceholder: 'Filter value',
               MuiTablePagination: {
-                labelDisplayedRows: ({ from, to, count }: any) =>
+                labelDisplayedRows: ({ from, to, count }: { from: number; to: number; count: number }) =>
                   `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
               },
             }}
@@ -3792,7 +3798,7 @@ const Page = () => {
             sortingMode='server'
             filterMode='server'
             rowCount={totalCount}
-            onRowSelectionModelChange={(newRowSelectionModel: any) => {
+            onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);
@@ -4207,8 +4213,8 @@ const Page = () => {
                             sx={{ width: '100%' }}
                             getOptionLabel={user => user.name}
                             value={assigneeCount}
-                            onChange={(event: any, newValue: any | null) => {
-                              if (newValue.length <= 5) {
+                            onChange={(event: React.SyntheticEvent, newValue: Array<{ id: number | string; name: string }> | null) => {
+                              if (newValue && newValue.length <= 5) {
                                 setAssigneeCount(newValue);
                               }
                             }}
