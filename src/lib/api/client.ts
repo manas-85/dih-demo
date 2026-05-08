@@ -206,13 +206,7 @@ class ApiClientImpl {
 
 const getTenantId = (): string | null => {
   if (typeof window === 'undefined') return null;
-
-  const authStore = useAuthStore.getState();
-  if (authStore.user?.tenantId) {
-    return authStore.user.tenantId;
-  }
-
-  return localStorage.getItem('tenantId');
+  return useAuthStore.getState().user?.tenantId ?? null;
 };
 
 const generateCorrelationId = (): string => {

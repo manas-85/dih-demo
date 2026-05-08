@@ -13,7 +13,7 @@ import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 import { yellow } from '@mui/material/colors';
 import './styles/data-table.css';
-import { SafeHtml } from '@/components/safe-html';
+import { SafeHtml, stripHtmlToText } from '@/components/safe-html';
 import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
 import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
@@ -797,10 +797,7 @@ const Response: React.FC<ResponseProps> = ({
                     setThinkingComplete(true);
 
 
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = updated;
-                    const textContent = tempDiv.textContent || tempDiv.innerText || '';
-                    const cleanText = textContent.replace(/\s+/g, ' ').trim();
+                    const cleanText = stripHtmlToText(updated).replace(/\s+/g, ' ').trim();
                     const contentOnly = cleanText.replace('View Thinking Process', '').trim();
 
 
@@ -1353,11 +1350,11 @@ const Response: React.FC<ResponseProps> = ({
 
   const getCleanThinkingText = () => {
     if (!thinkingContent) return '';
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = thinkingContent;
-    const textContent = tempDiv.textContent || tempDiv.innerText || '';
-    // Remove "View Thinking Process" and arrow symbols
-    return textContent.replace(/View Thinking Process/g, '').replace(/▶/g, '').replace(/►/g, '').trim();
+    return stripHtmlToText(thinkingContent)
+      .replace(/View Thinking Process/g, '')
+      .replace(/▶/g, '')
+      .replace(/►/g, '')
+      .trim();
   };
 
   const cleanThinkingText = getCleanThinkingText();

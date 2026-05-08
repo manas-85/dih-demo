@@ -183,7 +183,7 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
   const getValueDisplayText = (fieldId: string, valueId: string): string => {
     const field = fieldMap.get(fieldId);
     const value = field?.dropdownGroup?.values.find((v) => v.id === valueId);
-    return value?.displayText || valueId;
+    return value?.displayText || 'Unknown value';
   };
 
   // ─────────────────────────────────────────────────────────────
@@ -553,6 +553,14 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
                                     value={row.parentFieldId}
                                     onChange={(event) => updateDependency(row.id, 'parentFieldId', event.target.value)}
                                     sx={textFieldLabelSx}
+                                    SelectProps={{
+                                      renderValue: (val) => {
+                                        const id = val as string;
+                                        if (!id) return '';
+                                        const f = fieldMap.get(id);
+                                        return f?.displayName || 'Unknown field';
+                                      },
+                                    }}
                                   >
                                     {dropdownFields.map((field) => (
                                       <MenuItem key={field.id} value={field.id} disabled={field.id === row.childFieldId}>
@@ -573,6 +581,14 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
                                     onChange={(event) => updateDependency(row.id, 'childFieldId', event.target.value)}
                                     disabled={!row.parentFieldId}
                                     sx={textFieldLabelSx}
+                                    SelectProps={{
+                                      renderValue: (val) => {
+                                        const id = val as string;
+                                        if (!id) return '';
+                                        const f = fieldMap.get(id);
+                                        return f?.displayName || 'Unknown field';
+                                      },
+                                    }}
                                   >
                                     {availableDependents.map((field) => (
                                       <MenuItem key={field.id} value={field.id}>

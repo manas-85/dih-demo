@@ -45,6 +45,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder';
 import { yellow } from '@mui/material/colors';
 import Grid from '@mui/material/Unstable_Grid2';
 import { SeverityPill } from 'src/components/severity-pill';
+import { ContentImage } from 'src/components/content-image';
 import { GridColDef } from '@mui/x-data-grid-pro';
 import {
   faCartFlatbedBoxes,
@@ -237,7 +238,14 @@ const Page = () => {
                   justifyItems: 'center',
                 }}
               >
-                <img src={params.row.img} style={{ minHeight: '26px' }} alt='Centered Image' />
+                <ContentImage
+                  src={params.row.img}
+                  alt={`${params.row.partName ?? 'Asset'} preview`}
+                  width={35}
+                  height={26}
+                  sizePreset='tableThumbnail'
+                  style={{ minHeight: '26px' }}
+                />
               </Stack>
             </Box>
           )}

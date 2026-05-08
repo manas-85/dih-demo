@@ -148,7 +148,7 @@ export const ConditionSummaryView = ({
                                     return condition.calculationUserDefinedValues[token] || '?';
                                   }
                                   const field = formFields.find(f => f.id === token);
-                                  return field ? field.displayName || field.fieldName : token;
+                                  return field ? field.displayName || field.fieldName : 'Unknown field';
                                 })
                                 .join(' ')
                             : 'Not set';
@@ -177,6 +177,10 @@ export const ConditionSummaryView = ({
                           not_equals: 'Not Equals',
                           in: 'Contains',
                           not_in: 'Not Contains',
+                          greater_than: 'Greater Than',
+                          less_than: 'Less Than',
+                          before: 'Before',
+                          after: 'After',
                           is_null: 'Is Empty',
                           is_not_null: 'Not Empty',
                         };

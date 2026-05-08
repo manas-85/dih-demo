@@ -2,8 +2,8 @@
 
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import type { DropResult } from 'react-beautiful-dnd';
-import { DragDropContext } from 'react-beautiful-dnd';
+import type { DropResult } from '@hello-pangea/dnd';
+import { DragDropContext } from '@hello-pangea/dnd';
 import toast from 'react-hot-toast';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';

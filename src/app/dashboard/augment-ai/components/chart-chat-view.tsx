@@ -26,7 +26,7 @@ import { getEChartOption } from './dynamic-graphs';
 import DynamicGraphs from './dynamic-graphs';
 import AssistantStepsSection from './assistant-steps-section';
 import { augmentAiApi } from 'src/app/api/augment-ai';
-import { SafeHtml } from '@/components/safe-html';
+import { SafeHtml, stripHtmlToText } from '@/components/safe-html';
 import { generateUUID } from 'src/lib/utils/api-helpers';
 import type { ChartItem, VisualData } from '../types/augment-ai';
 import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
@@ -307,11 +307,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                     setIsThinkingStreaming(false);
                     setThinkingComplete(true);
 
-                    // Check if thinking content is meaningful
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = updated;
-                    const textContent = tempDiv.textContent || tempDiv.innerText || '';
-                    const cleanText = textContent.replace(/\s+/g, ' ').trim();
+                    const cleanText = stripHtmlToText(updated).replace(/\s+/g, ' ').trim();
                     const contentOnly = cleanText.replace('View Thinking Process', '').trim();
 
                     if (!contentOnly || contentOnly.length < 5 || contentOnly.match(/^Final\s*$/i)) {
@@ -527,9 +523,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
                   showDivider={true}
                 >
                   {thinkingContent && (() => {
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = thinkingContent;
-                    const textOnly = (tempDiv.textContent || tempDiv.innerText || '')
+                    const textOnly = stripHtmlToText(thinkingContent)
                       .replace(/View Thinking Process/g, '')
                       .replace(/▶/g, '')
                       .replace(/►/g, '')

@@ -1,3 +1,5 @@
+import type { UserInfo } from './common';
+
 export type Task = {
   type: 'Relocation' | 'Site Acquisition';
   name: string;
@@ -12,3 +14,13 @@ export type Task = {
   overdue?: boolean;
   completed?: boolean;
 };
+
+export interface TaskUserRef extends UserInfo {
+  name: string;
+  profilePicture?: string;
+}
+
+export interface TaskAutocompleteOption {
+  id: number | string;
+  createdBy: string;
+}

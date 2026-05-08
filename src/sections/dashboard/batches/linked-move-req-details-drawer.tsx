@@ -51,6 +51,7 @@ import {
   faArrowUpRightFromSquare,
 } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
+import { ContentImage } from 'src/components/content-image';
 import {
   GridColDef,
   gridClasses,
@@ -671,9 +672,13 @@ export const LinkedMoveRequestDetailsDrawer: FC<TaskDetailsDrawerProps> = (props
               }}
             >
               <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
-                <img
+                <ContentImage
                   src="/assets/doc-view.jpg"
                   alt="document view"
+                  width={1200}
+                  height={900}
+                  sizePreset='modal'
+                  style={{ width: '100%', height: 'auto' }}
                 />
               </Scrollbar>
             </Stack>

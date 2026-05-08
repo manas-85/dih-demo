@@ -51,6 +51,7 @@ import {
   useGridApiContext,
   GridPaginationModel,
 } from '@mui/x-data-grid-pro';
+import type { GridRenderCellParams, GridRowClassNameParams } from '@mui/x-data-grid-premium';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -97,6 +98,7 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
 import NextLink from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
+import type { TicketDatum, TicketEditedCells, TicketGridCellParamRef, TicketGridRow, TicketPageOption } from 'src/types/tickets';
 
 const TicketType = [
   {
@@ -178,17 +180,6 @@ const projectsList = [
   { label: 'Antenna Installation' },
 ];
 
-interface EditedCells {
-  [key: string]: {
-    [field: string]: boolean;
-  };
-}
-
-interface Params {
-  id: string | number;
-  field: string;
-}
-
 const Page = () => {
   const isMounted = useMounted();
   const router = useRouter();
@@ -211,7 +202,7 @@ const Page = () => {
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
   const showPagination = ticketRows.length >= 100; // Determine if pagination should be shown
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number | string) => {
     setAnchorProjectBtn(event.currentTarget);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
@@ -265,7 +256,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={180} />
@@ -326,7 +317,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'type',
@@ -334,7 +325,7 @@ const Page = () => {
       minWidth: 200,
       flex: 0.3,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
@@ -357,7 +348,7 @@ const Page = () => {
       minWidth: 260,
       flex: 0.4,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
@@ -394,7 +385,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.value) {
           case 'Completed':
@@ -456,7 +447,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'startDate',
@@ -477,7 +468,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
@@ -502,7 +493,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
@@ -528,7 +519,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={130} />
@@ -544,7 +535,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
+                  {params.value.map((user: string, index: number) => {
                     return (
                       <>
                         <Tooltip title={user}>
@@ -564,7 +555,7 @@ const Page = () => {
                   })}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
+                params.value.map((user: string, index: number) => {
                   return (
                     <>
                       <Box>
@@ -609,7 +600,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
@@ -634,7 +625,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',
@@ -650,7 +641,7 @@ const Page = () => {
       align: 'center',
       cellClassName: 'option-cell',
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' height={30} width={30} />
@@ -716,7 +707,7 @@ const Page = () => {
   const [selectedTicketForm, setSelectedTicketForm] = useState<string[]>([]);
   const [singleLocationSelected, setSingleLocationSelected] = useState(false);
   const [locationInputValue, setLocationInputValue] = useState('');
-  const [assigneeCount, setAssigneeCount] = useState<any | null>([]);
+  const [assigneeCount, setAssigneeCount] = useState<TicketPageOption[]>([]);
   const [recurrenceInputValue, setRecurrenceInputValue] = useState('');
   const [openBootstrapDialog, setOpenBootstrapDialog] = useState(false);
   const [weekToggled, setWeekToggled] = useState('10');
@@ -730,31 +721,12 @@ const Page = () => {
   };
 
   // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
-    if (Array.isArray(name)) {
-      // Handle array of names
-      return name
-        .map((item: any) => {
-          if (Array.isArray(item)) {
-            // Handle nested arrays
-            return generateAvatarInitials(item); // Recursively call generateAvatarInitials
-          } else if (typeof item === 'string') {
-            const nameParts = item.split(' ');
-            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-          }
-          return '';
-        })
-        .join('');
-    } else if (typeof name === 'string') {
-      // Handle single string name
-      const nameParts = name.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-    } else {
-      return '';
-    }
+  const generateAvatarInitials = (name: string): string => {
+    const nameParts = name.split(' ');
+    return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
   };
 
-  const renderOption = ({ key, ...props }: any, option: any) => (
+  const renderOption = ({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string }, option: TicketPageOption) => (
     <li key={key} {...props}>
       <Stack direction='row' alignItems='center' spacing={1}>
         <Avatar
@@ -822,14 +794,14 @@ const Page = () => {
   // Location Drawer Start
 
   const [selectedRows, setSelectedRows] = React.useState<GridRowSelectionModel>([]);
-  const [selectedLocationRows, setSelectedLocationRows] = React.useState<any>([]);
+  const [selectedLocationRows, setSelectedLocationRows] = React.useState<string[]>([]);
   const [rowDrawerSelectionModel, setRowDrawerSelectionModel] = React.useState<boolean>(false);
   const [allRowDrawerSelection, setAllRowDrawerSelection] = React.useState<boolean>(false);
   const [clearSelectionWarning, setClearSelectionWarning] = React.useState<boolean>(false);
   const [showAllRows, setShowAllRows] = React.useState(true);
   const [locationRowsAssign, setLocationRowsAssign] = React.useState(locationRows);
   const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${locationRows.length} rows`);
-  const [editedCells, setEditedCells] = React.useState<EditedCells>({});
+  const [editedCells, setEditedCells] = React.useState<TicketEditedCells>({});
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [selectedLocations, setSelectedLocations] = useState(false);
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
@@ -849,7 +821,7 @@ const Page = () => {
     page: 0,
     pageSize: 100,
   });
-  const getCellClassName = (params: Params) => {
+  const getCellClassName = (params: TicketGridCellParamRef) => {
     const { id, field } = params;
     return editedCells[id] && editedCells[id][field] ? 'edited-cell' : '';
   };
@@ -884,10 +856,10 @@ const Page = () => {
     setClearAllRowSelection(false);
   };
 
-  const renderOptionForAutoComplete = ({ key, ...props }: any, id: any) => {
-    const colorNum: string = props.id;
-    const lastChar: any = colorNum.substring(colorNum.length - 1);
-    const intoNum: any = Number(lastChar);
+  const renderOptionForAutoComplete = ({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string }, id: string) => {
+    const colorNum: string = props.id ?? '';
+    const lastChar: string = colorNum.substring(colorNum.length - 1);
+    const intoNum: number = Number(lastChar);
 
     return (
       <li key={key} {...props}>
@@ -911,10 +883,10 @@ const Page = () => {
     const { id, value, field, row } = props;
     const apiRef = useGridApiContext();
 
-    const [selectedValues, setSelectedValues] = React.useState<any>(row);
+    const [selectedValues, setSelectedValues] = React.useState<Record<string, string[]>>(row as Record<string, string[]>);
 
-    const handleValueChange = (event: any, newValue: any) => {
-      const updatedValue = newValue.map((item: any) => item);
+    const handleValueChange = (event: React.SyntheticEvent, newValue: string[]) => {
+      const updatedValue = newValue.map((item: string) => item);
       console.log('updatedValue', updatedValue);
 
       row[field] = updatedValue;
@@ -932,7 +904,7 @@ const Page = () => {
       apiRef.current.setEditCellValue({
         id,
         field,
-        value: newValue ? newValue.map((item: any) => item) : '',
+        value: newValue ? newValue.map((item: string) => item) : '',
       });
 
       setEditedCells(prev => ({
@@ -946,8 +918,8 @@ const Page = () => {
 
     const uniqueOptions = new Set();
 
-    const flattenedOptions = locationRows.flatMap((row: any) =>
-      row[field].filter((option: string) => {
+    const flattenedOptions = locationRows.flatMap((row: typeof locationRows[number]) =>
+      ((row as unknown as Record<string, string[]>)[field] || []).filter((option: string) => {
         if (!uniqueOptions.has(option)) {
           uniqueOptions.add(option);
           return true;
@@ -955,7 +927,7 @@ const Page = () => {
         return false;
       })
     );
-    // const flattenedOptions = rowsAssignment.flatMap((row: any) =>
+    // const flattenedOptions = rowsAssignment.flatMap((row: typeof rowsAssignment[number]) =>
     //   row[field].filter((option: string) => {
     //     if (!uniqueOptions.has(option)) {
     //       uniqueOptions.add(option);
@@ -970,13 +942,13 @@ const Page = () => {
         <Autocomplete
           className='editableDrawerAutocomplete'
           multiple
-          value={Array.isArray(value) ? value.map((item: any) => item) : []}
+          value={Array.isArray(value) ? value.map((item: string) => item) : []}
           onChange={handleValueChange}
           sx={{ width: '100%' }}
           options={flattenedOptions}
           getOptionLabel={option => option}
           isOptionEqualToValue={(option, value) => option === value}
-          renderOption={option => renderOptionForAutoComplete(option, id)}
+          renderOption={option => renderOptionForAutoComplete(option, String(id))}
           renderInput={params => <TextField {...params} variant='standard' />}
           renderTags={(value, getTagProps) => (
             <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
@@ -994,7 +966,7 @@ const Page = () => {
                   }}
                 >
                   <AvatarGroup max={3}>
-                    {selectedValues[field].map((item: any, index: number) => (
+                    {selectedValues[field].map((item: string, index: number) => (
                       <Avatar
                         key={index}
                         sx={{
@@ -1011,7 +983,7 @@ const Page = () => {
                 </Stack>
               ) : (
                 <Stack direction='row' alignItems='center' gap={1}>
-                  {selectedValues[field].map((item: any, index: number) => (
+                  {selectedValues[field].map((item: string, index: number) => (
                     <>
                       <Avatar
                         key={index}
@@ -1110,7 +1082,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={100} />
@@ -1139,7 +1111,7 @@ const Page = () => {
       minWidth: 200,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
@@ -1173,7 +1145,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
     },
     {
       field: 'state',
@@ -1181,7 +1153,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
@@ -1202,7 +1174,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
@@ -1237,7 +1209,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => (
         <>
           <Box>
             <Stack
@@ -1254,7 +1226,7 @@ const Page = () => {
             >
               {params.value.length > 1 ? (
                 <AvatarGroup max={3}>
-                  {params.value.map((item: any, index: number) => (
+                  {params.value.map((item: string, index: number) => (
                     <div key={index} style={{ display: 'flex', alignItems: 'center' }}>
                       <Avatar
                         sx={{
@@ -1326,7 +1298,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => {
         const isEdited = editedCells[params.id]?.plannedDate;
         return (
           <>
@@ -1397,7 +1369,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       editable: true,
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams<TicketGridRow>) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.value) {
           case 'High':
@@ -1574,7 +1546,7 @@ const Page = () => {
                 left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
               },
             }}
-            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -1690,7 +1662,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel: any) => {
+            onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
@@ -2008,8 +1980,8 @@ const Page = () => {
                                     sx={{ width: '100%' }}
                                     getOptionLabel={user => user.name}
                                     value={assigneeCount}
-                                    onChange={(event: any, newValue: any | null) => {
-                                      setAssigneeCount(newValue);
+                                    onChange={(event: React.SyntheticEvent, newValue: TicketPageOption[] | null) => {
+                                      setAssigneeCount(newValue ?? []);
                                     }}
                                     //defaultValue={[users[1], users[2]]}
                                     isOptionEqualToValue={(option, value) => option.id === value.id}
@@ -2289,7 +2261,7 @@ const Page = () => {
             >
               <StyledDataGrid
                 filterModel={filterModel}
-                onFilterModelChange={(model: any) => setFilterModel(model)}
+                onFilterModelChange={(model: GridFilterModel) => setFilterModel(model)}
                 rows={showAllRows ? locationRowsAssign : locationRowsAssign.filter(row => selectedRows.includes(row.id))}
                 sx={dataGridStylesListView}
                 columns={assignLocationColumns}
@@ -2320,7 +2292,7 @@ const Page = () => {
                   },
                   sorting: { sortModel: [{ field: 'locationId', sort: 'asc' }] },
                 }}
-                getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                 checkboxSelection
                 checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}
                 paginationModel={paginationModel}
@@ -2395,7 +2367,7 @@ const Page = () => {
                   },
                 }}
                 rowSelectionModel={selectedRows}
-                onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                   if (newRowSelectionModel.length === 0) {
                     setCheckboxSelectionVisibleOnly(true);
                   }

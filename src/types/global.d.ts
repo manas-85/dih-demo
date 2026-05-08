@@ -25,7 +25,6 @@ declare namespace NodeJS {
     API_TIMEOUT: string;
     RATE_LIMIT_WINDOW_MS: string;
     RATE_LIMIT_MAX_REQUESTS: string;
-    CSRF_SECRET: string;
     LOG_LEVEL: string;
     LOG_SERVICE_HOST?: string;
     LOG_SERVICE_PORT?: string;

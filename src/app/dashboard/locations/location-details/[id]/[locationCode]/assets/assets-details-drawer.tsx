@@ -47,6 +47,7 @@ import {
   faArrowUpRightFromSquare,
 } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
+import { ContentImage } from 'src/components/content-image';
 import { SeverityPill } from 'src/components/severity-pill';
 import {
   DataGridPro,
@@ -254,7 +255,15 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
             <NextLink href={params.row.galleryImg} target='_blank'>
               <Stack alignItems='center' direction='row' spacing={2}>
                 <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                  <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                  <ContentImage
+                    src={params.row.img}
+                    alt={`${params.row.type} thumbnail`}
+                    width={40}
+                    height={40}
+                    sizePreset='tableThumbnail'
+                    style={{ maxHeight: '40px' }}
+                    edgeCaseReason='File-type icon SVGs are intentionally served without optimization.'
+                  />
                 </Box>
                 <div>
                   <Tooltip title={params.value}>
@@ -294,7 +303,14 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                         justifyItems: 'center',
                       }}
                     >
-                      <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
+                      <ContentImage
+                        src={params.row.galleryImg}
+                        alt={`${params.value} preview`}
+                        width={35}
+                        height={26}
+                        sizePreset='tableThumbnail'
+                        style={{ minHeight: '26px' }}
+                      />
                     </Stack>
                   </Box>
                   <div>
@@ -888,7 +904,14 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
               }}
             >
               <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
-                <img src='/assets/doc-view.jpg' alt='document view' />
+                <ContentImage
+                  src='/assets/doc-view.jpg'
+                  alt='document view'
+                  width={1200}
+                  height={900}
+                  sizePreset='modal'
+                  style={{ width: '100%', height: 'auto' }}
+                />
               </Scrollbar>
             </Stack>
           </DialogContent>

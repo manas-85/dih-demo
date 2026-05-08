@@ -87,3 +87,17 @@ export interface FileUploadRequest {
   file: File;
   metadata?: Record<string, unknown>;
 }
+
+/** Shape of an HTTP/Axios error response caught in try/catch blocks */
+export interface HttpErrorResponse {
+  status?: number;
+  statusCode?: number;
+  message?: string;
+  name?: string;
+  error?: { message?: string; error?: string };
+  data?: { message?: string; error?: string };
+  response?: {
+    status?: number;
+    data?: { message?: string; error?: string };
+  };
+}

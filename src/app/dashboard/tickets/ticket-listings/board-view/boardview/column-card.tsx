@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { Draggable, Droppable } from 'react-beautiful-dnd';
+import { Draggable, Droppable } from '@hello-pangea/dnd';
 import Box from '@mui/material/Box';
 
 import { useKanbanStore } from 'src/lib/stores';
