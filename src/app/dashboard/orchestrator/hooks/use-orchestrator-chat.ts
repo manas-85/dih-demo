@@ -369,16 +369,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
     }) => {
-      const { token, getRefreshToken } = useAuthStore.getState();
+      const { token } = useAuthStore.getState();
       if (!token) throw new Error('Not authenticated');
-      const refreshToken = await getRefreshToken();
 
       await orchestratorApi.streamChat(
         {
           message,
           conversationId: convId,
           accessToken: token,
-          refreshToken,
           executionMode: execMode,
         },
         (raw) => {
@@ -516,10 +514,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     if (convId) {
       (async () => {
         try {
-          const { token, getRefreshToken } = useAuthStore.getState();
+          const { token } = useAuthStore.getState();
           if (!token) return;
-          const refreshToken = await getRefreshToken();
-          await orchestratorApi.cancelBatch(convId, token, refreshToken);
+          await orchestratorApi.cancelBatch(convId, token);
         } catch (err) {
           console.warn('[orchestrator] cancel request failed:', err);
         }
@@ -611,16 +608,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       cancelRef.current = controller;
 
       try {
-        const { token, getRefreshToken } = useAuthStore.getState();
+        const { token } = useAuthStore.getState();
         if (!token) return;
-        const refreshToken = await getRefreshToken();
 
         await orchestratorApi.streamChat(
           {
             message: 'x',
             conversationId: convId,
             accessToken: token,
-            refreshToken,
             executionMode: executionModeRef.current,
             ...flags,
           },
@@ -657,9 +652,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
     setIsClearingFailed(true);
     try {
-      const { token, getRefreshToken } = useAuthStore.getState();
+      const { token } = useAuthStore.getState();
       if (!token) return;
-      const refreshToken = await getRefreshToken();
 
       const controller = new AbortController();
       await orchestratorApi.streamChat(
@@ -667,7 +661,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           message: 'Clear failed steps',
           conversationId: convId,
           accessToken: token,
-          refreshToken,
           executionMode: 'orchestrate',
           removeFailedSteps: true,
         },

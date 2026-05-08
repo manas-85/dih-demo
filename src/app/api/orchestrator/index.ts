@@ -17,7 +17,6 @@ export interface StreamChatParams {
   message: string;
   conversationId: string | null;
   accessToken: string;
-  refreshToken: string | null;
   executionMode?: ExecutionMode;
   confirmPlan?: boolean;
   cancelPlan?: boolean;
@@ -103,7 +102,6 @@ class OrchestratorApi {
       message,
       conversationId,
       accessToken,
-      refreshToken,
       executionMode,
       confirmPlan,
       cancelPlan,
@@ -115,9 +113,6 @@ class OrchestratorApi {
       Authorization: `Bearer ${accessToken}`,
       'X-Correlation-ID': crypto.randomUUID(),
     };
-    if (refreshToken) {
-      headers['X-Refresh-Token'] = refreshToken;
-    }
 
     // Build a combined abort controller: fires on user cancel OR 30s connection timeout.
     const connectController = new AbortController();
@@ -207,13 +202,11 @@ class OrchestratorApi {
 
   // ---- Chat history endpoints -------------------------------------------
 
-  private buildAuthHeaders(accessToken: string, refreshToken: string | null): Record<string, string> {
-    const headers: Record<string, string> = {
+  private buildAuthHeaders(accessToken: string): Record<string, string> {
+    return {
       Authorization: `Bearer ${accessToken}`,
       'X-Correlation-ID': crypto.randomUUID(),
     };
-    if (refreshToken) headers['X-Refresh-Token'] = refreshToken;
-    return headers;
   }
 
   private async parseError(response: Response): Promise<OrchestratorHttpError> {
@@ -229,12 +222,11 @@ class OrchestratorApi {
 
   async listChats(
     accessToken: string,
-    refreshToken: string | null,
     limit = 50,
   ): Promise<ChatHistoryListResponse> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history?limit=${limit}`, {
       method: 'GET',
-      headers: this.buildAuthHeaders(accessToken, refreshToken),
+      headers: this.buildAuthHeaders(accessToken),
     });
     if (!res.ok) throw await this.parseError(res);
     return (await res.json()) as ChatHistoryListResponse;
@@ -243,11 +235,10 @@ class OrchestratorApi {
   async getChat(
     threadId: string,
     accessToken: string,
-    refreshToken: string | null,
   ): Promise<ChatHistoryDetail> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
       method: 'GET',
-      headers: this.buildAuthHeaders(accessToken, refreshToken),
+      headers: this.buildAuthHeaders(accessToken),
     });
     if (!res.ok) throw await this.parseError(res);
     return (await res.json()) as ChatHistoryDetail;
@@ -257,12 +248,11 @@ class OrchestratorApi {
     threadId: string,
     title: string,
     accessToken: string,
-    refreshToken: string | null,
   ): Promise<ChatHistorySessionSummary> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
       method: 'PATCH',
       headers: {
-        ...this.buildAuthHeaders(accessToken, refreshToken),
+        ...this.buildAuthHeaders(accessToken),
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ title }),
@@ -274,11 +264,10 @@ class OrchestratorApi {
   async deleteChat(
     threadId: string,
     accessToken: string,
-    refreshToken: string | null,
   ): Promise<void> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
       method: 'DELETE',
-      headers: this.buildAuthHeaders(accessToken, refreshToken),
+      headers: this.buildAuthHeaders(accessToken),
     });
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
   }
@@ -291,13 +280,12 @@ class OrchestratorApi {
   async cancelBatch(
     conversationId: string,
     accessToken: string,
-    refreshToken: string | null,
   ): Promise<void> {
     const res = await fetch(
       `${this.getBaseUrl()}/chat/${encodeURIComponent(conversationId)}/cancel`,
       {
         method: 'POST',
-        headers: this.buildAuthHeaders(accessToken, refreshToken),
+        headers: this.buildAuthHeaders(accessToken),
       },
     );
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
