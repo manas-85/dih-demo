@@ -101,7 +101,7 @@ const Page = () => {
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const avatarColorById = useMemo(() => {
-    const map = new Map<number, string>();
+    const map = new Map<number | string, string>();
     avatarBackgroundColors.forEach(color => {
       map.set(color.id, color.color);
     });

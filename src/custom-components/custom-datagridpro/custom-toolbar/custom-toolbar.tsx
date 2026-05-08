@@ -217,7 +217,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   showDensitySelector?: boolean;
   onDensitySelectorClick?: () => void;
   showExportButton?: boolean;
-  onExportButtonClick?: () => void;
+  onExportButtonClick?: React.MouseEventHandler<HTMLButtonElement>;
   printOptions?: GridPrintExportOptions;
   csvOptions?: {
     fileName?: string;
