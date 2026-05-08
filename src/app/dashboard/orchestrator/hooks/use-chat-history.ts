@@ -11,6 +11,16 @@ import {
   type ChatHistorySessionSummary,
 } from '@/app/api/orchestrator';
 
+/**
+ * Module: Dashboard/Orchestrator/Hooks/UseChatHistory
+ * TanStack Query hooks for orchestrator chat history CRUD — list, open,
+ * rename, delete, and cache invalidation. All mutations use optimistic
+ * cache updates via `setQueriesData` to avoid refetches.
+ */
+
+// ── Query Key & Auth ──────────────────────────────────────
+
+/** Tenant-scoped query key for chat history list queries. */
 function listKey() { return [tenantKey(), 'orchestrator', 'chat', 'history'] as const; }
 
 async function getAuth(): Promise<{ token: string }> {
@@ -19,7 +29,15 @@ async function getAuth(): Promise<{ token: string }> {
   return { token };
 }
 
-// Backend chat history API not implemented yet — disable the query.
+// ── Hooks ─────────────────────────────────────────────────
+
+/**
+ * Fetches a paginated list of the current user's chat sessions.
+ * Currently disabled (`enabled: false`) — the backend history endpoint is not yet implemented.
+ *
+ * @param _enabled - Reserved for future use; currently overridden to `false`.
+ * @param limit - Max sessions to fetch (default 50).
+ */
 export function useChatHistoryList(_enabled = true, limit = 50) {
   return useQuery<ChatHistoryListResponse>({
     queryKey: [...listKey(), { limit }],
@@ -32,6 +50,7 @@ export function useChatHistoryList(_enabled = true, limit = 50) {
   });
 }
 
+/** Mutation to fetch the full detail (messages + metadata) of a single chat session by thread ID. */
 export function useOpenChat() {
   return useMutation<ChatHistoryDetail, Error, string>({
     mutationKey: ['orchestrator', 'chat', 'history', 'open'],
@@ -42,6 +61,10 @@ export function useOpenChat() {
   });
 }
 
+/**
+ * Renames a chat session's title. On success, optimistically patches the
+ * cached history list so the UI updates without a refetch.
+ */
 export function useRenameChat() {
   const qc = useQueryClient();
   return useMutation<ChatHistorySessionSummary, Error, { threadId: string; title: string }>({
@@ -64,6 +87,10 @@ export function useRenameChat() {
   });
 }
 
+/**
+ * Deletes a chat session by thread ID. On success, optimistically removes
+ * the session from the cached history list.
+ */
 export function useDeleteChat() {
   const qc = useQueryClient();
   return useMutation<void, Error, string>({
@@ -81,6 +108,7 @@ export function useDeleteChat() {
   });
 }
 
+/** Returns a stable callback that invalidates all chat history queries, triggering a refetch. */
 export function useInvalidateChatHistory() {
   const qc = useQueryClient();
   return useCallback(() => qc.invalidateQueries({ queryKey: listKey() }), [qc]);

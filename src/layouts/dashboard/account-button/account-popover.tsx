@@ -16,10 +16,9 @@ import Typography from '@mui/material/Typography';
 
 import { RouterLink } from 'src/components/router-link';
 import { useAuth } from 'src/lib/hooks/use-auth';
-import { useAuthActions, useAuthStore } from 'src/lib/stores/auth-store';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
-import { Issuer } from 'src/lib/utils/auth';
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useUI } from 'src/lib/hooks/use-ui';
 import React from 'react';
@@ -40,7 +39,6 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
   const auth = useAuth();
   const authStore = useAuthStore();
   const { user } = authStore;
-  const { clearAuth } = useAuthActions();
   const { changeMenu, toggleMenu } = useUI();
   //const [navMenu, setNavMenu] = React.useState<Boolean>(false);
 
@@ -58,24 +56,8 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
         
       } catch (augmentError) { 
       }
-      // Clear new auth store first (Zustand store + localStorage)
-      clearAuth();
-
-      // Clear legacy auth system
-      try {
-        switch (auth.issuer) {
-          case Issuer.JWT: {
-            await auth.signOut();
-            break;
-          }
-          default: {
-            console.warn('Using an unknown Auth Issuer, did not log out');
-          }
-        }
-      } catch (legacyError) {
-        console.warn('Legacy auth signOut failed:', legacyError);
-        // Continue with logout even if legacy auth fails
-      }
+      // Unified logout path handled by auth provider/store bridge
+      await auth.signOut();
 
       // Comprehensive cleanup of all storage mechanisms (simplified)
       if (typeof window !== 'undefined') {
@@ -114,7 +96,7 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
       // Force redirect even if logout fails
       router.push(paths.index);
     }
-  }, [auth, router, onClose, clearAuth]);
+  }, [auth, router, onClose]);
 
   const handleChangeRole = useCallback(() => {
     setTimeout(() => {

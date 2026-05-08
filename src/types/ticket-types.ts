@@ -1,4 +1,7 @@
 // Request DTOs
+import { BaseDataType, BaseDropdownGroup, BaseDropdownValue } from './ticket-shared';
+
+// Request DTOs
 export interface CreateTicketTypeRequest {
   typeName: string;
   description?: string | null;
@@ -36,26 +39,17 @@ export interface CreateTicketTypeResponse {
 }
 
 // Field Bank Configuration Types
-export interface DropdownValue {
-  id: string;
-  value: string;
-  displayText: string;
-  sortOrder: number;
+export interface DropdownValue extends BaseDropdownValue {
   isDeleted?: boolean;
   isActive?: boolean;
 }
 
-export interface DropdownGroup {
-  id: string;
-  groupName: string;
+export interface DropdownGroup extends BaseDropdownGroup<DropdownValue> {
   isGlobal: boolean;
   allowMultiSelect: boolean;
-  values: DropdownValue[];
 }
 
-export interface DataType {
-  id: string | number;
-  typeName: string;
+export interface DataType extends BaseDataType {
   displayName: string;
   validationRegex: string;
   minLength: number;

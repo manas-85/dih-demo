@@ -1,7 +1,28 @@
+'use client';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
-import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery, Button, IconButton, SvgIcon, Tooltip, CircularProgress, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper } from '@mui/material';
+import { useAugmentAiStore } from '@/lib/stores/augment-ai-store';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
+import Divider from '@mui/material/Divider';
+import Stack from '@mui/material/Stack';
+import Box from '@mui/material/Box';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import IconButton from '@mui/material/IconButton';
+import SvgIcon from '@mui/material/SvgIcon';
+import Tooltip from '@mui/material/Tooltip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Skeleton from '@mui/material/Skeleton';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import Paper from '@mui/material/Paper';
 
 const ReactECharts = dynamic(() => import('echarts-for-react'), {
   ssr: false,
@@ -12,17 +33,17 @@ const LeafletMap = dynamic(() => import('./leaflet-map'), {
   ssr: false,
   loading: () => <Skeleton variant="rectangular" width="100%" height={400} />,
 });
-import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 import { GridColDef, GridDensity, GridPaginationModel } from '@mui/x-data-grid-pro';
-import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/custom-components/reusable-functions/functions';
-import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesSummaryView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from '@/custom-components/reusable-functions/functions';
+import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import { dataGridStylesSummaryView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faComment, faEye, faEyeSlash, faEllipsisVertical, faPenToSquare, faExpandWide, faArrowDownLeftAndArrowUpRightToCenter, faTimes } from '@fortawesome/pro-regular-svg-icons';
 import './styles/copied-graph2.css';
 import { Theme } from '@mui/system/createTheme/createTheme';
-import { augmentAiApi } from 'src/app/api/augment-ai';
-import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
+import { augmentAiApi } from '@/app/api/augment-ai';
+import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
 
 // Shared color palette (brand colors)
 const COLOR_PALETTE = [
@@ -33,6 +54,89 @@ const COLOR_PALETTE = [
 
 const getColorPalette = (_isDark: boolean) => COLOR_PALETTE;
 const getBarColors = (_isDark: boolean) => ({ vertical: COLOR_PALETTE, horizontal: COLOR_PALETTE });
+
+const DRILLDOWN_SUPPORTED_TYPES = ['bar', 'horizontal_bar', 'line_bar', 'pie', 'donut', 'line', 'bubble', 'scatter', 'stacked_bar', 'area'];
+
+const hasChartData = (chart: any): boolean => {
+  const { data, type } = chart;
+
+  if (type === 'table') {
+    return Array.isArray(data) && data.length > 0;
+  }
+
+  if (type === 'pie' || type === 'donut') {
+    return data.labels?.length > 0 && data.values?.length > 0;
+  }
+
+  if (type === 'gauge') {
+    return data.value !== undefined && data.value !== null;
+  }
+
+  if (type === 'radar') {
+    const hasCategories = (data.categories?.length ?? 0) > 0 || (data.labels?.length ?? 0) > 0;
+    const hasValuesArray = Array.isArray(data.values) && data.values.length > 0;
+    const hasSeriesArray =
+      Array.isArray(data.series) && data.series.length > 0 && data.series.every((s: any) => Array.isArray(s?.values) && s.values.length > 0);
+
+    const excludeKeys = ['categories', 'labels', 'x_axis', 'y_axis', 'stacked'];
+    const hasDirectSeriesKeys = Object.keys(data).some(key => !excludeKeys.includes(key) && Array.isArray(data[key]) && data[key].length > 0);
+
+    return hasCategories && (hasValuesArray || hasSeriesArray || hasDirectSeriesKeys);
+  }
+
+  if (type === 'bubble') {
+    return data.x?.length > 0 && data.y?.length > 0 && data.size?.length > 0;
+  }
+
+  if (type === 'treemap' || type === 'funnel' || type === 'sunburst') {
+    return data.labels?.length > 0 && data.values?.length > 0;
+  }
+
+  if (type === 'heatmap') {
+    return data.x?.length > 0 && data.y?.length > 0 && data.z?.length > 0;
+  }
+
+  if (type === 'stacked_bar') {
+    if (data.x?.length > 0 && data.y && typeof data.y === 'object') {
+      return Object.values(data.y).some((arr: any) => Array.isArray(arr) && arr.length > 0);
+    }
+    return false;
+  }
+
+  if (type === 'waterfall') {
+    return data.x?.length > 0 && data.y?.length > 0;
+  }
+
+  if (type === 'gantt') {
+    return data.x?.length > 0 && data.start?.length > 0 && data.end?.length > 0;
+  }
+
+  if (type === 'boxplot') {
+    return data.x?.length > 0 && data.y?.length > 0 && Array.isArray(data.y[0]) && data.y[0].length > 0;
+  }
+
+  if (type === 'line_bar' || type === 'bar_line') {
+    return data.x?.length > 0 && data.bar?.length > 0 && data.line?.length > 0;
+  }
+
+  if (type === 'network_graph') {
+    return data.nodes?.length > 0 && data.links?.length > 0;
+  }
+
+  if (type === 'map' || type === 'geographical_map') {
+    return data.locations?.length > 0 || data.regions?.length > 0;
+  }
+
+  if (data.x?.length > 0 || data.y) {
+    if (Array.isArray(data.y)) {
+      return data.y.length > 0;
+    } else if (typeof data.y === 'object') {
+      return Object.values(data.y).some((arr: any) => Array.isArray(arr) && arr.length > 0);
+    }
+  }
+
+  return false;
+};
 
 // Helper function to format numbers: 1000 -> "1k", 1500 -> "1.5k", 1000000 -> "1M"
 const formatNumber = (value: number | string | null | undefined): string => {
@@ -120,7 +224,7 @@ const DashboardTable = ({ table }: { table: any }) => {
     >
       <Table size='small' sx={{ minWidth: 650 }}>
         <TableHead>
-          <TableRow sx={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.02)' }}>
+          <TableRow sx={{ backgroundColor: theme.palette.action.hover }}>
             {columns.map((col: any) => (
               <TableCell
                 key={col.field}
@@ -144,7 +248,7 @@ const DashboardTable = ({ table }: { table: any }) => {
               key={row.id || row.requisition_id || rowIndex}
               sx={{
                 '&:hover': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
+                  backgroundColor: theme.palette.action.hover,
                 },
                 '&:last-child td': {
                   borderBottom: 0
@@ -231,6 +335,15 @@ const DrilldownModal = ({
   const [searchQuery, setSearchQuery] = useState('');
 
   const hasServerPagination = !!(onFetchPage && dashboardId);
+
+  const processedDataframes = useMemo(
+    () =>
+      dataframesState.map((df) => {
+        const columns: string[] = df.columns || [];
+        return { ...df, processedColumns: columns, processedRows: buildRows(df.data || [], columns) };
+      }),
+    [dataframesState]
+  );
 
   useEffect(() => {
     if (isOpen && dataframes) {
@@ -335,29 +448,27 @@ const DrilldownModal = ({
               <CircularProgress size={28} />
               <Typography variant="body2" color="text.secondary">Loading drilldown data...</Typography>
             </Box>
-          ) : dataframesState.length > 0 ? (
-            dataframesState.map((df, idx) => {
-              const columns = df.columns || [];
+          ) : processedDataframes.length > 0 ? (
+            processedDataframes.map((df, idx) => {
               const totalRows = df.total_rows || df.row_count || 0;
               const paginationModel = paginationModels[idx] || {
                 page: (df.current_page || 1) - 1,
                 pageSize: df.page_size || ROWS_PER_PAGE,
               };
-              const allRows = buildRows(df.data || [], columns);
               const filteredRows = searchQuery
-                ? allRows.filter((row) => {
+                ? df.processedRows.filter((row: Record<string, any>) => {
                   const query = searchQuery.toLowerCase();
-                  return columns.some((col: string) =>
+                  return df.processedColumns.some((col: string) =>
                     String(row[col] || '').toLowerCase().includes(query)
                   );
                 })
-                : allRows;
+                : df.processedRows;
 
               return (
                 <Box key={idx} sx={{ flex: 1, minHeight: 0 }}>
                   <StyledDataGrid
                     rows={filteredRows}
-                    columns={buildColumns(columns)}
+                    columns={buildColumns(df.processedColumns)}
                     sx={dataGridStylesSummaryView}
                     density={density}
                     onDensityChange={(newDensity: any) => setDensity(newDensity as GridDensity)}
@@ -393,14 +504,8 @@ const DrilldownModal = ({
 // Wrap the entire Graphs component with React.memo
 const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, hideChartActions }: DynamicGraphsProps) => {
   const theme = useTheme();
-  const [dashboardData, setDashboardData] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
-  const [tableData, setTableData] = useState<any[]>([]);
   const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1610));
-  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
-  const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
-  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
   const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
-  const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
   const isSmallScreen = useMediaQuery('(max-width: 1380px)');
 
   // Track side nav state for legend positioning
@@ -435,59 +540,39 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
   // isLargeScreen = true when screen >= 1920px (i.e., NOT baseLaptopSize and NOT any smaller breakpoint)
   const isLargeScreen = !baseLaptopSize;
 
-
-  useEffect(() => {
-    if (!visualData) {
-      return;
-    }
+  const { dashboardData, tableData } = useMemo(() => {
+    const empty = { dashboardData: { kpis: [] as any[], charts: [] as any[] }, tableData: [] as any[] };
+    if (!visualData) return empty;
 
     try {
       let finalCharts: any[] = [];
       let finalKpis: any[] = [];
 
-      // Check if we have the full dashboard response structure (dashboard + state.visuals_json)
       if (visualData.dashboard?.structure?.charts && visualData.state?.visuals_json?.charts) {
         const structureCharts = visualData.dashboard.structure.charts || [];
         const visualsCharts = visualData.state.visuals_json.charts || [];
 
-        // Merge charts: use visuals data if it has data, otherwise keep structure data (preserves table rows)
         finalCharts = structureCharts.map((structChart: any, index: number) => {
           const visualsChart = visualsCharts[index];
-
-
-
-          // Check if visuals chart has meaningful data
           if (visualsChart && hasChartData(visualsChart)) {
-
             return { ...structChart, data: visualsChart.data };
           }
-
-
           return structChart;
         });
 
-
         finalKpis = visualData.state.visuals_json.kpis || visualData.dashboard.structure.kpis || [];
       } else {
-
         const visuals = visualData;
         finalCharts = visuals.charts || [];
         finalKpis = visuals.kpis || visuals.pis || [];
       }
 
-      // Separate tables from charts
       const tables = finalCharts.filter((chart: any) => chart.type === 'table');
       const charts = finalCharts.filter((chart: any) => chart.type !== 'table');
 
-
-
-
-
-      setDashboardData({ kpis: finalKpis, charts });
-      setTableData(tables);
-
+      return { dashboardData: { kpis: finalKpis, charts }, tableData: tables };
     } catch (error) {
-      // silently handled
+      return empty;
     }
   }, [visualData]);
 
@@ -646,95 +731,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
     return rows;
   };
 
-  // Helper function to check if chart has data
-  const hasChartData = (chart: any): boolean => {
-    const { data, type } = chart;
-
-    // For tables, check if data is an array with items
-    if (type === 'table') {
-      const hasData = Array.isArray(data) && data.length > 0;
-
-      return hasData;
-    }
-
-    if (type === 'pie' || type === 'donut') {
-      return data.labels?.length > 0 && data.values?.length > 0;
-    }
-
-    if (type === 'gauge') {
-      return data.value !== undefined && data.value !== null;
-    }
-
-    if (type === 'radar') {
-      // Support multiple formats: {values}, {series:[{values}]}, or direct series keys
-      const hasCategories = (data.categories?.length ?? 0) > 0 || (data.labels?.length ?? 0) > 0;
-      const hasValuesArray = Array.isArray(data.values) && data.values.length > 0;
-      const hasSeriesArray =
-        Array.isArray(data.series) && data.series.length > 0 && data.series.every((s: any) => Array.isArray(s?.values) && s.values.length > 0);
-
-      // Check for series as direct keys (Format 4)
-      const excludeKeys = ['categories', 'labels', 'x_axis', 'y_axis', 'stacked'];
-      const hasDirectSeriesKeys = Object.keys(data).some(key => !excludeKeys.includes(key) && Array.isArray(data[key]) && data[key].length > 0);
-
-      return hasCategories && (hasValuesArray || hasSeriesArray || hasDirectSeriesKeys);
-    }
-
-    if (type === 'bubble') {
-      return data.x?.length > 0 && data.y?.length > 0 && data.size?.length > 0;
-    }
-
-    if (type === 'treemap' || type === 'funnel' || type === 'sunburst') {
-      return data.labels?.length > 0 && data.values?.length > 0;
-    }
-
-    if (type === 'heatmap') {
-      return data.x?.length > 0 && data.y?.length > 0 && data.z?.length > 0;
-    }
-
-    if (type === 'stacked_bar') {
-      // For stacked_bar, y is an object with keys as status types
-      if (data.x?.length > 0 && data.y && typeof data.y === 'object') {
-        return Object.values(data.y).some((arr: any) => Array.isArray(arr) && arr.length > 0);
-      }
-      return false;
-    }
-
-    if (type === 'waterfall') {
-      return data.x?.length > 0 && data.y?.length > 0;
-    }
-
-    if (type === 'gantt') {
-      return data.x?.length > 0 && data.start?.length > 0 && data.end?.length > 0;
-    }
-
-    if (type === 'boxplot') {
-      return data.x?.length > 0 && data.y?.length > 0 && Array.isArray(data.y[0]) && data.y[0].length > 0;
-    }
-
-    if (type === 'line_bar' || type === 'bar_line') {
-      return data.x?.length > 0 && data.bar?.length > 0 && data.line?.length > 0;
-    }
-
-    if (type === 'network_graph') {
-      return data.nodes?.length > 0 && data.links?.length > 0;
-    }
-
-    if (type === 'map' || type === 'geographical_map') {
-      return data.locations?.length > 0 || data.regions?.length > 0;
-    }
-
-    // For bar, line, area, scatter, horizontal_bar
-    if (data.x?.length > 0 || data.y) {
-      if (Array.isArray(data.y)) {
-        return data.y.length > 0;
-      } else if (typeof data.y === 'object') {
-        return Object.values(data.y).some((arr: any) => Array.isArray(arr) && arr.length > 0);
-      }
-    }
-
-    return false;
-  };
-
   // Chart Card Component to properly use hooks
   const ChartCard = ({
     chart,
@@ -776,9 +772,9 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
           key={`chart-${idx}-${chart.title}`}
           style={{
             boxShadow: theme.palette.mode === 'dark' ? '0 4px 16px rgba(0,0,0,0.3)' : '0 4px 16px rgba(30,77,120,0.10)',
-            border: `1.5px solid ${theme.palette.mode === 'dark' ? theme.palette.divider : '#EBF2FA'}`,
+            border: `1.5px solid ${theme.palette.divider}`,
             borderRadius: 12,
-            background: theme.palette.mode === 'dark' ? (theme.palette as any).neutral?.[800] || theme.palette.background.paper : '#fff',
+            background: theme.palette.mode === 'dark' ? (theme.palette as any).neutral?.[800] || theme.palette.background.paper : theme.palette.background.paper,
             marginBottom: 0,
             overflow: 'hidden',
             // Full width for single charts, full width mode, or small screens; otherwise 2 columns with consistent gap
@@ -820,7 +816,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
                         ml: 1,
                         color: showLabels ? theme.palette.primary.main : theme.palette.text.secondary,
                         '&:hover': {
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                          backgroundColor: theme.palette.action.hover,
                         },
                       }}
                     >
@@ -842,7 +838,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
                           ml: 1,
                           color: theme.palette.text.secondary,
                           '&:hover': {
-                            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                            backgroundColor: theme.palette.action.hover,
                           },
                         }}
                       >
@@ -860,7 +856,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
                         ml: 1,
                         color: isFullWidth ? theme.palette.primary.main : theme.palette.text.secondary,
                         '&:hover': {
-                          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',
+                          backgroundColor: theme.palette.action.hover,
                         },
                       }}
                     >
@@ -949,8 +945,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
                     return <LeafletMap data={chart.data} />;
                   } else {
                     // Check if chart type supports drilldown
-                    const supportedTypes = ['bar', 'horizontal_bar', 'line_bar', 'pie', 'donut', 'line', 'bubble', 'scatter', 'stacked_bar', 'area'];
-                    const supportsDrilldown = dashboardId && supportedTypes.includes(chart.type);
+                    const supportsDrilldown = dashboardId && DRILLDOWN_SUPPORTED_TYPES.includes(chart.type);
 
                     const onEvents: any =
                       chart.type === 'pie' || chart.type === 'donut'
@@ -1088,7 +1083,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
         <div
           style={{
             padding: '20px',
-            background: theme.palette.mode === 'dark' ? theme.palette.error.dark : '#ffe6e6',
+            background: theme.palette.mode === 'dark' ? theme.palette.error.dark : theme.palette.error.light,
             border: `2px solid ${theme.palette.error.main}`,
             borderRadius: '8px',
             margin: '10px',
@@ -1102,8 +1097,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
     }
   };
 
-  // Fetch drilldown page (for server-side pagination)
-  const fetchDrilldownPage = async (page: number, pageSize: number): Promise<any> => {
+  const fetchDrilldownPage = useCallback(async (page: number, pageSize: number): Promise<any> => {
     if (!dashboardId || !drilldownModal.elementType || drilldownModal.elementIndex == null) return null;
 
     const elementType = drilldownModal.elementType;
@@ -1111,58 +1105,47 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
     const clickedValue = drilldownModal.clickedValue;
     const clickedData = drilldownModal.clickedData;
 
-    // Extract query_index from the element if available
     let queryIndex = null;
-    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex!]) {
+    if (elementType === 'chart' && dashboardData.charts?.[elementIndex!]) {
       queryIndex = dashboardData.charts[elementIndex!].query_index ?? null;
-    } else if (elementType === 'kpi' && dashboardData.kpis && dashboardData.kpis[elementIndex!]) {
+    } else if (elementType === 'kpi' && dashboardData.kpis?.[elementIndex!]) {
       queryIndex = dashboardData.kpis[elementIndex!].query_index ?? null;
     }
 
-    try {
-      const response = await augmentAiApi.dashboardDrilldown({
-        dashboard_id: dashboardId,
-        element_type: elementType,
-        element_index: elementIndex,
-        clicked_value: clickedValue,
-        clicked_data: clickedData,
-        query_index: queryIndex,
-        page: page,
-        page_size: pageSize,
-      });
+    const response = await augmentAiApi.dashboardDrilldown({
+      dashboard_id: dashboardId,
+      element_type: elementType,
+      element_index: elementIndex,
+      clicked_value: clickedValue,
+      clicked_data: clickedData,
+      query_index: queryIndex,
+      page,
+      page_size: pageSize,
+    });
 
-      if (response && response.success) {
-        return response;
-      } else {
-        throw new Error(response?.error || 'Failed to load page');
-      }
-    } catch (error) {
-      throw error;
+    if (response?.success) {
+      return response;
     }
-  };
+    throw new Error(response?.error || 'Failed to load page');
+  }, [dashboardId, drilldownModal.elementType, drilldownModal.elementIndex, drilldownModal.clickedValue, drilldownModal.clickedData, dashboardData.charts, dashboardData.kpis]);
 
-  // Handle drilldown click
-  const handleDrilldown = async (elementType: string, elementIndex: number, clickedValue: any = null, clickedData: any = null) => {
-    if (!dashboardId) return; // Only enable drilldown for saved dashboards
+  const handleDrilldown = useCallback(async (elementType: string, elementIndex: number, clickedValue: any = null, clickedData: any = null) => {
+    if (!dashboardId) return;
 
-    // Check if chart type supports drilldown
-    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex]) {
+    if (elementType === 'chart' && dashboardData.charts?.[elementIndex]) {
       const chart = dashboardData.charts[elementIndex];
-      const supportedTypes = ['bar', 'horizontal_bar', 'line_bar', 'pie', 'donut', 'line', 'bubble', 'scatter', 'stacked_bar', 'area'];
-      if (!supportedTypes.includes(chart.type)) {
+      if (!DRILLDOWN_SUPPORTED_TYPES.includes(chart.type)) {
         return;
       }
     }
 
-    // Get the element name for the drawer title
     let drilldownName = '';
-    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex]) {
+    if (elementType === 'chart' && dashboardData.charts?.[elementIndex]) {
       drilldownName = dashboardData.charts[elementIndex].title || `Chart ${elementIndex + 1}`;
-    } else if (elementType === 'kpi' && dashboardData.kpis && dashboardData.kpis[elementIndex]) {
+    } else if (elementType === 'kpi' && dashboardData.kpis?.[elementIndex]) {
       drilldownName = dashboardData.kpis[elementIndex].title || `KPI ${elementIndex + 1}`;
     }
 
-    // Open drawer immediately with loading state
     setDrilldownModal({
       isOpen: true,
       dataframes: null,
@@ -1173,11 +1156,10 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
       clickedData,
     });
 
-    // Extract query_index from the element if available
     let queryIndex = null;
-    if (elementType === 'chart' && dashboardData.charts && dashboardData.charts[elementIndex]) {
+    if (elementType === 'chart' && dashboardData.charts?.[elementIndex]) {
       queryIndex = dashboardData.charts[elementIndex].query_index ?? null;
-    } else if (elementType === 'kpi' && dashboardData.kpis && dashboardData.kpis[elementIndex]) {
+    } else if (elementType === 'kpi' && dashboardData.kpis?.[elementIndex]) {
       queryIndex = dashboardData.kpis[elementIndex].query_index ?? null;
     }
 
@@ -1194,7 +1176,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
         page_size: 50,
       });
 
-      if (response && response.success) {
+      if (response?.success) {
         setDrilldownModal(prev => ({
           ...prev,
           dataframes: response.dataframes || [],
@@ -1207,7 +1189,7 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
     } finally {
       setIsLoadingDrilldown(false);
     }
-  };
+  }, [dashboardId, dashboardData.charts, dashboardData.kpis]);
 
   const splitIntoChunks = (arr: any[], chunkSize: number) => {
     const result = [];
@@ -1220,12 +1202,6 @@ const DynamicGraphs = React.memo(({ visualData, dashboardId, onChartChatClick, h
   // Show 4 per row when no KPI has a description, otherwise 2 per row
   const hasAnyDescription = dashboardData.kpis.some((kpi: any) => kpi.description);
   const kpiChunks = splitIntoChunks(dashboardData.kpis, hasAnyDescription ? 2 : 4);
-  const getRowClass = () => {
-    const kpiCount = dashboardData.kpis.length;
-    if (kpiCount === 1) return 'single-kpi';
-    if (kpiCount === 2) return 'two-kpis';
-    return 'three-kpis';
-  };
 
   return (
     <Box sx={{ py: 2.5 }}>
@@ -1449,7 +1425,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'shadow' },
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -1594,7 +1570,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: pieColors.slice(0, 8), // Use first 8 colors from palette
         tooltip: {
           trigger: 'item',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           borderWidth: 1,
           textStyle: {
@@ -1670,7 +1646,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
           trigger: 'item',
           show: true,
           alwaysShowContent: false,
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           borderWidth: 1,
           textStyle: {
@@ -1785,7 +1761,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
               name: label,
               itemStyle: {
                 borderWidth: 3,
-                borderColor: isDark ? theme.palette.background.paper : '#fff',
+                borderColor: theme.palette.background.paper,
                 borderRadius: 4,
               },
             })),
@@ -1831,7 +1807,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: [lineColors[0], lineColors[1], lineColors[2]], // Use first 3 colors from palette
         tooltip: {
           trigger: 'axis',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -1951,7 +1927,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
       return {
         backgroundColor,
         tooltip: {
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2049,7 +2025,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
               },
             },
           },
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2177,7 +2153,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'shadow' },
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2274,7 +2250,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: [scatterColors[1]],
         tooltip: {
           trigger: 'axis',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2428,7 +2404,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
             : undefined,
         tooltip: {
           trigger: 'item',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2585,10 +2561,10 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
             itemStyle: {
               color: areaColors[0],
               borderWidth: 2,
-              borderColor: isDark ? theme.palette.background.paper : '#fff',
+              borderColor: theme.palette.background.paper,
               emphasis: {
                 borderWidth: 3,
-                borderColor: isDark ? theme.palette.background.paper : '#fff',
+                borderColor: theme.palette.background.paper,
                 shadowBlur: 10,
                 shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
               },
@@ -2620,7 +2596,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: areaColors,
         tooltip: {
           trigger: 'axis',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2716,7 +2692,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: bubbleColors,
         tooltip: {
           trigger: 'item',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2886,7 +2862,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: funnelColors.slice(0, 8),
         tooltip: {
           trigger: 'item',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -2948,7 +2924,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
               show: false,
             },
             itemStyle: {
-              borderColor: isDark ? theme.palette.background.paper : '#fff',
+              borderColor: theme.palette.background.paper,
               borderWidth: 2,
               shadowBlur: 15,
               shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.15)',
@@ -2993,7 +2969,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: heatmapColors,
         tooltip: {
           position: 'top',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -3082,14 +3058,12 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
 
     case 'treemap':
       const treemapColors = getColorPalette(isDark);
-      // Shuffle colors to get random distribution from the palette
-      const shuffledColors = [...treemapColors].sort(() => Math.random() - 0.5);
       return {
         backgroundColor,
         tooltip: {
           trigger: 'item',
           formatter: '{b}: {c}',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -3102,7 +3076,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
               name: label,
               value: chart.data.values[i],
               itemStyle: {
-                color: shuffledColors[i % shuffledColors.length],
+                color: treemapColors[i % treemapColors.length],
               },
             })),
             label: {
@@ -3111,7 +3085,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
               color: isDark ? '#fff' : '#fff',
             },
             itemStyle: {
-              borderColor: isDark ? theme.palette.background.paper : '#fff',
+              borderColor: theme.palette.background.paper,
               borderWidth: 1,
               gapWidth: 2,
               shadowColor: isDark ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.2)',
@@ -3215,7 +3189,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
 
           node.itemStyle = {
             color: nodeColor,
-            borderColor: isDark ? theme.palette.background.paper : '#fff',
+            borderColor: theme.palette.background.paper,
             borderWidth: 2,
             opacity: node.children && node.children.length > 0 ? 0.6 : 0.4,
           };
@@ -3260,7 +3234,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
                       <div style="margin: 2px 0; font-size: 12px;">Value: ${formattedValue}</div>
                     </div>`;
           },
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -3287,7 +3261,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
             },
             itemStyle: {
               borderWidth: 2,
-              borderColor: isDark ? theme.palette.background.paper : '#fff',
+              borderColor: theme.palette.background.paper,
               borderRadius: 4,
             },
             emphasis: {
@@ -3376,7 +3350,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'shadow' },
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -3461,7 +3435,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         tooltip: {
           trigger: 'item',
           formatter: '{b}: {c}',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -3522,7 +3496,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
             name: chart.title,
             type: 'boxplot',
             data: chart.data.y.map((values: number[]) => {
-              const sorted = values.sort((a, b) => a - b);
+              const sorted = [...values].sort((a, b) => a - b);
               const q1 = sorted[Math.floor(sorted.length * 0.25)];
               const median = sorted[Math.floor(sorted.length * 0.5)];
               const q3 = sorted[Math.floor(sorted.length * 0.75)];
@@ -3581,7 +3555,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         backgroundColor,
         tooltip: {
           trigger: 'item',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -3776,7 +3750,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         backgroundColor,
         color: networkColors,
         tooltip: {
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,
@@ -3897,7 +3871,7 @@ export const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean =
         color: lineBarColors,
         tooltip: {
           trigger: 'axis',
-          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          backgroundColor: theme.palette.background.paper,
           borderColor: gridColor,
           textStyle: {
             color: textColor,

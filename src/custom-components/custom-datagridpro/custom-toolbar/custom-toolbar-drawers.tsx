@@ -57,7 +57,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   onStartDateChangeClick?: () => void;
   onColumnsButtonClick?: () => void;
   onDensitySelectorClick?: () => void;
-  onExportButtonClick?: () => void;
+  onExportButtonClick?: React.MouseEventHandler<HTMLButtonElement>;
   menuItems?: MenuItemInfo[];
   showCustomMenuButton?: boolean;
   showCustomMenuButtonOnClick?: boolean;

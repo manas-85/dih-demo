@@ -1,3 +1,5 @@
+import { BaseDataType, BaseDropdownGroup, BaseDropdownValue } from './ticket-shared';
+
 // Form Configuration Types based on the API documentation
 
 export interface FormConfiguration {
@@ -55,40 +57,25 @@ export interface InputConfig {
   isPersisted?: boolean;
 }
 
-export interface DataType {
+export interface DataType extends BaseDataType {
   id: number;
-  typeName: string;
   validationRules: Record<string, any>;
 }
 
-export interface DropdownGroup {
-  id: string;
-  groupName: string;
+export interface DropdownGroup extends BaseDropdownGroup<DropdownValue> {
   allowMultiSelect: boolean;
-  values: DropdownValue[];
 }
 
-export interface DropdownValue {
-  id: string;
-  value: string;
-  displayText: string;
-  sortOrder: number;
+export interface DropdownValue extends BaseDropdownValue {
   isActive: boolean;
 }
 
-export interface OptionGroup {
-  id: string;
-  groupName: string;
+export interface OptionGroup extends BaseDropdownGroup<OptionValue> {
   description: string;
   isMultiSelect: boolean;
-  values: OptionValue[];
 }
 
-export interface OptionValue {
-  id: string;
-  value: string;
-  displayText: string;
-  sortOrder: number;
+export interface OptionValue extends BaseDropdownValue {
   isActive: boolean;
 }
 

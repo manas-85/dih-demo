@@ -61,7 +61,6 @@ The project includes the following environment files:
 | `JWT_SECRET` | JWT signing secret | `your-jwt-secret` |
 | `JWT_EXPIRES_IN` | JWT token expiration | `15m` |
 | `REFRESH_TOKEN_EXPIRES_IN` | Refresh token expiration | `7d` |
-| `CSRF_SECRET` | CSRF protection secret | `your-csrf-secret` |
 
 ### API Configuration
 

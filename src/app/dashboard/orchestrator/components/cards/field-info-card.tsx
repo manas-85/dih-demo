@@ -18,7 +18,7 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faLocationDot, faTicket, faCube } from '@fortawesome/pro-regular-svg-icons';
-import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import type { IconProp, IconDefinition } from '@fortawesome/fontawesome-svg-core';
 
 import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { assetsCreationAPI } from '@/app/api/assets/creation-editing';
@@ -59,7 +59,7 @@ const DATA_TYPE_LABELS: Record<number, string> = {
   [DataTypeEnum.BarCode]: 'Barcode',
 };
 
-const MODULE_META: Record<FieldInfoModule, { label: string; color: string; icon: any }> = {
+const MODULE_META: Record<FieldInfoModule, { label: string; color: string; icon: IconDefinition }> = {
   assets: { label: 'Assets', color: '#8b5cf6', icon: faCube },
   tickets: { label: 'Tickets', color: '#3b82f6', icon: faTicket },
   locations: { label: 'Locations', color: '#10b981', icon: faLocationDot },
@@ -104,7 +104,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
                 name: f.displayName || f.fieldName,
                 dataType: DATA_TYPE_LABELS[f.dataTypeId] || f.dataTypeName || 'Text',
                 required: f.isRequired,
-                options: f.initialOptions?.map((o: any) => o.displayText || o.label || o.value).join(', ') || '—',
+                options: f.initialOptions?.map((o) => o.label || o.value).join(', ') || '—',
               }));
             break;
           }
@@ -114,13 +114,13 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
             const firstType = types[0];
             name = firstType.name;
             const config = await fetchTicketTypeConfiguration(firstType.id);
-            rows = (config.configuredFields as any[])
-              .sort((a: any, b: any) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-              .map((f: any) => ({
+            rows = config.configuredFields
+              .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+              .map((f) => ({
                 name: f.displayName || f.fieldName,
-                dataType: DATA_TYPE_LABELS[f.dataTypeId] || f.dataTypeName || 'Text',
+                dataType: DATA_TYPE_LABELS[f.dataTypeId ?? DataTypeEnum.Text] || f.dataTypeName || 'Text',
                 required: f.isRequired ?? false,
-                options: (f.initialOptions || f.InitialOptions)?.map((o: any) => o.displayText || o.label || o.value).join(', ') || '—',
+                options: (f.initialOptions || f.InitialOptions)?.map((o) => o.label || o.value).join(', ') || '—',
               }));
             break;
           }
@@ -143,7 +143,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
                 name: f.displayName || f.fieldName || '',
                 dataType: DATA_TYPE_LABELS[f.dataType?.id ? parseInt(f.dataType.id) : DataTypeEnum.Text] || f.dataTypeName || 'Text',
                 required: f.isRequired ?? false,
-                options: f.dropdownSelections?.map((o: any) => o.displayText || o.value).join(', ') || '—',
+                options: f.dropdownSelections?.map((o) => o.displayText || o.value).join(', ') || '—',
               }));
             break;
           }
@@ -153,8 +153,8 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
           setFields(rows);
           setTypeName(name);
         }
-      } catch (err: any) {
-        if (!cancelled) setError(err?.message || 'Failed to load fields');
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load fields');
       } finally {
         if (!cancelled) setLoading(false);
       }

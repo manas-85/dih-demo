@@ -496,13 +496,15 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
             type: 'location_id',
         }));
 
-    const filteredCitySuggestions = data
+    const filteredCitySuggestions = status === 'OK'
+        ? data
         .filter(({description}) => description.toLowerCase().includes(value.toLowerCase()))
         .map(({place_id, description}) => ({
             id: place_id,
             description,
             type: 'city',
-        }));
+        }))
+        : [];
 
     // Filter and format custom locations for display in suggestions
     const filteredCustomLocationSuggestions = customLocations
@@ -532,7 +534,7 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
                         placeholder='Search by Location ID or City (Worldwide)'
                         onKeyDown={handleKeyDown}
                     />
-                    {status === 'OK' && (
+                    {combinedSuggestions.length > 0 && (
                         <ComboboxPopover portal={false}>
                             <ComboboxList
                                 style={{
@@ -552,75 +554,73 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
                                     padding: 0,
                                 }}
                             >
-                                {combinedSuggestions.length > 0 ? (
-                                    <>
-                                        {filteredLocationIdSuggestions.length > 0 && (
-                                            <>
-                                                <SectionHeader>Location IDs</SectionHeader>
-                                                {filteredLocationIdSuggestions.map(suggestion => (
-                                                    <StyledComboboxOption key={suggestion.id}
-                                                                          value={suggestion.description}>
-                                                        <SuggestionIcon>
-                                                            <svg width='16' height='16' viewBox='0 0 24 24'
-                                                                 fill='currentColor'>
-                                                                <path
-                                                                    d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'/>
-                                                            </svg>
-                                                        </SuggestionIcon>
-                                                        <SuggestionContent>
-                                                            <SuggestionTitle>{suggestion.description}</SuggestionTitle>
-                                                            <SuggestionSubtitle>Location ID</SuggestionSubtitle>
-                                                        </SuggestionContent>
-                                                    </StyledComboboxOption>
-                                                ))}
-                                            </>
-                                        )}
-                                        {filteredCitySuggestions.length > 0 && (
-                                            <>
-                                                <SectionHeader>Places</SectionHeader>
-                                                {filteredCitySuggestions.map(suggestion => (
-                                                    <StyledComboboxOption key={suggestion.id}
-                                                                          value={suggestion.description}>
-                                                        <SuggestionIcon>
-                                                            <svg width='16' height='16' viewBox='0 0 24 24'
-                                                                 fill='currentColor'>
-                                                                <path
-                                                                    d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'/>
-                                                            </svg>
-                                                        </SuggestionIcon>
-                                                        <SuggestionContent>
-                                                            <SuggestionTitle>{suggestion.description}</SuggestionTitle>
-                                                            <SuggestionSubtitle>Place</SuggestionSubtitle>
-                                                        </SuggestionContent>
-                                                    </StyledComboboxOption>
-                                                ))}
-                                            </>
-                                        )}
-                                        {/* Custom Locations Section - Results from GPS API */}
-                                        {filteredCustomLocationSuggestions.length > 0 && (
-                                            <>
-                                                {/* {JSON.stringify(filteredCustomLocationSuggestions)} */}
-                                                <SectionHeader>Custom Locations</SectionHeader>
-                                                {filteredCustomLocationSuggestions.map(suggestion => (
-                                                    <StyledComboboxOption key={suggestion.id} value={suggestion.id}>
-                                                        <SuggestionIcon>
-                                                            {/* Location pin icon for custom locations */}
-                                                            <svg width='16' height='16' viewBox='0 0 24 24'
-                                                                 fill='currentColor'>
-                                                                <path
-                                                                    d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'/>
-                                                            </svg>
-                                                        </SuggestionIcon>
-                                                        <SuggestionContent>
-                                                            <SuggestionTitle>{suggestion.id}</SuggestionTitle>
-                                                            <SuggestionSubtitle>Custom Location</SuggestionSubtitle>
-                                                        </SuggestionContent>
-                                                    </StyledComboboxOption>
-                                                ))}
-                                            </>
-                                        )}
-                                    </>
-                                ) : null}
+                                <>
+                                    {filteredLocationIdSuggestions.length > 0 && (
+                                        <>
+                                            <SectionHeader>Location IDs</SectionHeader>
+                                            {filteredLocationIdSuggestions.map(suggestion => (
+                                                <StyledComboboxOption key={suggestion.id}
+                                                                      value={suggestion.description}>
+                                                    <SuggestionIcon>
+                                                        <svg width='16' height='16' viewBox='0 0 24 24'
+                                                             fill='currentColor'>
+                                                            <path
+                                                                d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'/>
+                                                        </svg>
+                                                    </SuggestionIcon>
+                                                    <SuggestionContent>
+                                                        <SuggestionTitle>{suggestion.description}</SuggestionTitle>
+                                                        <SuggestionSubtitle>Location ID</SuggestionSubtitle>
+                                                    </SuggestionContent>
+                                                </StyledComboboxOption>
+                                            ))}
+                                        </>
+                                    )}
+                                    {filteredCitySuggestions.length > 0 && (
+                                        <>
+                                            <SectionHeader>Places</SectionHeader>
+                                            {filteredCitySuggestions.map(suggestion => (
+                                                <StyledComboboxOption key={suggestion.id}
+                                                                      value={suggestion.description}>
+                                                    <SuggestionIcon>
+                                                        <svg width='16' height='16' viewBox='0 0 24 24'
+                                                             fill='currentColor'>
+                                                            <path
+                                                                d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'/>
+                                                        </svg>
+                                                    </SuggestionIcon>
+                                                    <SuggestionContent>
+                                                        <SuggestionTitle>{suggestion.description}</SuggestionTitle>
+                                                        <SuggestionSubtitle>Place</SuggestionSubtitle>
+                                                    </SuggestionContent>
+                                                </StyledComboboxOption>
+                                            ))}
+                                        </>
+                                    )}
+                                    {/* Custom Locations Section - Results from GPS API */}
+                                    {filteredCustomLocationSuggestions.length > 0 && (
+                                        <>
+                                            {/* {JSON.stringify(filteredCustomLocationSuggestions)} */}
+                                            <SectionHeader>Custom Locations</SectionHeader>
+                                            {filteredCustomLocationSuggestions.map(suggestion => (
+                                                <StyledComboboxOption key={suggestion.id} value={suggestion.id}>
+                                                    <SuggestionIcon>
+                                                        {/* Location pin icon for custom locations */}
+                                                        <svg width='16' height='16' viewBox='0 0 24 24'
+                                                             fill='currentColor'>
+                                                            <path
+                                                                d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'/>
+                                                        </svg>
+                                                    </SuggestionIcon>
+                                                    <SuggestionContent>
+                                                        <SuggestionTitle>{suggestion.id}</SuggestionTitle>
+                                                        <SuggestionSubtitle>Custom Location</SuggestionSubtitle>
+                                                    </SuggestionContent>
+                                                </StyledComboboxOption>
+                                            ))}
+                                        </>
+                                    )}
+                                </>
                             </ComboboxList>
                         </ComboboxPopover>
                     )}

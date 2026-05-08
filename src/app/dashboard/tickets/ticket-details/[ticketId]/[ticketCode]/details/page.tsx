@@ -24,7 +24,7 @@ import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
-import Select from '@mui/material/Select';
+import Select, { type SelectChangeEvent } from '@mui/material/Select';
 import CircularProgress from '@mui/material/CircularProgress';
 import Popover from '@mui/material/Popover';
 import Box from '@mui/material/Box';
@@ -38,7 +38,15 @@ import {
   GridCellParams,
   MuiEvent,
   useGridApiRef,
+  GridRenderCellParams,
+  GridRenderEditCellParams,
+  GridRowClassNameParams,
+  GridGroupNode,
+  GridRowSelectionModel,
+  GridColumnVisibilityModel,
+  GridRowId,
 } from '@mui/x-data-grid-premium';
+import type { GridApi as GridApiCommunity } from '@mui/x-data-grid';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 import { formatLastModifiedDate } from '@/lib/utils/helpers';
 import { TaskDetailsDrawer } from 'src/sections/dashboard/tickets/task-details-drawer';
@@ -71,14 +79,24 @@ import type {
   ValidationResultMap,
   FormulaResultMap,
 } from 'src/types/ticket-details';
-import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
+import type { UpdateTicketFormDataRequest, UpdateMediaFile, UpdateDropdownSelection, UpdateFormField, UpdateSectionInstance } from 'src/types/ticket-details';
 // import type { TicketSummaryResponse } from '@/types/tickets';
-import type { FieldDependenciesResponse, TicketTypeRulesClientPayloadResponse } from 'src/types/ticket-types';
+import type { FieldDependenciesResponse, FieldDependencyMapping, FieldDependencyMappingRequest } from 'src/types/ticket-types';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { downloadFileFromDataUrl } from '@/lib/utils/helpers';
-import { ResponseState } from '@/types/ticket-details';
+import {
+  ResponseState,
+  TicketFormDropdownOption,
+  TicketFormMediaItem,
+  OriginalDropdownSelection,
+  TicketFormRow,
+  TicketFormFieldValue,
+  TicketFormValues,
+  TicketFormItineraryGroup,
+} from '@/types/ticket-details';
+import { HttpErrorResponse } from '@/types/api';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { useUnsavedChanges } from 'src/lib/hooks/use-unsaved-changes';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
@@ -535,7 +553,7 @@ const DATA_GRID_STYLES_LIST_VIEW: SxProps<Theme> = {
  * @param data - Array of ticket form rows with hierarchy and responseState
  * @returns Array of CompletedCount objects for sections and instances
  */
-const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
+const calculateCompletedCounts = (data: TicketFormRow[]): CompletedCount[] => {
   const result: CompletedCount[] = [];
   const sectionStats = new Map<string, { total: number; completed: number }>();
   const instanceStats = new Map<string, { total: number; completed: number }>();
@@ -604,11 +622,11 @@ const getTreeDataPath: DataGridPremiumProps['getTreeDataPath'] = row => row.hier
 interface OptimizedTextFieldProps {
   initialValue: string;
   placeholder: string;
-  rowId: string;
-  api: any;
-  onValueChange: (rowId: string, value: any, api: any) => void;
+  rowId: GridRowId;
+  api: GridApiCommunity;
+  onValueChange: (rowId: GridRowId, value: string | Date | null, api: GridApiCommunity) => void;
   type?: string;
-  inputProps?: any;
+  inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }
 
 /**
@@ -694,10 +712,10 @@ OptimizedTextField.displayName = 'OptimizedTextField';
 
 interface OptimizedSelectProps {
   initialValue: string;
-  options: any[];
-  rowId: string;
-  api: any;
-  onValueChange: (rowId: string, value: any, api: any) => void;
+  options: TicketFormDropdownOption[];
+  rowId: GridRowId;
+  api: GridApiCommunity;
+  onValueChange: (rowId: GridRowId, value: string | Date | null, api: GridApiCommunity) => void;
 }
 
 /**
@@ -717,7 +735,7 @@ const OptimizedSelect = memo(({ initialValue, options, rowId, api, onValueChange
   }, [initialValue]);
 
   const handleChange = useCallback(
-    (e: any) => {
+    (e: SelectChangeEvent<string>) => {
       const newValue = e.target.value;
       setLocalValue(newValue);
       onValueChange(rowId, newValue, api);
@@ -742,7 +760,7 @@ const OptimizedSelect = memo(({ initialValue, options, rowId, api, onValueChange
       MenuProps={selectMenuProps}
     >
       <MenuItem value=''>-</MenuItem>
-      {options.map((opt: any) => {
+      {options.map((opt) => {
         const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
         const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
         return (
@@ -763,24 +781,24 @@ OptimizedSelect.displayName = 'OptimizedSelect';
  * @param name - The name to generate initials from
  * @returns Initials string (e.g., "JD" for "John Doe")
  */
-const generateAvatarInitials = (name: any): string => {
-  if (typeof name !== 'string' || !name.trim()) {
-    return ''; // Return an empty string if name is undefined or not a string
+const generateAvatarInitials = (name: string): string => {
+  if (!name.trim()) {
+    return '';
   }
   const nameParts = name.split(' ');
-  return nameParts.map((part: any) => part.trim()[0]?.toUpperCase() || '').join('');
+  return nameParts.map((part) => part.trim()[0]?.toUpperCase() || '').join('');
 };
 
 /**
  * Check if a section is repeatable (itinerary) based on row hierarchy
  * Moved to module level as it's a pure function
  */
-const isSectionItinerary = (params: any, rows: any[]): boolean => {
+const isSectionItinerary = (params: GridCellParams, rows: TicketFormRow[]): boolean => {
   const depth = params?.rowNode?.depth ?? 0;
   const label = params?.formattedValue;
   if (!label || !Array.isArray(rows)) return false;
   if (depth !== 0) return false;
-  return rows.some((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === label);
+  return rows.some((r) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === label);
 };
 
 /**
@@ -789,8 +807,8 @@ const isSectionItinerary = (params: any, rows: any[]): boolean => {
  * @param resp - The API response containing form sections and fields
  * @returns Array of flattened row objects for the DataGrid
  */
-const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] => {
-  const rows: any[] = [];
+const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): TicketFormRow[] => {
+  const rows: TicketFormRow[] = [];
   let autoId = 1;
 
   const getRequirement = (field: FormFieldResponse, group: InputConfig['inputTypeGroup']) => {
@@ -798,7 +816,9 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
     if (!cfg) return false;
     // Prefer config-level requirement; fallback to dropdownGroup requirement (if present)
     const cfgRequired = cfg.requirementLevel === 'required';
-    const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues) ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required' : false;
+    const groupRequired = Array.isArray(cfg.dropdownGroupValues) && cfg.dropdownGroupValues.length > 0
+      ? (cfg.dropdownGroupValues[0] as unknown as { requirementLevel?: string })?.requirementLevel === 'required'
+      : false;
     return cfgRequired || groupRequired;
   };
 
@@ -811,23 +831,22 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
 
   const getOptionChoiceConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'OPTION_CHOICE');
 
-  const extractDropdownValues = (cfg: any) => {
+  const extractDropdownValues = (cfg: InputConfig | undefined): TicketFormDropdownOption[] => {
     if (!cfg) return [];
-    // New API: direct arrays on dropdownGroupValues (for VALUE) or optionGroupValues (for OPTION_CHOICE)
-    let values: any[] | undefined = undefined;
-    if (Array.isArray(cfg?.dropdownGroupValues)) {
-      values = cfg.dropdownGroupValues;
-    } else if (Array.isArray(cfg?.optionGroupValues)) {
-      values = cfg.optionGroupValues;
-    } else if (Array.isArray(cfg?.dropdownGroup)) {
-      // Legacy: dropdownGroup was an array with an object containing .values
-      const g = cfg.dropdownGroup[0];
-      if (g?.values && Array.isArray(g.values)) values = g.values;
+    const raw = cfg as unknown as Record<string, unknown>;
+    let values: TicketFormDropdownOption[] | undefined = undefined;
+    if (Array.isArray(raw.dropdownGroupValues)) {
+      values = raw.dropdownGroupValues as TicketFormDropdownOption[];
+    } else if (Array.isArray(raw.optionGroupValues)) {
+      values = raw.optionGroupValues as TicketFormDropdownOption[];
+    } else if (Array.isArray(raw.dropdownGroup)) {
+      const g = (raw.dropdownGroup as Record<string, unknown>[])[0];
+      if (g?.values && Array.isArray(g.values)) values = g.values as TicketFormDropdownOption[];
     }
     if (!Array.isArray(values)) return [];
     return values
-      .filter((v: any) => v?.isActive !== false)
-      .sort((a: any, b: any) => {
+      .filter((v) => v?.isActive !== false)
+      .sort((a, b) => {
         const sa = typeof a.sortOrder === 'number' ? a.sortOrder : 0;
         const sb = typeof b.sortOrder === 'number' ? b.sortOrder : 0;
         return sa - sb;
@@ -850,7 +869,7 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
     const optionChoiceOptions = extractDropdownValues(optionCfg);
 
     // Map media files from API response to the format expected by the grid
-    const media = (field.mediaFiles || []).map((mediaFile: any) => ({
+    const media: TicketFormMediaItem[] = (field.mediaFiles || []).map((mediaFile) => ({
       objectName: mediaFile.objectName || '',
       fileName: mediaFile.fileName || '',
       objectPath: mediaFile.fileUrl || '',
@@ -862,9 +881,9 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
     }));
 
     // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
-    const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
-      dropdownResponseId: ds.dropdownResponseId || null,
-      dropdownGroupValueId: ds.valueId || ds.dropdownGroupValueId || null,
+    const originalDropdownSelections: OriginalDropdownSelection[] = (field.dropdownSelections || []).map((ds) => ({
+      dropdownResponseId: (ds as unknown as { dropdownResponseId?: string }).dropdownResponseId || null,
+      dropdownGroupValueId: ds.valueId || (ds as unknown as { dropdownGroupValueId?: string }).dropdownGroupValueId || null,
       value: ds.value || '',
       displayText: ds.displayText || '',
       selectionOrder: ds.selectionOrder || 0,
@@ -880,7 +899,7 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
 
         // Try to find the matching option by valueId (dropdownGroupValueId)
         const matchingOption = firstSelection.dropdownGroupValueId
-          ? valueDropdownOptions.find((opt: any) => opt.id === firstSelection.dropdownGroupValueId)
+          ? valueDropdownOptions.find((opt) => opt.id === firstSelection.dropdownGroupValueId)
           : null;
 
         if (matchingOption) {
@@ -967,28 +986,21 @@ const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] =
 };
 
 /**
- * Applies section-level readOnly overrides from ticket-type rules onto form details.
+ * Applies section-level readOnly from the ticket details response onto the full hierarchy.
  *
- * - If a section is listed in `sectionActions` as `'readonly'` → readOnly.
- * - If a section is listed in `sectionActions` as `'edit'`     → editable.
- * - If a section is NOT listed in `sectionActions`             → falls back to `defaultReadOnly`.
- *
- * Instances and fields within each section inherit the resolved readOnly value.
+ * - `sectionAction === 'readonly'` => readOnly.
+ * - `sectionAction === 'edit'`     => editable.
+ * - Any other/empty action keeps the existing section `isReadOnly` value.
+ * - Instances and fields inherit the resolved section readOnly value.
  */
-const applySectionReadOnlyFromRules = (
-  formDetails: GetTicketFormDetailsResponse,
-  rules: TicketTypeRulesClientPayloadResponse
-): GetTicketFormDetailsResponse => {
-  const sectionActions = rules?.sectionActions || {};
-  const defaultReadOnly = rules?.defaultReadOnly === true;
-
+const applySectionReadOnlyFromApi = (formDetails: GetTicketFormDetailsResponse): GetTicketFormDetailsResponse => {
   if (!Array.isArray(formDetails?.sections)) return formDetails;
 
   return {
     ...formDetails,
     sections: formDetails.sections.map((section: FormSection) => {
-      const action = sectionActions[section.sectionId];
-      const sectionIsReadOnly = action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
+      const sectionAction = String(section?.sectionAction || '').toLowerCase();
+      const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : !!section?.isReadOnly;
 
       return {
         ...section,
@@ -1013,13 +1025,13 @@ const applySectionReadOnlyFromRules = (
  * @param ticketId - The ticket ID
  * @returns UpdateTicketFormDataRequest object
  */
-const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, dirtyRowIds?: Set<string>): UpdateTicketFormDataRequest => {
+const buildUpdateRequestFromRows = (rows: TicketFormRow[], ticketId: string | undefined, dirtyRowIds?: Set<string>): UpdateTicketFormDataRequest => {
   const safeTicketId = ticketId ?? '';
   if (!rows || rows.length === 0) return { ticketId: safeTicketId, sections: [] };
 
   // Helper: Build option lookup map for O(1) access - called once per row's options array
-  const buildOptionMap = (options: any[]): Map<string, any> => {
-    const map = new Map<string, any>();
+  const buildOptionMap = (options: TicketFormDropdownOption[]): Map<string, TicketFormDropdownOption> => {
+    const map = new Map<string, TicketFormDropdownOption>();
     if (!Array.isArray(options)) return map;
     for (let i = 0; i < options.length; i++) {
       const opt = options[i];
@@ -1030,8 +1042,8 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
   };
 
   // Helper: Build dropdown selections lookup map for O(1) access
-  const buildDropdownSelectionsMap = (selections: any[]): Map<string, any> => {
-    const map = new Map<string, any>();
+  const buildDropdownSelectionsMap = (selections: OriginalDropdownSelection[]): Map<string, OriginalDropdownSelection> => {
+    const map = new Map<string, OriginalDropdownSelection>();
     if (!Array.isArray(selections)) return map;
     for (let i = 0; i < selections.length; i++) {
       const ds = selections[i];
@@ -1043,17 +1055,18 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
   };
 
   // Helper: Get media key for consistent lookups
-  const getMediaKey = (m: any): string => {
+  const getMediaKey = (m: TicketFormMediaItem | string | null): string => {
     if (!m) return '';
-    return String(m?.mediaFileId || m?.objectName || m);
+    if (typeof m === 'string') return m;
+    return String(m.mediaFileId || m.objectName || '');
   };
 
   // Helper: Convert media item to API format
-  const mediaToApiFormat = (m: any, isDeleted: boolean): any => {
+  const mediaToApiFormat = (m: TicketFormMediaItem | string | null, isDeleted: boolean): UpdateMediaFile => {
     if (m && typeof m === 'object') {
       const objectName = m.objectName || '';
       const fileUrl = m.objectPath || m.fileUrl || '';
-      const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+      const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '') || '';
       return {
         mediaFileId: m.mediaFileId || null,
         fileName,
@@ -1084,7 +1097,7 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
   };
 
   // Group rows by section - O(n)
-  const bySection = new Map<string, any[]>();
+  const bySection = new Map<string, TicketFormRow[]>();
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (!Array.isArray(r.hierarchy)) continue;
@@ -1095,12 +1108,12 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
     bySection.get(secId)!.push(r);
   }
 
-  const sections: any[] = [];
+  const sections: UpdateSectionInstance[] = [];
 
   // Process each section
   for (const [secId, sectionRows] of bySection) {
     // Group by instance - O(sectionRows)
-    const byInstance = new Map<string, any[]>();
+    const byInstance = new Map<string, TicketFormRow[]>();
     for (let i = 0; i < sectionRows.length; i++) {
       const r = sectionRows[i];
       const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
@@ -1119,7 +1132,7 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
       }
 
       // Process fields - O(instanceRows × m) where m = max media per row
-      const fields: any[] = [];
+      const fields: UpdateFormField[] = [];
       for (let i = 0; i < instanceRows.length; i++) {
         const r = instanceRows[i];
         const rowId = String(r?.id ?? '');
@@ -1141,7 +1154,7 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
         }
 
         // Resolve dropdown selections - O(1) lookups
-        let dropdownSelections: any[] = [];
+        let dropdownSelections: UpdateDropdownSelection[] = [];
         if (r.dataTypeId === 4 && r.value != null) {
           const match = valueDropdownMap.get(String(r.value));
           if (match?.id) {
@@ -1162,20 +1175,20 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
         const currentMedia = Array.isArray(r.media) ? r.media : [];
 
         // Build lookup maps - O(m)
-        const currentMediaMap = new Map<string, any>();
+        const currentMediaMap = new Map<string, TicketFormMediaItem>();
         for (let j = 0; j < currentMedia.length; j++) {
           const key = getMediaKey(currentMedia[j]);
           if (key) currentMediaMap.set(key, currentMedia[j]);
         }
 
-        const originalMediaMap = new Map<string, any>();
+        const originalMediaMap = new Map<string, TicketFormMediaItem>();
         for (let j = 0; j < originalMedia.length; j++) {
           const key = getMediaKey(originalMedia[j]);
           if (key) originalMediaMap.set(key, originalMedia[j]);
         }
 
         // Process original media (mark deleted if not in current) - O(m)
-        const mediaFiles: any[] = [];
+        const mediaFiles: UpdateMediaFile[] = [];
         for (let j = 0; j < originalMedia.length; j++) {
           const m = originalMedia[j];
           const key = getMediaKey(m);
@@ -1197,12 +1210,13 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
         fields.push({
           fieldResponseId: r.fieldResponseId || null,
           formFieldId: r.formFieldId,
-          valueData: isDropdownValue ? null : r.value === '' ? null : r.value,
+          valueData: isDropdownValue ? null : r.value === '' ? null : typeof r.value === 'string' ? r.value : r.value instanceof Date ? r.value.toISOString() : null,
           optionGroupValueId: optionId,
           notesData: r.comments || null,
           dropdownSelections,
           responseTags: [],
           mediaFiles,
+          isCompleted: r.responseState === ResponseState.Completed,
           isDeleted: false,
         });
       }
@@ -1215,7 +1229,7 @@ const buildUpdateRequestFromRows = (rows: any[], ticketId: string | undefined, d
       sections.push({
         sectionInstanceId: null,
         formSectionId: secId,
-        instanceId: instanceId,
+        instanceId: instanceId || '',
         instanceName: instLabel,
         sortOrder: 0,
         isDeleted: isInstanceDeleted,
@@ -1247,9 +1261,7 @@ const Page = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [response, setResponse] = useState<GetTicketFormDetailsResponse | null>(null);
   // const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
-  const [rulesPayload, setRulesPayload] = useState<TicketTypeRulesClientPayloadResponse | null>(null);
-  // Dependency payload is intentionally stored separately from rulesPayload.
-  // Product can evolve dropdown dependency behavior independently from rule engine rules.
+  // Dependency payload is stored separately from form rules (conditions/formulas/validations).
   const [fieldDependencies, setFieldDependencies] = useState<FieldDependenciesResponse | null>(null);
   const [formRules, setFormRules] = useState<GetFormRulesResponse | null>(null);
   // state management
@@ -1277,25 +1289,25 @@ const Page = () => {
   const [openMediaDrawer, setOpenMediaDrawer] = React.useState<boolean>(false);
   const [mediaEditRowId, setMediaEditRowId] = React.useState<string | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
-  const [selectedFieldRow, setSelectedFieldRow] = React.useState<any | null>(null);
+  const [selectedFieldRow, setSelectedFieldRow] = React.useState<TicketFormRow | null>(null);
   const [files, setFiles] = useState<File[]>([]);
-  const [uploadedMediaUrls, setUploadedMediaUrls] = useState<any[]>([]);
-  const [itineraries, setItineraries] = useState<any[]>([]);
-  const [ticketsData, setTicketsData] = useState<any[]>([]);
+  const [uploadedMediaUrls, setUploadedMediaUrls] = useState<TicketFormMediaItem[]>([]);
+  const [itineraries, setItineraries] = useState<TicketFormItineraryGroup[]>([]);
+  const [ticketsData, setTicketsData] = useState<TicketFormRow[]>([]);
   const [dynamicItineraries, setDynamicItineraries] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [isProcessingRules, setIsProcessingRules] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [searchValue, setSearchValue] = useState<string>('');
   const [showDiscardDialog, setShowDiscardDialog] = useState<boolean>(false);
-  const [columnVisibilityModel, setColumnVisibilityModel] = React.useState({
+  const [columnVisibilityModel, setColumnVisibilityModel] = React.useState<GridColumnVisibilityModel>({
     tags: false,
     lastUpdated: false,
     comments: true,
   });
   // ── Notes popover state (click-to-edit popover for the notes column) ────────
   const [notesPopoverAnchor, setNotesPopoverAnchor] = React.useState<HTMLElement | null>(null);
-  const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<string | null>(null);
+  const [notesPopoverRowId, setNotesPopoverRowId] = React.useState<GridRowId | null>(null);
   const [notesPopoverValue, setNotesPopoverValue] = React.useState<string>('');
   const [notesPopoverMaxLength, setNotesPopoverMaxLength] = React.useState<number>(1000);
   // Lightweight trigger for dropdown dependency recomputation only when VALUE dropdowns change.
@@ -1305,14 +1317,14 @@ const Page = () => {
   // ── Derived labels for the media drawer header ──────────────────────────────
   const mediaDrawerField = React.useMemo(() => {
     if (!mediaEditRowId) return 'Field';
-    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
+    const row = ticketsData.find((r) => String(r.id) === String(mediaEditRowId));
     const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
     return (h.length === 3 ? h[2] : h[1]) || 'Field';
   }, [ticketsData, mediaEditRowId]);
 
   const mediaDrawerSection = React.useMemo(() => {
     if (!mediaEditRowId) return 'Section';
-    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
+    const row = ticketsData.find((r) => String(r.id) === String(mediaEditRowId));
     const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
     return h[0] || 'Section';
   }, [ticketsData, mediaEditRowId]);
@@ -1320,7 +1332,7 @@ const Page = () => {
   // ── Formik baseline & async-load tracking ───────────────────────────────────
   // baselineRef is the snapshot of the last known "clean" form values, used by discard
   // and dirty detection. loadVersionRef gates stale async responses (see below).
-  const baselineRef = useRef<any>({});
+  const baselineRef = useRef<TicketFormValues>({});
 
   // Monotonic load id — bumped at the start of each fetch flight so stale responses can be ignored
   // when the user navigates between tickets faster than the API responds.
@@ -1328,9 +1340,9 @@ const Page = () => {
   const formRulesAbortRef = useRef<AbortController | null>(null);
 
   /** Converts flat DataGrid rows into a Formik-shaped values object keyed by row id */
-  const buildFormValuesFromRows = (rows: any[]) => {
-    const values: any = {};
-    (rows || []).forEach((r: any) => {
+  const buildFormValuesFromRows = (rows: TicketFormRow[]): TicketFormValues => {
+    const values: TicketFormValues = {} as TicketFormValues;
+    (rows || []).forEach((r) => {
       if (!r?.id) return;
       values[r.id] = {
         value: r.value,
@@ -1344,13 +1356,13 @@ const Page = () => {
 
   // Formik manages per-row field values. Validation respects rule engine state:
   // hidden fields are skipped, dynamically-required fields are enforced.
-  const formik = useFormik<{ [rowId: string]: { value: any; optionChoice: any; comments: any; media: any[] } }>({
+  const formik = useFormik<TicketFormValues>({
     initialValues: baselineRef.current,
     enableReinitialize: false,
     validate: values => {
-      const errors: any = {};
+      const errors: Record<string, { value?: string; optionChoice?: string }> = {};
       const currentConditions = conditionStatesRef.current;
-      (ticketsData || []).forEach((row: any) => {
+      (ticketsData || []).forEach((row) => {
         const key = row.id;
         // Skip hidden fields — they should not trigger required errors
         const condState = currentConditions?.get(row.formFieldId);
@@ -1438,48 +1450,21 @@ const Page = () => {
   // ── API loading & form lifecycle ────────────────────────────────────────────
 
   /**
-   * Fetches ticket-type rules (section readOnly overrides) and dropdown field dependencies,
-   * then applies the rule effects to response state and ticketsData rows.
+   * Fetches dropdown field dependencies for the current ticket type + form.
    * Stale responses are discarded via `loadVersionRef`.
    */
-  const getTicketTypeRules = async (ticketTypeId: string, statusId: string, formId: string, version: number) => {
+  const getFieldDependenciesData = async (ticketTypeId: string, formId: string, version: number) => {
     setIsProcessingRules(true);
     try {
-      const [rules, fieldDependencies] = await Promise.all([
-        ticketTypesApi.getTicketTypeRulesClientPayload(ticketTypeId, statusId),
-        ticketTypesApi.getFieldDependencies(ticketTypeId, formId),
-      ]);
+      const fieldDependencies = await ticketTypesApi.getFieldDependencies(ticketTypeId, formId);
       // Ignore if a newer load has started or the component unmounted
       if (!isMounted() || version !== loadVersionRef.current) return;
-      console.log('getTicketTypeRulesClientPayload response:', rules);
       console.log('getFieldDependencies response:', fieldDependencies);
 
-      setRulesPayload(rules);
       setFieldDependencies(fieldDependencies);
-      const sectionActions = rules?.sectionActions || {};
-      setResponse(prev => {
-        if (!prev) return prev;
-        const manipulated = applySectionReadOnlyFromRules(prev, rules);
-        console.log('getTicketFormDetails manipulated response:', manipulated);
-        return manipulated;
-      });
-      setTicketsData(prevRows =>
-        (prevRows || []).map((row: any) => {
-          const sectionAction = sectionActions?.[row?.sectionId];
-          const defaultReadOnly = rules?.defaultReadOnly === true;
-
-          const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : defaultReadOnly;
-
-          const isReadOnlyFromRules = sectionAction === 'readonly';
-          return {
-            ...row,
-            isReadOnly: sectionIsReadOnly ? true : !!row?.isReadOnly,
-          };
-        })
-      );
     } catch (error) {
       if (!isMounted() || version !== loadVersionRef.current) return;
-      console.error('Error fetching ticket type rules:', error);
+      console.error('Error fetching field dependencies:', error);
     } finally {
       if (isMounted() && version === loadVersionRef.current) setIsProcessingRules(false);
     }
@@ -1525,8 +1510,8 @@ const Page = () => {
         formConditions: parseRules(rules.formConditions as FormRule[]),
         formValidations: parseRules(rules.formValidations as FormRule[]),
       });
-    } catch (error: any) {
-      if (error?.name === 'AbortError' || error?.name === 'CanceledError') return;
+    } catch (error: unknown) {
+      if (error instanceof Error && (error.name === 'AbortError' || error.name === 'CanceledError')) return;
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.error('Error fetching form rules:', error);
     } finally {
@@ -1551,13 +1536,20 @@ const Page = () => {
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.log('getTicketFormDetails response:', response);
 
-      const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
-      setResponse(response);
+      const manipulated = applySectionReadOnlyFromApi(response as GetTicketFormDetailsResponse);
+      const rows = mapTicketFormDetailsToRows(manipulated).map((row) => {
+        const section = manipulated.sections?.find((s: FormSection) => s.sectionId === row.sectionId);
+        const sectionAction = String(section?.sectionAction || '').toLowerCase();
+        const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : !!section?.isReadOnly;
+        return { ...row, isReadOnly: sectionIsReadOnly };
+      });
+
+      setResponse(manipulated);
       setTicketsData(rows);
 
-      // Fetch rules + dropdown field dependencies using IDs from form details response
-      if (response.ticketTypeId && response.statusId && response.formConfigurationId) {
-        getTicketTypeRules(response.ticketTypeId, response.statusId, response.formConfigurationId, version);
+      // Fetch dropdown field dependencies using IDs from form details response
+      if (response.ticketTypeId && response.formConfigurationId) {
+        getFieldDependenciesData(response.ticketTypeId, response.formConfigurationId, version);
       }
 
       // Fetch form rules (field formulas, conditions, validations)
@@ -1599,7 +1591,7 @@ const Page = () => {
   // Returns dynamic sx overrides that depend on `theme.palette` (light/dark zebra striping,
   // divider colours, validation error/warning cell indicators). Static overrides live in
   // the module-level `DATA_GRID_STYLES_LIST_VIEW` constant to avoid re-creation per render.
-  const dataGridStylesListView = (theme: any) => ({
+  const dataGridStylesListView = (theme: Theme) => ({
     '& .edited-cell': {
       backgroundColor: 'success.lightest',
     },
@@ -1883,7 +1875,7 @@ const Page = () => {
     // Formik values are intentionally included because dropdown dependency impact
     // must react immediately when a parent dropdown value changes.
     const currentFormikValues = formikRef.current.values;
-    const mergeFormikValues = (row: any) => {
+    const mergeFormikValues = (row: TicketFormRow) => {
       const fv = currentFormikValues?.[row.id];
       if (!fv) return row;
       return {
@@ -1896,7 +1888,7 @@ const Page = () => {
     };
 
     // Filter out deleted rows and rows hidden by formCondition rules
-    const visibleRows = ticketsData.filter((row: any) => {
+    const visibleRows = ticketsData.filter((row) => {
       if (row.isDeleted) return false;
       if (row.formFieldId && conditionStates.get(row.formFieldId)?.hidden) return false;
       return true;
@@ -1907,12 +1899,12 @@ const Page = () => {
     if (!dependencies.length) return mergedRows;
 
     // Clone rows before mutation so dependency filtering stays pure relative to source rows.
-    const adjustedRows = mergedRows.map((row: any) => ({ ...row }));
+    const adjustedRows = mergedRows.map((row) => ({ ...row }));
 
     // Scope dependencies within the same section instance so repeatable sections are handled safely.
-    const scopeKey = (row: any) => `${row?.sectionId || ''}::${row?.sectionInstanceId || ''}`;
-    const groupedRows = new Map<string, any[]>();
-    adjustedRows.forEach((row: any) => {
+    const scopeKey = (row: TicketFormRow) => `${row?.sectionId || ''}::${row?.sectionInstanceId || ''}`;
+    const groupedRows = new Map<string, TicketFormRow[]>();
+    adjustedRows.forEach((row) => {
       const key = scopeKey(row);
       const group = groupedRows.get(key) || [];
       group.push(row);
@@ -1920,12 +1912,12 @@ const Page = () => {
     });
 
     groupedRows.forEach(group => {
-      const byFormField = new Map<string, any>();
-      group.forEach((row: any) => {
+      const byFormField = new Map<string, TicketFormRow>();
+      group.forEach((row) => {
         if (row?.formFieldId) byFormField.set(String(row.formFieldId), row);
       });
 
-      dependencies.forEach((dep: any) => {
+      dependencies.forEach((dep) => {
         const parentRow = byFormField.get(String(dep?.parentFieldId));
         const childRow = byFormField.get(String(dep?.childFieldId));
         if (!parentRow || !childRow || !Array.isArray(childRow?.valueDropdownOptions)) return;
@@ -1934,7 +1926,7 @@ const Page = () => {
         const hasParentSelection = !(parentValue === null || parentValue === undefined || parentValue === '' || parentValue === '-');
         if (!hasParentSelection) return;
 
-        const parentOption = (Array.isArray(parentRow?.valueDropdownOptions) ? parentRow.valueDropdownOptions : []).find((opt: any) => {
+        const parentOption = (Array.isArray(parentRow?.valueDropdownOptions) ? parentRow.valueDropdownOptions : []).find((opt) => {
           const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
           return String(optVal) === String(parentValue);
         });
@@ -1944,18 +1936,18 @@ const Page = () => {
           return;
         }
 
-        const mapping = (Array.isArray(dep?.mappings) ? dep.mappings : []).find((m: any) => {
+        const mapping = (Array.isArray(dep?.mappings) ? dep.mappings : []).find((m: FieldDependencyMapping & Partial<FieldDependencyMappingRequest>) => {
           const mappingParent = m?.parentValue ?? m?.parentValueId;
           return String(mappingParent) === parentOptionId;
         });
-        const allowedOptionIds = Array.isArray(mapping?.allowedOptions)
-          ? mapping.allowedOptions
+        const allowedOptionIds = Array.isArray((mapping as FieldDependencyMapping & Partial<FieldDependencyMappingRequest>)?.allowedOptions)
+          ? (mapping as FieldDependencyMapping & Partial<FieldDependencyMappingRequest>).allowedOptions!
           : Array.isArray(mapping?.childValueIds)
             ? mapping.childValueIds
             : [];
-        const allowedSet = new Set(allowedOptionIds.map((id: any) => String(id)));
+        const allowedSet = new Set(allowedOptionIds.map((id) => String(id)));
         // Keep option filtering ID-based; display labels are not guaranteed unique/stable.
-        childRow.valueDropdownOptions = childRow.valueDropdownOptions.filter((opt: any) => allowedSet.has(String(opt?.id)));
+        childRow.valueDropdownOptions = childRow.valueDropdownOptions.filter((opt) => allowedSet.has(String(opt?.id)));
       });
     });
 
@@ -1978,7 +1970,7 @@ const Page = () => {
     const matchedInstanceNames = new Set<string>(); // instance-level matches
 
     // First pass: collect matches at field, instance, and section level
-    visibleRows.forEach((row: any) => {
+    visibleRows.forEach((row) => {
       if (!Array.isArray(row.hierarchy)) return;
 
       const sectionLc = (row.hierarchy[0] || '').toLowerCase();
@@ -2000,35 +1992,35 @@ const Page = () => {
     // Priority: field matches > instance matches > section matches
     if (matchedRowIds.size > 0) {
       // Show only matched fields (narrowest filter)
-      return visibleRows.filter((row: any) => matchedRowIds.has(row.id)).map((row: any) => row);
+      return visibleRows.filter((row) => matchedRowIds.has(row.id)).map((row) => row);
     }
 
     if (matchedInstanceNames.size > 0) {
       // Show all fields within matched instances
       return visibleRows
-        .filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]))
-        .map((row: any) => row);
+        .filter((row) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]))
+        .map((row) => row);
     }
 
     if (matchedSectionNames.size > 0) {
       // Fallback: show all fields under matched sections
-      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0])).map((row: any) => row);
+      return visibleRows.filter((row) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0])).map((row) => row);
     }
 
     // Nothing matched
-    return [] as any[];
+    return [] as TicketFormRow[];
   }, [dependencyAdjustedRows, searchValue]);
 
   useEffect(() => {
     if (!fieldDependencies?.dependencies?.length) return;
     const updates: Array<{ id: string; value: string }> = [];
 
-    dependencyAdjustedRows.forEach((row: any) => {
+    dependencyAdjustedRows.forEach((row) => {
       const currentValue = formikRef.current.values?.[row.id]?.value;
       const hasValue = !(currentValue === null || currentValue === undefined || currentValue === '' || currentValue === '-');
       if (!hasValue || !Array.isArray(row?.valueDropdownOptions) || row.valueDropdownOptions.length === 0) return;
 
-      const isStillAllowed = row.valueDropdownOptions.some((opt: any) => {
+      const isStillAllowed = row.valueDropdownOptions.some((opt) => {
         const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
         return String(optVal) === String(currentValue);
       });
@@ -2056,7 +2048,7 @@ const Page = () => {
   // Section names where every leaf row is read-only (used to dim group rows)
   const readOnlySections = React.useMemo(() => {
     const sections = new Map<string, boolean>();
-    filteredTicketsData.forEach((row: any) => {
+    filteredTicketsData.forEach((row) => {
       const section = row.hierarchy?.[0];
       if (!section) return;
       if (sections.get(section) === false) return;
@@ -2067,7 +2059,7 @@ const Page = () => {
 
   // Check if there are any deleted rows
   const hasDeletedRows = React.useMemo(() => {
-    return ticketsData.some((row: any) => row.isDeleted === true);
+    return ticketsData.some((row) => row.isDeleted === true);
   }, [ticketsData]);
 
   // Track previous hasChanges value to avoid unnecessary context calls
@@ -2105,11 +2097,11 @@ const Page = () => {
     }
     // Bump load id so a stale refresh from a prior load won't clobber the post-save state
     const version = ++loadVersionRef.current;
-    const formikValues = formikRef.current.values as any;
+    const formikValues = formikRef.current.values;
     try {
       setIsSaving(true);
       // Merge current Formik values back into rows so we send latest edits
-      const mergedRows = (ticketsData || []).map((r: any) => {
+      const mergedRows = (ticketsData || []).map((r) => {
         const fv = formikValues?.[r.id] || {};
         return {
           ...r,
@@ -2123,10 +2115,10 @@ const Page = () => {
       });
 
       const dirtyRowIds = new Set<string>();
-      (mergedRows || []).forEach((row: any) => {
+      (mergedRows || []).forEach((row) => {
         const rowId = String(row?.id ?? '');
         if (!rowId) return;
-        const baseline = (baselineRef.current as any)?.[rowId] || {};
+        const baseline = baselineRef.current[rowId] || ({} as Partial<TicketFormFieldValue>);
         const current = formikValues?.[rowId] || {};
 
         const mediaChanged =
@@ -2149,34 +2141,29 @@ const Page = () => {
       if (params?.ticketId) {
         const response = await ticketDetailsApi.getTicketFormDetails(params.ticketId);
         if (!isMounted() || version !== loadVersionRef.current) return;
-        const manipulated = rulesPayload
-          ? applySectionReadOnlyFromRules(response as GetTicketFormDetailsResponse, rulesPayload)
-          : (response as GetTicketFormDetailsResponse);
-        const rows = mapTicketFormDetailsToRows(manipulated);
-        setResponse(manipulated);
-        // Re-apply rules onto fresh rows so isReadOnly survives the refresh
-        const sectionActions = rulesPayload?.sectionActions || {};
-        const defaultReadOnly = rulesPayload?.defaultReadOnly === true;
-        const ruledRows = rows.map((row: any) => {
-          const action = sectionActions[row?.sectionId];
-          const sectionIsReadOnly = action === 'readonly' ? true : action === 'edit' ? false : defaultReadOnly;
-          return { ...row, isReadOnly: sectionIsReadOnly ? true : !!row?.isReadOnly };
+        const manipulated = applySectionReadOnlyFromApi(response as GetTicketFormDetailsResponse);
+        const rows = mapTicketFormDetailsToRows(manipulated).map((row) => {
+          const section = manipulated.sections?.find((s: FormSection) => s.sectionId === row.sectionId);
+          const sectionAction = String(section?.sectionAction || '').toLowerCase();
+          const sectionIsReadOnly = sectionAction === 'readonly' ? true : sectionAction === 'edit' ? false : !!section?.isReadOnly;
+          return { ...row, isReadOnly: sectionIsReadOnly };
         });
+        setResponse(manipulated);
         // Update baseline from fresh data BEFORE updating ticketsData
-        const freshBaseline = buildFormValuesFromRows(ruledRows);
+        const freshBaseline = buildFormValuesFromRows(rows);
         baselineRef.current = freshBaseline;
-        setTicketsData(ruledRows);
+        setTicketsData(rows);
         // Reset formik so form is pristine after save
         formikRef.current.resetForm({ values: freshBaseline });
       } else {
         // If no refresh, reset baseline from current formik values
-        baselineRef.current = formikRef.current.values as any;
+        baselineRef.current = formikRef.current.values;
         formikRef.current.resetForm({ values: baselineRef.current });
       }
-    } catch (e) {
+    } catch (e: unknown) {
       if (!isMounted() || version !== loadVersionRef.current) return;
       console.error(e);
-      const errorObj = e as any;
+      const errorObj = e as HttpErrorResponse;
       const statusCode = errorObj?.status ?? errorObj?.response?.status ?? errorObj?.statusCode;
       const backendMessage =
         errorObj?.error?.message ||
@@ -2186,7 +2173,7 @@ const Page = () => {
         errorObj?.data?.message ||
         errorObj?.data?.error ||
         errorObj?.message ||
-        (typeof errorObj === 'string' ? errorObj : null);
+        (typeof e === 'string' ? e : null);
 
       if (statusCode === 400 && backendMessage) {
         showSnackbar('error', backendMessage);
@@ -2221,11 +2208,10 @@ const Page = () => {
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles(prevFiles => [...prevFiles, ...newFiles]);
     setIsUploading(true);
-    setUploadFileStatus(false); // Disable Add button while uploading
+    setUploadFileStatus(false);
     try {
-      // Upload all dropped files via storage API
       const uploads = await Promise.all(
-        newFiles.map(async (file: any) => {
+        newFiles.map(async (file) => {
           try {
             const res = await storageApi.uploadFile(file);
             return res || null;
@@ -2237,7 +2223,17 @@ const Page = () => {
       );
       const successful = uploads.filter(u => u !== null && u !== undefined);
       if (successful.length > 0) {
-        setUploadedMediaUrls(prev => [...prev, ...successful]);
+        const mapped: TicketFormMediaItem[] = successful.map(u => ({
+          objectName: u.objectName,
+          fileName: u.fileName,
+          objectPath: u.objectPath,
+          fileUrl: u.objectPath || '',
+          contentType: u.contentType,
+          fileSizeBytes: u.fileSizeBytes,
+          mediaFileId: null,
+          description: '',
+        }));
+        setUploadedMediaUrls(prev => [...prev, ...mapped]);
         setUploadFileStatus(true);
       } else {
         // If none uploaded successfully, disable Save again
@@ -2275,19 +2271,19 @@ const Page = () => {
   };
 
   // light gallery
-  const lightGallery = useRef<any>(null);
+  const lightGallery = useRef<unknown>(null);
   const [dynamicEl, setDynamicEl] = useState<Array<{ src: string; thumb: string }>>([]);
 
   // Helper function to check if a file is an image
   // ── Media classification, download, & LightGallery wiring ───────────────────
-  const isImageFile = useCallback((item: any): boolean => {
-    // Check contentType first if available
-    if (item?.contentType) {
-      return item.contentType.startsWith('image/');
+  const isImageFile = useCallback((item: TicketFormMediaItem | string): boolean => {
+    if (typeof item !== 'string') {
+      if (item?.contentType) {
+        return item.contentType.startsWith('image/');
+      }
     }
 
-    // Check file extension from fileName or objectName
-    const fileName = item?.fileName || item?.objectName || (typeof item === 'string' ? item : '');
+    const fileName = typeof item !== 'string' ? (item?.fileName || item?.objectName || '') : item;
     if (!fileName) return false;
 
     const extension = fileName.split('.').pop()?.toLowerCase() || '';
@@ -2323,20 +2319,19 @@ const Page = () => {
   }, []);
 
   // Helper function to get file extension
-  const getFileExtension = useCallback((item: any): string => {
-    const fileName = item?.fileName || item?.objectName || (typeof item === 'string' ? item : '');
+  const getFileExtension = useCallback((item: TicketFormMediaItem | string): string => {
+    const fileName = typeof item !== 'string' ? (item?.fileName || item?.objectName || '') : item;
     if (!fileName) return '';
     return fileName.split('.').pop()?.toLowerCase() || '';
   }, []);
 
   // Function to update dynamicEl based on row.media - only include images for lightGallery
   const updateDynamicEl = useCallback(
-    (media: any) => {
-      // Filter to only include images for lightGallery
-      const imageItems = (Array.isArray(media) ? media : []).filter((item: any) => isImageFile(item));
+    (media: TicketFormMediaItem[]) => {
+      const imageItems = (Array.isArray(media) ? media : []).filter((item) => isImageFile(item));
 
       const updatedDynamicEl = imageItems
-        .map((item: any) => {
+        .map((item) => {
           // Extract URL string from item (handle both string URLs and storage API objects)
           let url = '';
           if (typeof item === 'string') {
@@ -2349,14 +2344,14 @@ const Page = () => {
           const proxyUrl = url ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : '';
           return { src: proxyUrl, thumb: proxyUrl };
         })
-        .filter((item: any) => item.src && item.src.trim() !== ''); // Filter out empty URLs
+        .filter((item) => item.src && item.src.trim() !== '');
       setDynamicEl(updatedDynamicEl);
     },
     [isImageFile]
   );
 
   // Function to download a file
-  const downloadFile = useCallback(async (item: any) => {
+  const downloadFile = useCallback(async (item: TicketFormMediaItem) => {
     if (!item?.objectName) {
       console.error('No URL available for download');
       return;
@@ -2372,7 +2367,7 @@ const Page = () => {
     }
   }, []);
 
-  const onInit = useCallback((detail: any) => {
+  const onInit = useCallback((detail: { instance: unknown }) => {
     if (detail) {
       lightGallery.current = detail.instance;
     }
@@ -2388,7 +2383,7 @@ const Page = () => {
    * - Skip setTicketsData as DataGrid API handles the display
    */
   // ── Cell value change handlers (sync grid + Formik; never touch ticketsData) ──
-  const handleValueChange = useCallback((rowId: string, newValue: any, api: any) => {
+  const handleValueChange = useCallback((rowId: GridRowId, newValue: string | Date | null, api: GridApiCommunity) => {
     // Update the row data in DataGrid (immediate UI update)
     api.updateRows([{ id: rowId, value: newValue }]);
     const row = api.getRow(rowId);
@@ -2405,7 +2400,7 @@ const Page = () => {
    *
    * Performance optimization: Same as handleValueChange
    */
-  const handleDateTimeChange = useCallback((rowId: string, newValue: any, api: any) => {
+  const handleDateTimeChange = useCallback((rowId: GridRowId, newValue: Date | null, api: GridApiCommunity) => {
     if (!newValue) return;
     // Extract and format the time
     const timeString = newValue.toLocaleTimeString([], {
@@ -2423,7 +2418,7 @@ const Page = () => {
   /**
    * Helper to compute placeholder text
    */
-  const getPlaceholder = useCallback((value: any, isMandatory: boolean): string => {
+  const getPlaceholder = useCallback((value: string | Date | null, isMandatory: boolean): string => {
     const isEmpty = value === '-' || value === '' || value === null || value === undefined;
     if (isEmpty && !isMandatory) return 'Select Value';
     if (isEmpty && isMandatory) return 'Select Value *';
@@ -2436,7 +2431,7 @@ const Page = () => {
    */
   // ── Cell renderers (renderEditCell mounts inputs only in edit mode; renderCell for display) ──
   const renderEditCell = useCallback(
-    (params: any) => {
+    (params: GridRenderEditCellParams) => {
       // Only render input fields for leaf nodes (fields), not for section/instance grouping rows
       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
       if (!isLeaf || params?.row?.isReadOnly === true) {
@@ -2486,7 +2481,7 @@ const Page = () => {
           return (
             <DatePicker
               value={currentValue ? new Date(currentValue) : null}
-              onChange={(newValue: any) => {
+              onChange={(newValue: Date | null) => {
                 if (newValue) {
                   handleValueChange(params.id, newValue, params.api);
                 }
@@ -2507,7 +2502,7 @@ const Page = () => {
           return (
             <DateTimePicker
               value={currentValue ? new Date(currentValue) : null}
-              onChange={(newValue: any) => handleDateTimeChange(params.id, newValue, params.api)}
+              onChange={(newValue: Date | null) => handleDateTimeChange(params.id, newValue, params.api)}
               slots={{ textField: TextField }}
               slotProps={{
                 textField: {
@@ -2551,7 +2546,7 @@ const Page = () => {
   /**
    * Helper to get display value for renderCell
    */
-  const getDisplayValue = useCallback((value: any, row: any): string => {
+  const getDisplayValue = useCallback((value: string | Date | null, row: TicketFormRow): string => {
     const isEmpty = value === '-' || value === '' || value === null || value === undefined;
 
     if (isEmpty && row.valueMandatory === false) return 'Select Value';
@@ -2569,14 +2564,14 @@ const Page = () => {
       return formatLastModifiedDate(value);
     }
 
-    return value;
+    return value instanceof Date ? value.toISOString() : value || '';
   }, []);
 
   /**
    * Memoized renderCell function for display mode
    */
   const renderCell = useCallback(
-    (params: any) => {
+    (params: GridRenderCellParams) => {
       // Only render content for leaf nodes (fields), not for section/instance grouping rows
       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
 
@@ -2688,12 +2683,12 @@ const Page = () => {
   const addNewItinerary = useCallback(
     (sectionLabel: string) => {
       // Gather all rows for this section by label
-      const sectionRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel);
+      const sectionRows = ticketsData.filter((r) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel);
       if (sectionRows.length === 0) return;
 
       // Determine the source (first) instance label in order of appearance
       const existingInstanceOrder: string[] = [];
-      sectionRows.forEach((r: any) => {
+      sectionRows.forEach((r) => {
         const inst = r.hierarchy[1];
         if (inst && !existingInstanceOrder.includes(inst)) existingInstanceOrder.push(inst);
       });
@@ -2709,11 +2704,11 @@ const Page = () => {
       }
 
       // Rows to clone
-      const sourceRows = sectionRows.filter((r: any) => r.hierarchy[1] === sourceInstanceLabel);
+      const sourceRows = sectionRows.filter((r) => r.hierarchy[1] === sourceInstanceLabel);
       // Generate a brand new backend instanceId for this new instance
       const newInstanceId = uuidv7();
       // Create cleared clones (no values/comments/media/option)
-      const clonedRows = sourceRows.map((row: any) => ({
+      const clonedRows = sourceRows.map((row) => ({
         ...row,
         id: uuidv7(),
         hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
@@ -2741,8 +2736,8 @@ const Page = () => {
 
       // Preserve existing unsaved changes and add empty entries for new rows
       try {
-        const currentValues: any = { ...(formikRef.current.values as any) };
-        clonedRows.forEach((cr: any) => {
+        const currentValues: TicketFormValues = { ...formikRef.current.values };
+        clonedRows.forEach((cr) => {
           currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
         });
         formikRef.current.setValues(currentValues, false);
@@ -2758,7 +2753,7 @@ const Page = () => {
   const cloneItinerary = useCallback(
     (groupingKey: string) => {
       // Find rows for this instance
-      const instanceRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[1] === groupingKey);
+      const instanceRows = ticketsData.filter((r) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[1] === groupingKey);
       if (instanceRows.length === 0) return;
       const sectionLabel = instanceRows[0].hierarchy[0];
 
@@ -2773,8 +2768,8 @@ const Page = () => {
       // Get all instance labels in the same section
       const allInstanceLabels = new Set(
         ticketsData
-          .filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel)
-          .map((r: any) => r.hierarchy[1])
+          .filter((r) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel)
+          .map((r) => r.hierarchy[1])
       );
 
       // Find the highest copy index
@@ -2795,9 +2790,8 @@ const Page = () => {
 
       // Generate a brand new backend instanceId for this cloned instance
       const newInstanceId = uuidv7();
-      const formikValues = formikRef.current.values as any;
-      // Produce clones with copied values
-      const clonedRows = instanceRows.map((row: any) => {
+      const formikValues = formikRef.current.values;
+      const clonedRows = instanceRows.map((row) => {
         // Get the latest media from formik values if available, otherwise from row
         const formikMedia = formikValues?.[row.id]?.media;
         const currentMedia = Array.isArray(formikMedia) ? formikMedia : Array.isArray(row.media) ? row.media : [];
@@ -2814,13 +2808,13 @@ const Page = () => {
           optionChoice: formikValues?.[row.id]?.optionChoice ?? row.optionChoice ?? '-',
           comments: formikValues?.[row.id]?.comments ?? row.comments ?? '',
           // Deep copy media objects and set mediaFileId to null for new cloned media
-          media: currentMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
+          media: currentMedia.map((m) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
           imageCount: currentMedia.length,
           documentCount: row.documentCount || 0,
           audioCount: row.audioCount || 0,
           responseState: row.responseState || ResponseState.NotStarted,
           // Copy originalMedia as well, also set mediaFileId to null
-          originalMedia: currentOriginalMedia.map((m: any) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
+          originalMedia: currentOriginalMedia.map((m) => ({ ...m, mediaFileId: null })), // New media items get new mediaFileId on save
         };
       });
 
@@ -2830,14 +2824,14 @@ const Page = () => {
 
       // Preserve existing unsaved changes and add entries for new rows with copied values
       try {
-        const currentValues: any = { ...formikValues };
-        clonedRows.forEach((clonedRow: any) => {
+        const currentValues: TicketFormValues = { ...formikValues };
+        clonedRows.forEach((clonedRow) => {
           // Copy values from the cloned row (media is already deep copied in clonedRows with mediaFileId: null)
           currentValues[clonedRow.id] = {
             value: clonedRow.value || '',
             optionChoice: clonedRow.optionChoice || '-',
             comments: clonedRow.comments || '',
-            media: clonedRow.media.map((m: any) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
+            media: clonedRow.media.map((m) => ({ ...m, mediaFileId: null })), // Deep copy media objects with mediaFileId: null
           };
         });
         formikRef.current.setValues(currentValues, false);
@@ -2853,7 +2847,7 @@ const Page = () => {
   const deleteItinerary = useCallback((groupingKey: string) => {
     // Mark rows as deleted instead of removing them
     setTicketsData(prev =>
-      prev.map((row: any) => {
+      prev.map((row) => {
         if (Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && row.hierarchy[1] === groupingKey) {
           return { ...row, isDeleted: true };
         }
@@ -2865,14 +2859,14 @@ const Page = () => {
   }, []);
 
   /** Applies itinerary edits (from CustomGridTreeDataGroupingCell) back into ticketsData rows */
-  const handleSaveCallback = useCallback((updatedItineraries: any[]) => {
+  const handleSaveCallback = useCallback((updatedItineraries: Array<{ children: TicketFormRow[] }>) => {
     setTicketsData(prevData =>
       prevData.map(itinerary => {
         // Check if there’s a matching updated itinerary containing a child with the same ID as `itinerary`
-        const updatedItinerary = updatedItineraries.find(updated => updated.children.some((child: any) => child.id === itinerary.id));
+        const updatedItinerary = updatedItineraries.find(updated => updated.children.some((child) => child.id === itinerary.id));
         if (updatedItinerary) {
           // Find the updated child that matches the current itinerary item
-          const updatedChild = updatedItinerary.children.find((child: any) => child.id === itinerary.id);
+          const updatedChild = updatedItinerary.children.find((child) => child.id === itinerary.id);
           // Replace the itinerary item with the updated child if a match is found
           return updatedChild ? updatedChild : itinerary;
         }
@@ -2906,14 +2900,14 @@ const Page = () => {
           // Itinerary support: true only for section-level rows with 3-level children
           isItinerary={isSectionItinerary(params, ticketsData)}
           itineraries={itineraries}
-          addNewItinerary={() => addNewItinerary((params as any)?.formattedValue)}
+          addNewItinerary={() => addNewItinerary(params?.formattedValue as string)}
           cloneItinerary={cloneItinerary}
           deleteItinerary={deleteItinerary}
           dynamicItineraries={dynamicItineraries}
           setItineraries={setItineraries}
           handleSaveCallback={handleSaveCallback}
           setCurrentQuestionIndex={setCurrentQuestionIndex}
-          onFieldRowClick={(rowData: any, tabIndex?: number) => {
+          onFieldRowClick={(rowData: TicketFormRow, tabIndex?: number) => {
             setSelectedFieldRow(rowData);
             setTabValue(tabIndex !== undefined ? tabIndex : 0);
             TaskDetailsDialog.handleOpen();
@@ -2935,7 +2929,7 @@ const Page = () => {
           isImageFile={isImageFile}
           getFileExtension={getFileExtension}
           onSaveNote={(rowId: string, note: string) => {
-            setTicketsData(prev => prev.map((r: any) => (String(r.id) === String(rowId) ? { ...r, comments: note } : r)));
+            setTicketsData(prev => prev.map((r) => (String(r.id) === String(rowId) ? { ...r, comments: note } : r)));
             formikRef.current.setFieldValue(`${rowId}.comments`, note, false);
           }}
         />
@@ -3029,7 +3023,7 @@ const Page = () => {
               MenuProps={selectMenuProps}
             >
               <MenuItem value=''>-</MenuItem>
-              {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+              {(Array.isArray(params?.row?.optionChoiceOptions) ? (params.row.optionChoiceOptions as TicketFormDropdownOption[]) : []).map((opt) => {
                 const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
                 const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
                 return (
@@ -3074,7 +3068,7 @@ const Page = () => {
                   MenuProps={selectMenuProps}
                 >
                   <MenuItem value=''>-</MenuItem>
-                  {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
+                  {(Array.isArray(params?.row?.optionChoiceOptions) ? (params.row.optionChoiceOptions as TicketFormDropdownOption[]) : []).map((opt) => {
                     const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
                     const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
                     return (
@@ -3112,7 +3106,7 @@ const Page = () => {
             </>
           );
         },
-        renderCell: (params: any) => {
+        renderCell: (params: GridRenderCellParams) => {
           const currentRow = params.api.getRow(params.id);
           const currentValue = currentRow?.[params.field] ?? params.value;
           const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
@@ -3182,7 +3176,7 @@ const Page = () => {
             </>
           );
         },
-        renderEditCell: (params: any) => {
+        renderEditCell: (params: GridRenderEditCellParams) => {
           const currentRow = params.api.getRow(params.id);
           const currentValue = currentRow?.[params.field] ?? params.value;
           const notesMaxLength = typeof params?.row?.notesMaxLength === 'number' && params.row.notesMaxLength > 0 ? params.row.notesMaxLength : 1000;
@@ -3255,7 +3249,7 @@ const Page = () => {
   // Pushes the breadcrumb / fav-icon block into the global UI context so it appears
   // in the dashboard top bar (see useUI / setComponent).
   useEffect(() => {
-    const initialColors = ticketsData.map((row: any, index: number) => ({
+    const initialColors = ticketsData.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
@@ -3299,7 +3293,15 @@ const Page = () => {
         <Grid container spacing={2}>
           <Grid lg={12} md={12} xl={12} sm={12}>
             <Card>
-              <div style={{ height: 'calc(100vh - 186px)', position: 'relative' }}>
+              <div
+                style={{
+                  height: 'calc(100vh - 186px)',
+                  minHeight: '420px',
+                  position: 'relative',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
                 {isProcessingRules && (
                   <Box
                     sx={{
@@ -3332,12 +3334,19 @@ const Page = () => {
                     rows={filteredTicketsData}
                     columns={BulkUpdateColumns}
                     groupingColDef={groupingColDefUnified}
-                    getRowId={(row: any) => row.id}
+                    getRowId={(row: TicketFormRow) => row.id}
                     density={density}
-                    onDensityChange={(newDensity: any) => setDensity(newDensity)}
-                    sx={dataGridStylesListView}
+                    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+                    sx={[
+                      dataGridStylesListView,
+                      {
+                        height: '100%',
+                        minHeight: 0,
+                        flex: 1,
+                      },
+                    ]}
                     // Apply validation-driven CSS classes (red/amber left-border + tinted bg) to value cells
-                    getCellClassName={(params: any) => {
+                    getCellClassName={(params: GridCellParams) => {
                       if (params.field !== 'value' || !params.row?.formFieldId) return '';
                       const msgs = validationResultsRef.current.get(params.row.formFieldId);
                       if (!msgs || msgs.length === 0) return '';
@@ -3346,7 +3355,7 @@ const Page = () => {
                     pagination
                     hideFooter={true}
                     columnVisibilityModel={columnVisibilityModel}
-                    onColumnVisibilityModelChange={(newModel: any) => setColumnVisibilityModel(newModel)}
+                    onColumnVisibilityModelChange={(newModel: GridColumnVisibilityModel) => setColumnVisibilityModel(newModel)}
                     initialState={{
                       pagination: {
                         paginationModel: {
@@ -3405,7 +3414,7 @@ const Page = () => {
                         event.defaultMuiPrevented = true;
                       }
                     }}
-                    isGroupExpandedByDefault={(node: any) => {
+                    isGroupExpandedByDefault={(node: GridGroupNode) => {
                       // Keep section (depth 0) and instance (depth 1) expanded by default
                       if (node?.depth === 0) return true;
                       if (node?.depth === 1) return true;
@@ -3418,7 +3427,7 @@ const Page = () => {
                     disableVirtualization
                     disableColumnFilter
                     disableColumnSelector
-                    getRowClassName={(params: any) => {
+                    getRowClassName={(params: GridRowClassNameParams) => {
                       if (params.row?.isReadOnly === true) return 'row-readonly';
                       try {
                         const node = gridApiRef.current?.getRowNode(params.id);
@@ -3543,13 +3552,13 @@ const Page = () => {
                         },
                       },
                     }}
-                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                    onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                       {
                         newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                       }
                     }}
                     // Editability priority: leaf-only → section readOnly → formula → rule-engine readOnly → per-column config
-                    isCellEditable={(params: any) => {
+                    isCellEditable={(params: GridCellParams) => {
                       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
                       if (!isLeaf) return false;
                       if (params?.row?.isReadOnly === true) return false;
@@ -3634,12 +3643,12 @@ const Page = () => {
           // Update formik to remove the deleted media item
           // deletedMediaId is the row.id from the drawer (which is mediaFileId || index + 1)
           // We need to find the media item by matching mediaFileId or by index
-          const currentMedia = (formik.values as any)?.[rowId]?.media || [];
-          const row = ticketsData.find((r: any) => String(r.id) === String(rowId));
+          const currentMedia = formik.values?.[rowId]?.media || [];
+          const row = ticketsData.find((r) => String(r.id) === String(rowId));
           const originalMedia = row?.originalMedia || row?.media || [];
 
           // Find the media item to delete by matching mediaFileId or index
-          const mediaToDelete = originalMedia.find((m: any, index: number) => {
+          const mediaToDelete = originalMedia.find((m, index) => {
             const mediaFileId = m?.mediaFileId;
             if (mediaFileId && String(mediaFileId) === String(deletedMediaId)) {
               return true;
@@ -3657,7 +3666,7 @@ const Page = () => {
           }
 
           // Remove the media item from formik by matching mediaFileId or objectName
-          const updatedMedia = currentMedia.filter((m: any) => {
+          const updatedMedia = currentMedia.filter((m) => {
             const mMediaFileId = m?.mediaFileId;
             const mObjectName = m?.objectName;
             const deleteMediaFileId = mediaToDelete?.mediaFileId;
@@ -3678,9 +3687,9 @@ const Page = () => {
 
           // Also update the row in ticketsData
           setTicketsData(prev =>
-            prev.map((r: any) => {
+            prev.map((r) => {
               if (String(r.id) === String(rowId)) {
-                const updatedRowMedia = (Array.isArray(r.media) ? r.media : []).filter((m: any) => {
+                const updatedRowMedia = (Array.isArray(r.media) ? r.media : []).filter((m) => {
                   const mMediaFileId = m?.mediaFileId;
                   const mObjectName = m?.objectName;
                   const deleteMediaFileId = mediaToDelete?.mediaFileId;
@@ -3729,7 +3738,7 @@ const Page = () => {
                 if (mediaEditRowId && uploadedMediaUrls.length > 0) {
                   const newMediaItems = [...uploadedMediaUrls];
                   setTicketsData(prev =>
-                    prev.map((r: any) => {
+                    prev.map((r) => {
                       if (String(r.id) !== String(mediaEditRowId)) return r;
                       const updatedMedia = [...(Array.isArray(r.media) ? r.media : []), ...newMediaItems];
                       return {
@@ -3746,7 +3755,7 @@ const Page = () => {
 
                   // Update selectedFieldRow if it's currently open to refresh the media slider
                   if (selectedFieldRow && String(selectedFieldRow.id) === String(mediaEditRowId)) {
-                    setSelectedFieldRow((prev: any) => {
+                    setSelectedFieldRow((prev) => {
                       if (!prev) return prev;
                       const updatedMedia = [...(Array.isArray(prev.media) ? prev.media : []), ...newMediaItems];
                       return {
@@ -3851,7 +3860,7 @@ const Page = () => {
                   const newValue = notesPopoverValue;
 
                   // Update ticketsData state directly
-                  setTicketsData((prev: any[]) => prev.map((row: any) => (row.id === notesPopoverRowId ? { ...row, comments: newValue } : row)));
+                  setTicketsData((prev) => prev.map((row) => (row.id === notesPopoverRowId ? { ...row, comments: newValue } : row)));
 
                   // Also update formik
                   formik.setFieldValue(`${notesPopoverRowId}.comments`, newValue, false);

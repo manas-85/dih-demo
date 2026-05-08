@@ -724,7 +724,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                 {statuses.map(status => {
                   const state = statusConfig[status.id] || buildDefaultState(status.id, status.statusName);
                   const audienceRoleIds = state.audienceRoleIds || [];
-                  const audienceLabels = state.isAllRoles ? ['All roles'] : audienceRoleIds.map(id => rolesMap.get(id) || id);
+                  const audienceLabels = state.isAllRoles ? ['All roles'] : audienceRoleIds.map(id => rolesMap.get(id) || 'Unknown role');
                   const visibleAudienceLabels = audienceLabels.slice(0, 2);
                   const hiddenAudienceLabels = audienceLabels.slice(2);
                   const remainingAudienceCount = Math.max(audienceLabels.length - visibleAudienceLabels.length, 0);
@@ -944,7 +944,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                                               <Chip
                                                 key={value}
                                                 size='small'
-                                                label={rolesMap.get(value) ?? value}
+                                                label={rolesMap.get(value) ?? 'Unknown role'}
                                                 sx={{ height: 22 }}
                                                 onDelete={() =>
                                                   handleAudienceChange(

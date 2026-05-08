@@ -3,6 +3,7 @@
 export interface ConversationContextMessage {
   role: 'user' | 'assistant';
   content: string;
+  visuals?: VisualData | null;
 }
 
 export interface ChatMessage {

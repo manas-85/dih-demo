@@ -1,48 +1,32 @@
 'use client';
 
 import {
-  Box,
-  Card,
-  IconButton,
-  MenuItem,
-  Menu,
-  DialogContent,
-  Drawer,
-  Stack,
-  DialogTitle,
-  DialogActions,
-  Button,
-  Link,
-  Avatar,
-  SvgIcon,
-  TableContainer,
-  Table,
-  TableHead,
-  TableRow,
-  TableBody,
-  TableCell,
-  TablePagination,
-  Palette,
-  OutlinedInput,
-  InputAdornment,
-  Checkbox,
-  Tooltip,
-  Tabs,
-  Tab,
-  Typography,
-  alpha,
-  useMediaQuery,
-  useTheme,
-  TextField,
-  Paper,
-  Divider,
-  Select,
-  FormControl,
-  InputLabel,
-} from '@mui/material';
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+  default as React,
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+  ComponentProps,
+} from 'react';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import MenuItem from '@mui/material/MenuItem';
+import Menu from '@mui/material/Menu';
+import DialogContent from '@mui/material/DialogContent';
+import Drawer from '@mui/material/Drawer';
+import Stack from '@mui/material/Stack';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogActions from '@mui/material/DialogActions';
+import Button from '@mui/material/Button';
+import Avatar from '@mui/material/Avatar';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
+import Typography from '@mui/material/Typography';
+import { alpha, useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { Scrollbar } from 'src/components/scrollbar';
-import { GridColDef, GRID_CHECKBOX_SELECTION_COL_DEF, GridRowParams, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleDown, faDownload, faPrint } from '@fortawesome/pro-light-svg-icons';
 import {
@@ -56,15 +40,13 @@ import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from '
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { auditApi } from 'src/app/api/audit';
-import { AuditHistoryItem, AuditHistoryResponse, AuditHistoryParams } from 'src/types/audit-logs';
+import { AuditHistoryItem, AuditHistoryParams } from 'src/types/audit-logs';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
 import { useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-
-type Severity = 'Critical' | 'Low' | 'Medium' | 'High';
 
 const Page = () => {
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
@@ -74,8 +56,6 @@ const Page = () => {
   const [allAuditData, setAllAuditData] = useState<AuditHistoryItem[]>([]); // Store all data for client-side filtering
   const [loading, setLoading] = useState<boolean>(false);
   const [totalCount, setTotalCount] = useState<number>(0);
-  const [currentPage, setCurrentPage] = useState<number>(0);
-  const [pageSize, setPageSize] = useState<number>(100);
 
   // Filter state (single source of truth for pagination)
   const [filters, setFilters] = useState<AuditHistoryParams>({
@@ -108,11 +88,7 @@ const Page = () => {
   );
 
   const [density, setDensity] = useGridDensity();
-  const {
-    filterButtonEl, setFilterButtonEl,
-    columnsButtonEl, setColumnsButtonEl,
-    isFilterActive, setFilterActive,
-  } = useFilterPanel();
+  const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
 
   // Export dropdown state
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -124,6 +100,15 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
+  const avatarColorById = useMemo(() => {
+    const map = new Map<number | string, string>();
+    avatarBackgroundColors.forEach(color => {
+      map.set(color.id, color.color);
+    });
+    return map;
+  }, [avatarBackgroundColors]);
+
+  const requestIdRef = useRef(0);
 
   const stringAvatar = useCallback((name: string) => {
     if (!name || typeof name !== 'string') {
@@ -197,7 +182,7 @@ const Page = () => {
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.index)?.color || '#FFFFFF',
+                    backgroundColor: avatarColorById.get(params.row.index) || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -238,25 +223,26 @@ const Page = () => {
         ),
       },
     ],
-    [avatarBackgroundColors, stringAvatar, storedDateFormat]
+    [avatarColorById, stringAvatar, storedDateFormat]
   );
 
   const [openDrawer, setOpenDrawer] = React.useState(false);
 
-  const userDrawerOpen = () => {
-    setOpenDrawer(true);
-  };
   const userDrawerClose = () => {
     setOpenDrawer(false);
   };
 
   // Fetch audit history data
   const fetchAuditHistory = useCallback(async (params: AuditHistoryParams = {}) => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     try {
       // Remove action from API params since it's client-side only
       const { action, ...apiParams } = params;
       const response = await auditApi.GetAuditHistory(apiParams);
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       // Add index and unique id to each item for DataGrid and avatar colors
       const dataWithIndex = response.items.map((item, index) => ({
         ...item,
@@ -266,15 +252,18 @@ const Page = () => {
       setAllAuditData(dataWithIndex); // Store all data
       setAuditData(dataWithIndex); // Set initial display data
       setTotalCount(response.totalCount);
-      setCurrentPage(response.pageNumber - 1); // Convert to 0-based index
-      setPageSize(response.pageSize);
     } catch (error) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       console.error('Error fetching audit history:', error);
       setAuditData([]);
       setAllAuditData([]);
       setTotalCount(0);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -492,13 +481,12 @@ const Page = () => {
     setActionFilter('');
     setSelectedDateFilter('');
     setSelectedActionFilter('');
-    const updatedFilters = {
-      ...filters,
-      startDate: undefined as any,
-      endDate: undefined as any,
+    setFilters(prev => ({
+      ...prev,
+      startDate: undefined,
+      endDate: undefined,
       pageNumber: 1, // Reset to first page
-    };
-    setFilters(updatedFilters);
+    }));
   };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -518,17 +506,150 @@ const Page = () => {
     }));
   };
 
-  const handleTabFilter = (tabId?: number) => {
-    setFilters(prev => ({
-      ...prev,
-      tabId,
-      pageNumber: 1, // Reset to first page
-    }));
-  };
-
   const handleRefresh = () => {
     fetchAuditHistory(filters);
   };
+
+  const toolbarProps = useMemo<ComponentProps<typeof CustomToolbar>>(
+    () => ({
+      setFilterButtonEl,
+      setColumnsButtonEl,
+      setFilterActive,
+      loadingState: loading,
+      showCustomMenuButton: false,
+      showFilterButton: false,
+      showSearchBar: false,
+      showExportButton: true,
+      onExportButtonClick: handleExportButtonClick,
+      exportButtonText: 'Export',
+      exportButtonIcon: faDownload,
+      csvOptions: {
+        fileName: 'Audit Log Export',
+        delimiter: ',',
+        utf8WithBom: true,
+      },
+      printOptions: {
+        allColumns: false,
+        fields: ['category', 'subcategory', 'action', 'modifiedBy', 'dateOfChange', 'source'],
+      },
+      exportMenuItems: [
+        {
+          label: 'Export',
+          icon: faDownload,
+          onClick: () => {
+            handleExport('CSV');
+            handleExportMenuClose();
+          },
+        },
+        {
+          label: 'Print',
+          icon: faPrint,
+          onClick: () => {
+            handleExport('Print');
+            handleExportMenuClose();
+          },
+        },
+      ],
+      showInviteButton: false,
+      showEllipsisButton: false,
+      showEllipsisMenuButton: false,
+      appliedFilterCount: filters.startDate || filters.endDate || actionFilter ? 1 : 0,
+      resetFilters: clearFilters,
+      showCustomChecklistButton: true,
+      customChecklistButtonProps: {
+        buttonText: 'Date',
+        endIcon: faAngleDown,
+        buttonColor: 'inherit',
+        buttonVariant: 'text',
+        selectedValue: selectedDateFilter,
+        menuItems: [
+          {
+            title: 'None',
+            value: '',
+            onClick: () => handleDateFilter(),
+          },
+          {
+            title: 'Today',
+            value: 'today',
+            onClick: () => handleDateFilter('today'),
+          },
+          {
+            title: 'Yesterday',
+            value: 'yesterday',
+            onClick: () => handleDateFilter('yesterday'),
+          },
+          {
+            title: 'Last 7 days',
+            value: 'last7Days',
+            onClick: () => handleDateFilter('last7Days'),
+          },
+          {
+            title: 'Last 14 days',
+            value: 'last14Days',
+            onClick: () => handleDateFilter('last14Days'),
+          },
+          {
+            title: 'Last 30 days',
+            value: 'last30Days',
+            onClick: () => handleDateFilter('last30Days'),
+          },
+        ],
+      },
+      showCustomChecklistButton2: true,
+      customChecklistButtonProps2: {
+        buttonText: 'Action',
+        endIcon: faAngleDown,
+        buttonColor: 'inherit',
+        buttonVariant: 'text',
+        selectedValue: selectedActionFilter,
+        menuItems: [
+          {
+            title: 'All',
+            value: '',
+            onClick: () => handleActionFilterChange(''),
+          },
+          {
+            title: 'Create',
+            value: 'Create',
+            onClick: () => handleActionFilterChange('Create'),
+          },
+          {
+            title: 'Export',
+            value: 'Export',
+            onClick: () => handleActionFilterChange('Export'),
+          },
+          {
+            title: 'Initiate',
+            value: 'Initiate',
+            onClick: () => handleActionFilterChange('Initiate'),
+          },
+          {
+            title: 'Perform',
+            value: 'Perform',
+            onClick: () => handleActionFilterChange('Perform'),
+          },
+          {
+            title: 'Update',
+            value: 'Update',
+            onClick: () => handleActionFilterChange('Update'),
+          },
+        ],
+      },
+    }),
+    [
+      actionFilter,
+      filters.endDate,
+      filters.startDate,
+      handleActionFilterChange,
+      handleDateFilter,
+      loading,
+      selectedActionFilter,
+      selectedDateFilter,
+      setColumnsButtonEl,
+      setFilterActive,
+      setFilterButtonEl,
+    ]
+  );
 
   // toggleFilterPanel removed - using checklist buttons instead
 
@@ -657,132 +778,8 @@ const Page = () => {
                 }),
               },
               toolbar: {
-                setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: loading,
-                showCustomMenuButton: false,
-                showFilterButton: false,
-                // showCustomFilterButton: true,
-                showSearchBar: false,
-                showExportButton: true,
-                onExportButtonClick: handleExportButtonClick,
-                exportButtonText: 'Export',
-                exportButtonIcon: faDownload,
-                csvOptions: {
-                  fileName: 'Audit Log Export',
-                  delimiter: ',',
-                  utf8WithBom: true,
-                },
-                printOptions: {
-                  allColumns: false,
-                  fields: ['category', 'subcategory', 'action', 'modifiedBy', 'dateOfChange', 'source'],
-                },
-                exportMenuItems: [
-                  {
-                    label: 'Export',
-                    icon: faDownload,
-                    onClick: () => {
-                      handleExport('CSV');
-                      handleExportMenuClose();
-                    },
-                  },
-                  {
-                    label: 'Print',
-                    icon: faPrint,
-                    onClick: () => {
-                      handleExport('Print');
-                      handleExportMenuClose();
-                    },
-                  },
-                ],
-                showInviteButton: false,
-                showEllipsisButton: false,
-                showEllipsisMenuButton: false,
-                // onCustomFilterButtonClick: toggleFilterPanel,
-                appliedFilterCount: filters.startDate || filters.endDate || actionFilter ? 1 : 0,
-                resetFilters: clearFilters,
-                showCustomChecklistButton: true,
-                customChecklistButtonProps: {
-                  buttonText: 'Date',
-                  endIcon: faAngleDown,
-                  buttonColor: 'inherit',
-                  buttonVariant: 'text',
-                  selectedValue: selectedDateFilter,
-                  menuItems: [
-                    {
-                      title: 'None',
-                      value: '',
-                      onClick: () => handleDateFilter(),
-                    },
-                    {
-                      title: 'Today',
-                      value: 'today',
-                      onClick: () => handleDateFilter('today'),
-                    },
-                    {
-                      title: 'Yesterday',
-                      value: 'yesterday',
-                      onClick: () => handleDateFilter('yesterday'),
-                    },
-                    {
-                      title: 'Last 7 days',
-                      value: 'last7Days',
-                      onClick: () => handleDateFilter('last7Days'),
-                    },
-                    {
-                      title: 'Last 14 days',
-                      value: 'last14Days',
-                      onClick: () => handleDateFilter('last14Days'),
-                    },
-                    {
-                      title: 'Last 30 days',
-                      value: 'last30Days',
-                      onClick: () => handleDateFilter('last30Days'),
-                    },
-                  ],
-                },
-                showCustomChecklistButton2: true,
-                customChecklistButtonProps2: {
-                  buttonText: 'Action',
-                  endIcon: faAngleDown,
-                  buttonColor: 'inherit',
-                  buttonVariant: 'text',
-                  selectedValue: selectedActionFilter,
-                  menuItems: [
-                    {
-                      title: 'All',
-                      value: '',
-                      onClick: () => handleActionFilterChange(''),
-                    },
-                    {
-                      title: 'Create',
-                      value: 'Create',
-                      onClick: () => handleActionFilterChange('Create'),
-                    },
-                    {
-                      title: 'Export',
-                      value: 'Export',
-                      onClick: () => handleActionFilterChange('Export'),
-                    },
-                    {
-                      title: 'Initiate',
-                      value: 'Initiate',
-                      onClick: () => handleActionFilterChange('Initiate'),
-                    },
-                    {
-                      title: 'Perform',
-                      value: 'Perform',
-                      onClick: () => handleActionFilterChange('Perform'),
-                    },
-                    {
-                      title: 'Update',
-                      value: 'Update',
-                      onClick: () => handleActionFilterChange('Update'),
-                    },
-                  ],
-                },
-              } as any,
+                ...toolbarProps,
+              },
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {

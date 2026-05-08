@@ -32,6 +32,7 @@ import React, { useMemo, useRef, useState } from 'react';
 
 import { ErrorBoundary } from 'src/components/error-boundary';
 import { FileIcon } from 'src/components/file-icon';
+import { ContentImage } from 'src/components/content-image';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useLocalStorageValue } from 'src/lib/hooks/use-local-storage-value';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
@@ -243,7 +244,14 @@ const Page = () => {
                     justifyContent: 'center',
                   }}
                 >
-                  <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Preview' />
+                  <ContentImage
+                    src={params.row.galleryImg}
+                    alt='Preview'
+                    width={35}
+                    height={26}
+                    sizePreset='tableThumbnail'
+                    style={{ minHeight: '26px' }}
+                  />
                 </Stack>
               )}
             </Box>

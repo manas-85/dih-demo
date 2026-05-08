@@ -7,12 +7,15 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 
 export interface OrchestratorSSEEvent {
+  /** SSE event name emitted by the orchestrator backend. */
   event: string;
+  /** Parsed JSON payload for the event frame. */
   data: unknown;
 }
 
 export type ExecutionMode = 'copilot' | 'orchestrate';
 
+/** Payload used by `POST /chat` to open an SSE stream. */
 export interface StreamChatParams {
   message: string;
   conversationId: string | null;
@@ -27,6 +30,7 @@ export interface StreamChatParams {
 
 export type ChatHistoryRole = 'user' | 'assistant' | 'assistant_confirmation';
 
+/** Message contract returned from `GET /chat/history/{thread_id}`. */
 export interface ChatHistoryMessage {
   id: string;
   role: ChatHistoryRole;
@@ -37,6 +41,7 @@ export interface ChatHistoryMessage {
 
 export interface ChatHistorySessionSummary {
   thread_id: string;
+  /** Nullable because new sessions may not have an auto-generated title yet. */
   title: string | null;
   turn_count: number;
   created_at: string;
@@ -48,7 +53,9 @@ export interface ChatHistoryListResponse {
 }
 
 export interface ChatHistoryDetail extends ChatHistorySessionSummary {
+  /** Indicates whether title was manually edited by a user. */
   title_manual: boolean;
+  /** Full ordered message list for the thread. */
   messages: ChatHistoryMessage[];
 }
 
@@ -65,7 +72,10 @@ interface ProblemDetail {
 
 /** HTTP error with status code preserved for upstream handling. */
 export class OrchestratorHttpError extends Error {
-  constructor(message: string, public readonly statusCode: number) {
+  constructor(
+    message: string,
+    public readonly statusCode: number
+  ) {
     super(message);
     this.name = 'OrchestratorHttpError';
   }
@@ -79,6 +89,7 @@ export class OrchestratorHttpError extends Error {
 const CONNECTION_TIMEOUT_MS = parseInt(process.env.API_TIMEOUT ?? '30000', 10);
 
 class OrchestratorApi {
+  /** Resolves orchestrator origin with a sandbox fallback for local development. */
   getBaseUrl(): string {
     return process.env.NEXT_PUBLIC_ORCHESTRATOR_URL ?? 'https://sandbox-orchestrator.augmentgroup.ai';
   }
@@ -111,16 +122,12 @@ class OrchestratorApi {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
-      'X-Correlation-ID': crypto.randomUUID(),
     };
 
     // Build a combined abort controller: fires on user cancel OR 30s connection timeout.
     const connectController = new AbortController();
 
-    const timeoutId = setTimeout(
-      () => connectController.abort(new DOMException('Connection timed out after 30s', 'TimeoutError')),
-      CONNECTION_TIMEOUT_MS,
-    );
+    const timeoutId = setTimeout(() => connectController.abort(new DOMException('Connection timed out after 30s', 'TimeoutError')), CONNECTION_TIMEOUT_MS);
 
     const onCallerAbort = () => connectController.abort(signal.reason);
     if (signal.aborted) {
@@ -205,7 +212,6 @@ class OrchestratorApi {
   private buildAuthHeaders(accessToken: string): Record<string, string> {
     return {
       Authorization: `Bearer ${accessToken}`,
-      'X-Correlation-ID': crypto.randomUUID(),
     };
   }
 
