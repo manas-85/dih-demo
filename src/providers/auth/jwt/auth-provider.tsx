@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import { useCallback, useMemo, useReducer } from 'react';
+import { useShallow } from 'zustand/shallow';
 
 import { authApi } from 'src/app/api/auth';
 import { useAuthStore } from '@/lib/stores/auth-store';
@@ -49,11 +50,13 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
     user: null,
     role: Roles.MANAGER,
   });
-  const { user, isAuthenticated, isInitializing } = useAuthStore(state => ({
-    user: state.user,
-    isAuthenticated: state.isAuthenticated,
-    isInitializing: state.isInitializing,
-  }));
+  const { user, isAuthenticated, isInitializing } = useAuthStore(
+    useShallow(state => ({
+      user: state.user,
+      isAuthenticated: state.isAuthenticated,
+      isInitializing: state.isInitializing,
+    }))
+  );
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<void> => {

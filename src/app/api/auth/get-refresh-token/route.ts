@@ -11,8 +11,8 @@ export async function GET(request: NextRequest) {
 
     if (!refreshToken) {
       return NextResponse.json(
-        { error: 'No refresh token found' },
-        { status: 404 }
+        { success: false, refreshToken: null, message: 'No refresh token cookie found' },
+        { status: 200 }
       );
     }
 
