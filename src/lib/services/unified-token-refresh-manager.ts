@@ -113,7 +113,6 @@ class UnifiedTokenRefreshManager {
         console.info('⌛ Expiry Date:', dateExpiry);
         console.info('⌚ Buffer Time', bufferTime);
 
-        console.log("Current AT", token);
         if (dateExpiry <= bufferTime) {
             console.log('🔄 Token expires soon, refreshing...');
             await this.performTokenRefresh('background');
