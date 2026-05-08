@@ -6,16 +6,18 @@ import Response from '../response';
 import DynamicGraphs from '../dynamic-graphs';
 import { augmentAiApi } from '@/app/api/augment-ai';
 import { generateUUID } from 'src/lib/utils/api-helpers';
+import type { VisualData, ConversationContextMessage } from '../../types/augment-ai';
+import type { ConversationHistoryItem } from '../../hooks/use-conversation';
 
 interface InsightModuleProps {
   submittedQuery: string;
   currentChatId: string | null;
-  conversationHistory: any[];
-  conversationContext: any[];
+  conversationHistory: ConversationHistoryItem[];
+  conversationContext: ConversationContextMessage[];
   pendingQuestion: string | null;
   assistantStepsDone: boolean;
   onChatIdUpdate: (chatId: string) => void;
-  onContextUpdate: (context: any[]) => void;
+  onContextUpdate: (context: ConversationContextMessage[]) => void;
   onAssistantComplete: () => void;
   onPendingQuestionClear: () => void;
 }
@@ -33,7 +35,7 @@ const InsightModule: React.FC<InsightModuleProps> = ({
   onPendingQuestionClear,
 }) => {
   const [fullResponse, setFullResponse] = useState<string>('');
-  const [visualData, setVisualData] = useState<any>(null);
+  const [visualData, setVisualData] = useState<VisualData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   
   const fetchControllerRef = useRef<AbortController | null>(null);
@@ -54,7 +56,7 @@ const InsightModule: React.FC<InsightModuleProps> = ({
       fetchControllerRef.current = controller;
 
       // Determine if this is a follow-up question
-      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
+      const isActualFollowUp = isFollowUp || (!!currentChatId && conversationHistory.length > 0);
 
       // Generate chat_id if new conversation
       const chat_id = currentChatId || generateUUID();
@@ -68,10 +70,10 @@ const InsightModule: React.FC<InsightModuleProps> = ({
         messages: conversationContext.map((item, idx) => ({
           question: idx % 2 === 0 ? item.content : null,
           response: idx % 2 === 1 ? item.content : null,
-          visuals: null as any,
+          visuals: null,
           timestamp: new Date().toISOString(),
         })).filter(msg => msg.question || msg.response),
-      } : null;
+      } : undefined;
 
       const response = await augmentAiApi.queryInsight({
         message: question,
@@ -86,7 +88,7 @@ const InsightModule: React.FC<InsightModuleProps> = ({
       const reader = response.body?.getReader();
       const decoder = new TextDecoder('utf-8');
       let completeResponse = '';
-      let extractedChatId: string | null = null;
+      let extractedChatId: string | undefined;
 
       if (!reader) throw new Error('No reader available');
 
@@ -147,15 +149,15 @@ const InsightModule: React.FC<InsightModuleProps> = ({
       }
 
       // Update conversation context for future follow-ups
-      const updatedContext = [
+      const updatedContext: ConversationContextMessage[] = [
         ...conversationContext,
         { role: 'user', content: question },
         { role: 'assistant', content: completeResponse, visuals: visualData },
       ];
       onContextUpdate(updatedContext);
 
-    } catch (error: any) {
-      if (error.name !== 'AbortError') {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name !== 'AbortError') {
         setFullResponse('Error loading response. Please try again.');
       }
       setIsLoading(false);
@@ -165,7 +167,7 @@ const InsightModule: React.FC<InsightModuleProps> = ({
   // Handle pending question when assistant steps complete
   useEffect(() => {
     if (assistantStepsDone && pendingQuestion) {
-      const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
+      const isFollowUp = !!currentChatId && conversationHistory.length > 0;
       handleInsightQuery(pendingQuestion, isFollowUp);
       onPendingQuestionClear();
     }
