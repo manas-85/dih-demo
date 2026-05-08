@@ -35,6 +35,7 @@ import type {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Generates a unique ID, preferring `crypto.randomUUID` with a timestamp+random fallback for environments without Web Crypto. */
 function generateId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -114,10 +115,13 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
     return [];
   });
+  // ── State & Refs ──────────────────────────────────────────
+
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
+  /** Backend-reported message quota remaining for the current session (null = unknown). */
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
 
   /** Execution mode — "copilot" (default) or "orchestrate". */
@@ -140,6 +144,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   /** Track unclear confirmation attempts (max 3 per contract). */
   const unclearAttemptsRef = useRef(0);
 
+  // Refs mirror their corresponding state to allow access inside async
+  // callbacks (closures) without stale captures.
   const conversationIdRef = useRef<string | null>(null);
   const requiresConfirmationRef = useRef(false);
   const hasDisambiguationRef = useRef(false);
@@ -333,8 +339,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [startRateLimitCountdown],
   );
 
-  // ---- TanStack Query mutation --------------------------------------------
+  // ── TanStack Query Mutation ───────────────────────────────
 
+  /** Primary chat mutation — streams an SSE response from the orchestrator backend and routes each event to `handleEvent`. */
   const chatMutation = useMutation({
     mutationKey: ['orchestrator', 'chat'],
     mutationFn: async ({
@@ -399,10 +406,16 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     },
   });
 
-  // ---- Send message -------------------------------------------------------
+  // ── Send Message ─────────────────────────────────────────
 
+  /**
+   * Sends a user message and opens an SSE stream for the assistant reply.
+   * Silently no-ops while rate-limited. Also tracks unclear confirmation
+   * reprompt attempts so the UI can enforce the backend's max-3 limit.
+   */
   const sendMessage = useCallback(
     (text: string) => {
+      // Block sends while the rate-limit countdown is active.
       if (rateLimitRetryAfter > 0) return;
 
       const userMsg: ChatMessage = {
@@ -467,8 +480,13 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [handleEvent, rateLimitRetryAfter, chatMutation],
   );
 
-  // ---- Stop streaming -----------------------------------------------------
+  // ── Stop Streaming ───────────────────────────────────────
 
+  /**
+   * Cancels the active SSE stream. In orchestrate mode the backend finishes
+   * the in-flight step and sends a summary, so the local stream stays open.
+   * In copilot mode the AbortController kills the connection immediately.
+   */
   const stopStreaming = useCallback(() => {
     const convId = conversationIdRef.current;
     const isOrchestrate = executionModeRef.current === 'orchestrate';
@@ -507,7 +525,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
   }, []);
 
-  // ---- Orchestrate plan helpers ------------------------------------------
+  // ── Orchestrate Plan Helpers ─────────────────────────────
 
   /**
    * Fire a plan action (confirm / cancel) without injecting a user message.
@@ -600,8 +618,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     firePlanAction({ cancelPlan: true });
   }, [firePlanAction]);
 
-  // ---- Clear failed steps -------------------------------------------------
+  // ── Clear Failed Steps ───────────────────────────────────
 
+  /**
+   * Sends a `removeFailedSteps` SSE request to strip errored plan steps from
+   * the backend's todo list. Only listens for `todo_update` and `done` events.
+   */
   const clearFailedSteps = useCallback(async () => {
     const convId = conversationIdRef.current;
     if (!convId) return;
@@ -645,20 +667,23 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
   }, [isClearingFailed]);
 
-  // ---- Confirmation helpers -----------------------------------------------
+  // ── Confirmation Helpers ─────────────────────────────────
 
+  /** Confirms the pending action by sending "yes" and resetting the unclear-attempt counter. */
   const confirmAction = useCallback(() => {
     unclearAttemptsRef.current = 0;
     sendMessage('yes');
   }, [sendMessage]);
 
+  /** Declines the pending action by sending "no" and resetting the unclear-attempt counter. */
   const declineAction = useCallback(() => {
     unclearAttemptsRef.current = 0;
     sendMessage('no');
   }, [sendMessage]);
 
-  // ---- Disambiguation selection -------------------------------------------
+  // ── Disambiguation ──────────────────────────────────────
 
+  /** Resolves a disambiguation prompt by sending the selected location in the backend's expected format. */
   const selectDisambiguation = useCallback(
     (option: DisambiguationOption) => {
       sendMessage(`[LOCATION_SELECT] ${option.name} (${option.code})`);
@@ -666,8 +691,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [sendMessage],
   );
 
-  // ---- Reset --------------------------------------------------------------
+  // ── Lifecycle ────────────────────────────────────────────
 
+  /** Fully resets the chat — aborts any in-flight stream, clears all messages, refs, and session state. */
   const resetConversation = useCallback(() => {
     cancelRef.current?.abort();
     cancelRef.current = null;
@@ -685,8 +711,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setTodos([]);
   }, []);
 
-  // ---- Load a saved chat --------------------------------------------------
-
+  /** Hydrates the chat with previously saved messages and thread ID, resetting all transient state. */
   const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {
     cancelRef.current?.abort();
     cancelRef.current = null;
@@ -703,6 +728,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setConversationBusy(false);
     setTodos([]);
   }, []);
+
+  // ── Public API ───────────────────────────────────────────
 
   return {
     messages,
