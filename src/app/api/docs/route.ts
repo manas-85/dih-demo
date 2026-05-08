@@ -4,7 +4,7 @@ import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 
 /** Allowed root directories that can be served */
-const ALLOWED_ROOTS = ['docs', '.claude'];
+const ALLOWED_ROOTS = new Set(['docs', '.claude']);
 
 export async function GET(request: NextRequest) {
   const filePath = request.nextUrl.searchParams.get('file');
@@ -15,17 +15,20 @@ export async function GET(request: NextRequest) {
 
   // Normalise to forward slashes and resolve
   const normalised = filePath.replace(/\\/g, '/');
-  const rootSegment = normalised.split('/')[0];
+  const [rootSegment, ...restSegments] = normalised.split('/');
 
-  if (!ALLOWED_ROOTS.includes(rootSegment)) {
+  if (!ALLOWED_ROOTS.has(rootSegment)) {
     return NextResponse.json({ error: 'Access denied' }, { status: 403 });
   }
 
-  const resolved = path.resolve(process.cwd(), normalised);
-  const projectRoot = path.resolve(process.cwd());
+  // Keep file access statically scoped to explicit allowlisted roots.
+  const allowedRootDir = path.resolve(process.cwd(), rootSegment);
+  const relativePathWithinRoot = restSegments.join('/');
+  const resolved = path.resolve(allowedRootDir, relativePathWithinRoot);
 
   // Prevent path traversal
-  if (!resolved.startsWith(projectRoot)) {
+  const inAllowedRoot = resolved === allowedRootDir || resolved.startsWith(`${allowedRootDir}${path.sep}`);
+  if (!inAllowedRoot) {
     return NextResponse.json({ error: 'Access denied' }, { status: 403 });
   }
 
