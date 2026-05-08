@@ -55,7 +55,7 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
       sx={{
         px: 2,
         py: 1,
-        borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+        borderTop: `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
         display: 'flex',
         alignItems: 'center',
         gap: 1.5,

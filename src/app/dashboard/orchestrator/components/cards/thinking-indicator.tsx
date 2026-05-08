@@ -81,9 +81,9 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
           px: 2,
           py: 1,
           cursor: 'pointer',
-          borderTop: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+          borderTop: `2px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
           borderBottom: expanded
-            ? `1px solid ${alpha(theme.palette.divider, 0.5)}`
+            ? `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`
             : 'none',
           transition: 'border-color 0.2s ease',
           '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
