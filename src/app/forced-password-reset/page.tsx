@@ -15,11 +15,10 @@ import LockIcon from '@mui/icons-material/Lock';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { paths } from 'src/paths';
 import toast from 'react-hot-toast';
-import { Issuer } from 'src/lib/utils/auth';
 
 const ForcedPasswordResetPage = () => {
   const router = useRouter();
-  const { user, token, clearAuth } = useAuthStore();
+  const { user, token } = useAuthStore();
   const auth = useAuth();
   const { showSnackbar } = useUI();
 
@@ -93,24 +92,8 @@ const ForcedPasswordResetPage = () => {
         
       }
 
-      // Clear new auth store first (Zustand store + localStorage)
-      clearAuth();
-
-      // Clear legacy auth system
-      try {
-        switch (auth.issuer) {
-          case Issuer.JWT: {
-            await auth.signOut();
-            break;
-          }
-          default: {
-            console.warn('Using an unknown Auth Issuer, did not log out');
-          }
-        }
-      } catch (legacyError) {
-        console.error('Legacy auth logout error:', legacyError);
-        // Continue with logout even if legacy auth fails
-      }
+      // Unified logout path handled by auth provider/store bridge
+      await auth.signOut();
 
       // Comprehensive cleanup of all storage mechanisms (simplified)
       if (typeof window !== 'undefined') {
@@ -144,7 +127,7 @@ const ForcedPasswordResetPage = () => {
       // Force redirect even if logout fails
       router.push(paths.index);
     }
-  }, [auth, router, clearAuth]);
+  }, [auth, router]);
 
   const handleSavePassword = async () => {
     if (!validatePasswordForm()) {
