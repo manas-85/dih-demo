@@ -35,6 +35,7 @@
       "Bash(awk -F'[:\\(]' '{print $1}')",
       "Bash(echo \"EXIT CODE: $?\")",
       "Bash(grep -E \"\\\\.tsx$|\\\\.ts$\")",
+
       "Bash(Select-Object FullName)",
       "Bash(Select-Object -ExpandProperty FullName)",
       "Bash(xargs head *)",
