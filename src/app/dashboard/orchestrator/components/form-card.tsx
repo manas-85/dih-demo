@@ -34,8 +34,8 @@ import { DataTypeEnum } from '@/types/dataTypeEnum';
 // Type imports
 import type { AssetType } from '@/types/asset-types';
 import type { ConfiguredField } from '@/types/assets';
-import type { TicketType } from '@/types/tickets';
-import type { LocationType, Field as LocationField } from '@/types/location-types';
+import type { TicketType, ConfiguredField as TicketConfiguredField } from '@/types/tickets';
+import type { LocationType, Field as LocationField, LocationLiteResponse } from '@/types/location-types';
 import type { FormEventData } from '../types/orchestrator';
 
 // ---------------------------------------------------------------------------
@@ -96,25 +96,24 @@ function normalizeAssetFields(fields: ConfiguredField[], locationOptions: { id: 
       dataTypeId: f.dataTypeId,
       dataTypeName: f.dataTypeName,
       isRequired: f.isRequired,
-      options: f.initialOptions?.map((o: any) => ({ id: o.id || o.value || '', text: o.displayText || o.label || o.value || '' })) ?? null,
+      options: f.initialOptions?.map((o) => ({ id: o.value || '', text: o.label || o.value || '' })) ?? null,
       sortOrder: f.sortOrder,
     }));
 
   return [...buildAssetGeneralFields(locationOptions), ...mapped];
 }
 
-function normalizeTicketFields(fields: any[]): NormalizedField[] {
-  // Include ALL fields — both system-defined and custom
+function normalizeTicketFields(fields: TicketConfiguredField[]): NormalizedField[] {
   return fields
-    .sort((a: any, b: any) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map((f: any) => ({
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((f) => ({
       id: f.id,
       name: f.fieldName,
       label: f.displayName || f.fieldAlias || f.fieldName,
       dataTypeId: f.dataTypeId ?? DataTypeEnum.Text,
       dataTypeName: f.dataTypeName || 'Text',
       isRequired: f.isRequired ?? false,
-      options: (f.initialOptions || f.InitialOptions)?.map((o: any) => ({ id: o.id || o.value || '', text: o.displayText || o.label || o.value || '' })) ?? null,
+      options: (f.initialOptions || f.InitialOptions)?.map((o) => ({ id: o.value || '', text: o.label || o.value || '' })) ?? null,
       sortOrder: f.sortOrder ?? 0,
     }));
 }
@@ -137,7 +136,7 @@ function normalizeLocationFields(fields: LocationField[]): NormalizedField[] {
       dataTypeName: f.dataTypeName || f.dataType?.typeName || 'Text',
       isRequired: f.isRequired ?? false,
       options:
-        f.dropdownSelections?.map((o: any) => ({ id: o.id || o.value || '', text: o.displayText || o.label || o.value || '' })) ?? null,
+        f.dropdownSelections?.map((o) => ({ id: o.id || o.value, text: o.displayText || o.value })) ?? null,
       sortOrder: f.sortOrder ?? 0,
     }));
 
@@ -223,8 +222,8 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
       }
 
       setTypes(fetched);
-    } catch (err: any) {
-      setTypesError(err?.message || 'Failed to load types');
+    } catch (err: unknown) {
+      setTypesError(err instanceof Error ? err.message : 'Failed to load types');
     } finally {
       setTypesLoading(false);
     }
@@ -249,18 +248,18 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
           case 'assets': {
             const [config, locations] = await Promise.all([
               assetsCreationAPI.getAssetTypeFormConfiguration(typeId),
-              locationsApi.FetchLocationBySearch().catch((): any[] => []),
+              locationsApi.FetchLocationBySearch().catch((): LocationLiteResponse[] => []),
             ]);
-            const locationOpts = (locations as any[]).map((l: any) => ({
-              id: l.id || l.locationId || '',
-              text: l.name || l.locationName || '',
+            const locationOpts = locations.map((l) => ({
+              id: l.locationId || '',
+              text: l.name || '',
             }));
             normalized = normalizeAssetFields(config.configuredFields, locationOpts);
             break;
           }
           case 'tickets': {
             const config = await fetchTicketTypeConfiguration(typeId);
-            normalized = normalizeTicketFields(config.configuredFields as any[]);
+            normalized = normalizeTicketFields(config.configuredFields);
             break;
           }
           case 'locations': {
@@ -275,8 +274,8 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
         }
 
         setFields(normalized);
-      } catch (err: any) {
-        setFieldsError(err?.message || 'Failed to load form configuration');
+      } catch (err: unknown) {
+        setFieldsError(err instanceof Error ? err.message : 'Failed to load form configuration');
       } finally {
         setFieldsLoading(false);
       }
