@@ -1,6 +1,29 @@
 /* eslint-disable no-bitwise */
-export const JWT_SECRET = 'devias-top-secret-key';
 export const JWT_EXPIRES_IN = 3600 * 24 * 2; // 2 days
+
+let fallbackDevSecret: string | null = null;
+
+const createFallbackDevSecret = (): string => {
+  if (!fallbackDevSecret) {
+    fallbackDevSecret =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  return fallbackDevSecret;
+};
+
+export const isMockAuthEnabled = (): boolean =>
+  process.env.NEXT_PUBLIC_ENABLE_MOCK_AUTH === 'true' && process.env.NODE_ENV !== 'production';
+
+export const getMockJwtSecret = (): string => {
+  if (!isMockAuthEnabled()) {
+    throw new Error('Mock auth is disabled');
+  }
+
+  return process.env.NEXT_PUBLIC_MOCK_JWT_SECRET || createFallbackDevSecret();
+};
 
 // Since we are unable to sign a JWT in a browser
 // because "jsonwebtoken" library is available on server side only, NodeJS environment
@@ -28,7 +51,7 @@ export const sign = (
 
 // Since we create a fake signed token, we have to implement a fake jwt decode
 // platform to simulate "jwt-decode" library.
-export const decode = (token: string): Record<string, unknown> => {
+export const decode = (token: string, privateKey: string): Record<string, unknown> => {
   const [encodedHeader, encodedPayload, signature] = token.split('.');
   const header = JSON.parse(atob(encodedHeader));
   const payload = JSON.parse(atob(encodedPayload));
@@ -41,7 +64,7 @@ export const decode = (token: string): Record<string, unknown> => {
   const verifiedSignature = btoa(
     Array.from(encodedPayload)
       .map((item, key) =>
-        String.fromCharCode(item.charCodeAt(0) ^ JWT_SECRET[key % JWT_SECRET.length].charCodeAt(0))
+        String.fromCharCode(item.charCodeAt(0) ^ privateKey[key % privateKey.length].charCodeAt(0))
       )
       .join('')
   );

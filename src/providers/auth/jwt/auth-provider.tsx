@@ -4,6 +4,7 @@ import { useCallback, useMemo, useReducer } from 'react';
 import { authApi } from 'src/app/api/auth';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { Issuer } from 'src/lib/utils/auth';
+import { isMockAuthEnabled } from 'src/lib/utils/jwt';
 
 import { Roles, State } from './auth-context';
 import { AuthContext } from './auth-context';
@@ -56,6 +57,10 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<void> => {
+      if (!isMockAuthEnabled()) {
+        throw new Error('Mock sign-in is disabled in this environment');
+      }
+
       const { accessToken } = await authApi.signIn({ email, password });
       const user = await authApi.me({ accessToken });
       await useAuthStore.getState().setAuth({
@@ -73,6 +78,10 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
 
   const signUp = useCallback(
     async (email: string, name: string, password: string): Promise<void> => {
+      if (!isMockAuthEnabled()) {
+        throw new Error('Mock sign-up is disabled in this environment');
+      }
+
       const { accessToken } = await authApi.signUp({ email, name, password });
       const user = await authApi.me({ accessToken });
       await useAuthStore.getState().setAuth({
