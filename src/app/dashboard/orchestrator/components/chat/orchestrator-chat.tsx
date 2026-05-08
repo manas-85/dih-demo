@@ -268,6 +268,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     cancelPlan,
     clearFailedSteps,
     isClearingFailed,
+    queuedMessages,
+    clearQueue,
     selectDisambiguation,
     resetConversation,
     loadChat,
@@ -720,6 +722,47 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   );
                 })}
 
+                {/* Queued messages — inside the chat scroll layer and pinned to
+                    the bottom edge (right above the input area). */}
+                {queuedMessages.length > 0 && (
+                  <Box
+                    sx={{
+                      mt: 0.5,
+                    }}
+                  >
+                    {queuedMessages.map((text, i) => (
+                      <Box
+                        key={`queued-${i}`}
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'flex-end',
+                          mb: 1,
+                          opacity: 0.45,
+                          filter: 'grayscale(0.6)',
+                          transition: 'opacity 0.3s ease',
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            maxWidth: '70%',
+                            px: 2,
+                            py: 1.25,
+                            borderRadius: '16px 16px 4px 16px',
+                            background: theme.palette.action.disabledBackground,
+                            color: theme.palette.text.secondary,
+                            fontSize: 14,
+                            whiteSpace: 'pre-wrap',
+                            wordBreak: 'break-word',
+                            border: `1px dashed ${theme.palette.divider}`,
+                          }}
+                        >
+                          {text}
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+
                 <div ref={messagesEndRef} />
               </Box>
             </Box>
@@ -889,7 +932,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 onSubmit={handleSubmit}
                 onStop={stopStreaming}
                 isStreaming={isStreaming}
-                disabled={isStreaming || rateLimitRetryAfter > 0}
+                disabled={rateLimitRetryAfter > 0 || queuedMessages.length >= 3}
                 theme={theme}
                 executionMode={hideExecutionModeToggle ? undefined : executionMode}
                 onExecutionModeChange={

@@ -148,9 +148,18 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const hasDisambiguationRef = useRef(false);
   const cancelRef = useRef<AbortController | null>(null);
   const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'orchestrate');
+
+  // ---- Message queue (FIFO) -------------------------------------------------
+  const MAX_QUEUED_MESSAGES = 3;
+  const isStreamingRef = useRef(false);
+  const queuedMessagesRef = useRef<string[]>([]);
+  const [queuedMessages, setQueuedMessages] = useState<string[]>([]);
   executionModeRef.current = executionMode;
   const onToolResultRef = useRef(options?.onToolResult);
   onToolResultRef.current = options?.onToolResult;
+
+  // Keep isStreamingRef in sync for stable closure access.
+  useEffect(() => { isStreamingRef.current = isStreaming; }, [isStreaming]);
 
   // ---- Rate-limit countdown timer ----------------------------------------
 
@@ -442,6 +451,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     (text: string) => {
       if (rateLimitRetryAfter > 0) return;
 
+      // Queue the message if a response is still streaming (FIFO).
+      if (isStreamingRef.current) {
+        if (queuedMessagesRef.current.length >= MAX_QUEUED_MESSAGES) return;
+        queuedMessagesRef.current = [...queuedMessagesRef.current, text];
+        setQueuedMessages([...queuedMessagesRef.current]);
+        return;
+      }
+
       const userMsg: ChatMessage = {
         id: generateId(),
         role: 'user',
@@ -501,6 +518,28 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     },
     [handleEvent, rateLimitRetryAfter, chatMutation],
   );
+
+  // ---- Auto-drain queued messages when streaming ends ---------------------
+
+  // Ref keeps a stable pointer so the drain effect doesn't re-run (and
+  // cancel its own timeout) when `sendMessage` identity changes mid-render.
+  const sendMessageRef = useRef(sendMessage);
+  sendMessageRef.current = sendMessage;
+
+  useEffect(() => {
+    if (isStreaming) return;
+    if (queuedMessagesRef.current.length === 0) return;
+    const [next, ...rest] = queuedMessagesRef.current;
+    queuedMessagesRef.current = rest;
+    setQueuedMessages(rest);
+    const t = setTimeout(() => sendMessageRef.current(next), 50);
+    return () => clearTimeout(t);
+  }, [isStreaming]);
+
+  const clearQueue = useCallback(() => {
+    queuedMessagesRef.current = [];
+    setQueuedMessages([]);
+  }, []);
 
   // ---- Stop streaming -----------------------------------------------------
 
@@ -617,7 +656,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
         await orchestratorApi.streamChat(
           {
-            message: 'x',
+            message: hintText,
             conversationId: convId,
             accessToken: token,
             refreshToken,
@@ -723,6 +762,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
+    queuedMessagesRef.current = [];
+    setQueuedMessages([]);
     setMessages([]);
     setConversationId(null);
     setIsStreaming(false);
@@ -741,6 +782,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
+    queuedMessagesRef.current = [];
+    setQueuedMessages([]);
     setMessages(chatMessages);
     const nextId = threadId ?? null;
     conversationIdRef.current = nextId;
@@ -764,6 +807,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     executionMode,
     setExecutionMode,
     todos,
+    queuedMessages,
+    clearQueue,
     sendMessage,
     stopStreaming,
     confirmAction,
