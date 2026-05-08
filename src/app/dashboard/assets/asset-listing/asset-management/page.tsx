@@ -1,42 +1,39 @@
 'use client';
 
-import {
-  Avatar,
-  Badge,
-  Box,
-  Card,
-  IconButton,
-  MenuItem,
-  Stack,
-  SvgIcon,
-  Typography,
-  styled,
-  Link,
-  Menu,
-  Tooltip,
-  AvatarGroup,
-  Skeleton,
-  useTheme,
-  Button,
-  Table,
-  TableBody,
-  TableRow,
-  TableCell,
-  Autocomplete,
-  TextField,
-  Stepper,
-  Step,
-  StepButton,
-  Radio,
-  InputAdornment,
-  Divider,
-  Drawer,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  Checkbox,
-} from '@mui/material';
+import Avatar from '@mui/material/Avatar';
+import AvatarGroup from '@mui/material/AvatarGroup';
+import Autocomplete from '@mui/material/Autocomplete';
+import Badge from '@mui/material/Badge';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Checkbox from '@mui/material/Checkbox';
+import Divider from '@mui/material/Divider';
+import Drawer from '@mui/material/Drawer';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import Link from '@mui/material/Link';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import Radio from '@mui/material/Radio';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import Step from '@mui/material/Step';
+import StepButton from '@mui/material/StepButton';
+import Stepper from '@mui/material/Stepper';
+import SvgIcon from '@mui/material/SvgIcon';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { styled, useTheme } from '@mui/material/styles';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -205,6 +202,16 @@ const normalizeCategoryName = (categoryName: string): string => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
     .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
+};
+
+/** Escapes unsafe characters for HTML string interpolation */
+const escapeHtml = (value: string): string => {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 };
 
 // ==========================================
@@ -424,19 +431,25 @@ const Page = () => {
   const [pageSize, setPageSize] = useState<number>(100);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
+  const exportPollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPageAliveRef = useRef(true);
 
   // Asset Types state for quick filter dropdown
   const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
   const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(true);
 
-  const dynamicEl = assetsData
-    .filter((item: AssetGridItem) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
-    .map((item: AssetGridItem) => ({
-      src: `${env.api().baseUrl}${item.thumbnailUrl}`,
-      thumb: `${env.api().baseUrl}${item.thumbnailUrl}`,
-      subHtml: `<div><h4>${item.partName || 'Asset'}</h4><p>${item.partNumber || ''}</p></div>`,
-      id: item.id,
-    }));
+  const dynamicEl = useMemo(
+    () =>
+      assetsData
+        .filter((item: AssetGridItem) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
+        .map((item: AssetGridItem) => ({
+          src: `${env.api().baseUrl}${item.thumbnailUrl}`,
+          thumb: `${env.api().baseUrl}${item.thumbnailUrl}`,
+          subHtml: `<div><h4>${escapeHtml(item.partName || 'Asset')}</h4><p>${escapeHtml(item.partNumber || '')}</p></div>`,
+          id: item.id,
+        })),
+    [assetsData, selectedAssetIdForGallery]
+  );
 
   // Setup custom download handler for LightGallery
   useEffect(() => {
@@ -493,6 +506,15 @@ const Page = () => {
       }
     }
   }, [assetsData, selectedAssetIdForGallery]);
+
+  useEffect(() => {
+    return () => {
+      isPageAliveRef.current = false;
+      if (exportPollTimeoutRef.current) {
+        clearTimeout(exportPollTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
@@ -1285,6 +1307,10 @@ const Page = () => {
   const pollExportJobStatus = async (jobId: string, fileName: string) => {
     const maxAttempts = 60; // 2 minutes max (2 second intervals)
     let attempts = 0;
+    if (exportPollTimeoutRef.current) {
+      clearTimeout(exportPollTimeoutRef.current);
+      exportPollTimeoutRef.current = null;
+    }
 
     // Start the preparing progress tracker to show periodic messages during export preparation
     const preparingTracker = createPreparingProgressTracker(
@@ -1294,11 +1320,20 @@ const Page = () => {
     preparingTracker.start();
 
     const poll = async () => {
+      if (!isPageAliveRef.current) {
+        preparingTracker.stop();
+        return;
+      }
+
       try {
         attempts++;
         const statusResponse = await assetsMainApi.pollExportStatus(jobId);
 
         if (statusResponse.status === 'completed') {
+          if (exportPollTimeoutRef.current) {
+            clearTimeout(exportPollTimeoutRef.current);
+            exportPollTimeoutRef.current = null;
+          }
           // Stop the preparing tracker since export is now complete
           preparingTracker.stop();
 
@@ -1327,6 +1362,10 @@ const Page = () => {
             showSnackbar('error', "We couldn't complete the export. Please try again.");
           }
         } else if (statusResponse.status === 'failed') {
+          if (exportPollTimeoutRef.current) {
+            clearTimeout(exportPollTimeoutRef.current);
+            exportPollTimeoutRef.current = null;
+          }
           // Stop the preparing tracker on failure
           preparingTracker.stop();
           showSnackbar('error', "We couldn't complete the export. Please try again.");
@@ -1335,13 +1374,21 @@ const Page = () => {
           attempts < maxAttempts
         ) {
           // Continue polling - the preparing tracker will show periodic messages
-          setTimeout(poll, 2000); // Poll every 2 seconds
+          exportPollTimeoutRef.current = setTimeout(poll, 2000); // Poll every 2 seconds
         } else if (attempts >= maxAttempts) {
+          if (exportPollTimeoutRef.current) {
+            clearTimeout(exportPollTimeoutRef.current);
+            exportPollTimeoutRef.current = null;
+          }
           // Stop the preparing tracker on timeout
           preparingTracker.stop();
           showSnackbar('error', "We couldn't complete the export. Please try again.");
         }
       } catch (error) {
+        if (exportPollTimeoutRef.current) {
+          clearTimeout(exportPollTimeoutRef.current);
+          exportPollTimeoutRef.current = null;
+        }
         // Stop the preparing tracker on error
         preparingTracker.stop();
         console.error('Error polling export status:', error);
@@ -1856,6 +1903,13 @@ const Page = () => {
   const [locationInputValue, setLocationInputValue] = useState('');
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
+  const avatarColorById = useMemo(() => {
+    const map = new Map<number | string, string>();
+    avatarBackgroundColors.forEach(color => {
+      map.set(color.id, color.color);
+    });
+    return map;
+  }, [avatarBackgroundColors]);
 
   const [createDrawer, setCreateDrawer] = React.useState(false);
 
@@ -2117,7 +2171,7 @@ const Page = () => {
           sx={{
             width: 24,
             height: 24,
-            backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
+            backgroundColor: avatarColorById.get(option.id) || '#FFFFFF',
           }}
         >
           {generateAvatarInitials(option.name)}
@@ -2138,7 +2192,7 @@ const Page = () => {
             sx={{
               width: 24,
               height: 24,
-              backgroundColor: avatarBackgroundColors.find(color => color.id === intoNum)?.color || '#FFFFFF',
+              backgroundColor: avatarColorById.get(intoNum) || '#FFFFFF',
             }}
           >
             {generateAvatarInitials(key)}
@@ -2243,7 +2297,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
+                          backgroundColor: avatarColorById.get(index) || '#F9EBB2',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -2261,7 +2315,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
+                          backgroundColor: avatarColorById.get(index) || '#F9EBB2',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -4239,7 +4293,7 @@ const Page = () => {
                                             width: 24,
                                             height: 24,
                                             marginRight: '0 !important',
-                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                            backgroundColor: avatarColorById.get(user.id) || '#FFFFFF',
                                           }}
                                         >
                                           {generateAvatarInitials(user.name)}
@@ -4257,7 +4311,7 @@ const Page = () => {
                                             width: 24,
                                             height: 24,
                                             marginRight: '6px !important',
-                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                            backgroundColor: avatarColorById.get(user.id) || '#FFFFFF',
                                           }}
                                         >
                                           {generateAvatarInitials(user.name)}
