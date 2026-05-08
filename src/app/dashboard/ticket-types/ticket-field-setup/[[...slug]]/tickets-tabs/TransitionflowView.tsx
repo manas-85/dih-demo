@@ -1,15 +1,39 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
-import Typography from '@mui/material/Typography';
-import SvgIcon from '@mui/material/SvgIcon';
+import { CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import dagre from '@dagrejs/dagre';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash, faUsers } from '@fortawesome/pro-regular-svg-icons';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Stack from '@mui/material/Stack';
+import SvgIcon from '@mui/material/SvgIcon';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import {
+  Background,
+  BaseEdge,
+  Connection,
+  ConnectionLineType,
+  Controls,
+  Edge,
+  EdgeLabelRenderer,
+  EdgeProps,
+  Handle,
+  MarkerType,
+  MiniMap,
+  Node,
+  NodeProps,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  getSmoothStepPath,
+  reconnectEdge,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 
 interface WorkflowStatusNode {
   id: string;
@@ -23,561 +47,673 @@ interface WorkflowTransitionEdge {
   fromStatusId: string;
   toStatusId: string;
 }
-type AnchorSide = 'top' | 'right' | 'bottom' | 'left';
 
 interface TransitionFlowViewProps {
   statuses: WorkflowStatusNode[];
   transitions: WorkflowTransitionEdge[];
   onMoveTransition: (fromStatusId: string, oldToStatusId: string, newToStatusId: string) => void;
+  onCreateTransition: (fromStatusId: string, toStatusId: string) => void;
   onOpenAddTransitionDrawer: () => void;
-  onDeleteStatusCard: (statusId: string) => void;
+  onDeleteTransition: (fromStatusId: string, toStatusId: string) => void;
 }
 
-const NODE_WIDTH = 350;
-const NODE_HEIGHT = 68;
-const HORIZONTAL_GAP = 60;
-const VERTICAL_GAP = 60;
-const GRAPH_PADDING = 80;
+interface WorkflowNodeData extends Record<string, unknown> {
+  status: WorkflowStatusNode;
+  nodeWidth: number;
+  nodeHeight: number;
+}
 
-const getAnchorPoint = (position: { x: number; y: number }, side: AnchorSide) => {
-  switch (side) {
-    case 'top':
-      return { x: position.x + NODE_WIDTH / 2, y: position.y };
-    case 'right':
-      return { x: position.x + NODE_WIDTH, y: position.y + NODE_HEIGHT / 2 };
-    case 'bottom':
-      return { x: position.x + NODE_WIDTH / 2, y: position.y + NODE_HEIGHT };
-    case 'left':
-    default:
-      return { x: position.x, y: position.y + NODE_HEIGHT / 2 };
-  }
+interface WorkflowCanvasEdgeData extends Record<string, unknown> {
+  fromStatusId: string;
+  toStatusId: string;
+  isSelected: boolean;
+  edgeOffset: number;
+  onSelectEdge: (edgeId: string) => void;
+  onDeleteTransition: (fromStatusId: string, toStatusId: string) => void;
+}
+
+const NODE_WIDTH = 330;
+const NODE_HEIGHT = 64;
+const MIN_NODE_WIDTH = 220;
+
+const getNodeWidth = (statusName: string) => {
+  // Approximate width for body2 text + right-side actions/icons.
+  const estimatedTextWidth = Math.ceil(statusName.length * 8.2);
+  const reservedRightArea = 120;
+  return Math.max(MIN_NODE_WIDTH, estimatedTextWidth + reservedRightArea);
 };
 
-const getDistributedAnchorPoint = (
-  position: { x: number; y: number },
-  side: AnchorSide,
-  index: number,
-  total: number
+const getNodeHeight = (statusName: string, nodeWidth: number) => {
+  void statusName;
+  void nodeWidth;
+  return NODE_HEIGHT;
+};
+
+const HANDLE_POINTS: Array<{ key: string; position: Position; style: CSSProperties }> = [
+  { key: 'top-left', position: Position.Top, style: { left: '12%' } },
+  { key: 'top-center', position: Position.Top, style: { left: '50%' } },
+  { key: 'top-right', position: Position.Top, style: { left: '88%' } },
+  { key: 'right-center', position: Position.Right, style: { top: '50%' } },
+  { key: 'bottom-right', position: Position.Bottom, style: { left: '88%' } },
+  { key: 'bottom-center', position: Position.Bottom, style: { left: '50%' } },
+  { key: 'bottom-left', position: Position.Bottom, style: { left: '12%' } },
+  { key: 'left-center', position: Position.Left, style: { top: '50%' } },
+];
+
+interface NodeRect {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const getBestHandleKeys = (
+  sourcePos: { x: number; y: number },
+  targetPos: { x: number; y: number },
+  allNodes?: NodeRect[],
+  sourceId?: string,
+  targetId?: string,
 ) => {
-  if (side === 'top' || side === 'bottom') {
-    const y = side === 'top' ? position.y : position.y + NODE_HEIGHT;
-    if (total <= 1) return { x: position.x + NODE_WIDTH / 2, y };
-    const minX = position.x + 26;
-    const maxX = position.x + NODE_WIDTH - 26;
-    const step = (maxX - minX) / (total - 1);
-    return { x: minX + step * index, y };
+  const dx = targetPos.x - sourcePos.x;
+  const dy = targetPos.y - sourcePos.y;
+  const absDx = Math.abs(dx);
+
+  if (absDx > 80) {
+    return dx >= 0 ? { source: 'right-center', target: 'left-center' } : { source: 'left-center', target: 'right-center' };
   }
 
-  const x = side === 'left' ? position.x : position.x + NODE_WIDTH;
-  if (total <= 1) return { x, y: position.y + NODE_HEIGHT / 2 };
-  // Keep anchors on the card edge so points always look connected.
-  const minY = position.y + 8;
-  const maxY = position.y + NODE_HEIGHT - 8;
-  const step = (maxY - minY) / (total - 1);
-  return { x, y: minY + step * index };
-};
+  if (allNodes && sourceId && targetId) {
+    const minY = Math.min(sourcePos.y, targetPos.y);
+    const maxY = Math.max(sourcePos.y, targetPos.y);
+    const hasBlockingNode = allNodes.some(node => {
+      if (node.id === sourceId || node.id === targetId) return false;
+      const nodeCenterY = node.y + node.height / 2;
+      return nodeCenterY > minY && nodeCenterY < maxY && Math.abs(node.x - sourcePos.x) < 100;
+    });
 
-const getBestAnchorSides = (fromPosition: { x: number; y: number }, toPosition: { x: number; y: number }) => {
-  const fromCenterX = fromPosition.x + NODE_WIDTH / 2;
-  const fromCenterY = fromPosition.y + NODE_HEIGHT / 2;
-  const toCenterX = toPosition.x + NODE_WIDTH / 2;
-  const toCenterY = toPosition.y + NODE_HEIGHT / 2;
-  const dx = toCenterX - fromCenterX;
-  const dy = toCenterY - fromCenterY;
-
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    return dx >= 0 ? ({ fromSide: 'right', toSide: 'left' } as const) : ({ fromSide: 'left', toSide: 'right' } as const);
+    if (hasBlockingNode) {
+      return { source: 'left-center', target: 'left-center' };
+    }
   }
 
-  return dy >= 0 ? ({ fromSide: 'bottom', toSide: 'top' } as const) : ({ fromSide: 'top', toSide: 'bottom' } as const);
+  return dy >= 0 ? { source: 'bottom-center', target: 'top-center' } : { source: 'top-center', target: 'bottom-center' };
 };
 
-const isClosedToRoutePlanningPending = (fromName: string, toName: string) =>
-  fromName.trim().toLowerCase() === 'closed' && toName.trim().toLowerCase() === 'route planning pending';
+const getLayoutedPositions = (statuses: WorkflowStatusNode[], transitions: WorkflowTransitionEdge[], prior: Record<string, { x: number; y: number }>) => {
+  const graph = new dagre.graphlib.Graph();
+  graph.setDefaultEdgeLabel(() => ({}));
+  graph.setGraph({
+    rankdir: 'LR',
+    ranksep: 180,
+    nodesep: 130,
+    edgesep: 60,
+    marginx: 64,
+    marginy: 56,
+    ranker: 'network-simplex',
+    acyclicer: 'greedy',
+  });
 
-const buildOrthogonalPath = (x1: number, y1: number, x2: number, y2: number, fromSide: AnchorSide, toSide: AnchorSide) => {
-  const exit = 18;
-  const entry = 18;
+  statuses.forEach(status => {
+    const nodeWidth = getNodeWidth(status.statusName);
+    const nodeHeight = getNodeHeight(status.statusName, nodeWidth);
+    graph.setNode(status.id, {
+      width: nodeWidth,
+      height: nodeHeight,
+    });
+  });
 
-  let sx = x1;
-  let sy = y1;
-  let tx = x2;
-  let ty = y2;
+  transitions.forEach(transition => {
+    graph.setEdge(transition.fromStatusId, transition.toStatusId);
+  });
 
-  if (fromSide === 'left') sx -= exit;
-  if (fromSide === 'right') sx += exit;
-  if (fromSide === 'top') sy -= exit;
-  if (fromSide === 'bottom') sy += exit;
+  dagre.layout(graph);
 
-  if (toSide === 'left') tx -= entry;
-  if (toSide === 'right') tx += entry;
-  if (toSide === 'top') ty -= entry;
-  if (toSide === 'bottom') ty += entry;
-
-  // Prefer horizontal trunk when left/right oriented, vertical trunk otherwise.
-  if (fromSide === 'left' || fromSide === 'right') {
-    const midX = (sx + tx) / 2;
-    return `M ${x1} ${y1} L ${sx} ${sy} L ${midX} ${sy} L ${midX} ${ty} L ${tx} ${ty} L ${x2} ${y2}`;
-  }
-
-  const midY = (sy + ty) / 2;
-  return `M ${x1} ${y1} L ${sx} ${sy} L ${sx} ${midY} L ${tx} ${midY} L ${tx} ${ty} L ${x2} ${y2}`;
-};
-
-export const TransitionFlowView = ({ statuses, transitions, onMoveTransition, onOpenAddTransitionDrawer, onDeleteStatusCard }: TransitionFlowViewProps) => {
-  const canvasRef = useRef<HTMLDivElement | null>(null);
-  const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
-  const [draggingNode, setDraggingNode] = useState<{ id: string; dx: number; dy: number } | null>(null);
-  const [draggingEdge, setDraggingEdge] = useState<{ fromStatusId: string; toStatusId: string } | null>(null);
-  const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null);
-  const graphSize = useMemo(() => {
-    const points = Object.values(positions);
-    if (points.length === 0) {
-      return { width: 1200, height: 560 };
+  return statuses.reduce<Record<string, { x: number; y: number }>>((acc, status) => {
+    const node = graph.node(status.id);
+    if (!node) {
+      acc[status.id] = prior[status.id] || { x: 0, y: 0 };
+      return acc;
     }
 
-    const maxX = Math.max(...points.map(point => point.x + NODE_WIDTH)) + GRAPH_PADDING;
-    const maxY = Math.max(...points.map(point => point.y + NODE_HEIGHT)) + GRAPH_PADDING;
-
-    return {
-      width: Math.max(1200, maxX),
-      height: Math.max(560, maxY),
-    };
-  }, [positions]);
-
-  useEffect(() => {
-    setPositions(prev => {
-      const next = { ...prev };
-      const columns = Math.max(1, Math.ceil(Math.sqrt(statuses.length || 1)));
-
-      statuses.forEach((status, index) => {
-        if (next[status.id]) return;
-        const col = index % columns;
-        const row = Math.floor(index / columns);
-        next[status.id] = {
-          x: 56 + col * (NODE_WIDTH + HORIZONTAL_GAP),
-          y: 56 + row * (NODE_HEIGHT + VERTICAL_GAP),
-        };
-      });
-
-      Object.keys(next).forEach(statusId => {
-        if (!statuses.some(status => status.id === statusId)) {
-          delete next[statusId];
-        }
-      });
-
-      return next;
-    });
-  }, [statuses]);
-
-  useEffect(() => {
-    const handlePointerMove = (event: MouseEvent) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-
-      if (draggingNode) {
-        const maxX = Math.max(0, rect.width - NODE_WIDTH);
-        const maxY = Math.max(0, rect.height - NODE_HEIGHT);
-        const nextX = Math.min(Math.max(0, event.clientX - rect.left - draggingNode.dx), maxX);
-        const nextY = Math.min(Math.max(0, event.clientY - rect.top - draggingNode.dy), maxY);
-
-        setPositions(prev => ({
-          ...prev,
-          [draggingNode.id]: { x: nextX, y: nextY },
-        }));
-      }
-
-      if (draggingEdge) {
-        setDragPoint({ x: event.clientX - rect.left, y: event.clientY - rect.top });
-      }
+    const nodeWidth = getNodeWidth(status.statusName);
+    const nodeHeight = getNodeHeight(status.statusName, nodeWidth);
+    acc[status.id] = prior[status.id] || {
+      x: node.x - nodeWidth / 2,
+      y: node.y - nodeHeight / 2,
     };
 
-    const handlePointerUp = () => {
-      if (draggingEdge && dragPoint) {
-        const nearestStatus = statuses
-          .map(status => {
-            const position = positions[status.id];
-            if (!position) return null;
-            const centerX = position.x + NODE_WIDTH / 2;
-            const centerY = position.y + NODE_HEIGHT / 2;
-            const distance = Math.hypot(centerX - dragPoint.x, centerY - dragPoint.y);
-            return {
-              id: status.id,
-              distance,
-            };
-          })
-          .filter(Boolean)
-          .sort((a, b) => (a?.distance || 0) - (b?.distance || 0))[0];
+    return acc;
+  }, {});
+};
 
-        if (
-          nearestStatus?.id &&
-          nearestStatus.id !== draggingEdge.fromStatusId &&
-          nearestStatus.id !== draggingEdge.toStatusId &&
-          nearestStatus.distance < 120
-        ) {
-          onMoveTransition(draggingEdge.fromStatusId, draggingEdge.toStatusId, nearestStatus.id);
-        }
-      }
+const WorkflowStatusCardNode = ({ data }: NodeProps<Node<WorkflowNodeData>>) => {
+  return (
+    <Box
+      className='workflow-node'
+      sx={{
+        width: data.nodeWidth,
+        minHeight: data.nodeHeight,
+        borderRadius: 1.5,
+        border: '1px solid',
+        borderColor: 'divider',
+        backgroundColor: 'background.paper',
+        boxShadow: 1,
+        display: 'flex',
+        alignItems: 'center',
+        px: 1.5,
+        py: 1,
+        gap: 1,
+        position: 'relative',
+      }}
+    >
+      {HANDLE_POINTS.map(point => (
+        <Fragment key={point.key}>
+          <Handle className='workflow-handle workflow-handle-source' id={`${point.key}-source`} type='source' position={point.position} style={{ ...point.style, width: 8, height: 8 }} />
+          <Handle className='workflow-handle workflow-handle-target' id={`${point.key}-target`} type='target' position={point.position} style={{ ...point.style, width: 16, height: 16 }} />
+        </Fragment>
+      ))}
 
-      setDraggingNode(null);
-      setDraggingEdge(null);
-      setDragPoint(null);
-    };
+      <Box
+        sx={{
+          width: 10,
+          height: 10,
+          borderRadius: '50%',
+          flexShrink: 0,
+          backgroundColor: data.status.color || '#9E9E9E',
+        }}
+      />
 
-    window.addEventListener('mousemove', handlePointerMove);
-    window.addEventListener('mouseup', handlePointerUp);
+      <Tooltip title={data.status.statusName}>
+        <Typography
+          variant='body2'
+          sx={{
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
+            maxWidth: 'none',
+          }}
+        >
+          {data.status.statusName}
+        </Typography>
+      </Tooltip>
 
-    return () => {
-      window.removeEventListener('mousemove', handlePointerMove);
-      window.removeEventListener('mouseup', handlePointerUp);
-    };
-  }, [dragPoint, draggingEdge, draggingNode, onMoveTransition, positions, statuses]);
+      <Stack
+        direction='row'
+        spacing={0.75}
+        alignItems='center'
+        sx={{
+          ml: 'auto',
+          pl: 1,
+        }}
+      >
+        <Box sx={{ width: 18, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+          {Boolean(data.status.roleNames?.length) && (
+            <Tooltip title={data.status.roleNames?.join(', ') || ''} placement='top'>
+              <Box
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'primary.main',
+                }}
+              >
+                <SvgIcon sx={{ fontSize: 16 }}>
+                  <FontAwesomeIcon icon={faUsers} />
+                </SvgIcon>
+              </Box>
+            </Tooltip>
+          )}
+        </Box>
+        <Box sx={{ width: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+          {data.status.hasMandatoryFields && (
+            <Tooltip title='Mandatory fields checked' placement='top'>
+              <Typography component='span' sx={{ color: 'error.main', fontWeight: 700, marginTop: '4px !important' }}>
+                *
+              </Typography>
+            </Tooltip>
+          )}
+        </Box>
+      </Stack>
+    </Box>
+  );
+};
 
-  const transitionLines = useMemo(() => {
-    const baseEdges = transitions
-      .map((edge, index) => {
-        const fromPosition = positions[edge.fromStatusId];
-        const toPosition = positions[edge.toStatusId];
-        if (!fromPosition || !toPosition) return null;
-        const fromStatus = statuses.find(status => status.id === edge.fromStatusId);
-        const toStatus = statuses.find(status => status.id === edge.toStatusId);
-
-        if (fromStatus && toStatus && isClosedToRoutePlanningPending(fromStatus.statusName, toStatus.statusName)) {
-          const startX = fromPosition.x + 18;
-          const startY = fromPosition.y;
-          const targetX = toPosition.x + NODE_WIDTH - 18;
-          const targetY = toPosition.y + NODE_HEIGHT;
-          const firstUpY = startY - 42;
-          const belowTargetY = targetY + 8;
-          const path = `M ${startX} ${startY} L ${startX} ${firstUpY} L ${targetX} ${firstUpY} L ${targetX} ${belowTargetY} L ${targetX} ${targetY}`;
-
-          return {
-            ...edge,
-            index,
-            fromSide: 'top' as AnchorSide,
-            toSide: 'bottom' as AnchorSide,
-            x1: startX,
-            y1: startY,
-            x2: targetX,
-            y2: targetY,
-            path,
-            customPath: true,
-          };
-        }
-
-        const { fromSide, toSide } = getBestAnchorSides(fromPosition, toPosition);
-        return {
-          ...edge,
-          index,
-          fromSide,
-          toSide,
-          customPath: false,
-        };
-      })
-      .filter(Boolean) as Array<
-      WorkflowTransitionEdge & {
-        index: number;
-        fromSide: AnchorSide;
-        toSide: AnchorSide;
-        customPath: boolean;
-        x1?: number;
-        y1?: number;
-        x2?: number;
-        y2?: number;
-        path?: string;
-      }
-    >;
-
-    // De-conflict crowded incoming anchors on the same side of a target node.
-    // If multiple edges hit the target from "left", keep one on left and
-    // move others to top/bottom based on source vertical position.
-    const incomingByTarget = new Map<string, typeof baseEdges>();
-    baseEdges.forEach(edge => {
-      if (edge.customPath) return;
-      const list = incomingByTarget.get(edge.toStatusId) || [];
-      list.push(edge);
-      incomingByTarget.set(edge.toStatusId, list);
-    });
-
-    incomingByTarget.forEach(edges => {
-      const leftIncoming = edges.filter(edge => edge.toSide === 'left');
-      if (leftIncoming.length <= 1) return;
-
-      const targetPos = positions[leftIncoming[0].toStatusId];
-      if (!targetPos) return;
-      const targetCenterY = targetPos.y + NODE_HEIGHT / 2;
-
-      // Keep the edge closest to target center on the left side.
-      const sortedByCenterDistance = [...leftIncoming].sort((a, b) => {
-        const aFrom = positions[a.fromStatusId];
-        const bFrom = positions[b.fromStatusId];
-        const aDistance = Math.abs((aFrom?.y ?? targetCenterY) + NODE_HEIGHT / 2 - targetCenterY);
-        const bDistance = Math.abs((bFrom?.y ?? targetCenterY) + NODE_HEIGHT / 2 - targetCenterY);
-        return aDistance - bDistance;
-      });
-
-      const keepLeftEdge = sortedByCenterDistance[0];
-
-      leftIncoming.forEach(edge => {
-        if (edge.index === keepLeftEdge.index) return;
-        const sourcePos = positions[edge.fromStatusId];
-        const sourceCenterY = (sourcePos?.y ?? targetCenterY) + NODE_HEIGHT / 2;
-        edge.toSide = sourceCenterY >= targetCenterY ? 'bottom' : 'top';
-      });
-    });
-
-    const sideAttachmentMap = new Map<string, string[]>();
-    baseEdges.forEach(edge => {
-      if (edge.customPath) return;
-      const fromKey = `${edge.fromStatusId}:${edge.fromSide}`;
-      const toKey = `${edge.toStatusId}:${edge.toSide}`;
-      sideAttachmentMap.set(fromKey, [...(sideAttachmentMap.get(fromKey) || []), `${edge.index}:from`]);
-      sideAttachmentMap.set(toKey, [...(sideAttachmentMap.get(toKey) || []), `${edge.index}:to`]);
-    });
-
-    const endpointSlotMap = new Map<string, { index: number; total: number }>();
-    sideAttachmentMap.forEach(tokens => {
-      tokens.forEach((token, tokenIndex) => {
-        endpointSlotMap.set(token, { index: tokenIndex, total: tokens.length });
-      });
-    });
-
-    return baseEdges.map(edge => {
-      if (edge.customPath) {
-        return edge as WorkflowTransitionEdge & { fromSide: AnchorSide; toSide: AnchorSide; x1: number; y1: number; x2: number; y2: number; path: string };
-      }
-
-      const fromPosition = positions[edge.fromStatusId];
-      const toPosition = positions[edge.toStatusId];
-      const fromSlot = endpointSlotMap.get(`${edge.index}:from`) || { index: 0, total: 1 };
-      const toSlot = endpointSlotMap.get(`${edge.index}:to`) || { index: 0, total: 1 };
-      const fromAnchor = getDistributedAnchorPoint(fromPosition, edge.fromSide, fromSlot.index, fromSlot.total);
-      const toAnchor = getDistributedAnchorPoint(toPosition, edge.toSide, toSlot.index, toSlot.total);
-
-      return {
-        ...edge,
-        x1: fromAnchor.x,
-        y1: fromAnchor.y,
-        x2: toAnchor.x,
-        y2: toAnchor.y,
-        path: buildOrthogonalPath(fromAnchor.x, fromAnchor.y, toAnchor.x, toAnchor.y, edge.fromSide, edge.toSide),
-      };
-    }) as Array<WorkflowTransitionEdge & { fromSide: AnchorSide; toSide: AnchorSide; x1: number; y1: number; x2: number; y2: number; path: string }>;
-  }, [positions, statuses, transitions]);
+const WorkflowTransitionDeleteEdge = ({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, data }: EdgeProps<Edge<WorkflowCanvasEdgeData>>) => {
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    sourcePosition,
+    targetPosition,
+    borderRadius: 10,
+    offset: Number(data?.edgeOffset ?? 0),
+  });
+  const isSelected = Boolean(data?.isSelected);
 
   return (
-    <Stack spacing={2} sx={{ pt: 1 }}>
+    <>
+      <BaseEdge
+        id={id}
+        path={edgePath}
+        markerEnd={markerEnd}
+        style={{
+          stroke: isSelected ? '#1976d2' : '#6b7280',
+          strokeWidth: isSelected ? 2.5 : 1.75,
+          strokeLinecap: 'round',
+        }}
+      />
+      <path
+        d={edgePath}
+        fill='none'
+        stroke='transparent'
+        strokeWidth={32}
+        style={{ cursor: 'pointer' }}
+        onClick={event => {
+          event.stopPropagation();
+          data?.onSelectEdge(id);
+        }}
+      />
+      {isSelected && (
+        <EdgeLabelRenderer>
+          <Tooltip title='Delete Transition' placement='top'>
+            <Box
+              component='button'
+              onClick={event => {
+                event.stopPropagation();
+                data?.onDeleteTransition(data.fromStatusId, data.toStatusId);
+              }}
+              sx={{
+                position: 'absolute',
+                transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+                width: 24,
+                height: 24,
+                borderRadius: '50%',
+                border: '1px solid',
+                borderColor: 'divider',
+                backgroundColor: 'background.paper',
+                color: 'error.main',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                p: 0,
+                lineHeight: 1,
+                boxShadow: 1,
+                pointerEvents: 'all',
+                '&:hover': {
+                  borderColor: 'error.main',
+                  backgroundColor: 'error.lighter',
+                },
+              }}
+            >
+              <SvgIcon sx={{ fontSize: 13 }}>
+                <FontAwesomeIcon icon={faTrash} />
+              </SvgIcon>
+            </Box>
+          </Tooltip>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  );
+};
+
+const nodeTypes = {
+  workflowStatus: WorkflowStatusCardNode,
+};
+
+const edgeTypes = {
+  workflowEdge: WorkflowTransitionDeleteEdge,
+};
+
+const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreateTransition, onDeleteTransition }: Omit<TransitionFlowViewProps, 'onOpenAddTransitionDrawer'>) => {
+  const reactFlow = useReactFlow();
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node<WorkflowNodeData>>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const connectingSourceRef = useRef<string | null>(null);
+  const didCreateConnectionRef = useRef(false);
+  const [preferredHandleMap, setPreferredHandleMap] = useState<Record<string, { sourceHandle: string; targetHandle: string }>>({});
+
+  const statusById = useMemo(() => new Map(statuses.map(status => [status.id, status])), [statuses]);
+
+  useEffect(() => {
+    const previousPositions = nodes.reduce<Record<string, { x: number; y: number }>>((acc, node) => {
+      acc[node.id] = node.position;
+      return acc;
+    }, {});
+
+    const positionedMap = getLayoutedPositions(statuses, transitions, previousPositions);
+
+    const nextNodes: Node<WorkflowNodeData>[] = statuses.map(status => ({
+      id: status.id,
+      type: 'workflowStatus',
+      position: positionedMap[status.id] || { x: 0, y: 0 },
+      draggable: true,
+      data: {
+        status,
+        nodeWidth: getNodeWidth(status.statusName),
+        nodeHeight: getNodeHeight(status.statusName, getNodeWidth(status.statusName)),
+      },
+    }));
+
+    const pairDirectionMap = new Map<string, number>();
+    const pairCountMap = new Map<string, number>();
+    transitions.forEach(transition => {
+      const undirectedPairKey = [transition.fromStatusId, transition.toStatusId].sort().join('__');
+      pairCountMap.set(undirectedPairKey, (pairCountMap.get(undirectedPairKey) || 0) + 1);
+    });
+
+    const allNodeRects: NodeRect[] = statuses.map(s => {
+      const w = getNodeWidth(s.statusName);
+      return {
+        id: s.id,
+        x: positionedMap[s.id]?.x || 0,
+        y: positionedMap[s.id]?.y || 0,
+        width: w,
+        height: getNodeHeight(s.statusName, w),
+      };
+    });
+
+    const nextEdges: Edge<WorkflowCanvasEdgeData>[] = transitions.map(transition => {
+      const sourcePos = positionedMap[transition.fromStatusId] || { x: 0, y: 0 };
+      const targetPos = positionedMap[transition.toStatusId] || { x: 0, y: 0 };
+      let handles = getBestHandleKeys(sourcePos, targetPos, allNodeRects, transition.fromStatusId, transition.toStatusId);
+      const edgeKey = `${transition.fromStatusId}-${transition.toStatusId}`;
+      const preferredHandles = preferredHandleMap[edgeKey];
+      const directionKey = `${transition.fromStatusId}->${transition.toStatusId}`;
+      const directionIndex = pairDirectionMap.get(directionKey) || 0;
+      pairDirectionMap.set(directionKey, directionIndex + 1);
+
+      const undirectedPairKey = [transition.fromStatusId, transition.toStatusId].sort().join('__');
+      const pairCount = pairCountMap.get(undirectedPairKey) || 1;
+      const edgeId = `${transition.fromStatusId}-${transition.toStatusId}`;
+      const isSelected = selectedEdgeId === edgeId;
+
+      // Keep single-direction edges direct. Only offset when multiple edges share a pair.
+      const offsetSign = transition.fromStatusId < transition.toStatusId ? 1 : -1;
+      const offsetBase = 24;
+      const offsetStep = 10;
+      const edgeOffset = pairCount > 1 ? offsetSign * (offsetBase + directionIndex * offsetStep) : 0;
+
+      return {
+        id: edgeId,
+        source: transition.fromStatusId,
+        target: transition.toStatusId,
+        sourceHandle: preferredHandles?.sourceHandle || `${handles.source}-source`,
+        targetHandle: preferredHandles?.targetHandle || `${handles.target}-target`,
+        type: 'workflowEdge',
+        animated: false,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          width: 16,
+          height: 16,
+          color: '#6b7280',
+        },
+        data: {
+          fromStatusId: transition.fromStatusId,
+          toStatusId: transition.toStatusId,
+          isSelected,
+          edgeOffset,
+          onSelectEdge: setSelectedEdgeId,
+          onDeleteTransition: (fromStatusId: string, toStatusId: string) => {
+            onDeleteTransition(fromStatusId, toStatusId);
+            setSelectedEdgeId(null);
+          },
+        },
+        reconnectable: true,
+      };
+    });
+
+    setNodes(nextNodes);
+    setEdges(nextEdges);
+  }, [onDeleteTransition, preferredHandleMap, selectedEdgeId, setEdges, setNodes, statuses, transitions]);
+
+  useEffect(() => {
+    if (nodes.length === 0) return;
+    reactFlow.fitView({
+      duration: 300,
+      maxZoom: 1.15,
+      minZoom: 0.4,
+      padding: 0.2,
+    });
+  }, [nodes.length, reactFlow]);
+
+  const handleReconnect = (_oldEdge: Edge, newConnection: Connection) => {
+    if (!_oldEdge.source || !_oldEdge.target || !newConnection.target) return;
+    if (newConnection.source && newConnection.source !== _oldEdge.source) return;
+    if (newConnection.target === _oldEdge.target) return;
+    if (!statusById.has(newConnection.target)) return;
+
+    const newEdgeKey = `${_oldEdge.source}-${newConnection.target}`;
+    const oldEdgeKey = `${_oldEdge.source}-${_oldEdge.target}`;
+    setPreferredHandleMap(prev => {
+      const next = { ...prev };
+      delete next[oldEdgeKey];
+      if (newConnection.sourceHandle && newConnection.targetHandle) {
+        next[newEdgeKey] = {
+          sourceHandle: newConnection.sourceHandle,
+          targetHandle: newConnection.targetHandle,
+        };
+      }
+      return next;
+    });
+
+    onMoveTransition(_oldEdge.source, _oldEdge.target, newConnection.target);
+    setEdges(current => reconnectEdge(_oldEdge, newConnection, current));
+    setSelectedEdgeId(null);
+  };
+
+  const handleConnect = (connection: Connection) => {
+    if (!connection.source || !connection.target) return;
+    if (connection.source === connection.target) return;
+    if (!statusById.has(connection.source) || !statusById.has(connection.target)) return;
+
+    if (connection.sourceHandle && connection.targetHandle) {
+      const key = `${connection.source}-${connection.target}`;
+      setPreferredHandleMap(prev => ({
+        ...prev,
+        [key]: {
+          sourceHandle: connection.sourceHandle as string,
+          targetHandle: connection.targetHandle as string,
+        },
+      }));
+    }
+
+    didCreateConnectionRef.current = true;
+    setSelectedEdgeId(null);
+    onCreateTransition(connection.source, connection.target);
+  };
+
+  const getClientPoint = (event: MouseEvent | TouchEvent) => {
+    if ('touches' in event && event.touches.length > 0) {
+      return { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }
+    if ('changedTouches' in event && event.changedTouches.length > 0) {
+      return { x: event.changedTouches[0].clientX, y: event.changedTouches[0].clientY };
+    }
+    if ('clientX' in event) {
+      return { x: event.clientX, y: event.clientY };
+    }
+    return null;
+  };
+
+  const handleConnectEnd = (event: MouseEvent | TouchEvent) => {
+    setIsConnecting(false);
+
+    // If React Flow already created the connection via handles, do nothing.
+    if (didCreateConnectionRef.current) {
+      didCreateConnectionRef.current = false;
+      connectingSourceRef.current = null;
+      return;
+    }
+
+    const sourceId = connectingSourceRef.current;
+    const point = getClientPoint(event);
+    connectingSourceRef.current = null;
+    if (!sourceId || !point) return;
+
+    // Fallback: allow dropping anywhere on a node card, not just a tiny handle.
+    const flowPoint = reactFlow.screenToFlowPosition({ x: point.x, y: point.y });
+    const tolerance = 14;
+    const candidateNodes = nodes
+      .filter(node => node.id !== sourceId)
+      .map(node => {
+        const nodeWidth = Number(node.data?.nodeWidth || NODE_WIDTH);
+        const nodeHeight = Number(node.data?.nodeHeight || NODE_HEIGHT);
+        const inside =
+          flowPoint.x >= node.position.x - tolerance &&
+          flowPoint.x <= node.position.x + nodeWidth + tolerance &&
+          flowPoint.y >= node.position.y - tolerance &&
+          flowPoint.y <= node.position.y + nodeHeight + tolerance;
+        const centerX = node.position.x + nodeWidth / 2;
+        const centerY = node.position.y + nodeHeight / 2;
+        const distance = Math.hypot(flowPoint.x - centerX, flowPoint.y - centerY);
+        return { node, inside, distance };
+      })
+      .filter(item => item.inside)
+      .sort((a, b) => a.distance - b.distance);
+
+    const targetNode = candidateNodes[0]?.node;
+
+    if (!targetNode || !statusById.has(targetNode.id)) return;
+    setSelectedEdgeId(null);
+    onCreateTransition(sourceId, targetNode.id);
+  };
+
+  return (
+    <Box
+      className={isConnecting ? 'workflow-canvas connecting' : 'workflow-canvas'}
+      sx={{
+        height: '70vh',
+        minHeight: 520,
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 2,
+        overflow: 'hidden',
+        backgroundColor: 'background.default',
+        '& .react-flow__node-workflowStatus': {
+          borderRadius: '12px',
+        },
+        '& .react-flow__edge-path': {
+          strokeLinecap: 'round',
+        },
+        '& .workflow-handle': {
+          borderRadius: '50%',
+          border: '2px solid #1976d2',
+          backgroundColor: '#fff',
+          opacity: 0,
+          transition: 'opacity 0.15s ease',
+        },
+        '& .workflow-handle-source': {
+          pointerEvents: 'all',
+          zIndex: 7,
+        },
+        '& .workflow-handle-target': {
+          pointerEvents: 'all',
+          zIndex: 6,
+        },
+        '&.connecting .workflow-handle-source': {
+          pointerEvents: 'none',
+          zIndex: 5,
+        },
+        '& .workflow-node:hover .workflow-handle': {
+          opacity: 1,
+        },
+        '&.connecting .workflow-handle-target': {
+          opacity: 1,
+          borderColor: '#1d4ed8',
+          boxShadow: '0 0 0 3px rgba(29, 78, 216, 0.15)',
+        },
+      }}
+    >
+      <ReactFlow<Node<WorkflowNodeData>, Edge>
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={handleConnect}
+        onPaneClick={() => setSelectedEdgeId(null)}
+        onConnectStart={(_event, params) => {
+          setIsConnecting(true);
+          didCreateConnectionRef.current = false;
+          connectingSourceRef.current = params.nodeId || null;
+        }}
+        onConnectEnd={handleConnectEnd}
+        onReconnect={handleReconnect}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        nodesDraggable={true}
+        nodesConnectable={true}
+        elementsSelectable={true}
+        fitView={true}
+        minZoom={0.35}
+        maxZoom={1.6}
+        connectionRadius={36}
+        edgesReconnectable={true}
+        defaultEdgeOptions={{
+          type: 'smoothstep',
+          style: { stroke: '#6b7280', strokeWidth: 1.75 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            width: 16,
+            height: 16,
+            color: '#6b7280',
+          },
+          reconnectable: true,
+        }}
+        connectionLineType={ConnectionLineType.SmoothStep}
+        proOptions={{ hideAttribution: true }}
+      >
+        <MiniMap pannable zoomable />
+        <Controls position='bottom-right' showInteractive={false} />
+        <Background gap={18} size={1} color='#E6E8F0' />
+      </ReactFlow>
+    </Box>
+  );
+};
+
+export const TransitionFlowView = ({ statuses, transitions, onMoveTransition, onCreateTransition, onOpenAddTransitionDrawer, onDeleteTransition }: TransitionFlowViewProps) => {
+  return (
+    <Stack spacing={2}>
       <Stack direction='row' justifyContent='space-between' alignItems='center'>
         <Typography variant='body2' color='text.secondary'>
-          Drag transition boxes to reposition. Drag arrow endpoints onto another status to update flow.
+          Jira-style workflow view: drag cards to reposition and drag a line endpoint onto another status to update transitions.
         </Typography>
         <Button variant='contained' onClick={onOpenAddTransitionDrawer}>
           Add Transition
         </Button>
       </Stack>
 
-      <Box
-        ref={canvasRef}
-        sx={{
-          position: 'relative',
-          width: graphSize.width,
-          minWidth: '100%',
-          minHeight: graphSize.height,
-          border: '1px solid',
-          borderColor: 'divider',
-          borderRadius: 2,
-          backgroundColor: 'background.default',
-          overflow: 'auto',
-        }}
-      >
-        {statuses.length === 0 && (
-          <Stack alignItems='center' justifyContent='center' sx={{ minHeight: 280 }}>
-            <Typography variant='body2' color='text.secondary'>
-              No transition cards to show. Add transitions to start building the flow.
-            </Typography>
-          </Stack>
-        )}
-
-        <svg width={graphSize.width} height={graphSize.height} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} preserveAspectRatio='none'>
-          <defs>
-            <marker id='transition-arrow' markerWidth='8' markerHeight='8' refX='7' refY='4' orient='auto'>
-              <path d='M0,0 L8,4 L0,8 Z' fill='#6b7280' />
-            </marker>
-          </defs>
-
-          {transitionLines.map(line => (
-            <path
-              key={`${line.fromStatusId}-${line.toStatusId}`}
-              d={line.path}
-              stroke='#6b7280'
-              strokeWidth='1.5'
-              markerEnd='url(#transition-arrow)'
-              fill='none'
-            />
-          ))}
-
-          {draggingEdge &&
-            dragPoint &&
-            (() => {
-              const fromPosition = positions[draggingEdge.fromStatusId];
-              const toPosition = positions[draggingEdge.toStatusId];
-              if (!fromPosition || !toPosition) return null;
-              const { fromSide } = getBestAnchorSides(fromPosition, toPosition);
-              const fromAnchor = getAnchorPoint(fromPosition, fromSide);
-              return (
-                <line
-                  x1={fromAnchor.x}
-                  y1={fromAnchor.y}
-                  x2={dragPoint.x}
-                  y2={dragPoint.y}
-                  stroke='#1976d2'
-                  strokeWidth='2'
-                  markerEnd='url(#transition-arrow)'
-                  strokeDasharray='6 4'
-                />
-              );
-            })()}
-        </svg>
-
-        {transitionLines.map(line => (
-          <Box
-            key={`${line.fromStatusId}-${line.toStatusId}-handle`}
-            onMouseDown={event => {
-              event.preventDefault();
-              setDraggingEdge({ fromStatusId: line.fromStatusId, toStatusId: line.toStatusId });
-              const canvas = canvasRef.current;
-              if (!canvas) return;
-              const rect = canvas.getBoundingClientRect();
-              setDragPoint({ x: event.clientX - rect.left, y: event.clientY - rect.top });
-            }}
-            sx={{
-              position: 'absolute',
-              left: line.x2 - 6,
-              top: line.y2 - 6,
-              width: 12,
-              height: 12,
-              borderRadius: '50%',
-              border: '2px solid',
-              borderColor: 'primary.main',
-              backgroundColor: 'background.paper',
-              cursor: 'grab',
-              zIndex: 3,
-            }}
+      {statuses.length === 0 ? (
+        <Box
+          sx={{
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 2,
+            minHeight: 280,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'background.default',
+          }}
+        >
+          <Typography variant='body2' color='text.secondary'>
+            No transition cards to show. Add transitions to start building the flow.
+          </Typography>
+        </Box>
+      ) : (
+        <ReactFlowProvider>
+          <TransitionFlowCanvas
+            statuses={statuses}
+            transitions={transitions}
+            onMoveTransition={onMoveTransition}
+            onCreateTransition={onCreateTransition}
+            onDeleteTransition={onDeleteTransition}
           />
-        ))}
-
-        {statuses.map(status => {
-          const position = positions[status.id];
-          if (!position) return null;
-          return (
-            <Box
-              key={status.id}
-              onMouseDown={event => {
-                const rect = (event.currentTarget as HTMLDivElement).getBoundingClientRect();
-                setDraggingNode({
-                  id: status.id,
-                  dx: event.clientX - rect.left,
-                  dy: event.clientY - rect.top,
-                });
-              }}
-              sx={{
-                position: 'absolute',
-                left: position.x,
-                top: position.y,
-                width: NODE_WIDTH,
-                height: NODE_HEIGHT,
-                borderRadius: 1.5,
-                border: '1px solid',
-                borderColor: 'divider',
-                backgroundColor: 'background.paper',
-                boxShadow: 1,
-                display: 'flex',
-                alignItems: 'center',
-                px: 1.5,
-                gap: 1,
-                cursor: 'move',
-                userSelect: 'none',
-              }}
-            >
-              <Box
-                sx={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: '50%',
-                  flexShrink: 0,
-                  backgroundColor: status.color || '#9E9E9E',
-                }}
-              />
-              <Tooltip title={status.statusName}>
-                <Typography
-                  variant='body2'
-                  sx={{
-                    fontWeight: 600,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    pr: 3,
-                  }}
-                >
-                  {status.statusName}
-                </Typography>
-              </Tooltip>
-              <Stack direction='row' spacing={0.75} alignItems='center' sx={{ ml: 'auto', pr: 3 }}>
-                {Boolean(status.roleNames?.length) && (
-                  <Tooltip title={status.roleNames?.join(', ') || ''} placement='top'>
-                    <Box
-                      sx={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'primary.main',
-                      }}
-                    >
-                      <SvgIcon sx={{ fontSize: 16 }}>
-                        <FontAwesomeIcon icon={faUsers} />
-                      </SvgIcon>
-                    </Box>
-                  </Tooltip>
-                )}
-                {status.hasMandatoryFields && (
-                  <Tooltip title='Mandatory fields Checked' placement='top'>
-                    <Typography component='span' sx={{ color: 'error.main', fontWeight: 700, marginTop: '4px !important' }}>
-                      *
-                    </Typography>
-                  </Tooltip>
-                )}
-              </Stack>
-              <Tooltip title='Delete card'>
-                <IconButton
-                  size='small'
-                  onMouseDown={event => {
-                    event.stopPropagation();
-                  }}
-                  onClick={event => {
-                    event.stopPropagation();
-                    onDeleteStatusCard(status.id);
-                  }}
-                  sx={{
-                    position: 'absolute',
-                    right: 6,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: 'text.secondary',
-                    '&:hover': {
-                      color: 'error.main',
-                    },
-                  }}
-                >
-                  <SvgIcon sx={{ fontSize: 14 }}>
-                    <FontAwesomeIcon icon={faTrash} />
-                  </SvgIcon>
-                </IconButton>
-              </Tooltip>
-            </Box>
-          );
-        })}
-      </Box>
+        </ReactFlowProvider>
+      )}
     </Stack>
   );
 };
