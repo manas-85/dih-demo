@@ -35,7 +35,6 @@
       "Bash(awk -F'[:\\(]' '{print $1}')",
       "Bash(echo \"EXIT CODE: $?\")",
       "Bash(grep -E \"\\\\.tsx$|\\\\.ts$\")",
-
       "Bash(Select-Object FullName)",
       "Bash(Select-Object -ExpandProperty FullName)",
       "Bash(xargs head *)",
@@ -57,7 +56,8 @@
       "Bash(grep -v \"^\\\\s*//\")",
       "PowerShell(git status -u)",
       "PowerShell($gitPath = \\(Get-Command git -ErrorAction SilentlyContinue\\).Source; if \\(-not $gitPath\\) { $candidates = @\\(\"C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe\", \"C:\\\\Program Files \\(x86\\)\\\\Git\\\\cmd\\\\git.exe\", \"$env:LOCALAPPDATA\\\\Programs\\\\Git\\\\cmd\\\\git.exe\"\\); foreach \\($c in $candidates\\) { if \\(Test-Path $c\\) { $gitPath = $c; break } } }; $gitPath)",
-      "PowerShell($env:PATH)"
+      "PowerShell($env:PATH)",
+      "PowerShell(npx tsc --noEmit --strict 2>&1 | Where-Object { $_ -match \"augment-hub\" })"
     ],
     "deny": [],
     "ask": []
