@@ -158,10 +158,10 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Describe your workflow"
+        placeholder={isStreaming ? 'Queue another workflow' : 'Describe your workflow'}
         multiline
         maxRows={10}
-        disabled={isStreaming}
+        disabled={disabled}
         sx={{
           width: '100%',
           fontSize: 16,
@@ -267,7 +267,9 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
           </Tooltip>
         )}
 
-        {isStreaming ? (
+        {/* Single action button — during streaming it shows Stop by default,
+            switching to Send (queue) once the user starts typing. */}
+        {isStreaming && !value.trim() ? (
           <IconButton
             onClick={onStop}
             size="small"
@@ -282,6 +284,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
               background: modePalette.main,
               color: '#fff',
               '&:hover': { background: modePalette.dark },
+              transition: 'all 0.2s ease',
             }}
           >
             <FontAwesomeIcon
