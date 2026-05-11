@@ -1123,7 +1123,7 @@ const Page = () => {
                     width: 8,
                     height: 8,
                     borderRadius: '50%',
-                    backgroundColor: 'orange',
+                    backgroundColor: 'warning.main',
                   }}
                 />
                 <Box
@@ -1131,7 +1131,7 @@ const Page = () => {
                     width: 8,
                     height: 8,
                     borderRadius: '50%',
-                    backgroundColor: 'green',
+                    backgroundColor: 'success.main',
                   }}
                 />
               </Box>
@@ -2252,10 +2252,10 @@ const Page = () => {
               sx={{
                 ...dataGridStylesListView,
                 '& .row-in-transit': {
-                  backgroundColor: theme.palette.mode === 'dark' ? '#de9e1d' : '#fef8e9', // Darker background in dark mode
-                  color: theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900', // Darker text in dark mode
+                  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.warning.dark : theme.palette.warning.lightest,
+                  color: theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900',
                   '& .MuiDataGrid-cell--pinnedRight': {
-                    backgroundColor: theme.palette.mode === 'dark' ? '#de9e1d' : '#fef8e9 !important', // Match the in-transit background
+                    backgroundColor: theme.palette.mode === 'dark' ? theme.palette.warning.dark : `${theme.palette.warning.lightest} !important`,
 
                     outline: 'transparent',
                   },
@@ -2264,22 +2264,17 @@ const Page = () => {
                   // },
                 },
                 '& .MuiDataGrid-cell--pinnedRight': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'background.paper',
                   outline: 'transparent',
                 },
-                // Add these new styles for row hover effects
                 '& .MuiDataGrid-row:hover': {
-                  // backgroundColor: '#F5F7FF !important',
-                  backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-
+                  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.neutral[800] : theme.palette.primary.lightest,
                   '& .MuiDataGrid-cell--pinnedRight': {
-                    // backgroundColor: '#F5F7FF !important',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                    backgroundColor: theme.palette.mode === 'dark' ? theme.palette.neutral[800] : theme.palette.primary.lightest,
                   },
                 },
                 '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
-                  // backgroundColor: '#f3f4f6',
-                  backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
+                  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.neutral[900] : theme.palette.neutral[100],
                   outline: 'transparent',
                 },
               }}
@@ -2735,7 +2730,7 @@ const Page = () => {
         isOpen={isOpen}
         onClose={handleDialogClose}
         icon={faCartFlatbedBoxes}
-        iconBackgroundColor='#10b981'
+        iconBackgroundColor='success.main'
         title={'Move Asset'}
         content={
           <>
@@ -3121,7 +3116,7 @@ const Page = () => {
         isOpen={isDeleteAsset}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#FF1100'
+        iconBackgroundColor='error.main'
         title={'Delete Asset(s)'}
         content={'Are you sure you want to delete the selected asset(s)?'}
         button1Text={'No'}
