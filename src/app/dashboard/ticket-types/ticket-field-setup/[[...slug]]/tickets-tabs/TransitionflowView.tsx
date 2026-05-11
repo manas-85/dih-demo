@@ -126,6 +126,48 @@ const getHandleSide = (handleKey: string): 'top' | 'right' | 'bottom' | 'left' =
   return 'left';
 };
 
+const isHandleSideValidForDirection = (
+  handleSide: 'top' | 'right' | 'bottom' | 'left',
+  role: 'source' | 'target',
+  sourcePos: { x: number; y: number },
+  targetPos: { x: number; y: number }
+) => {
+  const dx = targetPos.x - sourcePos.x;
+  const dy = targetPos.y - sourcePos.y;
+  const isMostlyHorizontal = Math.abs(dx) >= Math.abs(dy);
+
+  if (isMostlyHorizontal) {
+    if (dx >= 0) {
+      return role === 'source' ? handleSide !== 'left' : handleSide !== 'right';
+    }
+    return role === 'source' ? handleSide !== 'right' : handleSide !== 'left';
+  }
+
+  if (dy >= 0) {
+    return role === 'source' ? handleSide !== 'top' : handleSide !== 'bottom';
+  }
+  return role === 'source' ? handleSide !== 'bottom' : handleSide !== 'top';
+};
+
+const getPrimarySidesByGeometry = (
+  sourcePos: { x: number; y: number },
+  targetPos: { x: number; y: number }
+): { sourceSide: 'top' | 'right' | 'bottom' | 'left'; targetSide: 'top' | 'right' | 'bottom' | 'left' } => {
+  const dx = targetPos.x - sourcePos.x;
+  const dy = targetPos.y - sourcePos.y;
+  const absDx = Math.abs(dx);
+  const absDy = Math.abs(dy);
+
+  // Prefer top/bottom lanes when vertical separation is substantial.
+  const preferVertical = absDy >= 90 && absDy >= absDx * 0.55;
+
+  if (!preferVertical) {
+    return dx >= 0 ? { sourceSide: 'right', targetSide: 'left' } : { sourceSide: 'left', targetSide: 'right' };
+  }
+
+  return dy >= 0 ? { sourceSide: 'bottom', targetSide: 'top' } : { sourceSide: 'top', targetSide: 'bottom' };
+};
+
 const pickLaneHandleKey = (side: 'top' | 'right' | 'bottom' | 'left', laneIndex: number, totalOnSide: number) => {
   const keys = SIDE_HANDLE_KEYS[side];
   if (totalOnSide <= 1) return keys[Math.floor(keys.length / 2)];
@@ -139,16 +181,16 @@ const getLaneCurvatureOffset = (laneIndex: number, totalOnSide: number) => {
   return (laneIndex - center) * 12;
 };
 
-const getDiversifiedSide = (baseSide: 'top' | 'right' | 'bottom' | 'left', laneIndex: number, totalOnSide: number): 'top' | 'right' | 'bottom' | 'left' => {
-  if (totalOnSide <= 2) return baseSide;
-
-  if (baseSide === 'left' || baseSide === 'right') {
-    const pattern: Array<'top' | 'right' | 'bottom' | 'left'> = [baseSide, 'top', 'bottom', baseSide];
-    return pattern[laneIndex % pattern.length];
-  }
-
-  const pattern: Array<'top' | 'right' | 'bottom' | 'left'> = [baseSide, 'left', 'right', baseSide];
-  return pattern[laneIndex % pattern.length];
+const getDiversifiedSide = (
+  baseSide: 'top' | 'right' | 'bottom' | 'left',
+  laneIndex: number,
+  totalOnSide: number
+): 'top' | 'right' | 'bottom' | 'left' => {
+  void laneIndex;
+  void totalOnSide;
+  // Keep routes anchored to their computed side to avoid detours
+  // that jump to top/bottom and produce incorrect-looking lines.
+  return baseSide;
 };
 
 interface NodeRect {
@@ -164,38 +206,25 @@ const getBestHandleKeys = (
   targetPos: { x: number; y: number },
   allNodes?: NodeRect[],
   sourceId?: string,
-  targetId?: string,
+  targetId?: string
 ) => {
+  void allNodes;
+  void sourceId;
+  void targetId;
   const dx = targetPos.x - sourcePos.x;
   const dy = targetPos.y - sourcePos.y;
   const absDx = Math.abs(dx);
+  const absDy = Math.abs(dy);
+  const preferVertical = absDy >= 90 && absDy >= absDx * 0.55;
 
-  if (absDx > 80) {
+  if (!preferVertical && absDx >= 40) {
     return dx >= 0 ? { source: 'right-center', target: 'left-center' } : { source: 'left-center', target: 'right-center' };
-  }
-
-  if (allNodes && sourceId && targetId) {
-    const minY = Math.min(sourcePos.y, targetPos.y);
-    const maxY = Math.max(sourcePos.y, targetPos.y);
-    const hasBlockingNode = allNodes.some(node => {
-      if (node.id === sourceId || node.id === targetId) return false;
-      const nodeCenterY = node.y + node.height / 2;
-      return nodeCenterY > minY && nodeCenterY < maxY && Math.abs(node.x - sourcePos.x) < 100;
-    });
-
-    if (hasBlockingNode) {
-      return { source: 'left-center', target: 'left-center' };
-    }
   }
 
   return dy >= 0 ? { source: 'bottom-center', target: 'top-center' } : { source: 'top-center', target: 'bottom-center' };
 };
 
-const getSeparatedHandleKeys = (
-  sourcePos: { x: number; y: number },
-  targetPos: { x: number; y: number },
-  directionSide: 1 | -1
-) => {
+const getSeparatedHandleKeys = (sourcePos: { x: number; y: number }, targetPos: { x: number; y: number }, directionSide: 1 | -1) => {
   const dx = targetPos.x - sourcePos.x;
   const dy = targetPos.y - sourcePos.y;
   const isMostlyHorizontal = Math.abs(dx) >= Math.abs(dy);
@@ -302,8 +331,20 @@ const WorkflowStatusCardNode = ({ data }: NodeProps<Node<WorkflowNodeData>>) => 
     >
       {HANDLE_POINTS.map(point => (
         <Fragment key={point.key}>
-          <Handle className='workflow-handle workflow-handle-source' id={`${point.key}-source`} type='source' position={point.position} style={{ ...point.style, width: 8, height: 8 }} />
-          <Handle className='workflow-handle workflow-handle-target' id={`${point.key}-target`} type='target' position={point.position} style={{ ...point.style, width: 16, height: 16 }} />
+          <Handle
+            className='workflow-handle workflow-handle-source'
+            id={`${point.key}-source`}
+            type='source'
+            position={point.position}
+            style={{ ...point.style, width: 8, height: 8 }}
+          />
+          <Handle
+            className='workflow-handle workflow-handle-target'
+            id={`${point.key}-target`}
+            type='target'
+            position={point.position}
+            style={{ ...point.style, width: 16, height: 16 }}
+          />
         </Fragment>
       ))}
 
@@ -371,7 +412,17 @@ const WorkflowStatusCardNode = ({ data }: NodeProps<Node<WorkflowNodeData>>) => 
   );
 };
 
-const WorkflowTransitionDeleteEdge = ({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, data }: EdgeProps<Edge<WorkflowCanvasEdgeData>>) => {
+const WorkflowTransitionDeleteEdge = ({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  markerEnd,
+  data,
+}: EdgeProps<Edge<WorkflowCanvasEdgeData>>) => {
   const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
@@ -383,18 +434,33 @@ const WorkflowTransitionDeleteEdge = ({ id, sourceX, sourceY, targetX, targetY, 
     offset: Number(data?.edgeOffset ?? 0),
   });
   const isSelected = Boolean(data?.isSelected);
+  const arrowAngle =
+    targetPosition === Position.Left
+      ? 0
+      : targetPosition === Position.Right
+        ? 180
+        : targetPosition === Position.Top
+          ? 90
+          : -90;
+  const arrowColor = isSelected ? '#1976d2' : '#6b7280';
 
   return (
     <>
       <BaseEdge
         id={id}
         path={edgePath}
-        markerEnd={markerEnd}
+        markerEnd={undefined}
         style={{
-          stroke: isSelected ? '#1976d2' : '#6b7280',
+          stroke: arrowColor,
           strokeWidth: isSelected ? 2.5 : 1.75,
           strokeLinecap: 'round',
         }}
+      />
+      <path
+        d='M -8,-6 L 8,0 L -8,6 Z'
+        fill={arrowColor}
+        transform={`translate(${targetX} ${targetY}) rotate(${arrowAngle})`}
+        pointerEvents='none'
       />
       <path
         d={edgePath}
@@ -459,7 +525,13 @@ const edgeTypes = {
   workflowEdge: WorkflowTransitionDeleteEdge,
 };
 
-const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreateTransition, onDeleteTransition }: Omit<TransitionFlowViewProps, 'onOpenAddTransitionDrawer'>) => {
+const TransitionFlowCanvas = ({
+  statuses,
+  transitions,
+  onMoveTransition,
+  onCreateTransition,
+  onDeleteTransition,
+}: Omit<TransitionFlowViewProps, 'onOpenAddTransitionDrawer'>) => {
   const reactFlow = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<WorkflowNodeData>>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -534,13 +606,26 @@ const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreat
         handles = getSeparatedHandleKeys(sourcePos, targetPos, directionSide);
       }
 
-      const offsetBase = 44;
-      const offsetStep = 14;
+      const offsetBase = 30;
+      const offsetStep = 10;
       const edgeOffset = pairCount > 1 ? directionSide * (offsetBase + directionOrdinal * offsetStep) : 0;
       const autoSourceHandle = `${handles.source}-source`;
       const autoTargetHandle = `${handles.target}-target`;
-      const sourceSide = getHandleSide((preferredHandles?.sourceHandle || autoSourceHandle).replace(/-source$/, ''));
-      const targetSide = getHandleSide((preferredHandles?.targetHandle || autoTargetHandle).replace(/-target$/, ''));
+      const primarySides = getPrimarySidesByGeometry(sourcePos, targetPos);
+      const preferredSourceSide = preferredHandles?.sourceHandle ? getHandleSide(preferredHandles.sourceHandle.replace(/-source$/, '')) : null;
+      const preferredTargetSide = preferredHandles?.targetHandle ? getHandleSide(preferredHandles.targetHandle.replace(/-target$/, '')) : null;
+      const canUsePreferredHandles =
+        Boolean(preferredSourceSide && preferredTargetSide) &&
+        preferredSourceSide === primarySides.sourceSide &&
+        preferredTargetSide === primarySides.targetSide &&
+        isHandleSideValidForDirection(preferredSourceSide as 'top' | 'right' | 'bottom' | 'left', 'source', sourcePos, targetPos) &&
+        isHandleSideValidForDirection(preferredTargetSide as 'top' | 'right' | 'bottom' | 'left', 'target', sourcePos, targetPos);
+      const sourceSide = canUsePreferredHandles
+        ? getHandleSide((preferredHandles?.sourceHandle || autoSourceHandle).replace(/-source$/, ''))
+        : primarySides.sourceSide;
+      const targetSide = canUsePreferredHandles
+        ? getHandleSide((preferredHandles?.targetHandle || autoTargetHandle).replace(/-target$/, ''))
+        : primarySides.targetSide;
 
       return {
         transition,
@@ -577,10 +662,10 @@ const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreat
       const resolvedTargetSide = getDiversifiedSide(blueprint.targetSide, targetIndex, targetTotal);
       const sourceHandle = `${pickLaneHandleKey(resolvedSourceSide, sourceIndex, sourceTotal)}-source`;
       const targetHandle = `${pickLaneHandleKey(resolvedTargetSide, targetIndex, targetTotal)}-target`;
-      const sourceLaneOffset = getLaneCurvatureOffset(sourceIndex, sourceTotal);
-      const targetLaneOffset = getLaneCurvatureOffset(targetIndex, targetTotal);
-      const laneOffset = sourceLaneOffset + targetLaneOffset;
-      const resolvedEdgeOffset = blueprint.edgeOffset + laneOffset;
+      // Avoid per-node lane curvature at path level because it can create
+      // a reversed terminal segment near target (arrow appears flipped).
+      // Keep only pair-level offset separation.
+      const resolvedEdgeOffset = blueprint.edgeOffset;
 
       return {
         id: blueprint.edgeId,
@@ -819,13 +904,17 @@ const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreat
   );
 };
 
-export const TransitionFlowView = ({ statuses, transitions, onMoveTransition, onCreateTransition, onOpenAddTransitionDrawer, onDeleteTransition }: TransitionFlowViewProps) => {
+export const TransitionFlowView = ({
+  statuses,
+  transitions,
+  onMoveTransition,
+  onCreateTransition,
+  onOpenAddTransitionDrawer,
+  onDeleteTransition,
+}: TransitionFlowViewProps) => {
   return (
     <Stack spacing={2}>
-      <Stack direction='row' justifyContent='space-between' alignItems='center'>
-        <Typography variant='body2' color='text.secondary'>
-          Jira-style workflow view: drag cards to reposition and drag a line endpoint onto another status to update transitions.
-        </Typography>
+      <Stack direction='row' justifyContent='flex-end' alignItems='center'>
         <Button variant='contained' onClick={onOpenAddTransitionDrawer}>
           Add Transition
         </Button>
