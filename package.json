@@ -27,6 +27,7 @@
   "dependencies": {
     "@auth0/auth0-spa-js": "2.0.8",
     "@aws-amplify/auth": "5.5.3",
+    "@dagrejs/dagre": "^3.0.0",
     "@devextreme/runtime": "3.0.13",
     "@emotion/cache": "11.11.0",
     "@emotion/react": "11.11.1",
@@ -75,6 +76,7 @@
     "@types/leaflet": "^1.9.21",
     "@untitled-ui/icons-react": "0.1.1",
     "@vis.gl/react-google-maps": "^1.0.2",
+    "@xyflow/react": "^12.10.2",
     "apexcharts": "3.49.2",
     "aws-amplify": "5.3.3",
     "axios": "^1.12.2",
