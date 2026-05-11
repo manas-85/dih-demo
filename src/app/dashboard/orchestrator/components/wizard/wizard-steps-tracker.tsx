@@ -16,10 +16,9 @@ import {
   faClockRotateLeft,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { WizardStep } from '../utils/wizard-data';
+import type { WizardStep } from '../../utils/wizard-data';
 import {
   WORKFLOW_STAGES,
-  HISTORY_STAGE_ID,
   deriveStageStatuses,
   deriveChildStatuses,
   getStageItems,
@@ -27,8 +26,8 @@ import {
   getHistoryStageStatus,
   type PlanHistoryItem,
   type StageStatus,
-} from '../utils/workflow-stages';
-import type { ExecutionMode } from '../types/orchestrator';
+} from '../../utils/workflow-stages';
+import type { ExecutionMode } from '../../types/orchestrator';
 
 /** Module: WizardStepsTracker — vertical step-progress panel driven by orchestrator SSE todo_update events. */
 
@@ -45,6 +44,8 @@ import type { ExecutionMode } from '../types/orchestrator';
 // ---------------------------------------------------------------------------
 
 // ── Helpers ────────────────────────────────────────────────────────
+
+const EMPTY_SKIPPED = new Set<number>();
 
 /** Maps each wizard step index to its corresponding FontAwesome icon. */
 const STEP_ICONS: IconProp[] = [
@@ -95,6 +96,96 @@ interface WizardStepsTrackerProps {
   showAllStages?: boolean;
 }
 
+// ── Shared item row ───────────────────────────────────────────────
+
+interface PlanItemRowProps {
+  item: PlanHistoryItem;
+  theme: Theme;
+  accent: string;
+  showBottomLine: boolean;
+  isLastItem: boolean;
+  /** Dot/connector size variant — 'normal' for stage/history, 'small' for sub-steps. */
+  size?: 'normal' | 'small';
+}
+
+function deriveItemColor(
+  status: string,
+  theme: Theme,
+  accent: string,
+): string {
+  if (status === 'failed') return theme.palette.error.main;
+  if (status === 'completed') return theme.palette.success.main;
+  if (status === 'pending' || status === 'in_progress') return accent;
+  return theme.palette.text.disabled;
+}
+
+const PlanItemRow = React.memo<PlanItemRowProps>(
+  ({ item, theme, accent, showBottomLine, isLastItem, size = 'normal' }) => {
+    const color = deriveItemColor(item.status, theme, accent);
+    const isActive = item.status === 'pending' || item.status === 'in_progress';
+    const isFailed = item.status === 'failed';
+    const isDone = item.status === 'completed';
+    const dotSize = size === 'small' ? 6 : 8;
+    const topHeight = size === 'small' ? 8 : 10;
+    const py = size === 'small' ? 0.3 : 0.4;
+
+    return (
+      <Box sx={{ display: 'flex', gap: 1.5 }}>
+        <Box
+          sx={{
+            width: 32,
+            minWidth: 32,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <Box sx={{ width: 2, height: topHeight, background: alpha(color, 0.35) }} />
+          <Box
+            sx={{
+              width: dotSize,
+              height: dotSize,
+              borderRadius: '50%',
+              background: color,
+              flexShrink: 0,
+            }}
+          />
+          {showBottomLine && (
+            <Box
+              sx={{
+                width: 2,
+                flex: 1,
+                minHeight: isLastItem ? 10 : 6,
+                background: alpha(color, 0.35),
+              }}
+            />
+          )}
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 0, py }}>
+          <Typography
+            sx={{
+              fontSize: 14,
+              lineHeight: 1.4,
+              fontWeight: isFailed || isActive ? 500 : 400,
+              color: isFailed
+                ? theme.palette.error.main
+                : isDone
+                  ? theme.palette.success.main
+                  : isActive
+                    ? accent
+                    : theme.palette.text.secondary,
+              wordBreak: 'break-word',
+            }}
+          >
+            {item.content}
+          </Typography>
+        </Box>
+      </Box>
+    );
+  },
+);
+
 // ── Component ──────────────────────────────────────────────────────
 
 /**
@@ -110,9 +201,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   theme,
   steps,
   currentStep,
-  // Default `new Set()` creates a fresh reference each render — acceptable here
-  // because it is only read, never used as a dependency that requires stability.
-  skippedSteps = new Set(),
+  skippedSteps = EMPTY_SKIPPED,
   subStepState,
   planHistory,
   executionMode,
@@ -376,86 +465,16 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
 
             {stageItems.length > 0 && (
               <Box>
-                {stageItems.map((item, itemIdx) => {
-                  const itemDone = item.status === 'completed';
-                  const itemFailed = item.status === 'failed';
-                  const itemActive =
-                    item.status === 'pending' || item.status === 'in_progress';
-                  const color = itemFailed
-                    ? theme.palette.error.main
-                    : itemDone
-                      ? theme.palette.success.main
-                      : itemActive
-                        ? accent
-                        : theme.palette.text.disabled;
-                  const isLastOfLastStage =
-                    i === steps.length - 1 && itemIdx === stageItems.length - 1;
-                  const isLastItem = itemIdx === stageItems.length - 1;
-                  const showBottomLine = !isLastOfLastStage;
-                  return (
-                    <Box
-                      key={item.id}
-                      sx={{ display: 'flex', gap: 1.5 }}
-                    >
-                      <Box
-                        sx={{
-                          width: 32,
-                          minWidth: 32,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            width: 2,
-                            height: 10,
-                            background: alpha(color, 0.35),
-                          }}
-                        />
-                        <Box
-                          sx={{
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            background: color,
-                            flexShrink: 0,
-                          }}
-                        />
-                        {showBottomLine && (
-                          <Box
-                            sx={{
-                              width: 2,
-                              flex: 1,
-                              minHeight: isLastItem ? 10 : 6,
-                              background: alpha(color, 0.35),
-                            }}
-                          />
-                        )}
-                      </Box>
-                      <Box sx={{ flex: 1, minWidth: 0, py: 0.4 }}>
-                        <Typography
-                          sx={{
-                            fontSize: 14,
-                            lineHeight: 1.4,
-                            fontWeight: itemFailed || itemActive ? 500 : 400,
-                            color: itemFailed
-                              ? theme.palette.error.main
-                              : itemDone
-                                ? theme.palette.success.main
-                                : itemActive
-                                  ? accent
-                                  : theme.palette.text.secondary,
-                            wordBreak: 'break-word',
-                          }}
-                        >
-                          {item.content}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  );
-                })}
+                {stageItems.map((item, itemIdx) => (
+                  <PlanItemRow
+                    key={item.id}
+                    item={item}
+                    theme={theme}
+                    accent={accent}
+                    showBottomLine={!(i === steps.length - 1 && itemIdx === stageItems.length - 1)}
+                    isLastItem={itemIdx === stageItems.length - 1}
+                  />
+                ))}
               </Box>
             )}
 
@@ -634,85 +653,17 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
 
                       {subItems.length > 0 && (
                         <Box>
-                          {subItems.map((item, itemIdx) => {
-                            const itemDone = item.status === 'completed';
-                            const itemFailed = item.status === 'failed';
-                            const itemActive =
-                              item.status === 'pending' || item.status === 'in_progress';
-                            const color = itemFailed
-                              ? theme.palette.error.main
-                              : itemDone
-                                ? theme.palette.success.main
-                                : itemActive
-                                  ? accent
-                                  : theme.palette.text.disabled;
-                            const isLastSubItem = itemIdx === subItems.length - 1;
-                            const showBottomLine = !(
-                              isLastSubItem &&
-                              isLastSub &&
-                              i === steps.length - 1
-                            );
-                            return (
-                              <Box key={item.id} sx={{ display: 'flex', gap: 1.5 }}>
-                                <Box
-                                  sx={{
-                                    width: 32,
-                                    minWidth: 32,
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  <Box
-                                    sx={{
-                                      width: 2,
-                                      height: 8,
-                                      background: alpha(color, 0.35),
-                                    }}
-                                  />
-                                  <Box
-                                    sx={{
-                                      width: 6,
-                                      height: 6,
-                                      borderRadius: '50%',
-                                      background: color,
-                                      flexShrink: 0,
-                                    }}
-                                  />
-                                  {showBottomLine && (
-                                    <Box
-                                      sx={{
-                                        width: 2,
-                                        flex: 1,
-                                        minHeight: isLastSubItem ? 10 : 6,
-                                        background: alpha(color, 0.35),
-                                      }}
-                                    />
-                                  )}
-                                </Box>
-                                <Box sx={{ flex: 1, minWidth: 0, py: 0.3 }}>
-                                  <Typography
-                                    sx={{
-                                      fontSize: 14,
-                                      lineHeight: 1.4,
-                                      fontWeight: itemFailed || itemActive ? 500 : 400,
-                                      color: itemFailed
-                                        ? theme.palette.error.main
-                                        : itemDone
-                                          ? theme.palette.success.main
-                                          : itemActive
-                                            ? accent
-                                            : theme.palette.text.secondary,
-                                      wordBreak: 'break-word',
-                                    }}
-                                  >
-                                    {item.content}
-                                  </Typography>
-                                </Box>
-                              </Box>
-                            );
-                          })}
+                          {subItems.map((item, itemIdx) => (
+                            <PlanItemRow
+                              key={item.id}
+                              item={item}
+                              theme={theme}
+                              accent={accent}
+                              size="small"
+                              showBottomLine={!(itemIdx === subItems.length - 1 && isLastSub && i === steps.length - 1)}
+                              isLastItem={itemIdx === subItems.length - 1}
+                            />
+                          ))}
                         </Box>
                       )}
                     </React.Fragment>
@@ -776,49 +727,16 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
               </Typography>
             </Box>
 
-            {historyItems.map((item, itemIdx) => {
-              const itemDone = item.status === 'completed';
-              const itemFailed = item.status === 'failed';
-              const itemActive = item.status === 'pending' || item.status === 'in_progress';
-              const color = itemFailed
-                ? theme.palette.error.main
-                : itemDone
-                  ? theme.palette.success.main
-                  : itemActive
-                    ? accent
-                    : theme.palette.text.disabled;
-              const isLast = itemIdx === historyItems.length - 1;
-              return (
-                <Box key={item.id} sx={{ display: 'flex', gap: 1.5 }}>
-                  <Box sx={{ width: 32, minWidth: 32, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
-                    <Box sx={{ width: 2, height: 10, background: alpha(color, 0.35) }} />
-                    <Box sx={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
-                    {!isLast && (
-                      <Box sx={{ width: 2, flex: 1, minHeight: 6, background: alpha(color, 0.35) }} />
-                    )}
-                  </Box>
-                  <Box sx={{ flex: 1, minWidth: 0, py: 0.4 }}>
-                    <Typography
-                      sx={{
-                        fontSize: 14,
-                        lineHeight: 1.4,
-                        fontWeight: itemFailed || itemActive ? 500 : 400,
-                        color: itemFailed
-                          ? theme.palette.error.main
-                          : itemDone
-                            ? theme.palette.success.main
-                            : itemActive
-                              ? accent
-                              : theme.palette.text.secondary,
-                        wordBreak: 'break-word',
-                      }}
-                    >
-                      {item.content}
-                    </Typography>
-                  </Box>
-                </Box>
-              );
-            })}
+            {historyItems.map((item, itemIdx) => (
+              <PlanItemRow
+                key={item.id}
+                item={item}
+                theme={theme}
+                accent={accent}
+                showBottomLine={itemIdx < historyItems.length - 1}
+                isLastItem={itemIdx === historyItems.length - 1}
+              />
+            ))}
           </Box>
         );
       })()}

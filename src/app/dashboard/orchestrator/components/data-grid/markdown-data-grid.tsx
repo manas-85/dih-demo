@@ -1,14 +1,13 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Box, Typography, alpha, useTheme } from '@mui/material';
 import {
   DataGridPremium,
-  GridToolbarContainer,
-  GridToolbarQuickFilter,
   type GridColDef,
 } from '@mui/x-data-grid-premium';
-import { useChatAction } from './chat-action-context';
+import { useChatAction } from '../shared/chat-action-context';
+import { SearchToolbar, estimateColumnWidth } from './grid-shared';
 
 // ---------------------------------------------------------------------------
 // React-element extraction (used when rendered as a markdown table override)
@@ -83,57 +82,6 @@ function extractTableData(children: React.ReactNode): {
 }
 
 // ---------------------------------------------------------------------------
-// Lightweight search toolbar for in-chat DataGrid
-// ---------------------------------------------------------------------------
-
-function SearchToolbar({ title }: { title?: string }) {
-  const theme = useTheme();
-  return (
-    <GridToolbarContainer
-      sx={{
-        p: 1.5,
-        flexDirection: 'column',
-        alignItems: 'stretch',
-        gap: 1,
-        borderBottom: `1px solid ${alpha(theme.palette.divider, 0.4)}`,
-      }}
-    >
-      <GridToolbarQuickFilter
-        debounceMs={200}
-        variant="outlined"
-        size="small"
-        placeholder={title ? `Search ${title}` : 'Search…'}
-        sx={{
-          width: '100%',
-          '& .MuiInputBase-root': {
-            fontSize: 14,
-            borderRadius: 1.5,
-          },
-        }}
-      />
-    </GridToolbarContainer>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Content-aware column width estimation
-// ---------------------------------------------------------------------------
-
-const CHAR_PX = 8;
-const HEADER_CHAR_PX = 7.5;
-const CELL_PADDING = 40;
-const MIN_COL_WIDTH = 100;
-
-function estimateColumnWidth(header: string, values: string[]): number {
-  const headerW = header.length * HEADER_CHAR_PX + CELL_PADDING;
-  const maxValueW = values.reduce(
-    (max, v) => Math.max(max, v.length * CHAR_PX + CELL_PADDING),
-    0,
-  );
-  return Math.max(Math.ceil(Math.max(headerW, maxValueW)), MIN_COL_WIDTH);
-}
-
-// ---------------------------------------------------------------------------
 // Component — dual-mode: accepts React children OR structured props
 // ---------------------------------------------------------------------------
 
@@ -148,6 +96,7 @@ export interface MarkdownDataGridProps {
   rows?: Record<string, unknown>[];
   totalCount?: number | null;
   children?: React.ReactNode;
+  animate?: boolean;
 }
 
 const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
@@ -155,6 +104,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
   columns: propColumns,
   rows: propRows,
   children,
+  animate,
 }) => {
   const theme = useTheme();
   const chatAction = useChatAction();
@@ -232,13 +182,40 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
     [dataRows, headers],
   );
 
+  // Progressive row reveal — rows appear one by one during streaming
+  const [visibleRowCount, setVisibleRowCount] = useState(() =>
+    animate ? 0 : gridRows.length,
+  );
+
+  useEffect(() => {
+    if (!animate) {
+      setVisibleRowCount(gridRows.length);
+      return;
+    }
+    const total = gridRows.length;
+    if (total === 0) return;
+    const ms = Math.max(30, Math.floor(800 / total));
+    const timer = setInterval(() => {
+      setVisibleRowCount((prev) => {
+        if (prev + 1 >= total) {
+          clearInterval(timer);
+          return total;
+        }
+        return prev + 1;
+      });
+    }, ms);
+    return () => clearInterval(timer);
+  }, [animate, gridRows.length]);
+
+  const displayedRows = gridRows.slice(0, visibleRowCount);
+
   const ROW_HEIGHT = 52;
   const TOOLBAR_HEIGHT = 56;
   const HEADER_HEIGHT = 56;
   const MAX_GRID_HEIGHT = 500;
 
   const gridHeight = Math.min(
-    TOOLBAR_HEIGHT + HEADER_HEIGHT + gridRows.length * ROW_HEIGHT + 16,
+    TOOLBAR_HEIGHT + HEADER_HEIGHT + displayedRows.length * ROW_HEIGHT + 16,
     MAX_GRID_HEIGHT,
   );
 
@@ -251,9 +228,9 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
           {title}
         </Typography>
       )}
-      <Box sx={{ height: gridHeight }}>
+      <Box sx={{ height: gridHeight, transition: animate ? 'height 0.15s ease-out' : undefined }}>
         <DataGridPremium
-          rows={gridRows}
+          rows={displayedRows}
           columns={gridColumns}
           hideFooter
           slots={{ toolbar: SearchToolbar }}

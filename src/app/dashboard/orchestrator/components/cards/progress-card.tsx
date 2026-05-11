@@ -10,9 +10,9 @@ import {
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faCircle } from '@fortawesome/pro-regular-svg-icons';
+import { faCheck } from '@fortawesome/pro-regular-svg-icons';
 import { faSpinner } from '@fortawesome/pro-regular-svg-icons';
-import type { ExecutionMode, ProgressEventData } from '../types/orchestrator';
+import type { ExecutionMode, ProgressEventData } from '../../types/orchestrator';
 
 interface ProgressCardProps {
   progress: ProgressEventData;

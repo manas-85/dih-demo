@@ -3,7 +3,6 @@
 import React from 'react';
 import {
   Box,
-  Typography,
   IconButton,
   Chip,
   Tooltip,
@@ -13,18 +12,16 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
-import { faClockRotateLeft } from '@fortawesome/pro-light-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import {
   faClock,
-  faPlus,
   faXmark,
   faSidebar,
   faSidebarFlip,
   faRotateLeft,
   faRobot,
 } from '@fortawesome/pro-regular-svg-icons';
-import type { ExecutionMode } from '../types/orchestrator';
+import type { ExecutionMode } from '../../types/orchestrator';
 
 /** Module: ChatToolbar — top toolbar for the orchestrator chat with quota display, execution-mode toggle, history, context panel, and reset controls. */
 
@@ -35,11 +32,8 @@ interface ChatToolbarProps {
   quotaColor: string;
   onToggleHistory: () => void;
   isHistoryOpen: boolean;
-  onNewConversation: () => void;
   /** Hide the conversation history button. */
   hideHistory?: boolean;
-  /** Hide the "+" new-conversation button. */
-  hideNewConversation?: boolean;
   /** Hide the "Requests : N left" quota chip on the toolbar's left side. */
   hideQuota?: boolean;
   /** Render a close (X) button — used when embedded in another page. */
@@ -66,9 +60,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   quotaColor,
   onToggleHistory,
   isHistoryOpen,
-  onNewConversation,
   hideHistory,
-  hideNewConversation,
   hideQuota,
   onClose,
   onToggleContextPanel,
@@ -183,14 +175,6 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
 
       {/* Actions */}
       <Stack direction="row" gap={1} alignItems="center">
-        {/* {!hideNewConversation && (
-          <Tooltip title="New conversation">
-            <IconButton size="small" onClick={onNewConversation} sx={iconButtonSx}>
-              <FontAwesomeIcon icon={faPlus} style={{ fontSize: 18 }} />
-            </IconButton>
-          </Tooltip>
-        )}  */}
-
         {onReset && (
           <Tooltip title={resetTooltip}>
             <IconButton size="small" onClick={onReset} sx={iconButtonSx}>

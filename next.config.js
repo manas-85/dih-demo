@@ -42,6 +42,7 @@ initializeLogging();
 // Environment-aware security headers
 const getSecurityHeaders = () => {
   const env = process.env.NEXT_PUBLIC_ENV || 'development';
+  const isDevRuntime = process.env.NODE_ENV !== 'production';
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
   const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
@@ -62,9 +63,11 @@ const getSecurityHeaders = () => {
     {
       key: 'Content-Security-Policy',
       // style-src 'unsafe-inline' is required for Emotion (MUI styling engine) runtime style injection
+      // Next/React dev tooling also needs unsafe-eval for source maps and stack reconstruction.
       value: `
         default-src 'self';
-        script-src 'self' 'strict-dynamic' https://*.googletagmanager.com;
+        script-src 'self' 'unsafe-inline' ${isDevRuntime ? "'unsafe-eval'" : ''} https://*.googletagmanager.com;
+        script-src-elem 'self' 'unsafe-inline' https://*.googletagmanager.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
         img-src 'self' data: https:;
         font-src 'self' data: https://fonts.gstatic.com;

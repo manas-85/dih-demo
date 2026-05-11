@@ -11,7 +11,7 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRotateRight } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ErrorEventData } from '../types/orchestrator';
+import type { ErrorEventData } from '../../types/orchestrator';
 
 interface ErrorCardProps {
   error: ErrorEventData;

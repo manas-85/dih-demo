@@ -27,12 +27,11 @@ import {
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconDefinition, IconProp } from '@fortawesome/fontawesome-svg-core';
 import { useCarousel } from 'src/app/dashboard/augment-ai/hooks/use-carousel';
-import type { ExecutionMode } from '../types/orchestrator';
+import type { ExecutionMode } from '../../types/orchestrator';
 
 export interface Suggestion {
   label: string;
   icon?: IconDefinition;
-  color?: string;
   query: string;
   /** Optional discriminator forwarded to onSubmit so the host can react
    *  differently to specific chips (e.g. wizard create/edit entry points). */
@@ -44,12 +43,12 @@ const CAROUSEL_ITEM_HEIGHT_SM = 30;
 const CAROUSEL_ITEM_HEIGHT_LG = 48;
 
 const SUGGESTIONS: Suggestion[] = [
-  { label: 'Show emergency tickets', icon: faBolt, color: '#3b82f6', query: 'Show me open emergency tickets at Anaheim' },
-  { label: 'Create a digital media asset', icon: faCube, color: '#8b5cf6', query: 'Create a digital media asset called Test Router at Anaheim' },
-  { label: 'Browse Anaheim locations', icon: faLocationDot, color: '#10b981', query: 'Show me all Anaheim locations' },
-  { label: 'Overdue maintenance', icon: faWrench, color: '#ef4444', query: 'Show overdue maintenance tasks' },
-  { label: 'Schema Aware Form', icon: faClipboardList, color: '#f97316', query: 'I need to create a new digital media asset schema aware form' },
-  { label: 'Mock Up', icon: faLightbulb, color: '#06b6d4', query: 'Mock Ups' },
+  { label: 'Show emergency tickets', icon: faBolt, query: 'Show me open emergency tickets at Anaheim' },
+  { label: 'Create a digital media asset', icon: faCube, query: 'Create a digital media asset called Test Router at Anaheim' },
+  { label: 'Browse Anaheim locations', icon: faLocationDot, query: 'Show me all Anaheim locations' },
+  { label: 'Overdue maintenance', icon: faWrench, query: 'Show overdue maintenance tasks' },
+  { label: 'Schema Aware Form', icon: faClipboardList, query: 'I need to create a new digital media asset schema aware form' },
+  { label: 'Mock Up', icon: faLightbulb, query: 'Mock Ups' },
 ];
 
 interface LandingHeroProps {
@@ -424,7 +423,6 @@ const LandingHero: React.FC<LandingHeroProps> = ({
               cursor: 'pointer',
               transition: 'all 0.15s ease',
               '&:hover': {
-                // borderColor: s.color,
                 background: alpha(theme.palette.text.secondary, 0.2),
                 boxShadow: `0 2px 8px ${alpha(theme.palette.text.secondary, 0.10)}`,
               },
@@ -435,7 +433,6 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                 width: 24,
                 height: 24,
                 borderRadius: 1.5,
-                // background: alpha(s.color, 0.12),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

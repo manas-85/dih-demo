@@ -36,7 +36,6 @@ interface RecentConversationsPanelProps {
   isOpeningThreadId?: string | null;
   error?: Error | null;
   onClose: () => void;
-  onRefresh?: () => void;
   onDeleteSession: (threadId: string) => void;
   onRenameSession: (threadId: string, title: string) => Promise<void> | void;
   onSessionClick: (threadId: string) => void;

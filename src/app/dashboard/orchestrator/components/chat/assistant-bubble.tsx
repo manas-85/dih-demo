@@ -1,23 +1,24 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Box, Typography, alpha, type Theme } from '@mui/material';
+import { Box, type Theme } from '@mui/material';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import MarkdownBody from './markdown-body';
-import MarkdownDataGrid from './markdown-data-grid';
-import { ChatActionProvider } from './chat-action-context';
-import ThinkingIndicator from './thinking-indicator';
-import ConfirmationCard from './confirmation-card';
-import DisambiguationCard from './disambiguation-card';
-import ProgressCard from './progress-card';
-import ResultCard from './result-card';
-import FormCard from './form-card';
-import ErrorCard from './error-card';
-import FieldInfoCard from './field-info-card';
-import ToolCallCard from './tool-call-card';
-import StatusIndicator from './status-indicator';
-import DynamicComponentRenderer from './dynamic/dynamic-component-renderer';
+import MarkdownBody from '../shared/markdown-body';
+import MarkdownDataGrid from '../data-grid/markdown-data-grid';
+import { ChatActionProvider } from '../shared/chat-action-context';
+import ThinkingIndicator from '../cards/thinking-indicator';
+import ConfirmationCard from '../cards/confirmation-card';
+import DisambiguationCard from '../cards/disambiguation-card';
+import ProgressCard from '../cards/progress-card';
+import ResultCard from '../cards/result-card';
+import FormCard from '../cards/form-card';
+import ErrorCard from '../cards/error-card';
+import FieldInfoCard from '../cards/field-info-card';
+import ToolCallCard from '../cards/tool-call-card';
+import StatusIndicator from '../cards/status-indicator';
+import InterruptedIndicator from '../cards/interrupted-indicator';
+import DynamicComponentRenderer from '../dynamic/dynamic-component-renderer';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import { faRobot } from '@fortawesome/pro-regular-svg-icons';
@@ -26,7 +27,8 @@ import type {
   ChatMessage,
   DisambiguationOption,
   ExecutionMode,
-} from '../types/orchestrator';
+} from '../../types/orchestrator';
+import { useTypewriter } from '../../hooks/use-typewriter';
 
 /**
  * Module: AssistantBubble
@@ -112,11 +114,13 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const avatarPalette = isOrchestrate
     ? theme.palette.primary
     : theme.palette.info;
+  const isInterrupted = !!message.interrupted;
   const hasContent = message.content.length > 0;
   const hasBlocks = !!message.blocks && message.blocks.length > 0;
   const hasThinking = !!message.thinking;
-  // Thinking is "live" only while streaming AND no text content has arrived yet
-  const isThinkingLive = message.isStreaming && hasThinking && !hasContent;
+  // Thinking is "live" only while streaming AND no text content has arrived yet.
+  // Once interrupted, nothing should render as "live" anymore.
+  const isThinkingLive = message.isStreaming && !isInterrupted && hasThinking && !hasContent;
   const hasConfirmation = !!message.confirmation;
   const hasDisambiguation = !!message.disambiguation;
   const hasProgress = !!message.progress;
@@ -125,11 +129,17 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const hasFieldInfo = !!message.fieldInfo;
   const hasError = !!message.error;
   const hasToolCalls = !!message.toolCalls && message.toolCalls.length > 0;
-  const hasStatus = message.isStreaming && !!message.status;
-  const lastBlockIsMarkdown =
-    hasBlocks && message.blocks![message.blocks!.length - 1]!.type === 'markdown';
-
-  const canSeeToolDetails = true;
+  // Suppress the "calling tool / executing tool" status spinner once the user
+  // has interrupted — those indicators describe an active backend operation
+  // that no longer applies after Stop.
+  const hasStatus = message.isStreaming && !isInterrupted && !!message.status;
+  // The streaming cursor (blinking caret in the markdown body) is purely
+  // cosmetic; freeze it on interrupt so the partial text reads as "final".
+  const showStreamingCursor = message.isStreaming && !isInterrupted;
+  const { blocks: revealedBlocks, isTyping } = useTypewriter(message.blocks, !!showStreamingCursor);
+  const hasRevealedBlocks = !!revealedBlocks && revealedBlocks.length > 0;
+  const lastRevealedIsMarkdown =
+    hasRevealedBlocks && revealedBlocks![revealedBlocks!.length - 1]!.type === 'markdown';
 
   const markdownComponents = useMemo(
     () => ({
@@ -209,7 +219,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 content for legacy messages without blocks. */}
             {hasBlocks ? (
               <Box sx={{ px: 2, py: 1.25, color: theme.palette.text.primary }}>
-                {message.blocks!.map((b) =>
+                {revealedBlocks!.map((b) =>
                   b.type === 'markdown' ? (
                     <MarkdownBody key={b.id}>
                       <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{b.text}</Markdown>
@@ -220,10 +230,11 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                       name={b.name}
                       props={b.props}
                       blockId={b.id}
+                      animate={!!showStreamingCursor || isTyping}
                     />
                   ),
                 )}
-                {message.isStreaming && !hasThinking && lastBlockIsMarkdown && (
+                {(showStreamingCursor || isTyping) && !hasThinking && lastRevealedIsMarkdown && (
                   <StreamingCursor color={theme.palette.primary.main} />
                 )}
               </Box>
@@ -232,7 +243,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 <MarkdownBody>
                   <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{message.content}</Markdown>
                 </MarkdownBody>
-                {message.isStreaming && !hasThinking && (
+                {(showStreamingCursor || isTyping) && !hasThinking && (
                   <StreamingCursor color={theme.palette.primary.main} />
                 )}
               </Box>
@@ -249,7 +260,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 isLive={isThinkingLive}
                 executionMode={executionMode}
               >
-                {hasToolCalls && !isThinkingLive && canSeeToolDetails && (
+                {hasToolCalls && !isThinkingLive && (
                   <ToolCallCard
                     toolCalls={message.toolCalls!}
                     toolResults={message.toolResults || []}
@@ -261,7 +272,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             )}
 
             {/* Tool calls without thinking — standalone fallback */}
-            {hasToolCalls && !hasThinking && !isThinkingLive && canSeeToolDetails && (
+            {hasToolCalls && !hasThinking && !isThinkingLive && (
               <ToolCallCard
                 toolCalls={message.toolCalls!}
                 toolResults={message.toolResults || []}
@@ -293,8 +304,9 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           </Box>
         )}
 
-        {/* Initial loading state */}
-        {!hasContent && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && (
+        {/* Initial loading state — suppressed once interrupted so the user
+            doesn't see "Processing..." linger after they hit Stop. */}
+        {!hasContent && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && !isInterrupted && (
           <Box sx={{ mt: 0.25 }}>
             <ThinkingIndicator
               content="Processing..."
@@ -303,6 +315,15 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
               executionMode={executionMode}
             />
           </Box>
+        )}
+
+        {/* Interrupted indicator — calm, low-emphasis line shown when the user
+            stopped the response (Esc / Stop button) or the connection dropped.
+            Distinct from the red ErrorCard: cancellation is a user action,
+            not a failure. Sits beneath the partial response so the user still
+            sees what was streamed up to the point of interruption. */}
+        {isInterrupted && !hasError && (
+          <InterruptedIndicator theme={theme} />
         )}
 
         {/* Error card */}
@@ -339,20 +360,6 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           />
         )}
 
-        {/* Metadata (token usage) — hidden for now */}
-        {/* {!message.isStreaming && message.metadata && (
-          <Typography
-            variant="caption"
-            sx={{
-              mt: 0.75,
-              display: 'block',
-              color: alpha(theme.palette.text.secondary, 0.5),
-              fontStyle: 'italic',
-            }}
-          >
-            Tokens: {message.metadata.input_tokens.toLocaleString()} In · {message.metadata.output_tokens.toLocaleString()} Out · {message.metadata.total_tokens.toLocaleString()} Total
-          </Typography>
-        )} */}
       </Box>
       </Box>
     </ChatActionProvider>

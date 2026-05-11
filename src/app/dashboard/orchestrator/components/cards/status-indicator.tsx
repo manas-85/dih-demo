@@ -7,7 +7,7 @@ import {
   CircularProgress,
   type Theme,
 } from '@mui/material';
-import type { ExecutionMode, StatusEventData } from '../types/orchestrator';
+import type { ExecutionMode, StatusEventData } from '../../types/orchestrator';
 
 const STATE_LABELS: Record<string, string> = {
   calling_tool: 'Calling tool',

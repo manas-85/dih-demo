@@ -13,11 +13,12 @@ import {
 } from '@mui/material';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import MarkdownBody from './markdown-body';
+import MarkdownBody from '../shared/markdown-body';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faXmark, faClock, faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ConfirmationEventData, ExecutionMode } from '../types/orchestrator';
+import type { ConfirmationEventData, ExecutionMode } from '../../types/orchestrator';
+import { cardWrapperSx } from '../shared/shared-styles';
 
 interface ConfirmationCardProps {
   confirmation: ConfirmationEventData;
@@ -92,15 +93,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
   const hasFields = confirmation.fields && confirmation.fields.length > 0;
 
   return (
-    <Box
-      sx={{
-        mt: 1.5,
-        borderRadius: 2.5,
-        border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
-        overflow: 'hidden',
-        background: theme.palette.background.paper,
-      }}
-    >
+    <Box sx={cardWrapperSx(theme)}>
       {/* Header */}
       <Box
         sx={{

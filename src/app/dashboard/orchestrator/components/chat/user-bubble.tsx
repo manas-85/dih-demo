@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Box, type Theme } from '@mui/material';
-import type { ExecutionMode } from '../types/orchestrator';
+import type { ExecutionMode } from '../../types/orchestrator';
 
 interface UserBubbleProps {
   content: string;
@@ -25,7 +25,6 @@ const UserBubble: React.FC<UserBubbleProps> = ({ content, theme, executionMode }
           background: palette.main,
           color: palette.contrastText,
           fontSize: 16,
-          // lineHeight: 1.6,
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',
           transition: 'background 0.2s ease',
