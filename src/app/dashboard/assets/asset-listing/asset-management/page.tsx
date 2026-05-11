@@ -69,7 +69,7 @@ import {
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import type { AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
@@ -107,7 +107,6 @@ import { useMemo } from 'react';
 import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './asset-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
-import { rows } from 'src/app/dashboard/assets/asset-listing/asset-management/table-data/assets-data';
 import AssetsAssignDrawer from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/assets/assets-assign-drawer';
 import { TaskRow } from './asset-bulk-creation/customBulkCreation';
 import { assetsMainApi } from 'src/app/api/assets';
@@ -1937,13 +1936,6 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const initialColors = rows.map((row, index) => ({
-      id: row.id,
-      color: getColorByIndex(index),
-      lighterColor: getLighterColorByIndex(index),
-    }));
-    setAvatarBackgroundColors(initialColors);
-
     if (locationInputValue != '') {
       setSingleLocationSelected(true);
     } else {
@@ -1961,71 +1953,6 @@ const Page = () => {
     }
   }, [isMounted, setComponent, locationInputValue]);
 
-  useEffect(() => {
-    const locationCountMap: { [key: string]: number } = {};
-    const serializedCountMap: { [key: string]: number } = {};
-    const statusCountMap: { [key: string]: number } = {};
-    const verificationStatusCountMap: { [key: string]: number } = {};
-    const categoryCountMap: { [key: string]: number } = {};
-    const manufacturerCountMap: { [key: string]: number } = {};
-    const inTransitCountMap: { [key: string]: number } = {};
-    const creationSourceCountMap: { [key: string]: number } = {};
-
-    // Iterate over the rows to count occurrences for each category
-    rows.forEach(row => {
-      const { location, serialized, status, verificationStatus, category, manufacturer, inTransit, creationSource } = row;
-
-      locationCountMap[location] = (locationCountMap[location] || 0) + 1;
-      serializedCountMap[serialized] = (serializedCountMap[serialized] || 0) + 1;
-      if (status && status !== '') {
-        statusCountMap[status] = (statusCountMap[status] || 0) + 1;
-      }
-
-      verificationStatusCountMap[verificationStatus] = (verificationStatusCountMap[verificationStatus] || 0) + 1;
-      categoryCountMap[category] = (categoryCountMap[category] || 0) + 1;
-      manufacturerCountMap[manufacturer] = (manufacturerCountMap[manufacturer] || 0) + 1;
-      // inTransitCountMap[inTransit] = (inTransitCountMap[inTransit] || 0) + 1;
-      const transformedInTransit = inTransit === 'No' ? 'No' : inTransit ? 'Yes' : null;
-      if (transformedInTransit) {
-        inTransitCountMap[transformedInTransit] = (inTransitCountMap[transformedInTransit] || 0) + 1;
-      }
-      if (creationSource && creationSource !== '') {
-        creationSourceCountMap[creationSource] = (creationSourceCountMap[creationSource] || 0) + 1;
-      }
-    });
-
-    // Helper function to convert count map to array of objects and sort alphabetically
-    const mapToArray = (countMap: { [key: string]: number }) =>
-      Object.keys(countMap)
-        .map((key, index) => ({
-          id: index + 1, // Assign a unique id based on the index
-          label: key,
-          count: countMap[key],
-          checked: false, // Default value for checked
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
-
-    // Convert maps to arrays and update state
-    setLocation(mapToArray(locationCountMap));
-    setStatus(mapToArray(statusCountMap));
-    setVerificationStatus(mapToArray(verificationStatusCountMap));
-    setCreationSource(mapToArray(creationSourceCountMap));
-
-    setCategory(mapToArray(categoryCountMap));
-    setManufacturer(mapToArray(manufacturerCountMap));
-    setSerialized(mapToArray(serializedCountMap));
-    setInTransit(mapToArray(inTransitCountMap));
-
-    // Store initial states
-    setInitialLocation(mapToArray(locationCountMap));
-    setInitialStatus(mapToArray(statusCountMap));
-    setInitialVerificationStatus(mapToArray(verificationStatusCountMap));
-    setInitialCreationSource(mapToArray(creationSourceCountMap));
-    setInitialCategory(mapToArray(categoryCountMap));
-    setInitialManufacturer(mapToArray(manufacturerCountMap));
-    setInitialSerialized(mapToArray(serializedCountMap));
-    setInitialInTransit(mapToArray(inTransitCountMap));
-  }, []);
 
   useEffect(() => {
     if (isRunning) {
