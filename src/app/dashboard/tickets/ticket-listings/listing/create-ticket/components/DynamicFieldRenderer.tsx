@@ -1,5 +1,6 @@
 import React from 'react';
 import dayjs from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import {
   TableRow,
   TableCell,
@@ -25,16 +26,24 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
-import { ConfiguredField, TicketCreationFormState, AssigneeOption, DefaultFieldIds } from '@/types/tickets';
+import {
+  ConfiguredField,
+  TicketCreationFormState,
+  AssigneeOption,
+  DefaultFieldIds,
+  InitialDropdownOption,
+} from '@/types/tickets';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
+
+type DynamicFieldValue = string | string[] | AssigneeOption[] | File[] | Dayjs | Date | null;
 
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
   formState: TicketCreationFormState;
-  onFieldChange: (fieldId: string, value: any, opts?: { isSummary?: boolean }) => void;
+  onFieldChange: (fieldId: string, value: DynamicFieldValue, opts?: { isSummary?: boolean }) => void;
   onPriorityChange: (event: React.MouseEvent<HTMLElement>, newPriority: string) => void;
-  onLocationInputChange: (event: any, newInputValue: string) => void;
-  onAssigneeChange: (event: any, newValue: AssigneeOption[] | null) => void;
+  onLocationInputChange: (event: React.SyntheticEvent, newInputValue: string) => void;
+  onAssigneeChange: (event: React.SyntheticEvent, newValue: AssigneeOption[] | null) => void;
   fetchAssignees: (search: string) => void;
   onFilesDrop: (newFiles: File[], fieldId?: string) => void;
   onFileRemove: (file: File, fieldId?: string) => void;
@@ -50,9 +59,10 @@ interface DynamicFieldRendererProps {
   onFieldTouched?: (fieldId: string) => void;
 }
 
-/**
- * Renders dynamic form fields based on field configuration
- */
+const normalizeInitialOptions = (field: ConfiguredField): InitialDropdownOption[] => {
+  return field.initialOptions ?? field.InitialOptions ?? [];
+};
+
 // Helper function to convert hex to rgba with opacity
 const hexToRgba = (hex: string, opacity: number): string => {
   if (!hex) return '#e6e6e6';
@@ -101,7 +111,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   
   // Track initial planned date value to detect if user changed it (for edit mode)
   // This ref stores the value that was loaded when the component first mounted (for edit mode)
-  const initialPlannedDateRef = React.useRef<any>(null);
+  const initialPlannedDateRef = React.useRef<Dayjs | Date | null>(null);
   const hasUserChangedDateRef = React.useRef<boolean>(false);
   
   React.useEffect(() => {
@@ -141,8 +151,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     return hasUserChangedDateRef.current;
   }, [isPlannedDate, plannedDateValue, today, isEditMode]);
 
-  // Extract initial options from field configuration (from API's initialOptions)
-  const fieldInitialOptions = field.initialOptions || field.InitialOptions || [];
+  const fieldInitialOptions = normalizeInitialOptions(field);
 
   // Extract initial location names from field.initialOptions
   const initialLocationNames = React.useMemo(() => {
@@ -158,7 +167,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       return fieldInitialOptions.map(opt => ({
         id: opt.value,
         name: opt.label || opt.value,
-        email: undefined as any,
+        email: undefined,
       }));
     }
     return [];
@@ -215,8 +224,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     return merged;
   }, [isAssignee, isLocation, isPriority, field.dropdownGroup?.values, initialCustomDropdownOptions]);
 
-  // Helper function to get current field value
-  const getFieldValue = (): any => {
+  const getFieldValue = (): DynamicFieldValue => {
     // Special mappings via flags (system fields with DefaultFieldIds)
     if (isPriority) return formState.priority;
     if (isLocation) return formState.locationInputValue;
@@ -292,8 +300,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     return '';
   };
 
-  // Helper function to handle field value changes
-  const handleFieldValueChange = (value: any, opts?: { isSummary?: boolean }) => {
+  const handleFieldValueChange = (value: DynamicFieldValue, opts?: { isSummary?: boolean }) => {
     onFieldTouched?.(field.id);
     onFieldChange(field.id, value, opts);
   };
@@ -396,7 +403,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               <DatePicker
                 className='no-label-date-field'
                 sx={{ width: '100%' }}
-                value={getFieldValue()}
+                value={getFieldValue() as Dayjs | null}
                 disablePast
                 minDate={today}
                 disabled={isReadOnly}
@@ -414,7 +421,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                         hasUserChangedDateRef.current = true;
                       }
                     }
-                    updateFormState({ isStartDate: newValue as any });
+                    updateFormState({ isStartDate: newValue });
                   } else {
                     // Custom date field - store in dynamicFieldValues
                     handleFieldValueChange(newValue);
@@ -450,7 +457,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               <DateTimePicker
                 sx={{ width: '100%' }}
                 className='no-label-date-field'
-                value={getFieldValue()}
+                value={getFieldValue() as Dayjs | null}
                 minDate={today}
                 disabled={isReadOnly}
                 onChange={newValue => {
@@ -467,7 +474,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                         hasUserChangedDateRef.current = true;
                       }
                     }
-                    updateFormState({ isStartDate: newValue as any });
+                    updateFormState({ isStartDate: newValue });
                   } else {
                     // Custom datetime field - store in dynamicFieldValues
                     handleFieldValueChange(newValue);
@@ -735,9 +742,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       const maxSelections = field?.maxDropdownSelections;
       const isSingleSelect = maxSelections === 1 || maxSelections === undefined || maxSelections === null;
       
-      // Normalize value for single-select: ensure it's a single string, not an array
-      const fieldValue = getFieldValue();
-      const normalizedValue = isSingleSelect 
+      const fieldValue = getFieldValue() as string | string[] | null;
+      const normalizedValue = isSingleSelect
         ? (Array.isArray(fieldValue) ? fieldValue[0] || null : fieldValue)
         : (Array.isArray(fieldValue) ? fieldValue : fieldValue ? [fieldValue] : []);
       
@@ -761,10 +767,9 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               options={allCustomDropdownOptions}
               value={normalizedValue}
               onChange={(_, newValue) => {
-                // For single-select, ensure we store a single value (not array)
-                const valueToStore = isSingleSelect 
-                  ? (Array.isArray(newValue) ? newValue[0] || null : newValue)
-                  : newValue;
+                const valueToStore = isSingleSelect
+                  ? (Array.isArray(newValue) ? (newValue[0] as string) || null : (newValue as string | null))
+                  : (newValue as string[]);
                 handleFieldValueChange(valueToStore);
               }}
               openOnFocus
@@ -786,9 +791,9 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       const isSystemAttachment = isAttachment;
       // For custom Document fields, get files from dynamicFieldValues
       // For system Attachment field, use formState.files
-      const fieldFiles = isSystemAttachment 
-        ? formState.files 
-        : (getFieldValue() || []);
+      const fieldFiles = isSystemAttachment
+        ? formState.files
+        : ((getFieldValue() || []) as File[]);
       
       return (
         <TableRow key={fieldKey}>
