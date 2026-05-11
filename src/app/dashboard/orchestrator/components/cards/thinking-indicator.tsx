@@ -49,15 +49,25 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
       ? theme.palette.info.main
       : theme.palette.primary.main;
 
-  // Known status — just spinner + label (inline, no collapsible)
   if (isKnownStatus) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1 }}>
-        <CircularProgress
-          size={14}
-          thickness={5}
-          sx={{ color: accent }}
-        />
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5,
+          px: 2,
+          py: 1,
+          borderLeft: `3px solid ${accent}`,
+          background: 'transparent',
+          '@keyframes accentPulse': {
+            '0%, 100%': { borderLeftColor: alpha(accent, 0.5) },
+            '50%': { borderLeftColor: accent },
+          },
+          animation: 'accentPulse 2s ease-in-out infinite',
+        }}
+      >
+        <CircularProgress size={14} thickness={5} sx={{ color: accent }} />
         <Typography
           variant="body2"
           sx={{
@@ -72,9 +82,17 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
     );
   }
 
-  // LLM reasoning — collapsible block inside the bubble
   return (
-    <Box>
+    <Box
+      sx={{
+        borderTop: isStreaming ? 'none' : `1px solid ${theme.palette.divider}`,
+        background: 'transparent',
+        border: `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
+        borderRadius: '0px 0px 15px 15px',
+        transition: 'background 0.25s ease',
+      }}
+    >
+      {/* Clickable header */}
       <Box
         onClick={() => setExpanded((p) => !p)}
         sx={{
@@ -82,48 +100,44 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           px: 2,
-          py: 1,
+          py: 1.25,
           cursor: 'pointer',
-          background: alpha(theme.palette.action.hover, 0.02),
-          borderTop: isStreaming ? 'none' : `4px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
-          borderBottom: expanded
-            ? `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`
-            : isStreaming ? 'none' : `4px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
-          transition: 'border-color 0.2s ease',
-          '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
+          transition: 'background 0.2s ease',
+          '&:hover': { background: alpha(accent, 0.06) },
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {isLive ? (
             <CircularProgress
               size={14}
               thickness={6}
-              sx={{ color: theme.palette.text.secondary }}
+              sx={{ color: accent }}
             />
           ) : (
             <FontAwesomeIcon
               icon={faBrain as IconProp}
-              style={{ fontSize: 16, color: theme.palette.text.secondary }}
+              style={{ fontSize: 16, color: accent }}
             />
           )}
           <Typography
             variant="body2"
             sx={{
-              fontSize: 16,
+              fontSize: 14,
               fontWeight: 600,
-              color: 'text.secondary',
+              color: accent,
             }}
           >
-            {isLive ? 'Thinking\u2026' : 'Thought process'}
+            {isLive ? 'Thinking…' : 'Thought process'}
           </Typography>
         </Box>
         <FontAwesomeIcon
           icon={faChevronDown as IconProp}
           style={{
             fontSize: 12,
-            color: theme.palette.text.disabled,
+            color: accent,
+            opacity: expanded ? 1 : 0.5,
             transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: 'transform 0.2s ease',
+            transition: 'transform 0.2s ease, opacity 0.2s ease',
           }}
         />
       </Box>
@@ -135,14 +149,17 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
             pt: 1.5,
             pb: 1.5,
             fontSize: 14,
+            fontStyle: 'italic',
             color: theme.palette.text.secondary,
-            lineHeight: 1.6,
+            lineHeight: 1.7,
+            borderTop: `1px solid ${alpha(accent, 0.15)}`,
             '& p': { m: 0, mb: 1, '&:last-child': { mb: 0 } },
             '& pre': {
               p: 1,
               borderRadius: 1,
               overflow: 'auto',
               background: alpha(theme.palette.text.primary, 0.04),
+              border: `1px solid ${theme.palette.divider}`,
             },
             '& code': { fontSize: 14 },
             '& ul, & ol': { m: 0, pl: 2.5 },
