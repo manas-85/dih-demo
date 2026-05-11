@@ -1,24 +1,21 @@
 import React from 'react';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import {
-  TableRow,
-  TableCell,
-  TextField,
-  Autocomplete,
-  ToggleButtonGroup,
-  ToggleButton,
-  Stack,
-  Switch,
-  Chip,
-  Avatar,
-  AvatarGroup,
-  Tooltip,
-  Box,
-  Typography,
-  LinearProgress,
-  CircularProgress,
-} from '@mui/material';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TextField from '@mui/material/TextField';
+import Autocomplete from '@mui/material/Autocomplete';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import ToggleButton from '@mui/material/ToggleButton';
+import Stack from '@mui/material/Stack';
+import Chip from '@mui/material/Chip';
+import Avatar from '@mui/material/Avatar';
+import AvatarGroup from '@mui/material/AvatarGroup';
+import Tooltip from '@mui/material/Tooltip';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import LinearProgress from '@mui/material/LinearProgress';
+import CircularProgress from '@mui/material/CircularProgress';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
@@ -65,7 +62,7 @@ const normalizeInitialOptions = (field: ConfiguredField): InitialDropdownOption[
 
 // Helper function to convert hex to rgba with opacity
 const hexToRgba = (hex: string, opacity: number): string => {
-  if (!hex) return '#e6e6e6';
+  if (!hex) return '#e0e0e0';
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   if (!result) return hex;
   const r = parseInt(result[1], 16);
@@ -566,14 +563,14 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                             backgroundColor: isSelected && colorCode ? hexToRgba(colorCode, 0.3) : 'transparent',
                             color: 'inherit',
                             '&:hover': {
-                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.1) : '#e6e6e6',
+                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.1) : 'grey.300',
                               color: colorCode ? colorCode : 'inherit',
                             },
                             '&.Mui-selected': {
-                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : '#e6e6e6',
+                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : 'grey.300',
                               color: colorCode ? colorCode : 'inherit',
                               '&:hover': {
-                                backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : '#e6e6e6',
+                                backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : 'grey.300',
                                 color: colorCode ? colorCode : 'inherit',
                               },
                             },
@@ -585,7 +582,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     })
                   : // Fallback if no priority options available
                     ['Low', 'Medium', 'High', 'Critical'].map(p => (
-                      <ToggleButton key={p} sx={{ textTransform: 'none', backgroundColor: '#e6e6e6' }} value={p.toLowerCase()} disabled={isReadOnly}>
+                      <ToggleButton key={p} sx={{ textTransform: 'none', backgroundColor: 'grey.300' }} value={p.toLowerCase()} disabled={isReadOnly}>
                         {p}
                       </ToggleButton>
                     ))}
@@ -728,7 +725,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                                     width: 24,
                                     height: 24,
                                     marginRight: '0 !important',
-                                    backgroundColor: avatarColorMap.get(user.id) ?? '#FFFFFF',
+                                    backgroundColor: avatarColorMap.get(user.id) ?? 'background.paper',
                                   }}
                                 >
                                   {generateAvatarInitials(user.name)}
@@ -744,7 +741,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                                   width: 24,
                                   height: 24,
                                   marginRight: '6px !important',
-                                  backgroundColor: avatarColorMap.get(user.id) ?? '#FFFFFF',
+                                  backgroundColor: avatarColorMap.get(user.id) ?? 'background.paper',
                                 }}
                               >
                                 {generateAvatarInitials(user.name)}
