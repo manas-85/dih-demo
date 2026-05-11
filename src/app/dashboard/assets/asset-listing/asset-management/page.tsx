@@ -30,8 +30,8 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { styled, useTheme } from '@mui/material/styles';
-import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
+import { useTheme } from '@mui/material/styles';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -52,14 +52,12 @@ import LinearProgress from '@mui/material/LinearProgress';
 import {
   faCircleInfo,
   faEllipsisStrokeVertical,
-  faMemoCircleCheck,
   faPlus,
   faTrash,
   faAngleDown,
   faTimes,
   faBallotCheck,
   faRectangleVerticalHistory,
-  faFileCircleQuestion,
   faCircleCheck,
   faTriangleExclamation,
   faCartFlatbedBoxes,
@@ -67,7 +65,6 @@ import {
   faDownload,
   faArrowsRotate,
 } from '@fortawesome/pro-light-svg-icons';
-import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import type { AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
@@ -102,13 +99,9 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import AdvancedFiltersPanel, { FilterCategoryMapping, QuickFilterType, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 
-import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
 import { useMemo } from 'react';
 import LoadingButton from '@mui/lab/LoadingButton';
 const BulkCreationDrawer = dynamic(() => import('./asset-bulk-creation/customBulkCreation').then(mod => ({ default: mod.BulkCreationDrawer })), { ssr: false });
-import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
-import AssetsAssignDrawer from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/assets/assets-assign-drawer';
 import type { TaskRow } from './asset-bulk-creation/customBulkCreation';
 import { assetsMainApi } from 'src/app/api/assets';
 import { assetTypesApi } from 'src/app/api/assets/asset-types';
