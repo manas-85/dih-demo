@@ -56,7 +56,7 @@ const getSecurityHeaders = () => {
     connectSrc += ' https://*.augmentgroup.ai wss://*.augmentgroup.ai';
   } else {
     // Development
-    connectSrc += ' https://localhost:7064 http://localhost:8000 wss://*.augment.com';
+    connectSrc += ' https://localhost:7064 http://localhost:8000 wss://*.augment.com https://*.augmentgroup.ai wss://*.augmentgroup.ai';
   }
 
   return [
