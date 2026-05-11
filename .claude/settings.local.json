@@ -70,7 +70,8 @@
       "PowerShell(Get-Command git -ErrorAction SilentlyContinue; if \\(-not $?\\) { $candidates = @\\(\"C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe\",\"C:\\\\Program Files \\(x86\\)\\\\Git\\\\cmd\\\\git.exe\"\\); foreach \\($c in $candidates\\) { if \\(Test-Path $c\\) { Write-Output \"Found: $c\"; break } }; if \\(-not \\(Test-Path $candidates[0]\\) -and -not \\(Test-Path $candidates[1]\\)\\) { Get-ChildItem \"C:\\\\Program Files\\\\Git\" -Recurse -Filter \"git.exe\" -ErrorAction SilentlyContinue | Select-Object -First 3 -ExpandProperty FullName } })",
       "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git status -u)",
       "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git diff)",
-      "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git diff --cached)"
+      "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git diff --cached)",
+      "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git status)"
     ],
     "deny": [],
     "ask": []
