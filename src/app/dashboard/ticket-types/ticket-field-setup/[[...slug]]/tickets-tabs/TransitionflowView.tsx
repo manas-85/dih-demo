@@ -90,15 +90,66 @@ const getNodeHeight = (statusName: string, nodeWidth: number) => {
 };
 
 const HANDLE_POINTS: Array<{ key: string; position: Position; style: CSSProperties }> = [
-  { key: 'top-left', position: Position.Top, style: { left: '12%' } },
+  { key: 'top-far-left', position: Position.Top, style: { left: '8%' } },
+  { key: 'top-left', position: Position.Top, style: { left: '24%' } },
   { key: 'top-center', position: Position.Top, style: { left: '50%' } },
-  { key: 'top-right', position: Position.Top, style: { left: '88%' } },
+  { key: 'top-right', position: Position.Top, style: { left: '76%' } },
+  { key: 'top-far-right', position: Position.Top, style: { left: '92%' } },
+  { key: 'right-top', position: Position.Right, style: { top: '12%' } },
+  { key: 'right-upper', position: Position.Right, style: { top: '30%' } },
   { key: 'right-center', position: Position.Right, style: { top: '50%' } },
-  { key: 'bottom-right', position: Position.Bottom, style: { left: '88%' } },
+  { key: 'right-lower', position: Position.Right, style: { top: '70%' } },
+  { key: 'right-bottom', position: Position.Right, style: { top: '88%' } },
+  { key: 'bottom-far-right', position: Position.Bottom, style: { left: '92%' } },
+  { key: 'bottom-right', position: Position.Bottom, style: { left: '76%' } },
   { key: 'bottom-center', position: Position.Bottom, style: { left: '50%' } },
-  { key: 'bottom-left', position: Position.Bottom, style: { left: '12%' } },
+  { key: 'bottom-left', position: Position.Bottom, style: { left: '24%' } },
+  { key: 'bottom-far-left', position: Position.Bottom, style: { left: '8%' } },
+  { key: 'left-top', position: Position.Left, style: { top: '12%' } },
+  { key: 'left-lower', position: Position.Left, style: { top: '70%' } },
   { key: 'left-center', position: Position.Left, style: { top: '50%' } },
+  { key: 'left-upper', position: Position.Left, style: { top: '30%' } },
+  { key: 'left-bottom', position: Position.Left, style: { top: '88%' } },
 ];
+
+const SIDE_HANDLE_KEYS: Record<'top' | 'right' | 'bottom' | 'left', string[]> = {
+  top: ['top-far-left', 'top-left', 'top-center', 'top-right', 'top-far-right'],
+  right: ['right-top', 'right-upper', 'right-center', 'right-lower', 'right-bottom'],
+  bottom: ['bottom-far-left', 'bottom-left', 'bottom-center', 'bottom-right', 'bottom-far-right'],
+  left: ['left-top', 'left-upper', 'left-center', 'left-lower', 'left-bottom'],
+};
+
+const getHandleSide = (handleKey: string): 'top' | 'right' | 'bottom' | 'left' => {
+  if (handleKey.startsWith('top-')) return 'top';
+  if (handleKey.startsWith('right-')) return 'right';
+  if (handleKey.startsWith('bottom-')) return 'bottom';
+  return 'left';
+};
+
+const pickLaneHandleKey = (side: 'top' | 'right' | 'bottom' | 'left', laneIndex: number, totalOnSide: number) => {
+  const keys = SIDE_HANDLE_KEYS[side];
+  if (totalOnSide <= 1) return keys[Math.floor(keys.length / 2)];
+  const slot = Math.round((laneIndex * (keys.length - 1)) / Math.max(1, totalOnSide - 1));
+  return keys[Math.min(keys.length - 1, Math.max(0, slot))];
+};
+
+const getLaneCurvatureOffset = (laneIndex: number, totalOnSide: number) => {
+  if (totalOnSide <= 1) return 0;
+  const center = (totalOnSide - 1) / 2;
+  return (laneIndex - center) * 12;
+};
+
+const getDiversifiedSide = (baseSide: 'top' | 'right' | 'bottom' | 'left', laneIndex: number, totalOnSide: number): 'top' | 'right' | 'bottom' | 'left' => {
+  if (totalOnSide <= 2) return baseSide;
+
+  if (baseSide === 'left' || baseSide === 'right') {
+    const pattern: Array<'top' | 'right' | 'bottom' | 'left'> = [baseSide, 'top', 'bottom', baseSide];
+    return pattern[laneIndex % pattern.length];
+  }
+
+  const pattern: Array<'top' | 'right' | 'bottom' | 'left'> = [baseSide, 'left', 'right', baseSide];
+  return pattern[laneIndex % pattern.length];
+};
 
 interface NodeRect {
   id: string;
@@ -140,14 +191,55 @@ const getBestHandleKeys = (
   return dy >= 0 ? { source: 'bottom-center', target: 'top-center' } : { source: 'top-center', target: 'bottom-center' };
 };
 
+const getSeparatedHandleKeys = (
+  sourcePos: { x: number; y: number },
+  targetPos: { x: number; y: number },
+  directionSide: 1 | -1
+) => {
+  const dx = targetPos.x - sourcePos.x;
+  const dy = targetPos.y - sourcePos.y;
+  const isMostlyHorizontal = Math.abs(dx) >= Math.abs(dy);
+
+  if (isMostlyHorizontal) {
+    const useUpperLane = directionSide === 1;
+    if (dx >= 0) {
+      return useUpperLane ? { source: 'right-upper', target: 'left-upper' } : { source: 'right-lower', target: 'left-lower' };
+    }
+    return useUpperLane ? { source: 'left-upper', target: 'right-upper' } : { source: 'left-lower', target: 'right-lower' };
+  }
+
+  const useLeftLane = directionSide === 1;
+  if (dy >= 0) {
+    return useLeftLane ? { source: 'bottom-left', target: 'top-left' } : { source: 'bottom-right', target: 'top-right' };
+  }
+  return useLeftLane ? { source: 'top-left', target: 'bottom-left' } : { source: 'top-right', target: 'bottom-right' };
+};
+
+const getStatusStaggerOffset = (statusId: string) => {
+  let hash = 0;
+  for (let i = 0; i < statusId.length; i += 1) {
+    hash = (hash * 31 + statusId.charCodeAt(i)) | 0;
+  }
+  const xBand = ((Math.abs(hash) % 5) - 2) * 26; // -52..52
+  const yBand = ((Math.abs(hash >> 3) % 7) - 3) * 24; // -72..72
+  return { x: xBand, y: yBand };
+};
+
 const getLayoutedPositions = (statuses: WorkflowStatusNode[], transitions: WorkflowTransitionEdge[], prior: Record<string, { x: number; y: number }>) => {
+  const statusCount = statuses.length;
+  const transitionCount = transitions.length;
+  const density = statusCount > 0 ? transitionCount / statusCount : 0;
+  const adaptiveRankSep = Math.min(280, Math.max(200, 180 + density * 22));
+  const adaptiveNodeSep = Math.min(260, Math.max(150, 130 + density * 20));
+  const adaptiveEdgeSep = Math.min(140, Math.max(80, 60 + density * 14));
+
   const graph = new dagre.graphlib.Graph();
   graph.setDefaultEdgeLabel(() => ({}));
   graph.setGraph({
     rankdir: 'LR',
-    ranksep: 180,
-    nodesep: 130,
-    edgesep: 60,
+    ranksep: adaptiveRankSep,
+    nodesep: adaptiveNodeSep,
+    edgesep: adaptiveEdgeSep,
     marginx: 64,
     marginy: 56,
     ranker: 'network-simplex',
@@ -171,16 +263,17 @@ const getLayoutedPositions = (statuses: WorkflowStatusNode[], transitions: Workf
 
   return statuses.reduce<Record<string, { x: number; y: number }>>((acc, status) => {
     const node = graph.node(status.id);
+    const stagger = getStatusStaggerOffset(status.id);
     if (!node) {
-      acc[status.id] = prior[status.id] || { x: 0, y: 0 };
+      acc[status.id] = prior[status.id] || { x: stagger.x, y: stagger.y };
       return acc;
     }
 
     const nodeWidth = getNodeWidth(status.statusName);
     const nodeHeight = getNodeHeight(status.statusName, nodeWidth);
     acc[status.id] = prior[status.id] || {
-      x: node.x - nodeWidth / 2,
-      y: node.y - nodeHeight / 2,
+      x: node.x - nodeWidth / 2 + stagger.x,
+      y: node.y - nodeHeight / 2 + stagger.y,
     };
 
     return acc;
@@ -398,8 +491,8 @@ const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreat
       },
     }));
 
-    const pairDirectionMap = new Map<string, number>();
     const pairCountMap = new Map<string, number>();
+    const pairDirectionOrdinalMap = new Map<string, number>();
     transitions.forEach(transition => {
       const undirectedPairKey = [transition.fromStatusId, transition.toStatusId].sort().join('__');
       pairCountMap.set(undirectedPairKey, (pairCountMap.get(undirectedPairKey) || 0) + 1);
@@ -416,33 +509,85 @@ const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreat
       };
     });
 
-    const nextEdges: Edge<WorkflowCanvasEdgeData>[] = transitions.map(transition => {
+    const edgeBlueprints = transitions.map(transition => {
       const sourcePos = positionedMap[transition.fromStatusId] || { x: 0, y: 0 };
       const targetPos = positionedMap[transition.toStatusId] || { x: 0, y: 0 };
       let handles = getBestHandleKeys(sourcePos, targetPos, allNodeRects, transition.fromStatusId, transition.toStatusId);
       const edgeKey = `${transition.fromStatusId}-${transition.toStatusId}`;
       const preferredHandles = preferredHandleMap[edgeKey];
-      const directionKey = `${transition.fromStatusId}->${transition.toStatusId}`;
-      const directionIndex = pairDirectionMap.get(directionKey) || 0;
-      pairDirectionMap.set(directionKey, directionIndex + 1);
 
       const undirectedPairKey = [transition.fromStatusId, transition.toStatusId].sort().join('__');
       const pairCount = pairCountMap.get(undirectedPairKey) || 1;
       const edgeId = `${transition.fromStatusId}-${transition.toStatusId}`;
       const isSelected = selectedEdgeId === edgeId;
 
-      // Keep single-direction edges direct. Only offset when multiple edges share a pair.
-      const offsetSign = transition.fromStatusId < transition.toStatusId ? 1 : -1;
-      const offsetBase = 24;
-      const offsetStep = 10;
-      const edgeOffset = pairCount > 1 ? offsetSign * (offsetBase + directionIndex * offsetStep) : 0;
+      // Keep single edges direct. For bidirectional/multi edges, separate lanes by direction.
+      const [pairA, pairB] = undirectedPairKey.split('__');
+      const canonicalDirectionKey = `${pairA}->${pairB}`;
+      const currentDirectionKey = `${transition.fromStatusId}->${transition.toStatusId}`;
+      const directionSide = currentDirectionKey === canonicalDirectionKey ? 1 : -1;
+      const directionOrdinalKey = `${undirectedPairKey}::${currentDirectionKey}`;
+      const directionOrdinal = pairDirectionOrdinalMap.get(directionOrdinalKey) || 0;
+      pairDirectionOrdinalMap.set(directionOrdinalKey, directionOrdinal + 1);
+
+      if (pairCount > 1) {
+        handles = getSeparatedHandleKeys(sourcePos, targetPos, directionSide);
+      }
+
+      const offsetBase = 44;
+      const offsetStep = 14;
+      const edgeOffset = pairCount > 1 ? directionSide * (offsetBase + directionOrdinal * offsetStep) : 0;
+      const autoSourceHandle = `${handles.source}-source`;
+      const autoTargetHandle = `${handles.target}-target`;
+      const sourceSide = getHandleSide((preferredHandles?.sourceHandle || autoSourceHandle).replace(/-source$/, ''));
+      const targetSide = getHandleSide((preferredHandles?.targetHandle || autoTargetHandle).replace(/-target$/, ''));
 
       return {
-        id: edgeId,
-        source: transition.fromStatusId,
-        target: transition.toStatusId,
-        sourceHandle: preferredHandles?.sourceHandle || `${handles.source}-source`,
-        targetHandle: preferredHandles?.targetHandle || `${handles.target}-target`,
+        transition,
+        edgeId,
+        edgeOffset,
+        isSelected,
+        sourceSide,
+        targetSide,
+      };
+    });
+
+    const nodeSideTotals = new Map<string, number>();
+    edgeBlueprints.forEach(blueprint => {
+      const sourceKey = `${blueprint.transition.fromStatusId}::${blueprint.sourceSide}`;
+      const targetKey = `${blueprint.transition.toStatusId}::${blueprint.targetSide}`;
+      nodeSideTotals.set(sourceKey, (nodeSideTotals.get(sourceKey) || 0) + 1);
+      nodeSideTotals.set(targetKey, (nodeSideTotals.get(targetKey) || 0) + 1);
+    });
+
+    const nodeSideCursor = new Map<string, number>();
+
+    const nextEdges: Edge<WorkflowCanvasEdgeData>[] = edgeBlueprints.map(blueprint => {
+      const sourceKey = `${blueprint.transition.fromStatusId}::${blueprint.sourceSide}`;
+      const targetKey = `${blueprint.transition.toStatusId}::${blueprint.targetSide}`;
+      const sourceTotal = nodeSideTotals.get(sourceKey) || 1;
+      const targetTotal = nodeSideTotals.get(targetKey) || 1;
+
+      const sourceIndex = nodeSideCursor.get(sourceKey) || 0;
+      const targetIndex = nodeSideCursor.get(targetKey) || 0;
+      nodeSideCursor.set(sourceKey, sourceIndex + 1);
+      nodeSideCursor.set(targetKey, targetIndex + 1);
+
+      const resolvedSourceSide = getDiversifiedSide(blueprint.sourceSide, sourceIndex, sourceTotal);
+      const resolvedTargetSide = getDiversifiedSide(blueprint.targetSide, targetIndex, targetTotal);
+      const sourceHandle = `${pickLaneHandleKey(resolvedSourceSide, sourceIndex, sourceTotal)}-source`;
+      const targetHandle = `${pickLaneHandleKey(resolvedTargetSide, targetIndex, targetTotal)}-target`;
+      const sourceLaneOffset = getLaneCurvatureOffset(sourceIndex, sourceTotal);
+      const targetLaneOffset = getLaneCurvatureOffset(targetIndex, targetTotal);
+      const laneOffset = sourceLaneOffset + targetLaneOffset;
+      const resolvedEdgeOffset = blueprint.edgeOffset + laneOffset;
+
+      return {
+        id: blueprint.edgeId,
+        source: blueprint.transition.fromStatusId,
+        target: blueprint.transition.toStatusId,
+        sourceHandle,
+        targetHandle,
         type: 'workflowEdge',
         animated: false,
         markerEnd: {
@@ -452,10 +597,10 @@ const TransitionFlowCanvas = ({ statuses, transitions, onMoveTransition, onCreat
           color: '#6b7280',
         },
         data: {
-          fromStatusId: transition.fromStatusId,
-          toStatusId: transition.toStatusId,
-          isSelected,
-          edgeOffset,
+          fromStatusId: blueprint.transition.fromStatusId,
+          toStatusId: blueprint.transition.toStatusId,
+          isSelected: blueprint.isSelected,
+          edgeOffset: resolvedEdgeOffset,
           onSelectEdge: setSelectedEdgeId,
           onDeleteTransition: (fromStatusId: string, toStatusId: string) => {
             onDeleteTransition(fromStatusId, toStatusId);
