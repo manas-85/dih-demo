@@ -443,6 +443,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const promptInputRef = useRef<PromptInputHandle>(null);
+  const inputHistoryRef = useRef<string[]>([]);
   const userScrolledRef = useRef(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollBtnRef = useRef<HTMLDivElement>(null);
@@ -509,6 +510,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const handleSubmit = useCallback(
     (text: string, actionValue?: string) => {
       userScrolledRef.current = false;
+      inputHistoryRef.current.push(text);
       sendMessage(text);
       onUserInteract?.(actionValue, text);
     },
@@ -939,6 +941,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   hideExecutionModeToggle ? undefined : setExecutionMode
                 }
                 executionModeLocked={isStreaming}
+                inputHistory={inputHistoryRef}
               />
             </Box>
           </>

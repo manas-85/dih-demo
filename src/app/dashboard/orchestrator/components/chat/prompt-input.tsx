@@ -37,6 +37,8 @@ interface PromptInputProps {
   onExecutionModeChange?: (mode: ExecutionMode) => void;
   /** Disable the execution-mode toggle (e.g. mid-batch). */
   executionModeLocked?: boolean;
+  /** Shared input history for Up/Down arrow recall. */
+  inputHistory?: React.RefObject<string[]>;
 }
 
 const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
@@ -48,10 +50,16 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
   executionMode,
   onExecutionModeChange,
   executionModeLocked,
+  inputHistory,
 }, ref) => {
   const [value, setValue] = useState('');
   const [isMultiLine, setIsMultiLine] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const localHistoryRef = useRef<string[]>([]);
+  const historyRef = inputHistory ?? localHistoryRef;
+  const historyIndexRef = useRef(-1);
+  const draftRef = useRef('');
 
   useImperativeHandle(ref, () => ({
     setValue: (text: string) => setValue(text),
@@ -103,18 +111,61 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
   const handleSubmit = useCallback(() => {
     const trimmed = value.trim();
     if (!trimmed || disabled) return;
+    if (!inputHistory) historyRef.current.push(trimmed);
+    historyIndexRef.current = -1;
+    draftRef.current = '';
     onSubmit(trimmed);
     setValue('');
-  }, [value, disabled, onSubmit]);
+  }, [value, disabled, onSubmit, inputHistory, historyRef]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         handleSubmit();
+        return;
+      }
+
+      const history = historyRef.current;
+      if (!history.length) return;
+
+      const setCursorToStart = () => {
+        requestAnimationFrame(() => {
+          const el = textareaRef.current;
+          if (el) el.setSelectionRange(0, 0);
+        });
+      };
+
+      if (e.key === 'ArrowUp') {
+        const el = textareaRef.current;
+        if (el && el.selectionStart !== 0) return;
+        e.preventDefault();
+        if (historyIndexRef.current === -1) {
+          draftRef.current = value;
+          historyIndexRef.current = history.length - 1;
+        } else if (historyIndexRef.current > 0) {
+          historyIndexRef.current--;
+        }
+        setValue(history[historyIndexRef.current]);
+        setCursorToStart();
+      }
+
+      if (e.key === 'ArrowDown') {
+        if (historyIndexRef.current === -1) return;
+        const el = textareaRef.current;
+        if (el && el.selectionStart !== el.value.length) return;
+        e.preventDefault();
+        if (historyIndexRef.current < history.length - 1) {
+          historyIndexRef.current++;
+          setValue(history[historyIndexRef.current]);
+          setCursorToStart();
+        } else {
+          historyIndexRef.current = -1;
+          setValue(draftRef.current);
+        }
       }
     },
-    [handleSubmit],
+    [handleSubmit, value],
   );
 
   const showModeToggle = executionMode && onExecutionModeChange;
