@@ -1993,6 +1993,11 @@ const Page = () => {
     setPageSize(newModel.pageSize);
   };
 
+  const handleRowSelectionModelChange = useCallback((newRowSelectionModel: GridRowSelectionModel) => {
+    setRowSelectionModel(newRowSelectionModel.length > 0);
+    setMainGridSelectedRows(newRowSelectionModel);
+  }, []);
+
   /**
    * Clears all filters including asset type filter
    */
@@ -2379,12 +2384,7 @@ const Page = () => {
               sortingMode='server'
               filterMode='server'
               rowCount={totalCount}
-              onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
-                {
-                  newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
-                  setMainGridSelectedRows(newRowSelectionModel);
-                }
-              }}
+              onRowSelectionModelChange={handleRowSelectionModelChange}
             />
           </div>
         </Card>
