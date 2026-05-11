@@ -3,6 +3,7 @@ import { devtools, persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/shallow';
 import { unifiedTokenRefreshManager } from 'src/lib/services/unified-token-refresh-manager';
 import { refreshTokenCookieService } from 'src/lib/services/refresh-token-cookie-service';
+import { accessTokenCookieService } from 'src/lib/services/access-token-cookie-service';
 import { AuthUser } from '@/types/user';
 
 // Re-export for backward compatibility
@@ -120,6 +121,17 @@ export const useAuthStore = create<AuthStore>()(
             }
           }
 
+          // Store access token + tenantId in httpOnly cookies for server-side proxy auth
+          if (session.token) {
+            const accessCookieSuccess = await accessTokenCookieService.setAccessToken(
+              session.token,
+              session.user?.tenantId ?? ''
+            );
+            if (!accessCookieSuccess) {
+              console.error('Failed to set access token cookie');
+            }
+          }
+
           set(
             {
               user: session.user,
@@ -148,6 +160,12 @@ export const useAuthStore = create<AuthStore>()(
           const cookieClearSuccess = await refreshTokenCookieService.clearRefreshToken();
           if (!cookieClearSuccess) {
             console.error('Failed to clear refresh token cookie');
+          }
+
+          // Clear access token from httpOnly cookie
+          const accessClearSuccess = await accessTokenCookieService.clearAccessToken();
+          if (!accessClearSuccess) {
+            console.error('Failed to clear access token cookie');
           }
 
           // Clear password expiry dismissal from localStorage
