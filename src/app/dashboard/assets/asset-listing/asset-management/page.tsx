@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Avatar from '@mui/material/Avatar';
 import AvatarGroup from '@mui/material/AvatarGroup';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -82,8 +83,8 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
-import CreationEditPage from 'src/app/dashboard/assets/asset-listing/asset-creation-edit/page';
-import LightGallery from 'lightgallery/react';
+const CreationEditPage = dynamic(() => import('src/app/dashboard/assets/asset-listing/asset-creation-edit/page'), { ssr: false });
+const LightGallery = dynamic(() => import('lightgallery/react'), { ssr: false });
 
 // import styles
 import 'lightgallery/css/lightgallery.css';
@@ -105,10 +106,10 @@ import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-card
 import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
 import { useMemo } from 'react';
 import LoadingButton from '@mui/lab/LoadingButton';
-import { BulkCreationDrawer } from './asset-bulk-creation/customBulkCreation';
+const BulkCreationDrawer = dynamic(() => import('./asset-bulk-creation/customBulkCreation').then(mod => ({ default: mod.BulkCreationDrawer })), { ssr: false });
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import AssetsAssignDrawer from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/assets/assets-assign-drawer';
-import { TaskRow } from './asset-bulk-creation/customBulkCreation';
+import type { TaskRow } from './asset-bulk-creation/customBulkCreation';
 import { assetsMainApi } from 'src/app/api/assets';
 import { assetTypesApi } from 'src/app/api/assets/asset-types';
 import {
