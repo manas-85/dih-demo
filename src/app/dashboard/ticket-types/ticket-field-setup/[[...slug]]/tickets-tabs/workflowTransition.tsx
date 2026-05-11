@@ -483,10 +483,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             request: {
               ruleType: RuleType.Transition,
               scope: JSON.stringify({ fromStatusId, toStatusId }),
-              condition: null,
+              // Keep a mirrored condition payload for backward-compatible readers.
+              condition: JSON.stringify({ fromStatusId, toStatusId }),
               action: existingEntry.primaryRule.rule.action || 'allow',
               targetEntityType: existingEntry.primaryRule.rule.targetEntityType || 'transition',
-              targetEntityId: existingEntry.primaryRule.rule.targetEntityId || toStatusId,
+              // Never reuse legacy targetEntityId because it may encode stale/reversed direction.
+              targetEntityId: toStatusId,
               metadata: JSON.stringify({
                 allowedRoleIds,
                 requireMandatoryFormFields: transitionMandatoryFieldsMap[transitionKey] || false,
@@ -500,7 +502,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
           createRequests.push({
             ruleType: RuleType.Transition,
             scope: JSON.stringify({ fromStatusId, toStatusId }),
-            condition: null,
+            // Keep a mirrored condition payload for backward-compatible readers.
+            condition: JSON.stringify({ fromStatusId, toStatusId }),
             action: 'allow',
             targetEntityType: 'transition',
             targetEntityId: toStatusId,
