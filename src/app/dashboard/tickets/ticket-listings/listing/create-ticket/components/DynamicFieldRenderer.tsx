@@ -21,8 +21,8 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { FileDropzone } from 'src/components/file-dropzone';
-import type { File } from 'src/components/file-dropzone';
+import { FileDropzone } from '@/components/file-dropzone';
+import type { File } from '@/components/file-dropzone';
 import {
   ConfiguredField,
   TicketCreationFormState,
