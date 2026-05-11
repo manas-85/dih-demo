@@ -64,14 +64,34 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
 
   useImperativeHandle(ref, () => ({
     setValue: (text: string) => setValue(text),
-    appendValue: (text: string) =>
+    appendValue: (text: string) => {
+      const el = textareaRef.current;
+      const cursor = el ? el.selectionStart : undefined;
+
       setValue((prev) => {
-        const trimmed = prev.trim();
-        if (!trimmed) return text;
-        const parts = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+        const parts = prev.split(',').map((s) => s.trim()).filter(Boolean);
         if (parts.includes(text)) return prev;
-        return `${trimmed}, ${text}`;
-      }),
+
+        if (!prev.trim()) return text;
+
+        if (cursor !== undefined && cursor < prev.length) {
+          const before = prev.slice(0, cursor);
+          const after = prev.slice(cursor);
+          const needsBefore = before.length > 0 && !before.endsWith(' ') && !before.endsWith(',');
+          const needsAfter = after.length > 0 && !after.startsWith(' ') && !after.startsWith(',');
+          return `${before}${needsBefore ? ', ' : ''}${text}${needsAfter ? ', ' : ''}${after}`;
+        }
+
+        return `${prev.trimEnd()}, ${text}`;
+      });
+
+      if (el && cursor !== undefined) {
+        const newPos = cursor + text.length + 2;
+        requestAnimationFrame(() => {
+          el.setSelectionRange(newPos, newPos);
+        });
+      }
+    },
     focus: () => textareaRef.current?.focus(),
   }));
 
