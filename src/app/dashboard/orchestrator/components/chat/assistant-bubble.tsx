@@ -259,6 +259,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 theme={theme}
                 isLive={isThinkingLive}
                 executionMode={executionMode}
+                isStreaming={message.isStreaming}
               >
                 {hasToolCalls && !isThinkingLive && (
                   <ToolCallCard
@@ -266,6 +267,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                     toolResults={message.toolResults || []}
                     theme={theme}
                     executionMode={executionMode}
+                    isStreaming={message.isStreaming}
                   />
                 )}
               </ThinkingIndicator>
@@ -278,6 +280,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 toolResults={message.toolResults || []}
                 theme={theme}
                 executionMode={executionMode}
+                isStreaming={message.isStreaming}
               />
             )}
           </Box>

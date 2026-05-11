@@ -24,6 +24,8 @@ interface ToolCallCardProps {
   theme: Theme;
   /** Drives the tool-name chip color — pink for orchestrate, blue for copilot. */
   executionMode?: ExecutionMode;
+  /** When true the parent message is still streaming — hides the border. */
+  isStreaming?: boolean;
 }
 
 const ToolCallCard: React.FC<ToolCallCardProps> = ({
@@ -31,6 +33,7 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
   toolResults,
   theme,
   executionMode,
+  isStreaming,
 }) => {
   if (toolResults.length === 0) return null;
 
@@ -55,7 +58,7 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
       sx={{
         px: 2,
         py: 1,
-        borderTop: `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
+        borderTop: isStreaming ? 'none' : `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
         display: 'flex',
         alignItems: 'center',
         gap: 1.5,

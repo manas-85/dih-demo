@@ -28,6 +28,8 @@ interface ThinkingIndicatorProps {
   isLive?: boolean;
   /** Drives the spinner color — pink for orchestrate, blue for copilot. */
   executionMode?: ExecutionMode;
+  /** When true the parent message is still streaming — hides the border. */
+  isStreaming?: boolean;
   /** Extra content rendered inside the collapsible area, after the thinking text. */
   children?: React.ReactNode;
 }
@@ -37,6 +39,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
   theme,
   isLive,
   executionMode,
+  isStreaming,
   children,
 }) => {
   const [expanded, setExpanded] = useState(false);
@@ -81,7 +84,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
           px: 2,
           py: 1,
           cursor: 'pointer',
-          borderTop: `2px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
+          borderTop: isStreaming ? 'none' : `4px solid ${alpha(theme.palette.primary.main, 0.2)}`,
           borderBottom: expanded
             ? `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`
             : 'none',
