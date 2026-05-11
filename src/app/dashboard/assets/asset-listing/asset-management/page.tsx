@@ -404,6 +404,9 @@ const Page = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
   const refreshAssetListRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
+  const [mainGridSelectedRows, setMainGridSelectedRows] = React.useState<GridRowSelectionModel>([]);
+
   // Asset Types state for quick filter dropdown
   const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
   const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(true);
@@ -1530,7 +1533,7 @@ const Page = () => {
         ),
       },
     ],
-    [gridFilterOptions, loading, selectedAssetIdForGallery, lightGallery, setSelectedAssetIdForGallery, getFilterOptions]
+    [gridFilterOptions, loading, selectedAssetIdForGallery, lightGallery, setSelectedAssetIdForGallery, getFilterOptions, mainGridSelectedRows]
   );
 
   // Function to create filterCategories based on columns order
@@ -1557,9 +1560,6 @@ const Page = () => {
   const handleApplyFilters = (filters: AppliedFilters) => {
     setAppliedFilters(filters);
   };
-
-  const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const [mainGridSelectedRows, setMainGridSelectedRows] = React.useState<GridRowSelectionModel>([]);
 
   const { handleExport } = useAssetExport({
     apiRef,
