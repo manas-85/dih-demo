@@ -588,6 +588,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                   <Autocomplete
                     className='no-label-autocomplete-field'
                     multiple
+                    disableCloseOnSelect
                     disabled={isReadOnly}
                     value={formState.selectedLocationRows}
                     options={allLocationOptions}
