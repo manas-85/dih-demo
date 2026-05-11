@@ -593,7 +593,6 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
         objectCandidates.forEach(candidate => {
           const groupedFields = [
-            Array.isArray(candidate.fields) ? (candidate.fields as TicketField[]) : [],
             Array.isArray(candidate.previewFields) ? (candidate.previewFields as TicketField[]) : [],
             Array.isArray(candidate.coreFields) ? (candidate.coreFields as TicketField[]) : [],
             Array.isArray(candidate.optionalFields) ? (candidate.optionalFields as TicketField[]) : [],
