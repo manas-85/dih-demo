@@ -66,12 +66,13 @@ const getSecurityHeaders = () => {
       // Next/React dev tooling also needs unsafe-eval for source maps and stack reconstruction.
       value: `
         default-src 'self';
-        script-src 'self' 'unsafe-inline' ${isDevRuntime ? "'unsafe-eval'" : ''} https://*.googletagmanager.com;
-        script-src-elem 'self' 'unsafe-inline' https://*.googletagmanager.com;
+        script-src 'self' 'unsafe-inline' ${isDevRuntime ? "'unsafe-eval'" : ''} https://*.googletagmanager.com https://www.google.com;
+        script-src-elem 'self' 'unsafe-inline' https://*.googletagmanager.com https://www.google.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
         img-src 'self' data: https:;
         font-src 'self' data: https://fonts.gstatic.com;
         connect-src ${connectSrc};
+        frame-src 'self' https://www.google.com;
         object-src 'none';
         worker-src 'self' blob:;
         frame-ancestors 'none';
