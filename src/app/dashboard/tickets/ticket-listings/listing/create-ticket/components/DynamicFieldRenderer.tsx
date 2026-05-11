@@ -74,6 +74,43 @@ const hexToRgba = (hex: string, opacity: number): string => {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 };
 
+const readOnlyIconSx = {
+  ml: 0.5,
+  fontSize: '16px',
+  verticalAlign: 'middle',
+  color: 'text.secondary',
+  cursor: 'help',
+} as const;
+
+const textFieldBaseSx = {
+  flexGrow: 1,
+  '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
+  '& .MuiFormLabel-asterisk': { color: 'error.main' },
+  '& .MuiInputBase-root': { overflow: 'hidden' },
+} as const;
+
+const textFieldSx = {
+  ...textFieldBaseSx,
+  '& .MuiFilledInput-input': {
+    paddingTop: '16px !important',
+    paddingBottom: '14px !important',
+  },
+} as const;
+
+const locationChipSx = {
+  fontSize: '14px',
+  height: '24px',
+  backgroundColor: 'primary.light',
+  color: 'primary.main',
+} as const;
+
+const summaryCharCountStyle: React.CSSProperties = {
+  textAlign: 'right',
+  margin: '5px 10px -10px auto',
+  fontSize: '0.75em',
+  fontWeight: 300,
+};
+
 export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   field,
   formState,
@@ -95,6 +132,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 }) => {
   const fieldKey = `field_${field.id}`;
   const isReadOnly = Boolean(field.isReadOnly);
+
+  const avatarColorMap = React.useMemo(
+    () => new Map(avatarBackgroundColors.map(c => [c.id, c.color])),
+    [avatarBackgroundColors]
+  );
 
   // Derive flags from defaultFieldId primarily (server canonical IDs)
   const defaultId = field.defaultFieldId || '';
@@ -343,7 +385,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -358,26 +400,10 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               value={isSummary ? formState.isDescriptionValue : getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value, { isSummary: isSummary })}
               inputProps={isSummary ? { maxLength: formState.isMaxLength } : undefined}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
-                '& .MuiFormLabel-asterisk': { color: 'error.main' },
-                '& .MuiInputBase-root': { overflow: 'hidden' },
-                '& .MuiFilledInput-input': {
-                  paddingTop: !isSummary ? '16px !important' : undefined,
-                  paddingBottom: !isSummary ? '14px !important' : undefined,
-                },
-              }}
+              sx={isSummary ? textFieldBaseSx : textFieldSx}
             />
             {isSummary && (
-              <div
-                style={{
-                  textAlign: 'right',
-                  margin: '5px 10px -10px auto',
-                  fontSize: '0.75em',
-                  fontWeight: 300,
-                }}
-              >
+              <div style={summaryCharCountStyle}>
                 {`${formState.isDescriptionValue.length}/${formState.isMaxLength}`}
               </div>
             )}
@@ -394,7 +420,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -448,7 +474,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -516,7 +542,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
               {isReadOnly && (
                 <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                  <InfoOutlinedIcon sx={readOnlyIconSx} />
                 </Tooltip>
               )}
             </TableCell>
@@ -578,7 +604,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
               {isReadOnly && (
                 <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                  <InfoOutlinedIcon sx={readOnlyIconSx} />
                 </Tooltip>
               )}
             </TableCell>
@@ -608,7 +634,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     <Stack direction='row' my={2} gap={1} flexWrap='wrap'>
                       {formState.selectedLocationRows.map(loc => (
                         <Chip
-                          sx={{ fontSize: '14px', height: '24px', backgroundColor: 'primary.light', color: 'primary.main' }}
+                          sx={locationChipSx}
                           key={loc}
                           label={loc}
                           size='small'
@@ -641,7 +667,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
               {isReadOnly && (
                 <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                  <InfoOutlinedIcon sx={readOnlyIconSx} />
                 </Tooltip>
               )}
             </TableCell>
@@ -702,7 +728,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                                     width: 24,
                                     height: 24,
                                     marginRight: '0 !important',
-                                    backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                    backgroundColor: avatarColorMap.get(user.id) ?? '#FFFFFF',
                                   }}
                                 >
                                   {generateAvatarInitials(user.name)}
@@ -718,7 +744,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                                   width: 24,
                                   height: 24,
                                   marginRight: '6px !important',
-                                  backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                  backgroundColor: avatarColorMap.get(user.id) ?? '#FFFFFF',
                                 }}
                               >
                                 {generateAvatarInitials(user.name)}
@@ -755,7 +781,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -803,7 +829,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -846,7 +872,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -858,22 +884,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
-              }}
+              sx={textFieldSx}
             />
           </TableCell>
         </TableRow>
@@ -888,7 +899,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -900,22 +911,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
-              }}
+              sx={textFieldSx}
             />
           </TableCell>
         </TableRow>
@@ -929,7 +925,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -940,22 +936,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
-              }}
+              sx={textFieldSx}
             />
           </TableCell>
         </TableRow>
