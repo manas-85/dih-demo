@@ -22,6 +22,7 @@ import type { ExecutionMode } from '../../types/orchestrator';
 
 export interface PromptInputHandle {
   setValue: (text: string) => void;
+  appendValue: (text: string) => void;
   focus: () => void;
 }
 
@@ -63,6 +64,14 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
 
   useImperativeHandle(ref, () => ({
     setValue: (text: string) => setValue(text),
+    appendValue: (text: string) =>
+      setValue((prev) => {
+        const trimmed = prev.trim();
+        if (!trimmed) return text;
+        const parts = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+        if (parts.includes(text)) return prev;
+        return `${trimmed}, ${text}`;
+      }),
     focus: () => textareaRef.current?.focus(),
   }));
 

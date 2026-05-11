@@ -520,7 +520,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const handleRetry = useCallback(() => handleSubmit('retry'), [handleSubmit]);
 
   const setInputValue = useCallback((text: string) => {
-    promptInputRef.current?.setValue(text);
+    promptInputRef.current?.appendValue(text);
     promptInputRef.current?.focus();
   }, []);
 
