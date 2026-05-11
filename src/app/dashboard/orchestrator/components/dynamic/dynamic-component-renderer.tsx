@@ -9,6 +9,7 @@ interface DynamicComponentRendererProps {
   name: string;
   props: Record<string, unknown>;
   blockId: string;
+  animate?: boolean;
 }
 
 function UnknownComponentFallback({ name }: { name: string }) {
@@ -59,6 +60,7 @@ const DynamicComponentRenderer: React.FC<DynamicComponentRendererProps> = ({
   name,
   props,
   blockId,
+  animate,
 }) => {
   const entry = getDynamicComponent(name);
   if (!entry) return <UnknownComponentFallback name={name} />;
@@ -82,7 +84,7 @@ const DynamicComponentRenderer: React.FC<DynamicComponentRendererProps> = ({
           </Box>
         }
       >
-        <Component {...validatedProps} />
+        <Component {...validatedProps} animate={animate} />
       </Suspense>
     </DynamicErrorBoundary>
   );

@@ -8,7 +8,7 @@
  * reconciled with a three-phase save (update existing, create new, delete removed).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { Formik, Form } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -19,7 +19,9 @@ import { Scrollbar } from '@/components/scrollbar';
 import Grid from '@mui/material/Unstable_Grid2';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
-import { faTableRows, faCheck, faTrash, faArrowRight, faPenToSquare, faAsterisk } from '@fortawesome/pro-regular-svg-icons';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import { faTableRows, faTrash, faArrowRight, faPenToSquare, faAsterisk, faDiagramProject } from '@fortawesome/pro-regular-svg-icons';
 import SvgIcon from '@mui/material/SvgIcon';
 import CardContent from '@mui/material/CardContent';
 import Typography from '@mui/material/Typography';
@@ -43,6 +45,7 @@ import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest, TicketTypeRule } from '@/types/ticket-type-rules';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import { rolesApi } from '@/app/api/roles';
+import { TransitionFlowView } from './TransitionflowView';
 import { TicketStatusesByTypeResponse } from '@/types/ticket-types';
 import type { RoleDTO } from '@/types/role';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
@@ -192,6 +195,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   const [transitionMandatoryFieldsMap, setTransitionMandatoryFieldsMap] = useState<Record<string, boolean>>({});
   // Soft-deleted transitions — kept in memory until Save sends DELETE requests
   const [deletedTransitions, setDeletedTransitions] = useState<Map<string, { fromStatusId: string; toStatusId: string }>>(new Map());
+  const [pageView, setPageView] = useState<'table' | 'flowchart'>('table');
   const [initialFormValues, setInitialFormValues] = useState<WorkflowTransitionFormValues>({
     transitions: [],
   });
@@ -796,6 +800,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     });
   };
 
+  const handlePageViewChange = (_event: MouseEvent<HTMLElement>, nextView: 'table' | 'flowchart' | null) => {
+    if (nextView) {
+      setPageView(nextView);
+    }
+  };
+
   // ── Render ───────────────────────────────────────────
 
   if (loading) {
@@ -814,14 +824,171 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     <Formik initialValues={initialFormValues} enableReinitialize={true} onSubmit={handleSave}>
       {({ values, setFieldValue, isSubmitting, dirty }) => {
         const drawerAvailableToStatuses = getAvailableToStatuses(values);
+        const flowTransitions = values.transitions.flatMap(transition =>
+          transition.toStatusIds
+            .filter(toStatusId => !deletedTransitions.has(getTransitionKey(transition.fromStatusId, toStatusId)))
+            .map(toStatusId => ({
+              fromStatusId: transition.fromStatusId,
+              toStatusId,
+            }))
+        );
+        const activeFlowStatusIds = new Set(flowTransitions.flatMap(transition => [transition.fromStatusId, transition.toStatusId]));
+        const flowMetaByFromStatus = values.transitions.reduce<Record<string, { roleNames: string[]; hasMandatoryFields: boolean }>>((acc, transition) => {
+          const transitionMeta = transition.toStatusIds
+            .filter(toStatusId => !deletedTransitions.has(getTransitionKey(transition.fromStatusId, toStatusId)))
+            .map(toStatusId => {
+              const transitionKey = getTransitionKey(transition.fromStatusId, toStatusId);
+              const roleNamesForTransition = (transitionRolesMap[transitionKey] || []).map(roleId => rolesMap.get(roleId)?.name || roleId).filter(Boolean);
+              return {
+                roleNamesForTransition,
+                hasMandatoryFields: Boolean(transitionMandatoryFieldsMap[transitionKey]),
+              };
+            });
+
+          const uniqueRoleNames = Array.from(new Set(transitionMeta.flatMap(meta => meta.roleNamesForTransition)));
+          const hasMandatoryFields = transitionMeta.some(meta => meta.hasMandatoryFields);
+
+          acc[transition.fromStatusId] = {
+            roleNames: uniqueRoleNames,
+            hasMandatoryFields,
+          };
+          return acc;
+        }, {});
+        const flowStatuses = allStatuses
+          .filter(status => activeFlowStatusIds.has(status.id))
+          .map(status => ({
+            id: status.id,
+            statusName: status.statusName,
+            color: status.color,
+            roleNames: flowMetaByFromStatus[status.id]?.roleNames || [],
+            hasMandatoryFields: flowMetaByFromStatus[status.id]?.hasMandatoryFields || false,
+          }));
+
+        const moveTransitionEdge = (fromStatusId: string, oldToStatusId: string, newToStatusId: string) => {
+          if (oldToStatusId === newToStatusId) return;
+
+          const nextTransitions = values.transitions
+            .map(transition => {
+              if (transition.fromStatusId !== fromStatusId) return transition;
+              const withoutOld = transition.toStatusIds.filter(toStatusId => toStatusId !== oldToStatusId);
+              const withNew = withoutOld.includes(newToStatusId) ? withoutOld : [...withoutOld, newToStatusId];
+              return {
+                ...transition,
+                toStatusIds: withNew,
+              };
+            })
+            .filter(transition => transition.toStatusIds.length > 0);
+
+          setFieldValue('transitions', nextTransitions);
+
+          const oldKey = getTransitionKey(fromStatusId, oldToStatusId);
+          const newKey = getTransitionKey(fromStatusId, newToStatusId);
+
+          setTransitionRolesMap(prev => {
+            const next = { ...prev };
+            if (!next[newKey]) {
+              next[newKey] = [...(next[oldKey] || [])];
+            }
+            delete next[oldKey];
+            return next;
+          });
+
+          setTransitionMandatoryFieldsMap(prev => {
+            const next = { ...prev };
+            if (typeof next[newKey] === 'undefined') {
+              next[newKey] = Boolean(next[oldKey]);
+            }
+            delete next[oldKey];
+            return next;
+          });
+
+          setDeletedTransitions(prev => {
+            const next = new Map(prev);
+            next.set(oldKey, { fromStatusId, toStatusId: oldToStatusId });
+            next.delete(newKey);
+            return next;
+          });
+        };
+
+        const createTransitionEdge = (fromStatusId: string, toStatusId: string) => {
+          if (!fromStatusId || !toStatusId || fromStatusId === toStatusId) return;
+
+          const transitionKey = getTransitionKey(fromStatusId, toStatusId);
+          const openDrawerForEdge = () => {
+            // Open in "add" mode so existing destinations from this source are preserved.
+            setEditingFromStatusId(null);
+            setEditingVisibleToStatusIds([]);
+            setDrawerOpen(true);
+            setTransitionForm({
+              fromStatus: fromStatusId,
+              toStatuses: [toStatusId],
+              transitionConfigByToStatus: {
+                [toStatusId]: {
+                  allowedRoles: transitionRolesMap[transitionKey] || [],
+                  requireMandatoryFormFields: Boolean(transitionMandatoryFieldsMap[transitionKey]),
+                },
+              },
+            });
+          };
+
+          const existingGroup = values.transitions.find(transition => transition.fromStatusId === fromStatusId);
+          if (existingGroup?.toStatusIds.includes(toStatusId)) {
+            // Transition already exists; no need to reopen drawer from drag action.
+            return;
+          }
+
+          // Immediately prompt for per-transition configuration after drawing a new line.
+          // Do not mutate transitions yet; apply only when user confirms Add.
+          openDrawerForEdge();
+        };
+
+        const deleteTransitionEdge = (fromStatusId: string, toStatusId: string) => {
+          const transitionKey = getTransitionKey(fromStatusId, toStatusId);
+          const hasEdge = values.transitions.some(transition => transition.fromStatusId === fromStatusId && transition.toStatusIds.includes(toStatusId));
+          if (!hasEdge) return;
+
+          const nextTransitions = values.transitions
+            .map(transition =>
+              transition.fromStatusId === fromStatusId
+                ? {
+                    ...transition,
+                    toStatusIds: transition.toStatusIds.filter(id => id !== toStatusId),
+                  }
+                : transition
+            )
+            .filter(transition => transition.toStatusIds.length > 0);
+
+          setFieldValue('transitions', nextTransitions);
+
+          setTransitionRolesMap(prev => {
+            const next = { ...prev };
+            delete next[transitionKey];
+            return next;
+          });
+
+          setTransitionMandatoryFieldsMap(prev => {
+            const next = { ...prev };
+            delete next[transitionKey];
+            return next;
+          });
+
+          setDeletedTransitions(prev => {
+            const next = new Map(prev);
+            next.set(transitionKey, { fromStatusId, toStatusId });
+            return next;
+          });
+
+          showSnackbar('success', 'Transition removed from flow. Click Save to apply changes.');
+        };
+
         return (
           <>
             <Form>
               <Scrollbar sx={{ height: 'calc(100vh - 240px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
                 <Grid container spacing={2} rowSpacing={2}>
                   <Grid
-                    xl={8}
-                    lg={8}
+                    xl={pageView === 'table' ? 8 : 12}
+                    lg={pageView === 'table' ? 8 : 12}
                     md={12}
                     sx={{
                       margin: '0 auto',
@@ -830,6 +997,31 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     <Card>
                       <CardHeader
                         sx={cardHeaderSx}
+                        action={
+                          <ToggleButtonGroup
+                            color='primary'
+                            size='small'
+                            value={pageView}
+                            exclusive
+                            onChange={handlePageViewChange}
+                            aria-label='Transition page view'
+                          >
+                            <Tooltip title='Card view'>
+                              <ToggleButton value='table' aria-label='Table view'>
+                                <SvgIcon sx={{ fontSize: '16px', mr: 0.75 }}>
+                                  <FontAwesomeIcon icon={faTableRows} />
+                                </SvgIcon>
+                              </ToggleButton>
+                            </Tooltip>
+                            <Tooltip title='Flowchart view'>
+                              <ToggleButton value='flowchart' aria-label='Flowchart view'>
+                                <SvgIcon sx={{ fontSize: '16px', mr: 0.75 }}>
+                                  <FontAwesomeIcon icon={faDiagramProject} />
+                                </SvgIcon>
+                              </ToggleButton>
+                            </Tooltip>
+                          </ToggleButtonGroup>
+                        }
                         title='Define Valid Status Transitions'
                         subheader='Configure allowed transitions between statuses, set role permissions, define conditions, and add automation actions.'
                         titleTypographyProps={{
@@ -844,14 +1036,14 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         }}
                       ></CardHeader>
                       <Divider />
-                      <CardContent sx={{ p: 3 }}>
-                        {values.transitions.length > 0 ? (
+                      <CardContent sx={{ p: 3, paddingBottom: '24px !important' }}>
+                        {pageView === 'table' && values.transitions.length > 0 ? (
                           <Stack direction='row' justifyContent='flex-end' alignItems='center'>
                             <Button variant='contained' color='primary' onClick={handleOpenDrawer}>
                               Add Transition
                             </Button>
                           </Stack>
-                        ) : (
+                        ) : pageView === 'table' ? (
                           <Stack direction='column' alignItems='center' justifyContent='center' spacing={2}>
                             <Stack
                               sx={{
@@ -895,9 +1087,18 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                               Add Your First Transition
                             </Button>
                           </Stack>
+                        ) : (
+                          <TransitionFlowView
+                            statuses={flowStatuses}
+                            transitions={flowTransitions}
+                            onMoveTransition={moveTransitionEdge}
+                            onCreateTransition={createTransitionEdge}
+                            onOpenAddTransitionDrawer={handleOpenDrawer}
+                            onDeleteTransition={deleteTransitionEdge}
+                          />
                         )}
 
-                        {values.transitions.length > 0 && (
+                        {pageView === 'table' && values.transitions.length > 0 && (
                           <Stack sx={{ mt: 2 }}>
                             <Card>
                               <CardContent sx={{ p: 3 }}>
@@ -1266,41 +1467,51 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                             renderValue={selected => (
                                               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                                                 {(selected as string[]).length === roles.length && roles.length > 0 ? (
-                                                  <Chip key={`${status.id}-all-roles`} label='All roles' size='small' />
+                                                  <Chip
+                                                    key={`${status.id}-all-roles`}
+                                                    label='All roles'
+                                                    size='small'
+                                                    onDelete={() => handleTransitionStatusConfigChange(status.id, 'allowedRoles', [])}
+                                                    onMouseDown={event => {
+                                                      event.stopPropagation();
+                                                    }}
+                                                  />
                                                 ) : (
                                                   (selected as string[]).map(roleId => (
-                                                    <Chip key={`${status.id}-${roleId}`} label={rolesMap.get(roleId)?.name || roleId} size='small' />
+                                                    <Chip
+                                                      key={`${status.id}-${roleId}`}
+                                                      label={rolesMap.get(roleId)?.name || roleId}
+                                                      size='small'
+                                                      onDelete={() =>
+                                                        handleTransitionStatusConfigChange(
+                                                          status.id,
+                                                          'allowedRoles',
+                                                          config.allowedRoles.filter(allowedRoleId => allowedRoleId !== roleId)
+                                                        )
+                                                      }
+                                                      onMouseDown={event => {
+                                                        event.stopPropagation();
+                                                      }}
+                                                    />
                                                   ))
                                                 )}
                                               </Box>
                                             )}
                                           >
                                             <MenuItem key={`${status.id}-all-roles`} value={ALL_ROLES_OPTION}>
-                                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
-                                                <ListItemText
-                                                  primary='All roles'
-                                                  primaryTypographyProps={{
-                                                    fontWeight: 700,
-                                                  }}
-                                                />
-                                                {roles.length > 0 && config.allowedRoles.length === roles.length && (
-                                                  <SvgIcon sx={{ color: 'primary.main', ml: 'auto', fontSize: '16px' }}>
-                                                    <FontAwesomeIcon icon={faCheck} />
-                                                  </SvgIcon>
-                                                )}
-                                              </Box>
+                                              <Checkbox size='small' checked={roles.length > 0 && config.allowedRoles.length === roles.length} sx={{ mr: 1 }} />
+                                              <ListItemText
+                                                primary='All roles'
+                                                primaryTypographyProps={{
+                                                  fontWeight: 700,
+                                                }}
+                                              />
                                             </MenuItem>
                                             <Divider />
                                             {roles.map(role => (
                                               <MenuItem key={`${status.id}-${role.id}`} value={role.id}>
-                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
-                                                  <ListItemText primary={role.name} />
-                                                  {config.allowedRoles.includes(role.id) && (
-                                                    <SvgIcon sx={{ color: 'primary.main', ml: 'auto', fontSize: '16px' }}>
-                                                      <FontAwesomeIcon icon={faCheck} />
-                                                    </SvgIcon>
-                                                  )}
-                                                </Box>
+                                                <Checkbox size='small' checked={config.allowedRoles.includes(role.id)} sx={{ mr: 1 }} />
+                                                <ListItemText primary={role.name} />
                                               </MenuItem>
                                             ))}
                                           </Select>

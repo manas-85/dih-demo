@@ -1,88 +1,31 @@
 import type { FC, ReactNode } from 'react';
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useMemo, useReducer } from 'react';
+import { useShallow } from 'zustand/shallow';
 
 import { authApi } from 'src/app/api/auth';
 import { useAuthStore } from '@/lib/stores/auth-store';
-import type { AuthUser } from 'src/types/user';
 import { Issuer } from 'src/lib/utils/auth';
+import { isMockAuthEnabled } from 'src/lib/utils/jwt';
 
 import { Roles, State } from './auth-context';
-import { AuthContext, initialState } from './auth-context';
+import { AuthContext } from './auth-context';
 
 enum ActionType {
-  INITIALIZE = 'INITIALIZE',
-  SIGN_IN = 'SIGN_IN',
-  SIGN_UP = 'SIGN_UP',
-  SIGN_OUT = 'SIGN_OUT',
   SET_ROLE = 'SET_ROLE',
 }
-
-type InitializeAction = {
-  type: ActionType.INITIALIZE;
-  payload: {
-    isAuthenticated: boolean;
-    user: AuthUser | null;
-  };
-};
-
-type SignInAction = {
-  type: ActionType.SIGN_IN;
-  payload: {
-    user: AuthUser;
-  };
-};
-
-type SignUpAction = {
-  type: ActionType.SIGN_UP;
-  payload: {
-    user: AuthUser;
-  };
-};
-
-type SignOutAction = {
-  type: ActionType.SIGN_OUT;
-};
 
 type SetRoleAction = {
   type: ActionType.SET_ROLE;
   payload: {
     role: Roles;
   };
-};
+}
 
-type Action = InitializeAction | SignInAction | SignUpAction | SignOutAction | SetRoleAction;
+type Action = SetRoleAction;
 
 type Handler = (state: State, action: any) => State;
 
 const handlers: Record<ActionType, Handler> = {
-  INITIALIZE: (state: State, action: InitializeAction): State => {
-    const { isAuthenticated, user } = action.payload;
-
-    return {
-      ...state,
-      isAuthenticated,
-      isInitialized: true,
-      user,
-    };
-  },
-  SIGN_IN: (state: State, action: SignInAction): State => {
-    const { user } = action.payload;
-
-    return {
-      ...state,
-      isAuthenticated: true,
-      user,
-    };
-  },
-  SIGN_UP: (state: State, action: SignUpAction): State => {
-    const { user } = action.payload;
-
-    return {
-      ...state,
-      isAuthenticated: true,
-      user,
-    };
-  },
   SET_ROLE: (state: State, action: SetRoleAction): State => {
     const { role } = action.payload;
     return {
@@ -90,11 +33,6 @@ const handlers: Record<ActionType, Handler> = {
       role,
     };
   },
-  SIGN_OUT: (state: State): State => ({
-    ...state,
-    isAuthenticated: false,
-    user: null,
-  }),
 };
 
 const reducer = (state: State, action: Action): State =>
@@ -106,87 +44,26 @@ interface AuthProviderProps {
 
 export const AuthProvider: FC<AuthProviderProps> = (props) => {
   const { children } = props;
-  const [state, dispatch] = useReducer(reducer, initialState);
-
-  const initialize = useCallback(async (): Promise<void> => {
-    try {
-      const { token: accessToken, user: authStoreUser, isAuthenticated } = useAuthStore.getState();
-      if (accessToken) {
-        const user = authStoreUser ?? (await authApi.me({ accessToken }));
-
-        dispatch({
-          type: ActionType.INITIALIZE,
-          payload: {
-            isAuthenticated: true,
-            user,
-          },
-        });
-      } else if (isAuthenticated && authStoreUser) {
-        dispatch({
-          type: ActionType.INITIALIZE,
-          payload: {
-            isAuthenticated: true,
-            user: authStoreUser,
-          },
-        });
-      } else {
-        dispatch({
-          type: ActionType.INITIALIZE,
-          payload: {
-            isAuthenticated: false,
-            user: null,
-          },
-        });
-      }
-    } catch (err) {
-      console.error(err);
-      dispatch({
-        type: ActionType.INITIALIZE,
-        payload: {
-          isAuthenticated: false,
-          user: null,
-        },
-      });
-    }
-    try {
-      const userRole = useAuthStore.getState().user?.role;
-      const role = userRole?.toLowerCase() as Roles | undefined;
-      if (role) {
-        dispatch({
-          type: ActionType.SET_ROLE,
-          payload: {
-            role: role,
-          },
-        });
-      } else {
-        dispatch({
-          type: ActionType.SET_ROLE,
-          payload: {
-            role: Roles.MANAGER,
-          },
-        });
-      }
-    } catch (err) {
-      console.error(err);
-      dispatch({
-        type: ActionType.SET_ROLE,
-        payload: {
-          role: Roles.MANAGER,
-        },
-      });
-    }
-  }, [dispatch]);
-
-  useEffect(
-    () => {
-      initialize().then(r => console.log(r));
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+  const [roleState, dispatch] = useReducer(reducer, {
+    isAuthenticated: false,
+    isInitialized: false,
+    user: null,
+    role: Roles.MANAGER,
+  });
+  const { user, isAuthenticated, isInitializing } = useAuthStore(
+    useShallow(state => ({
+      user: state.user,
+      isAuthenticated: state.isAuthenticated,
+      isInitializing: state.isInitializing,
+    }))
   );
 
   const signIn = useCallback(
     async (email: string, password: string): Promise<void> => {
+      if (!isMockAuthEnabled()) {
+        throw new Error('Mock sign-in is disabled in this environment');
+      }
+
       const { accessToken } = await authApi.signIn({ email, password });
       const user = await authApi.me({ accessToken });
       await useAuthStore.getState().setAuth({
@@ -196,18 +73,18 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
         user,
       });
 
-      dispatch({
-        type: ActionType.SIGN_IN,
-        payload: {
-          user,
-        },
-      });
+      const role = (user.role?.toLowerCase() as Roles | undefined) ?? Roles.MANAGER;
+      dispatch({ type: ActionType.SET_ROLE, payload: { role } });
     },
     [dispatch]
   );
 
   const signUp = useCallback(
     async (email: string, name: string, password: string): Promise<void> => {
+      if (!isMockAuthEnabled()) {
+        throw new Error('Mock sign-up is disabled in this environment');
+      }
+
       const { accessToken } = await authApi.signUp({ email, name, password });
       const user = await authApi.me({ accessToken });
       await useAuthStore.getState().setAuth({
@@ -217,19 +94,15 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
         user,
       });
 
-      dispatch({
-        type: ActionType.SIGN_UP,
-        payload: {
-          user,
-        },
-      });
+      const role = (user.role?.toLowerCase() as Roles | undefined) ?? Roles.MANAGER;
+      dispatch({ type: ActionType.SET_ROLE, payload: { role } });
     },
     [dispatch]
   );
 
   const signOut = useCallback(async (): Promise<void> => {
     await useAuthStore.getState().clearAuth();
-    dispatch({ type: ActionType.SIGN_OUT });
+    dispatch({ type: ActionType.SET_ROLE, payload: { role: Roles.MANAGER } });
   }, [dispatch]);
 
   const setRole = useCallback(
@@ -259,10 +132,18 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
     []
   );
 
+  const role = useMemo(() => {
+    const userRole = user?.role?.toLowerCase() as Roles | undefined;
+    return userRole ?? roleState.role;
+  }, [user?.role, roleState.role]);
+
   return (
     <AuthContext.Provider
       value={{
-        ...state,
+        isInitialized: !isInitializing,
+        isAuthenticated,
+        user,
+        role,
         issuer: Issuer.JWT,
         signIn,
         signUp,

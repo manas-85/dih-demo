@@ -38,6 +38,44 @@ export interface LocationType {
 
 export interface MediaFile extends MediaFileInstance {}
 
+interface NamedOption {
+  id: number | string;
+  name: string;
+}
+
+type SelectableOption = NamedOption | NamedOption[];
+
+interface FieldMappingBase {
+  freeSolo?: boolean | any;
+  hintText?: string;
+  label?: string;
+  value?: string | any;
+  required?: boolean;
+  isActive?: boolean;
+  solo?: any;
+  name?: string;
+  options?: NamedOption[];
+  type?: string;
+  typeId?: string;
+  maxLength?: number;
+  sectionId?: string;
+  fieldName?: string;
+  sectionName?: string;
+  validationPattern?: string;
+  fileExtension?: string;
+  fileSize?: number;
+  allowMultiSelect?: boolean;
+  selectedOptions?: SelectableOption;
+  defaultSelectedOptions?: SelectableOption;
+}
+
+interface LocationFieldPayloadBase {
+  locationFieldTemplateId: string;
+  value?: string;
+  isNotApplicable?: boolean;
+  dropdownValueIds?: string[];
+}
+
 export interface CreateLocationTypeRequest {
   name: string;
   description?: string;
@@ -113,68 +151,39 @@ export class Section {
   instances?: Instance[];
 }
 
-export class FieldsMapper {
+export class FieldsMapper implements FieldMappingBase {
   isSearchable?: boolean;
-  freeSolo?: boolean | any;
-  hintText?: string;
-  label?: string;
+  freeSolo?: FieldMappingBase['freeSolo'];
+  hintText?: FieldMappingBase['hintText'];
+  label?: FieldMappingBase['label'];
   id?: string;
   locationFieldTemplateId?: string;
-  value?: string | any; // Simple field value (text, number, etc.)
-  required?: boolean;
-  isActive?: boolean;
-  solo?: any;
-  name?: string;
+  value?: FieldMappingBase['value']; // Simple field value (text, number, etc.)
+  required?: FieldMappingBase['required'];
+  isActive?: FieldMappingBase['isActive'];
+  solo?: FieldMappingBase['solo'];
+  name?: FieldMappingBase['name'];
   maxValue?: number;
   minValue?: number;
-  options?: {
-    id: number | string;
-    name: string;
-  }[];
-  type?: string;
-  typeId?: string;
-  maxLength?: number;
-  sectionId?: string;
-  fieldName?: string;
-  sectionName?: string;
-  validationPattern?: string;
-  fileExtension?: string;
-  fileSize?: number;
-  allowMultiSelect?: boolean;
+  options?: FieldMappingBase['options'];
+  type?: FieldMappingBase['type'];
+  typeId?: FieldMappingBase['typeId'];
+  maxLength?: FieldMappingBase['maxLength'];
+  sectionId?: FieldMappingBase['sectionId'];
+  fieldName?: FieldMappingBase['fieldName'];
+  sectionName?: FieldMappingBase['sectionName'];
+  validationPattern?: FieldMappingBase['validationPattern'];
+  fileExtension?: FieldMappingBase['fileExtension'];
+  fileSize?: FieldMappingBase['fileSize'];
+  allowMultiSelect?: FieldMappingBase['allowMultiSelect'];
   // Dropdown-specific properties
-  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
-  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+  selectedOptions?: FieldMappingBase['selectedOptions'];
+  defaultSelectedOptions?: FieldMappingBase['defaultSelectedOptions'];
 }
 
-export class UserGroupDTO {
+export class UserGroupDTO extends FieldsMapper {
   email?: string;
-  id?: string;
   fullName?: string;
-  freeSolo?: boolean | any;
-  hintText?: string;
-  label?: string;
-  value?: string | any; // Simple field value (text, number, etc.)
-  required?: boolean;
-  isActive?: boolean;
-  solo?: any;
-  name?: string;
-  options?: {
-    id: number | string;
-    name: string;
-  }[];
-  type?: string;
-  typeId?: string;
-  maxLength?: number;
-  sectionId?: string;
-  fieldName?: string;
-  sectionName?: string;
-  validationPattern?: string;
-  fileExtension?: string;
-  fileSize?: number;
-  allowMultiSelect?: boolean;
-  // Dropdown-specific properties
-  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
-  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
 }
 
 export class Field {
@@ -391,12 +400,7 @@ export interface LocationInstance {
   OriginalId?: string;
 }
 
-export interface LocationField {
-  locationFieldTemplateId: string;
-  value?: string;
-  isNotApplicable?: boolean;
-  dropdownValueIds?: string[];
-}
+export interface LocationField extends LocationFieldPayloadBase {}
 
 export interface CreateLocationResponse {
   id?: string;
@@ -491,12 +495,8 @@ export interface UpdateLocationInstance {
   fields?: UpdateLocationField[];
 }
 
-export interface UpdateLocationField {
+export interface UpdateLocationField extends LocationFieldPayloadBase {
   id?: string;
-  locationFieldTemplateId: string;
-  value?: string;
-  isNotApplicable?: boolean;
-  dropdownValueIds?: string[];
 }
 
 export interface AddSectionInstanceRequest {

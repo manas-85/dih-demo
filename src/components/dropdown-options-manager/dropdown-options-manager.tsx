@@ -22,7 +22,7 @@ import {
   Tooltip,
   Alert,
 } from '@mui/material';
-import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
+import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faTimes, faEdit, faTrash, faGripVertical, faPlus, faExclamationTriangle } from '@fortawesome/pro-light-svg-icons';
 import { DropdownSelection } from '@/types/common';

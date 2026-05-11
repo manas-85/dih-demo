@@ -63,6 +63,7 @@ import {
   useGridApiContext,
   GridPaginationModel,
 } from '@mui/x-data-grid';
+import type { GridRenderCellParams, GridRowClassNameParams } from '@mui/x-data-grid-premium';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -112,6 +113,7 @@ import { useLoadingDelay, useDateTimeFormats, useGridDensity, useFilterPanel } f
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import type { File } from 'src/components/file-dropzone';
+import type { ApprovalFilterValues, ApprovalTicketRow, TicketFormMap } from 'src/types/tickets';
 
 import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
 
@@ -211,7 +213,7 @@ function CustomTabPanel(props: TabPanelProps) {
   );
 }
 
-const normalizeCategoryName: any = (categoryName: string) => {
+const normalizeCategoryName = (categoryName: string): string => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
     .replace(/^./, (str) => str.toLowerCase()); // Make the first character lowercase
@@ -293,7 +295,7 @@ const Page = () => {
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
   const [filterTypes, setFilterTypes] = useState<string[]>([]);
-  const [filteredRows, setFilteredRows] = useState(approvalsTicketRows);
+  const [filteredRows, setFilteredRows] = useState<ApprovalTicketRow[]>(approvalsTicketRows);
   const [useCustomFilters, setUseCustomFilters] = useState(false);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -307,7 +309,7 @@ const Page = () => {
   const [isRunning, setIsRunning] = useState(false);
   const [showProgress, setShowProgress] = useState(false);
   const [isUploadDocumentComplete, setUploadDocumentComplete] = useState<boolean>(false);
-  const [appliedFilters, setAppliedFilters] = useState({
+  const [appliedFilters, setAppliedFilters] = useState<ApprovalFilterValues>({
     ticketType: [],
     requestedBy: [],
     workflow: [],
@@ -341,11 +343,11 @@ const Page = () => {
   const filteredData =
     selectedChip === 'All' ? DocRows1 : DocRows1.filter((item) => item.type === selectedChip);
 
-  const handleChipClick = (type: any) => {
+  const handleChipClick = (type: string) => {
     setSelectedChip(type);
   };
 
-  const onInputChanged = (event: any) => {
+  const onInputChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
     console.log('Text inside div', event.currentTarget.textContent);
   };
 
@@ -585,9 +587,9 @@ const Page = () => {
     });
   };
 
-  const setLocalStorageValues = (params: any) => {
+  const setLocalStorageValues = (params: GridRenderCellParams) => {
     const ticketForm = params.row.ticketForm;
-    const ticketFormsMap: any = {
+    const ticketFormsMap: TicketFormMap = {
       'Preventive Maintenance': 'Preventive Maintenance',
       'Corrective Maintenance': 'Corrective Maintenance',
       'Operational Visit': 'Operational Visit',
@@ -624,7 +626,7 @@ const Page = () => {
       minWidth: 140,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return (
           <Box
             sx={{
@@ -649,7 +651,7 @@ const Page = () => {
       minWidth: 80,
       flex: 0.14,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             <Stack
@@ -680,7 +682,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
@@ -698,7 +700,7 @@ const Page = () => {
       minWidth: 80,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box
             sx={{
@@ -752,7 +754,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box
             sx={{
@@ -878,7 +880,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         const maxTextLength = 60; // Define your maximum length for truncating text
 
         return (
@@ -923,7 +925,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             <Stack
@@ -954,7 +956,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
@@ -992,7 +994,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -1071,7 +1073,7 @@ const Page = () => {
           : 235,
       flex: 1,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return (
           <>
             {loading ? (
@@ -1113,7 +1115,7 @@ const Page = () => {
       minWidth: macSize && !laptopSize ? 250 : laptopSize ? 210 : 250,
       flex: 1,
       display: 'flex',
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         return (
           <>
             {loading ? (
@@ -1176,7 +1178,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -1196,7 +1198,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
+                  {params.value.map((user: string, index: number) => {
                     return (
                       <>
                         <Tooltip title={user}>
@@ -1218,7 +1220,7 @@ const Page = () => {
                   })}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
+                params.value.map((user: string, index: number) => {
                   return (
                     <>
                       <Box>
@@ -1283,7 +1285,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           <Box>
             {loading ? (
@@ -1325,7 +1327,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -1366,7 +1368,7 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -1386,7 +1388,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => {
+                  {params.value.map((user: string, index: number) => {
                     return (
                       <>
                         <Tooltip title={user}>
@@ -1408,7 +1410,7 @@ const Page = () => {
                   })}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => {
+                params.value.map((user: string, index: number) => {
                   return (
                     <>
                       <Box>
@@ -1454,7 +1456,7 @@ const Page = () => {
       align: 'center',
       cellClassName: 'option-cell',
       display: 'flex',
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -1540,7 +1542,7 @@ const Page = () => {
     return count;
   }, [appliedFilters]);
 
-  const handleApplyFilters = (filters: any) => {
+  const handleApplyFilters = (filters: ApprovalFilterValues) => {
     console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
   };
@@ -1563,18 +1565,18 @@ const Page = () => {
   };
 
   // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
+  const generateAvatarInitials = (name: string | string[]): string => {
     if (Array.isArray(name)) {
       // Handle array of names
       return name
-        .map((item: any) => {
+        .map((item: string | string[]) => {
           if (Array.isArray(item)) {
             // Handle nested arrays
             return generateAvatarInitials(item); // Recursively call generateAvatarInitials
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
             return nameParts
-              .map((part: any) => (part.trim() ? part[0].toUpperCase() : ''))
+              .map((part: string) => (part.trim() ? part[0].toUpperCase() : ''))
               .join('');
           }
           return '';
@@ -1583,7 +1585,7 @@ const Page = () => {
     } else if (typeof name === 'string') {
       // Handle single string name
       const nameParts = name.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+      return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     } else {
       return '';
     }
@@ -1784,7 +1786,7 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+            getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -1932,7 +1934,7 @@ const Page = () => {
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel: any) => {
+            onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
               {
                 newRowSelectionModel.length > 0
                   ? setRowSelectionModel(true)
@@ -2615,7 +2617,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                           sx={dataGridStylesDrawerMediaView}
-                          getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                          getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                           disableRowSelectionOnClick
                           disableVirtualization
                           checkboxSelection
@@ -2667,7 +2669,7 @@ const Page = () => {
                               },
                             },
                           }}
-                          onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                          onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                             {
                               newRowSelectionModel.length > 0
                                 ? setRowSelectionModel(true)
@@ -2897,7 +2899,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerListView}
-                        getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                        getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         slots={{
@@ -2941,7 +2943,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       checkboxSelection
@@ -3313,7 +3315,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerMediaView}
-                        getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                        getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         checkboxSelection
@@ -3359,7 +3361,7 @@ const Page = () => {
                             },
                           },
                         }}
-                        onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                        onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                           {
                             newRowSelectionModel.length > 0
                               ? setRowSelectionModel(true)
@@ -3588,7 +3590,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       slots={{
@@ -3654,3 +3656,6 @@ const Page = () => {
 };
 
 export default Page;
+
+
+

@@ -51,6 +51,7 @@ import {
   faArrowUpRightFromSquare,
 } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
+import { ContentImage } from 'src/components/content-image';
 import {
   GridColDef,
   gridClasses,
@@ -263,9 +264,14 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                   spacing={2}
                 >
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img
-                      style={{ maxHeight: '40px' }}
+                    <ContentImage
                       src={params.row.img}
+                      alt={`${params.row.type} thumbnail`}
+                      width={40}
+                      height={40}
+                      sizePreset='tableThumbnail'
+                      style={{ maxHeight: '40px' }}
+                      edgeCaseReason='File-type icon SVGs are intentionally served without optimization.'
                     />
                   </Box>
                   <div>
@@ -305,9 +311,14 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                 }}
               >
                 <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                  <img
-                    style={{ maxHeight: '40px' }}
+                  <ContentImage
                     src={params.row.img}
+                    alt={`${params.row.type} thumbnail`}
+                    width={40}
+                    height={40}
+                    sizePreset='tableThumbnail'
+                    style={{ maxHeight: '40px' }}
+                    edgeCaseReason='File-type icon SVGs are intentionally served without optimization.'
                   />
                 </Box>
                 <div>
@@ -365,10 +376,13 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                       justifyItems: 'center',
                     }}
                   >
-                    <img
-                      style={{ minHeight: '26px' }}
+                    <ContentImage
                       src={params.row.galleryImg}
-                      alt="Centered Image"
+                      alt={`${params.value} preview`}
+                      width={35}
+                      height={26}
+                      sizePreset='tableThumbnail'
+                      style={{ minHeight: '26px' }}
                     />
                   </Stack>
                 </Box>
@@ -1690,9 +1704,13 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
               }}
             >
               <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
-                <img
+                <ContentImage
                   src="/assets/doc-view.jpg"
                   alt="document view"
+                  width={1200}
+                  height={900}
+                  sizePreset='modal'
+                  style={{ width: '100%', height: 'auto' }}
                 />
               </Scrollbar>
             </Stack>

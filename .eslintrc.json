@@ -5,6 +5,7 @@
     "prettier/prettier": "warn",
     "react-hooks/exhaustive-deps": "error",
     "react/no-unescaped-entities": "off",
+    "react/no-danger": "error",
     "prefer-const": "error",
     "no-var": "error",
     "no-unused-vars": "warn",
@@ -13,5 +14,13 @@
   "parserOptions": {
     "ecmaVersion": 2022,
     "sourceType": "module"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/components/safe-html.tsx"],
+      "rules": {
+        "react/no-danger": "off"
+      }
+    }
+  ]
 }

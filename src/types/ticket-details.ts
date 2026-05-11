@@ -8,6 +8,7 @@
  */
 
 import { DropdownGroup } from './ticket-type-form-configurations';
+import { SortableItem, ValueDisplayPair } from './ticket-shared';
 
 // ── Enums ─────────────────────────────────────────────────
 
@@ -16,6 +17,25 @@ export enum ResponseState {
   NotStarted = 0,
   InProgress = 1,
   Completed = 2,
+}
+
+// ── Shared/Reusable Type Fragments ─────────────────────────
+
+/** Shared sortable contract used across sections, fields, and selection lists */
+export interface HasSortOrder extends SortableItem {}
+
+/** Common display-text pair used by dropdown-like payloads */
+export interface DisplayValuePair extends ValueDisplayPair {}
+
+/** Shared media file metadata across response/read and update/write models */
+export interface MediaFileMetadata {
+  fileName: string;
+  fileUrl: string;
+  /** Storage object key (e.g. S3/blob path) */
+  objectName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  description: string;
 }
 
 // ── Form Configuration Types ──────────────────────────────
@@ -43,11 +63,9 @@ export interface InputConfig {
 }
 
 /** A single selected value within a dropdown field response */
-export interface FormDropdownSelection {
+export interface FormDropdownSelection extends DisplayValuePair, HasSortOrder {
   valueId: string;
-  value: string;
-  displayText: string;
-  selectionOrder: number;
+  selectionOrder: HasSortOrder['sortOrder'];
 }
 
 /** A tag applied to a field response for categorization/filtering */
@@ -58,15 +76,8 @@ export interface ResponseTag {
 }
 
 /** A file attachment on a media-type field response */
-export interface FormMediaFile {
+export interface FormMediaFile extends MediaFileMetadata {
   mediaFileId: string;
-  fileName: string;
-  fileUrl: string;
-  /** Storage object key (e.g. S3/blob path) */
-  objectName: string;
-  contentType: string;
-  fileSizeBytes: number;
-  description: string;
   createdAt: string;
 }
 
@@ -78,7 +89,7 @@ export interface FormFieldResponse {
   formFieldId: string;
   fieldName: string;
   displayName: string;
-  sortOrder: number;
+  sortOrder: HasSortOrder['sortOrder'];
   inputConfigs: InputConfig[];
   valueData: string | null;
   optionGroupValueId: string | null;
@@ -95,22 +106,20 @@ export interface FormFieldResponse {
 }
 
 /** A single instance within a form section — repeatable sections can have multiple instances */
-export interface FormSectionInstance {
+export interface FormSectionInstance extends HasSortOrder {
   instanceId: string;
   sectionInstanceId: string;
   instanceName: string | null;
-  sortOrder: number;
   fields: FormFieldResponse[];
 }
 
 /** A top-level section of a ticket form, containing one or more field instances */
-export interface FormSection {
+export interface FormSection extends HasSortOrder {
   sectionId: string;
   sectionName: string;
   displayName: string;
   /** When true, users can add multiple instances of this section (e.g. repeating checklists) */
   isRepeatable: boolean;
-  sortOrder: number;
   instances: FormSectionInstance[];
   isReadOnly: boolean;
   isHidden: boolean;
@@ -160,7 +169,7 @@ export interface UpdateDropdownSelection {
   /** Null for new selections, existing ID for updates */
   dropdownResponseId: string | null;
   dropdownGroupValueId: string;
-  selectionOrder: number;
+  selectionOrder: HasSortOrder['sortOrder'];
   isDeleted: boolean;
 }
 
@@ -169,20 +178,14 @@ export interface UpdateResponseTag {
   /** Null for new tags, existing ID for updates */
   responseTagId: string | null;
   responseTagValueId: string;
-  selectionOrder: number;
+  selectionOrder: HasSortOrder['sortOrder'];
   isDeleted: boolean;
 }
 
 /** Upsert payload for a media file attachment */
-export interface UpdateMediaFile {
+export interface UpdateMediaFile extends MediaFileMetadata {
   /** Null for new uploads, existing ID for updates */
   mediaFileId: string | null;
-  fileName: string;
-  fileUrl: string;
-  objectName: string;
-  contentType: string;
-  fileSizeBytes: number;
-  description: string;
   /** Base64-encoded file content for new uploads; null for existing files */
   fileData: string | null;
   isDeleted: boolean;
@@ -204,13 +207,12 @@ export interface UpdateFormField {
 }
 
 /** Upsert payload for a section instance within a form update */
-export interface UpdateSectionInstance {
+export interface UpdateSectionInstance extends HasSortOrder {
   /** Null when creating a new instance (repeatable sections), existing ID for updates */
   sectionInstanceId: string | null;
   formSectionId: string;
   instanceId: string;
   instanceName: string | null;
-  sortOrder: number;
   isDeleted: boolean;
   fields: UpdateFormField[];
 }
@@ -341,3 +343,93 @@ export interface FormulaResult {
 
 /** Map from targetEntityId (formFieldId) to its computed formula result */
 export type FormulaResultMap = Map<string, FormulaResult>;
+
+// ── Ticket Form Grid Row Types ──────────────────────────────
+
+/** A selectable option within a dropdown or option-choice field on the ticket form grid */
+export interface TicketFormDropdownOption {
+  id: string;
+  value?: string;
+  displayText?: string;
+  optionValue?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+/** A media file attachment associated with a ticket form field row */
+export interface TicketFormMediaItem {
+  fileName: MediaFileMetadata['fileName'];
+  fileUrl: MediaFileMetadata['fileUrl'];
+  objectName: MediaFileMetadata['objectName'];
+  contentType: MediaFileMetadata['contentType'];
+  fileSizeBytes: MediaFileMetadata['fileSizeBytes'];
+  description: MediaFileMetadata['description'];
+  objectPath?: string;
+  mediaFileId: string | null;
+}
+
+/** Snapshot of a dropdown selection as it was when the form was loaded */
+export interface OriginalDropdownSelection extends DisplayValuePair {
+  dropdownResponseId: string | null;
+  dropdownGroupValueId: string | null;
+  selectionOrder: HasSortOrder['sortOrder'];
+}
+
+/** A single flattened row in the ticket form Tree DataGrid — leaf fields, section headers, and instance nodes */
+export interface TicketFormRow {
+  id: string;
+  hierarchy: string[];
+  sectionId: string;
+  sectionInstanceId: string | null;
+  instanceIdOriginal: string | null;
+  formFieldId: string;
+  fieldResponseId: string | null;
+  value: string | Date | null;
+  optionChoice: string;
+  tags: string[];
+  comments: string;
+  notesMaxLength: number;
+  fieldType: string;
+  dataTypeId: number | null;
+  hasValueConfig: boolean;
+  hasOptionChoice: boolean;
+  hasNotesConfig: boolean;
+  hasMediaConfig: boolean;
+  valueDropdownOptions: TicketFormDropdownOption[];
+  optionChoiceOptions: TicketFormDropdownOption[];
+  originalDropdownSelections: OriginalDropdownSelection[];
+  responseState: ResponseState | number;
+  valueMandatory: boolean;
+  optionChoiceMandatory: boolean;
+  videoCount: number;
+  imageCount: number;
+  documentCount: number;
+  audioCount: number;
+  media: TicketFormMediaItem[];
+  originalMedia: TicketFormMediaItem[];
+  progress: string;
+  lastUpdated: string[];
+  ticketType: string;
+  time: string | null;
+  isReadOnly?: boolean;
+  isDeleted?: boolean;
+}
+
+/** The Formik value shape for a single field within the ticket form */
+export interface TicketFormFieldValue {
+  value: string | Date | null;
+  optionChoice: string;
+  comments: string;
+  media: TicketFormMediaItem[];
+  time?: string;
+}
+
+/** Formik values record keyed by row ID */
+export type TicketFormValues = Record<string, TicketFormFieldValue>;
+
+/** A repeatable section instance group displayed in the ticket form itinerary UI */
+export interface TicketFormItineraryGroup {
+  id: string;
+  hierarchy: string[];
+  children: TicketFormRow[];
+}

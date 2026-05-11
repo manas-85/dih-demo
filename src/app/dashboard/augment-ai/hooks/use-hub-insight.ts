@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { stripHtmlToText } from '@/components/safe-html';
 import type { VisualData, ChartItem, KpiItem, VisualsStructure } from '../types/augment-ai';
 
 export function useHubInsight() {
@@ -10,10 +11,7 @@ export function useHubInsight() {
 
   const getCleanThinkingText = useCallback((thinkingContent: string): string => {
     if (!thinkingContent) return '';
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = thinkingContent;
-    const textContent = tempDiv.textContent || tempDiv.innerText || '';
-    return textContent
+    return stripHtmlToText(thinkingContent)
       .replace(/View Thinking Process/g, '')
       .replace(/▶/g, '')
       .replace(/►/g, '')
@@ -37,15 +35,9 @@ export function useHubInsight() {
       // Backend sometimes sends malformed JSON (e.g. key "class=\"thinking-content\":") - strip that key and retry
       try {
         // Match key "class=\"thinking-content\":" and its string value; try 1 or 2 backslashes before quotes
-        let fixed = trimmed.replace(
-          /"class=\\"thinking-content\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/,
-          ''
-        );
+        let fixed = trimmed.replace(/"class=\\"thinking-content\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/, '');
         if (fixed === trimmed) {
-          fixed = trimmed.replace(
-            /"class=\\\\"thinking-content\\\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/,
-            ''
-          );
+          fixed = trimmed.replace(/"class=\\\\"thinking-content\\\\":\s*"(?:[^"\\]|\\.)*"\s*,\s*/, '');
         }
         const parsed = JSON.parse(fixed);
         if (parsed && (parsed.kpis || parsed.charts)) return { kpis: parsed.kpis || [], charts: parsed.charts || [] };
@@ -105,11 +97,16 @@ export function useHubInsight() {
   }, []);
 
   return {
-    hubInsightResponse, setHubInsightResponse,
-    hubInsightThinking, setHubInsightThinking,
-    hubInsightVisualData, setHubInsightVisualData,
-    pendingHubQuestion, setPendingHubQuestion,
-    chartChatTarget, setChartChatTarget,
+    hubInsightResponse,
+    setHubInsightResponse,
+    hubInsightThinking,
+    setHubInsightThinking,
+    hubInsightVisualData,
+    setHubInsightVisualData,
+    pendingHubQuestion,
+    setPendingHubQuestion,
+    chartChatTarget,
+    setChartChatTarget,
     getCleanThinkingText,
     parseVisualScriptContent,
     extractVisualsStructure,

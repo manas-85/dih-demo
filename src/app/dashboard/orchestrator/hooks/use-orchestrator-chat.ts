@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
@@ -35,6 +35,7 @@ import type {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Generates a unique ID, preferring `crypto.randomUUID` with a timestamp+random fallback for environments without Web Crypto. */
 function generateId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -44,6 +45,9 @@ function generateId(): string {
 
 /** 5 minutes in milliseconds — confirmation expiry window per contract. */
 const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
+
+const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
+const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
 
 /**
  * Cast a raw OrchestratorSSEEvent (event: string, data: unknown) to the
@@ -114,15 +118,18 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
     return [];
   });
+  // ── State & Refs ──────────────────────────────────────────
+
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [requiresConfirmation, setRequiresConfirmation] = useState(false);
   const [hasDisambiguation, setHasDisambiguation] = useState(false);
+  /** Backend-reported message quota remaining for the current session (null = unknown). */
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
 
-  /** Execution mode — "copilot" (default) or "orchestrate". */
+  /** Execution mode — "orchestrate" (default) or "copilot". */
   const [executionMode, setExecutionMode] = useState<ExecutionMode>(
-    options?.initialExecutionMode ?? 'copilot',
+    options?.initialExecutionMode ?? 'orchestrate',
   );
 
   /** Canonical orchestrate todo list — backend replaces wholesale on each todo_update. */
@@ -140,28 +147,47 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   /** Track unclear confirmation attempts (max 3 per contract). */
   const unclearAttemptsRef = useRef(0);
 
+  // Refs mirror their corresponding state to allow access inside async
+  // callbacks (closures) without stale captures.
   const conversationIdRef = useRef<string | null>(null);
   const requiresConfirmationRef = useRef(false);
   const hasDisambiguationRef = useRef(false);
   const cancelRef = useRef<AbortController | null>(null);
-  const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'copilot');
+  const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'orchestrate');
+
+  // ---- Message queue (FIFO) -------------------------------------------------
+  const MAX_QUEUED_MESSAGES = 3;
+  const isStreamingRef = useRef(false);
+  const queuedMessagesRef = useRef<string[]>([]);
+  const [queuedMessages, setQueuedMessages] = useState<string[]>([]);
   executionModeRef.current = executionMode;
   const onToolResultRef = useRef(options?.onToolResult);
   onToolResultRef.current = options?.onToolResult;
 
+  // Keep isStreamingRef in sync for stable closure access.
+  useEffect(() => { isStreamingRef.current = isStreaming; }, [isStreaming]);
+
   // ---- Rate-limit countdown timer ----------------------------------------
 
+  const rateLimitTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rateLimitTimerRef.current) clearInterval(rateLimitTimerRef.current);
+    };
+  }, []);
+
   const startRateLimitCountdown = useCallback((seconds: number) => {
+    if (rateLimitTimerRef.current) clearInterval(rateLimitTimerRef.current);
     setRateLimitRetryAfter(seconds);
     let remaining = seconds;
-    // Counts down seconds until the rate-limit retry window expires.
-    // NOTE: this interval is NOT cleaned up on unmount — if the component
-    // unmounts mid-countdown the timer will fire harmlessly into stale state,
-    // but a proper cleanup via useEffect would be more defensive.
-    const timer = setInterval(() => {
+    rateLimitTimerRef.current = setInterval(() => {
       remaining -= 1;
       setRateLimitRetryAfter(remaining);
-      if (remaining <= 0) clearInterval(timer);
+      if (remaining <= 0) {
+        clearInterval(rateLimitTimerRef.current!);
+        rateLimitTimerRef.current = null;
+      }
     }, 1000);
   }, []);
 
@@ -319,11 +345,19 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           setRequiresConfirmation(done.requires_confirmation);
           setMessagesRemaining(done.messages_remaining);
           setConversationBusy(false);
+          // `interrupt_type === 'cancelled'` is the backend's confirmation that
+          // the user's Stop/Esc reached it (or TCP dropped). Keep any partial
+          // streamed content, surface the interrupted indicator, and clear all
+          // transient indicators (status spinner, thinking block). Idempotent
+          // with `stopStreaming` — both code paths converge on the same state.
+          const wasCancelled = done.interrupt_type === 'cancelled';
           updateAssistant((msg) => ({
             ...msg,
             content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
             isStreaming: false,
             status: null,
+            thinking: wasCancelled ? null : msg.thinking,
+            interrupted: wasCancelled ? true : msg.interrupted,
             requiresConfirmation: done.requires_confirmation,
           }));
           break;
@@ -333,8 +367,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [startRateLimitCountdown],
   );
 
-  // ---- TanStack Query mutation --------------------------------------------
+  // ── TanStack Query Mutation ───────────────────────────────
 
+  /** Primary chat mutation — streams an SSE response from the orchestrator backend and routes each event to `handleEvent`. */
   const chatMutation = useMutation({
     mutationKey: ['orchestrator', 'chat'],
     mutationFn: async ({
@@ -350,16 +385,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
     }) => {
-      const { token, getRefreshToken } = useAuthStore.getState();
+      const { token } = useAuthStore.getState();
       if (!token) throw new Error('Not authenticated');
-      const refreshToken = await getRefreshToken();
 
       await orchestratorApi.streamChat(
         {
           message,
           conversationId: convId,
           accessToken: token,
-          refreshToken,
           executionMode: execMode,
         },
         (raw) => {
@@ -373,6 +406,24 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setIsStreaming(false);
     },
     onError: (error, variables) => {
+      // User-initiated abort (Stop / Esc / TCP drop) surfaces here as a
+      // DOMException with name "AbortError". Treat it as a graceful interrupt,
+      // not a failure — `stopStreaming` already flipped `interrupted: true`,
+      // so we just need to make sure no error card slips through.
+      const isAbort =
+        (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'AbortError')
+        || (error instanceof Error && error.name === 'AbortError');
+      if (isAbort) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.isStreaming
+              ? { ...m, isStreaming: false, interrupted: true, status: null, thinking: null }
+              : m,
+          ),
+        );
+        return;
+      }
+
       const isRateLimit = error instanceof OrchestratorHttpError && error.statusCode === 429;
       if (isRateLimit) {
         // Rate limit (429) → render as regular assistant bubble, not error card
@@ -399,11 +450,25 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     },
   });
 
-  // ---- Send message -------------------------------------------------------
+  // ── Send Message ─────────────────────────────────────────
 
+  /**
+   * Sends a user message and opens an SSE stream for the assistant reply.
+   * Silently no-ops while rate-limited. Also tracks unclear confirmation
+   * reprompt attempts so the UI can enforce the backend's max-3 limit.
+   */
   const sendMessage = useCallback(
     (text: string) => {
+      // Block sends while the rate-limit countdown is active.
       if (rateLimitRetryAfter > 0) return;
+
+      // Queue the message if a response is still streaming (FIFO).
+      if (isStreamingRef.current) {
+        if (queuedMessagesRef.current.length >= MAX_QUEUED_MESSAGES) return;
+        queuedMessagesRef.current = [...queuedMessagesRef.current, text];
+        setQueuedMessages([...queuedMessagesRef.current]);
+        return;
+      }
 
       const userMsg: ChatMessage = {
         id: generateId(),
@@ -428,8 +493,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       // Track unclear reprompt attempts client-side (backend enforces max 3)
       if (requiresConfirmationRef.current) {
         const lower = text.trim().toLowerCase();
-        const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
-        const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
         const isYes = YES_WORDS.includes(lower);
         const isNo = NO_WORDS.includes(lower);
         if (!isYes && !isNo) {
@@ -467,8 +530,35 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [handleEvent, rateLimitRetryAfter, chatMutation],
   );
 
+  // ---- Auto-drain queued messages when streaming ends ---------------------
+
+  // Ref keeps a stable pointer so the drain effect doesn't re-run (and
+  // cancel its own timeout) when `sendMessage` identity changes mid-render.
+  const sendMessageRef = useRef(sendMessage);
+  sendMessageRef.current = sendMessage;
+
+  useEffect(() => {
+    if (isStreaming) return;
+    if (queuedMessagesRef.current.length === 0) return;
+    const [next, ...rest] = queuedMessagesRef.current;
+    queuedMessagesRef.current = rest;
+    setQueuedMessages(rest);
+    const t = setTimeout(() => sendMessageRef.current(next), 50);
+    return () => clearTimeout(t);
+  }, [isStreaming]);
+
+  const clearQueue = useCallback(() => {
+    queuedMessagesRef.current = [];
+    setQueuedMessages([]);
+  }, []);
+
   // ---- Stop streaming -----------------------------------------------------
 
+  /**
+   * Cancels the active SSE stream. In orchestrate mode the backend finishes
+   * the in-flight step and sends a summary, so the local stream stays open.
+   * In copilot mode the AbortController kills the connection immediately.
+   */
   const stopStreaming = useCallback(() => {
     const convId = conversationIdRef.current;
     const isOrchestrate = executionModeRef.current === 'orchestrate';
@@ -481,15 +571,27 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     if (convId) {
       (async () => {
         try {
-          const { token, getRefreshToken } = useAuthStore.getState();
+          const { token } = useAuthStore.getState();
           if (!token) return;
-          const refreshToken = await getRefreshToken();
-          await orchestratorApi.cancelBatch(convId, token, refreshToken);
+          await orchestratorApi.cancelBatch(convId, token);
         } catch (err) {
           console.warn('[orchestrator] cancel request failed:', err);
         }
       })();
     }
+
+    // Mark the streaming message as interrupted immediately so the UI clears
+    // any transient "Calling tool…" / "Thinking…" indicators that were live
+    // when the user hit Stop. We do this regardless of mode — orchestrate's
+    // backend `done(interrupt_type=cancelled)` event will arrive shortly and
+    // confirm the same state (idempotent set).
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.isStreaming
+          ? { ...m, interrupted: true, status: null, thinking: null }
+          : m,
+      ),
+    );
 
     // Orchestrate keeps the SSE stream open so the frontend still receives
     // the final `todo_update` + summary after the backend cancels. In
@@ -507,7 +609,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
   }, []);
 
-  // ---- Orchestrate plan helpers ------------------------------------------
+  // ── Orchestrate Plan Helpers ─────────────────────────────
 
   /**
    * Fire a plan action (confirm / cancel) without injecting a user message.
@@ -522,9 +624,24 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       const convId = conversationIdRef.current;
       if (!convId || isStreaming) return;
 
+      const hintId = generateId();
+      const hintText = flags.confirmPlan
+        ? 'User has confirmed the plan'
+        : 'User has cancelled the plan';
+      const hintAction: 'confirmed' | 'cancelled' = flags.confirmPlan
+        ? 'confirmed'
+        : 'cancelled';
+
       const assistantId = generateId();
       setMessages((prev) => [
         ...prev,
+        {
+          id: hintId,
+          role: 'user' as const,
+          content: hintText,
+          timestamp: new Date(),
+          planAction: hintAction,
+        },
         {
           id: assistantId,
           role: 'assistant' as const,
@@ -548,16 +665,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       cancelRef.current = controller;
 
       try {
-        const { token, getRefreshToken } = useAuthStore.getState();
+        const { token } = useAuthStore.getState();
         if (!token) return;
-        const refreshToken = await getRefreshToken();
 
         await orchestratorApi.streamChat(
           {
-            message: 'x',
+            message: hintText,
             conversationId: convId,
             accessToken: token,
-            refreshToken,
             executionMode: executionModeRef.current,
             ...flags,
           },
@@ -585,8 +700,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     firePlanAction({ cancelPlan: true });
   }, [firePlanAction]);
 
-  // ---- Clear failed steps -------------------------------------------------
+  // ── Clear Failed Steps ───────────────────────────────────
 
+  /**
+   * Sends a `removeFailedSteps` SSE request to strip errored plan steps from
+   * the backend's todo list. Only listens for `todo_update` and `done` events.
+   */
   const clearFailedSteps = useCallback(async () => {
     const convId = conversationIdRef.current;
     if (!convId) return;
@@ -594,9 +713,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
     setIsClearingFailed(true);
     try {
-      const { token, getRefreshToken } = useAuthStore.getState();
+      const { token } = useAuthStore.getState();
       if (!token) return;
-      const refreshToken = await getRefreshToken();
 
       const controller = new AbortController();
       await orchestratorApi.streamChat(
@@ -604,7 +722,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           message: 'Clear failed steps',
           conversationId: convId,
           accessToken: token,
-          refreshToken,
           executionMode: 'orchestrate',
           removeFailedSteps: true,
         },
@@ -630,20 +747,23 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
   }, [isClearingFailed]);
 
-  // ---- Confirmation helpers -----------------------------------------------
+  // ── Confirmation Helpers ─────────────────────────────────
 
+  /** Confirms the pending action by sending "yes" and resetting the unclear-attempt counter. */
   const confirmAction = useCallback(() => {
     unclearAttemptsRef.current = 0;
     sendMessage('yes');
   }, [sendMessage]);
 
+  /** Declines the pending action by sending "no" and resetting the unclear-attempt counter. */
   const declineAction = useCallback(() => {
     unclearAttemptsRef.current = 0;
     sendMessage('no');
   }, [sendMessage]);
 
-  // ---- Disambiguation selection -------------------------------------------
+  // ── Disambiguation ──────────────────────────────────────
 
+  /** Resolves a disambiguation prompt by sending the selected location in the backend's expected format. */
   const selectDisambiguation = useCallback(
     (option: DisambiguationOption) => {
       sendMessage(`[LOCATION_SELECT] ${option.name} (${option.code})`);
@@ -651,8 +771,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [sendMessage],
   );
 
-  // ---- Reset --------------------------------------------------------------
+  // ── Lifecycle ────────────────────────────────────────────
 
+  /** Fully resets the chat — aborts any in-flight stream, clears all messages, refs, and session state. */
   const resetConversation = useCallback(() => {
     cancelRef.current?.abort();
     cancelRef.current = null;
@@ -660,6 +781,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
+    queuedMessagesRef.current = [];
+    setQueuedMessages([]);
     setMessages([]);
     setConversationId(null);
     setIsStreaming(false);
@@ -670,14 +793,15 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setTodos([]);
   }, []);
 
-  // ---- Load a saved chat --------------------------------------------------
-
+  /** Hydrates the chat with previously saved messages and thread ID, resetting all transient state. */
   const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {
     cancelRef.current?.abort();
     cancelRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
+    queuedMessagesRef.current = [];
+    setQueuedMessages([]);
     setMessages(chatMessages);
     const nextId = threadId ?? null;
     conversationIdRef.current = nextId;
@@ -688,6 +812,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setConversationBusy(false);
     setTodos([]);
   }, []);
+
+  // ── Public API ───────────────────────────────────────────
 
   return {
     messages,
@@ -701,6 +827,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     executionMode,
     setExecutionMode,
     todos,
+    queuedMessages,
+    clearQueue,
     sendMessage,
     stopStreaming,
     confirmAction,

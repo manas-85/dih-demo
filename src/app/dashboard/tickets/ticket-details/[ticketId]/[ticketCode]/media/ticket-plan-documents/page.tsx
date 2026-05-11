@@ -82,6 +82,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { DocRows } from '../RowData/media-row-data';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
+import { ContentImage } from 'src/components/content-image';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-project';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
@@ -192,9 +193,14 @@ const Page = () => {
                     spacing={2}
                   >
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img
-                        style={{ maxHeight: '40px' }}
+                      <ContentImage
                         src={params.row.img}
+                        alt={`${params.row.type} thumbnail`}
+                        width={40}
+                        height={40}
+                        sizePreset='tableThumbnail'
+                        style={{ maxHeight: '40px' }}
+                        edgeCaseReason='File-type icon SVGs are intentionally served without optimization.'
                       />
                     </Box>
                     <div>
@@ -229,9 +235,14 @@ const Page = () => {
                     spacing={2}
                   >
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img
-                        style={{ maxHeight: '40px' }}
+                      <ContentImage
                         src={params.row.img}
+                        alt={`${params.row.type} thumbnail`}
+                        width={40}
+                        height={40}
+                        sizePreset='tableThumbnail'
+                        style={{ maxHeight: '40px' }}
+                        edgeCaseReason='File-type icon SVGs are intentionally served without optimization.'
                       />
                     </Box>
                     <div>
@@ -292,10 +303,13 @@ const Page = () => {
                             justifyItems: 'center',
                           }}
                         >
-                          <img
-                            style={{ minHeight: '26px' }}
+                          <ContentImage
                             src={params.row.galleryImg}
-                            alt="Centered Image"
+                            alt={`${params.value} preview`}
+                            width={35}
+                            height={26}
+                            sizePreset='tableThumbnail'
+                            style={{ minHeight: '26px' }}
                           />
                         </Stack>
                       </Box>

@@ -68,6 +68,12 @@ import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { GridColDef } from '@mui/x-data-grid-pro';
+import type {
+  GridDensity,
+  GridRenderCellParams,
+  GridRowClassNameParams,
+  GridRowSelectionModel,
+} from '@mui/x-data-grid-premium';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import {
   AvatarBackgroundColor,
@@ -95,6 +101,7 @@ import AdvancedFiltersPanel from 'src/custom-components/custom-filter-view/custo
 import { useParams } from 'next/navigation';
 import { useGridDensity, useDateTimeFormats, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
 import { useFilterCategories } from '@/app/dashboard/locations/hooks';
+import type { TaskAutocompleteOption, TaskUserRef } from 'src/types/task';
 
 const users = [
   { id: 1, name: 'Ali Amjad', avatar: 'https://example.com/avatar1.jpg' },
@@ -258,11 +265,11 @@ const Page = () => {
   };
 
   // Function to generate avatar initials
-  const generateAvatarInitials = (name: any) => {
+  const generateAvatarInitials = (name: string): string => {
     if (name) {
       const nameParts = name.split(' ');
       return nameParts
-        .map((part: any) => {
+        .map((part: string) => {
           if (part.trim()) {
             return part[0].toUpperCase();
           }
@@ -284,11 +291,14 @@ const Page = () => {
   };
 
   // this function handle search change
-  const handleSearchChange = (event: any) => {
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(event.target.value);
   };
 
-  const renderOption = ({ key, ...props }: any, rows: any) => (
+  const renderOption = (
+    { key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string },
+    rows: TaskAutocompleteOption
+  ) => (
     <li key={key} {...props}>
       <Stack direction="row" alignItems="center" spacing={1}>
         <Avatar
@@ -329,7 +339,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation="wave" variant="rounded" width={130} />
@@ -373,7 +383,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ?
+      renderCell: (params: GridRenderCellParams) => <>{loading ?
         <Skeleton animation="wave" variant="rounded" width={130} /> : params.value}</>,
     },
     /* {
@@ -403,7 +413,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton
@@ -437,7 +447,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ?
+      renderCell: (params: GridRenderCellParams) => <>{loading ?
         <Skeleton animation="wave" variant="rounded" width={130} /> : params.value}</>,
     },
     {
@@ -461,7 +471,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => {
+      renderCell: (params: GridRenderCellParams) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.value) {
           case 'Completed':
@@ -525,7 +535,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation="wave" variant="rounded" width={130} />
@@ -541,7 +551,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => (
+                  {params.value.map((user: string, index: number) => (
                         <Tooltip key={index} title={user}>
                           <Avatar
                             sx={{
@@ -556,7 +566,7 @@ const Page = () => {
                   ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => (
+                params.value.map((user: string, index: number) => (
                     <Box key={index}>
                         <Stack direction="row" gap={1} alignItems="center">
                           <Avatar
@@ -577,7 +587,7 @@ const Page = () => {
           )}
         </>
       ),
-      /* renderEditCell: (params: any) => (
+      /* renderEditCell: (params: GridRenderCellParams) => (
         <Autocomplete
           options={rowsV2}
           sx={{ width: '100%' }}
@@ -635,7 +645,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
             <Skeleton animation="wave" variant="rounded" width={130} />
@@ -651,7 +661,7 @@ const Page = () => {
                     },
                   }}
                 >
-                  {params.value.map((user: any, index: number) => (
+                  {params.value.map((user: string, index: number) => (
                         <Tooltip key={index} title={user}>
                           <Avatar
                             sx={{
@@ -666,7 +676,7 @@ const Page = () => {
                   ))}
                 </AvatarGroup>
               ) : (
-                params.value.map((user: any, index: number) => (
+                params.value.map((user: string, index: number) => (
                     <Box key={index}>
                         <Stack direction="row" gap={1} alignItems="center">
                           <Avatar
@@ -687,7 +697,7 @@ const Page = () => {
           )}
         </>
       ),
-      /* renderEditCell: (params: any) => (
+      /* renderEditCell: (params: GridRenderCellParams) => (
         <Autocomplete
           options={rowsV2}
           sx={{ width: '100%' }}
@@ -744,7 +754,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ?
+      renderCell: (params: GridRenderCellParams) => <>{loading ?
         <Skeleton animation="wave" variant="rounded" width={130} /> : params.value}</>,
     },
     // {
@@ -760,7 +770,7 @@ const Page = () => {
     //   flex: 0.1,
     //   align: 'right',
     //   cellClassName: 'option-cell',
-    //   renderCell: (params: any) => (
+    //   renderCell: (params: GridRenderCellParams) => (
     //     <>
     //       <IconButton
     //         aria-label="project-menu"
@@ -1440,7 +1450,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -1459,7 +1469,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -1494,7 +1504,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -1513,7 +1523,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -1681,7 +1691,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -1700,7 +1710,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -1735,7 +1745,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -1754,7 +1764,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -1922,7 +1932,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -1941,7 +1951,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -1976,7 +1986,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -1995,7 +2005,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -2163,7 +2173,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -2182,7 +2192,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -2217,7 +2227,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -2236,7 +2246,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -2575,7 +2585,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -2594,7 +2604,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -2629,7 +2639,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -2648,7 +2658,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -2816,7 +2826,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -2835,7 +2845,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -2870,7 +2880,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -2889,7 +2899,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -3057,7 +3067,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -3076,7 +3086,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -3111,7 +3121,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -3130,7 +3140,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -3298,7 +3308,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.assignedTo.map((user: any, index: number) => {
+                                        {(item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -3317,7 +3327,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.assignedTo.map((user: any, index: number) => {
+                                      (item.assignedTo as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -3352,7 +3362,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        {item.createdBy.map((user: any, index: number) => {
+                                        {(item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                           return (
                                             <>
                                               <Tooltip title={user.name}>
@@ -3371,7 +3381,7 @@ const Page = () => {
                                         })}
                                       </AvatarGroup>
                                     ) : (
-                                      item.createdBy.map((user: any, index: number) => {
+                                      (item.createdBy as unknown as TaskUserRef[]).map((user: TaskUserRef, index: number) => {
                                         return (
                                           <>
                                             <Box>
@@ -3766,7 +3776,7 @@ const Page = () => {
                   rows={customFilteredRows}
                   columns={columns}
                   density={density}
-                  onDensityChange={(newDensity: any) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesListView}
                   pagination={showPagination}
                   initialState={{
@@ -3777,7 +3787,7 @@ const Page = () => {
                     },
                     sorting: { sortModel: [{ field: 'date', sort: 'desc' }] },
                   }}
-                  getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+                  getRowClassName={(params: GridRowClassNameParams) => `super-app-theme--${params.row.status}`}
                   pageSizeOptions={[25, 50, 100]}
                   checkboxSelection={false}
                   disableRowSelectionOnClick
@@ -4005,7 +4015,7 @@ const Page = () => {
                   //     },
                   //   },
                   // }}
-                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                  onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                     {
                       newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                     }
@@ -4046,3 +4056,5 @@ const Page = () => {
 };
 
 export default Page;
+
+

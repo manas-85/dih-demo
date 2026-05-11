@@ -62,7 +62,6 @@ const recommendedVars = [
   'NEXT_PUBLIC_CDN_URL',
   'NEXT_PUBLIC_POSTHOG_KEY',
   'NEXT_PUBLIC_SENTRY_DSN',
-  'CSRF_SECRET',
   'REFRESH_TOKEN_EXPIRES_IN',
 ];
 
@@ -162,7 +161,7 @@ const validateEnvironment = () => {
   }
   
   // Validate secrets are not default values
-  const secretVars = ['JWT_SECRET', 'NEXTAUTH_SECRET', 'CSRF_SECRET'];
+  const secretVars = ['JWT_SECRET', 'NEXTAUTH_SECRET'];
   secretVars.forEach(varName => {
     const value = process.env[varName];
     if (value && (value.includes('change-in-production') || value.includes('must-be-secure'))) {

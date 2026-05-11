@@ -1,0 +1,457 @@
+'use client';
+
+import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  Box,
+  Stack,
+  Typography,
+  IconButton,
+  InputBase,
+  Paper,
+  Chip,
+  Tooltip,
+  alpha,
+  type Theme,
+} from '@mui/material';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faArrowUp,
+  faBolt,
+  faCube,
+  faLocationDot,
+  faWrench,
+  faLightbulb,
+  faClipboardList,
+  faRobot,
+} from '@fortawesome/pro-regular-svg-icons';
+import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
+import type { IconDefinition, IconProp } from '@fortawesome/fontawesome-svg-core';
+import { useCarousel } from 'src/app/dashboard/augment-ai/hooks/use-carousel';
+import type { ExecutionMode } from '../../types/orchestrator';
+
+export interface Suggestion {
+  label: string;
+  icon?: IconDefinition;
+  query: string;
+  /** Optional discriminator forwarded to onSubmit so the host can react
+   *  differently to specific chips (e.g. wizard create/edit entry points). */
+  actionValue?: string;
+}
+
+const CAROUSEL_TEXTS = ['workflows', 'operations', 'command'];
+const CAROUSEL_ITEM_HEIGHT_SM = 30;
+const CAROUSEL_ITEM_HEIGHT_LG = 48;
+
+const SUGGESTIONS: Suggestion[] = [
+  { label: 'Show emergency tickets', icon: faBolt, query: 'Show me open emergency tickets at Anaheim' },
+  { label: 'Create a digital media asset', icon: faCube, query: 'Create a digital media asset called Test Router at Anaheim' },
+  { label: 'Browse Anaheim locations', icon: faLocationDot, query: 'Show me all Anaheim locations' },
+  { label: 'Overdue maintenance', icon: faWrench, query: 'Show overdue maintenance tasks' },
+  { label: 'Schema Aware Form', icon: faClipboardList, query: 'I need to create a new digital media asset schema aware form' },
+  { label: 'Mock Up', icon: faLightbulb, query: 'Mock Ups' },
+];
+
+interface LandingHeroProps {
+  onSubmit: (text: string, actionValue?: string) => void;
+  theme: Theme;
+  isMobile: boolean;
+  /** Override the default morphing "Orchestrate {workflows}" headline. */
+  headline?: React.ReactNode;
+  /** Override the default suggestion chips. Pass [] to hide them. */
+  suggestions?: Suggestion[];
+  /** Drives the input border + send-button color (pink for Orchestrate, blue for Copilot). */
+  executionMode?: ExecutionMode;
+  /** Switch the execution mode. When omitted, the inline mode chip is hidden. */
+  onExecutionModeChange?: (mode: ExecutionMode) => void;
+  /** Disable the inline mode chip (e.g. mid-batch). */
+  executionModeLocked?: boolean;
+}
+
+const LandingHero: React.FC<LandingHeroProps> = ({
+  onSubmit,
+  theme,
+  isMobile,
+  headline,
+  suggestions,
+  executionMode,
+  onExecutionModeChange,
+  executionModeLocked,
+}) => {
+  // Mode-driven palette matches PromptInput: pink (primary) for Orchestrate,
+  // blue (info) for Copilot. Falls back to primary when no mode is supplied.
+  const isOrchestrate = executionMode !== 'copilot';
+  const modePalette =
+    executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
+  const showModeToggle = !!executionMode && !!onExecutionModeChange;
+
+  // Mode chip is icon-only by default and briefly expands to show its label
+  // for 3 seconds after a mode switch — same pattern as PromptInput.
+  const [showModeLabel, setShowModeLabel] = useState(false);
+  const modeLabelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
+    };
+  }, []);
+  const handleModeSwitch = useCallback(() => {
+    if (executionModeLocked || !onExecutionModeChange) return;
+    onExecutionModeChange(isOrchestrate ? 'copilot' : 'orchestrate');
+    setShowModeLabel(true);
+    if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
+    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), 3000);
+  }, [executionModeLocked, isOrchestrate, onExecutionModeChange]);
+
+  const [value, setValue] = useState('');
+  const [isMultiLine, setIsMultiLine] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Expand only when the textarea content actually wraps to a 2nd line.
+  // Hysteresis: once expanded, stay expanded until the input is fully
+  // cleared — otherwise the layout switch (which widens the input area)
+  // would let the same text fit on one line and bounce us back to
+  // single-line, forming an oscillation loop.
+  useLayoutEffect(() => {
+    if (value === '') {
+      if (isMultiLine) setIsMultiLine(false);
+      return;
+    }
+    if (isMultiLine) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    const styles = window.getComputedStyle(el);
+    const lineHeight = parseFloat(styles.lineHeight);
+    const paddingY =
+      parseFloat(styles.paddingTop || '0') + parseFloat(styles.paddingBottom || '0');
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) return;
+    if (el.scrollHeight - paddingY > lineHeight * 1.5) setIsMultiLine(true);
+  }, [value, isMultiLine]);
+
+  const itemHeight = isMobile ? CAROUSEL_ITEM_HEIGHT_SM : CAROUSEL_ITEM_HEIGHT_LG;
+  const { trackRef } = useCarousel(CAROUSEL_TEXTS, 3000, itemHeight);
+
+  const handleSubmit = useCallback(() => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    onSubmit(trimmed);
+    setValue('');
+  }, [value, onSubmit]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit();
+      }
+    },
+    [handleSubmit],
+  );
+
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flex: 1,
+        px: isMobile ? 2 : 3,
+        pb: 8,
+      }}
+    >
+      {/* Headline — caller-supplied override, or default morphing carousel */}
+      {headline ? (
+        <Box sx={{ mb: 4, textAlign: 'center' }}>{headline}</Box>
+      ) : (
+        <Stack direction="row" justifyContent="center" alignItems="center" gap={1.5} sx={{ mb: 4 }}>
+          <Typography
+            variant={isMobile ? 'h5' : 'h3'}
+            sx={{
+              fontWeight: 400,
+              lineHeight: 1.25,
+              background: isOrchestrate
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
+              backgroundClip: 'text',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            Orchestrate
+          </Typography>
+          <Box
+            sx={{
+              height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+              overflow: 'hidden',
+              position: 'relative',
+            }}
+          >
+            <Box
+              ref={trackRef}
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+              }}
+            >
+              {[...CAROUSEL_TEXTS, ...CAROUSEL_TEXTS].map((text, index) => (
+                <Box
+                  key={index}
+                  sx={{
+                    height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Typography
+                    variant={isMobile ? 'h5' : 'h3'}
+                    sx={{
+                      fontWeight: 400,
+                      lineHeight: 1.25,
+                      background: isOrchestrate
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
+                      backgroundClip: 'text',
+                      WebkitBackgroundClip: 'text',
+                      WebkitTextFillColor: 'transparent',
+                    }}
+                  >
+                    {text}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        </Stack>
+      )}
+
+      {/* Search input — single-row by default; expands to a column layout
+          (input full-width, action group at bottom-right) once the textarea
+          content wraps to a 2nd line. */}
+      <Paper
+        elevation={0}
+        sx={{
+          position: 'relative',
+          width: '100%',
+          maxWidth: 680,
+          p: 1.5,
+          pr: isMultiLine ? 1.5 : '140px',
+          pb: isMultiLine ? '60px' : 1.5,
+          borderRadius: 3,
+          border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+          background: theme.palette.background.paper,
+          boxShadow: `0 4px 24px ${alpha(theme.palette.text.primary, 0.06)}`,
+          transition:
+            'padding 0.25s ease, border-color 0.2s, box-shadow 0.2s',
+          '&:focus-within': {
+            borderColor: modePalette.main,
+            boxShadow: `0 4px 24px ${alpha(modePalette.main, 0.10)}`,
+          },
+          mb: 4,
+        }}
+      >
+        <InputBase
+          autoFocus
+          inputRef={textareaRef}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Describe your workflow"
+          multiline
+          maxRows={6}
+          sx={{
+            width: '100%',
+            fontSize: 16,
+            lineHeight: 1.6,
+            '& .MuiInputBase-input': {
+              p: '4px 8px',
+              '&::placeholder': { color: theme.palette.text.disabled, opacity: 1 },
+              // Thin enterprise-style scrollbar.
+              '&::-webkit-scrollbar': { width: 6 },
+              '&::-webkit-scrollbar-thumb': {
+                borderRadius: 3,
+                background: alpha(theme.palette.text.primary, 0.2),
+                '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+              },
+              '&::-webkit-scrollbar-track': { background: 'transparent' },
+              scrollbarWidth: 'thin',
+              scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
+            },
+          }}
+        />
+
+        {/* Bottom-right action group — mode chip + send button */}
+        <Box
+          sx={{
+            position: 'absolute',
+            right: 12,
+            bottom: 12,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+          }}
+        >
+          {showModeToggle && (
+            <Tooltip
+              title={
+                isOrchestrate
+                  ? 'Orchestrate — plan then execute. Click to switch to Copilot.'
+                  : 'Copilot — confirm each action. Click to switch to Orchestrate.'
+              }
+            >
+              <Chip
+                size="small"
+                icon={
+                  <FontAwesomeIcon
+                    icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
+                    spin={isOrchestrate}
+                    style={{
+                      fontSize: showModeLabel ? 12 : 20,
+                      transition: 'font-size 0.25s ease',
+                      animationDuration: '6s',
+                    }}
+                  />
+                }
+                label={isOrchestrate ? 'Orchestrate' : 'Copilot'}
+                onClick={executionModeLocked ? undefined : handleModeSwitch}
+                sx={{
+                  height: 30,
+                  px: showModeLabel ? 0.5 : 0,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: executionModeLocked ? 'not-allowed' : 'pointer',
+                  opacity: executionModeLocked ? 0.6 : 1,
+                  background: showModeLabel
+                    ? alpha(modePalette.main, 0.15)
+                    : 'transparent',
+                  color: modePalette.main,
+                  border: `1px solid ${showModeLabel ? alpha(modePalette.main, 0.35) : 'transparent'
+                    }`,
+                  overflow: 'hidden',
+                  transition:
+                    'background 0.2s ease, border-color 0.2s ease, padding 0.25s ease, max-width 0.25s ease',
+                  '& .MuiChip-icon': {
+                    color: modePalette.main,
+                    ml: showModeLabel ? 0.75 : 0,
+                    mr: showModeLabel ? -0.25 : 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    lineHeight: 1,
+                    transition: 'margin 0.25s ease',
+                  },
+                  '& .MuiChip-label': {
+                    display: 'flex',
+                    alignItems: 'center',
+                    lineHeight: 1,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    pl: showModeLabel ? 1 : 0,
+                    pr: showModeLabel ? 1 : 0,
+                    maxWidth: showModeLabel ? 200 : 0,
+                    opacity: showModeLabel ? 1 : 0,
+                    transition:
+                      'max-width 0.25s ease, opacity 0.2s ease, padding 0.25s ease',
+                  },
+                  '&:hover': executionModeLocked
+                    ? undefined
+                    : {
+                      background: showModeLabel
+                        ? alpha(modePalette.main, 0.22)
+                        : alpha(modePalette.main, 0.1),
+                    },
+                }}
+              />
+            </Tooltip>
+          )}
+
+          <IconButton
+            onClick={handleSubmit}
+            disabled={!value.trim()}
+            size="small"
+            sx={{
+              width: 36,
+              height: 36,
+              p: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              background: value.trim()
+                ? modePalette.main
+                : alpha(theme.palette.action.disabled, 0.1),
+              color: value.trim() ? '#fff' : theme.palette.action.disabled,
+              '&:hover': {
+                background: value.trim()
+                  ? modePalette.dark
+                  : alpha(theme.palette.action.disabled, 0.15),
+              },
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <FontAwesomeIcon
+              icon={faArrowUp}
+              style={{ fontSize: 14, lineHeight: 1, display: 'block' }}
+            />
+          </IconButton>
+        </Box>
+      </Paper>
+
+      {/* Suggestion chips */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 1,
+          justifyContent: 'center',
+          maxWidth: 720,
+        }}
+      >
+        {(suggestions ?? SUGGESTIONS).map((s) => (
+          <Box
+            key={s.label}
+            onClick={() => onSubmit(s.query, s.actionValue)}
+            sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.25,
+              px: 1,
+              py: 1,
+              borderRadius: 2,
+              border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+              background: theme.palette.background.paper,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              '&:hover': {
+                background: alpha(theme.palette.text.secondary, 0.2),
+                boxShadow: `0 2px 8px ${alpha(theme.palette.text.secondary, 0.10)}`,
+              },
+            }}
+          >
+            <Box
+              sx={{
+                width: 24,
+                height: 24,
+                borderRadius: 1.5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <FontAwesomeIcon icon={(s.icon || faRobot) as IconProp} style={{ fontSize: 14, color: theme.palette.text.secondary }} />
+            </Box>
+            <Typography
+              variant="body2"
+              sx={{ fontSize: 14, fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
+            >
+              {s.label}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+};
+
+export default React.memo(LandingHero);
