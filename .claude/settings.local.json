@@ -57,7 +57,14 @@
       "PowerShell(git status -u)",
       "PowerShell($gitPath = \\(Get-Command git -ErrorAction SilentlyContinue\\).Source; if \\(-not $gitPath\\) { $candidates = @\\(\"C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe\", \"C:\\\\Program Files \\(x86\\)\\\\Git\\\\cmd\\\\git.exe\", \"$env:LOCALAPPDATA\\\\Programs\\\\Git\\\\cmd\\\\git.exe\"\\); foreach \\($c in $candidates\\) { if \\(Test-Path $c\\) { $gitPath = $c; break } } }; $gitPath)",
       "PowerShell($env:PATH)",
-      "PowerShell(npx tsc --noEmit --strict 2>&1 | Where-Object { $_ -match \"augment-hub\" })"
+      "PowerShell(npx tsc --noEmit --strict 2>&1 | Where-Object { $_ -match \"augment-hub\" })",
+      "PowerShell(Get-Command git -ErrorAction SilentlyContinue; if \\(-not $?\\) { @\\(\"C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe\", \"C:\\\\Program Files \\(x86\\)\\\\Git\\\\cmd\\\\git.exe\", \"$env:LOCALAPPDATA\\\\Programs\\\\Git\\\\cmd\\\\git.exe\"\\) | ForEach-Object { if \\(Test-Path $_\\) { \"Found: $_\" } } })",
+      "PowerShell(@\\(\"C:\\\\Program Files\\\\Git\\\\cmd\\\\git.exe\", \"C:\\\\Program Files \\(x86\\)\\\\Git\\\\cmd\\\\git.exe\", \"$env:LOCALAPPDATA\\\\Programs\\\\Git\\\\cmd\\\\git.exe\"\\) | ForEach-Object { if \\(Test-Path $_\\) { \"Found: $_\" } else { \"Not found: $_\" } }; Get-ChildItem \"C:\\\\Program Files\\\\Git\" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)",
+      "PowerShell($env:PATH = \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\\\\Common7\\\\IDE\\\\CommonExtensions\\\\Microsoft\\\\TeamFoundation\\\\Team Explorer\\\\Git\\\\cmd;$env:PATH\"; git status -u)",
+      "PowerShell($env:PATH = \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\\\\Common7\\\\IDE\\\\CommonExtensions\\\\Microsoft\\\\TeamFoundation\\\\Team Explorer\\\\Git\\\\cmd;$env:PATH\"; git diff)",
+      "PowerShell($env:PATH = \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\\\\Common7\\\\IDE\\\\CommonExtensions\\\\Microsoft\\\\TeamFoundation\\\\Team Explorer\\\\Git\\\\cmd;$env:PATH\"; git diff --cached)",
+      "PowerShell($env:PATH = \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\\\\Common7\\\\IDE\\\\CommonExtensions\\\\Microsoft\\\\TeamFoundation\\\\Team Explorer\\\\Git\\\\cmd;$env:PATH\"; git log --oneline -5)",
+      "PowerShell($env:PATH = \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\\\\Common7\\\\IDE\\\\CommonExtensions\\\\Microsoft\\\\TeamFoundation\\\\Team Explorer\\\\Git\\\\cmd;$env:PATH\"; git add .claude/settings.local.json)"
     ],
     "deny": [],
     "ask": []
