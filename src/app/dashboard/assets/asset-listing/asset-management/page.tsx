@@ -417,6 +417,7 @@ const Page = () => {
   const [pageSize, setPageSize] = useState<number>(100);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
+  const refreshAssetListRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
   // Asset Types state for quick filter dropdown
   const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
@@ -1641,14 +1642,12 @@ const Page = () => {
     setSelectedAssetIdForEdit(null);
   }, []);
 
-  // Memoized callback for CreationEditPage onAssetCreated
   const handleAssetCreated = useCallback(() => {
-    refreshAssetList();
+    refreshAssetListRef.current();
   }, []);
 
-  // Memoized callback for CreationEditPage onAssetUpdated
   const handleAssetUpdated = useCallback(() => {
-    refreshAssetList();
+    refreshAssetListRef.current();
   }, []);
 
   const [files, setFiles] = useState<File[]>([]);
@@ -2105,8 +2104,6 @@ const Page = () => {
   };
 
   async function refreshAssetList() {
-    // throw new Error('Function not implemented.');
-    // Refresh the grid data with separated filter models
     const { filterModel, globalFilterModel } = createSeparatedFilterModels(gridFilterModel, typeFilterSelection, getApiFieldName, getApiValue);
     await fetchAssetsData({
       page: currentPage,
@@ -2116,6 +2113,8 @@ const Page = () => {
       globalFilterModel,
     });
   }
+
+  refreshAssetListRef.current = refreshAssetList;
 
   // Empty state: No asset types configured
   if (!isLoadingAssetTypes && assetTypes.length === 0) {
