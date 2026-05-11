@@ -401,6 +401,8 @@ const Page = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(100);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const searchQueryRef = useRef(searchQuery);
+  searchQueryRef.current = searchQuery;
   const abortControllerRef = useRef<AbortController | null>(null);
   const refreshAssetListRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
@@ -796,10 +798,9 @@ const Page = () => {
     try {
       setIsLoadingAssets(true);
 
-      // Add global search to request if present
       const requestWithSearch = {
         ...request,
-        globalSearch: searchQuery || undefined,
+        globalSearch: searchQueryRef.current || undefined,
       };
 
       const response = await assetsMainApi.getAssetsGrid(requestWithSearch);
