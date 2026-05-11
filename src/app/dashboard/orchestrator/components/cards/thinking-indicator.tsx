@@ -84,10 +84,11 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
           px: 2,
           py: 1,
           cursor: 'pointer',
-          borderTop: isStreaming ? 'none' : `4px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+          background: alpha(theme.palette.action.hover, 0.02),
+          borderTop: isStreaming ? 'none' : `4px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
           borderBottom: expanded
             ? `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`
-            : 'none',
+            : isStreaming ? 'none' : `4px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
           transition: 'border-color 0.2s ease',
           '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
         }}
@@ -95,20 +96,20 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, }}>
           {isLive ? (
             <CircularProgress
-              size={12}
-              thickness={5}
+              size={14}
+              thickness={6}
               sx={{ color: theme.palette.text.secondary }}
             />
           ) : (
             <FontAwesomeIcon
               icon={faBrain as IconProp}
-              style={{ fontSize: 14, color: theme.palette.text.secondary }}
+              style={{ fontSize: 16, color: theme.palette.text.secondary }}
             />
           )}
           <Typography
             variant="body2"
             sx={{
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: 600,
               color: 'text.secondary',
             }}

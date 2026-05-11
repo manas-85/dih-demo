@@ -70,11 +70,11 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
         <FontAwesomeIcon
           icon={(allDone ? faCircleCheck : faGear) as IconProp}
           style={{
-            fontSize: 13,
+            fontSize: 16,
             color: allDone ? theme.palette.success.main : theme.palette.text.secondary,
           }}
         />
-        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.secondary' }}>
           {toolResults.length} tool result{toolResults.length !== 1 ? 's' : ''}
         </Typography>
       </Stack>
