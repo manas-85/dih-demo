@@ -3213,35 +3213,6 @@ const Page = () => {
         dynamicEl={dynamicEl}
       ></LightGallery>
 
-      {/* Export Options Menu */}
-      <Menu
-        id='export-options-menu'
-        anchorEl={exportAnchorEl}
-        open={openExportMenu}
-        onClose={handleExportMenuClose}
-        MenuListProps={{
-          'aria-labelledby': 'export-options-menu',
-        }}
-      >
-        <MenuItem
-          onClick={() => {
-            handleExport('Export');
-            handleExportMenuClose();
-          }}
-        >
-          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
-          Export
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            handleExport('Print');
-            handleExportMenuClose();
-          }}
-        >
-          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
-          Print
-        </MenuItem>
-      </Menu>
     </>
   );
 };
