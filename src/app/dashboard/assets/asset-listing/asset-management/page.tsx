@@ -2782,23 +2782,20 @@ const Page = () => {
                                     ))}
                                   </AvatarGroup>
                                 ) : (
-                                  value.map((user, index) => (
-                                    <>
-                                      <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                        <Avatar
-                                          key={index}
-                                          sx={{
-                                            width: 24,
-                                            height: 24,
-                                            marginRight: '6px !important',
-                                            backgroundColor: avatarColorById.get(user.id) || '#FFFFFF',
-                                          }}
-                                        >
-                                          {generateAvatarInitials(user.name)}
-                                        </Avatar>
-                                        {user.name}
-                                      </Stack>
-                                    </>
+                                  value.map((user) => (
+                                    <Stack key={user.id} mr={2} flexDirection={'row'} alignItems={'center'}>
+                                      <Avatar
+                                        sx={{
+                                          width: 24,
+                                          height: 24,
+                                          marginRight: '6px !important',
+                                          backgroundColor: avatarColorById.get(user.id) || '#FFFFFF',
+                                        }}
+                                      >
+                                        {generateAvatarInitials(user.name)}
+                                      </Avatar>
+                                      {user.name}
+                                    </Stack>
                                   ))
                                 )}
                               </div>
