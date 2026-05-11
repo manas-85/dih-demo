@@ -113,7 +113,6 @@ import {
   SortModel as AssetSortModel,
 } from '@/types/assets';
 import { AssetType } from '@/types/asset-types';
-import { GridLogicOperator } from '@mui/x-data-grid-pro';
 import type { GridRenderCellParams, GridRowClassNameParams } from '@mui/x-data-grid-premium';
 import type { GridRowParams } from '@mui/x-data-grid-pro';
 import { DataGridId } from '@/types/dataGridState';
@@ -125,7 +124,6 @@ import {
   getGridFieldName as getGridFieldNameUtil,
   getApiValue as getApiValueUtil,
   getFilterOptions as getFilterOptionsUtil,
-  convertGridFilterToApiFilter as convertGridFilterToApiFilterUtil,
   createSeparatedFilterModels,
   createFilterChangeHandler,
   extractTypeFilterIds,
@@ -189,13 +187,6 @@ const numericFilterOperators: GridFilterOperator[] = getGridNumericOperators().m
   ...operator,
   label: NUMERIC_FILTER_LABEL_MAP[operator.value] || operator.label,
 }));
-
-/** Normalizes category names by removing spaces and converting to lowercase */
-const normalizeCategoryName = (categoryName: string): string => {
-  return categoryName
-    .replace(/\s+/g, '') // Remove spaces
-    .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
-};
 
 /** Escapes unsafe characters for HTML string interpolation */
 const escapeHtml = (value: string): string => {
@@ -766,14 +757,6 @@ const Page = () => {
     [gridFilterOptions]
   );
 
-  // Convert MUI Grid filter to API filter format
-  const convertGridFilterToApiFilter = useCallback(
-    (gridFilter: GridFilterModel): AssetFilterModel => {
-      return convertGridFilterToApiFilterUtil(gridFilter, getApiFieldName, getApiValue) as AssetFilterModel;
-    },
-    [getApiFieldName, getApiValue]
-  );
-
   // Convert MUI Grid sort model to API sort model format (map local field names to API field names)
   const convertSortModelToApi = (gridSortModel: Array<{ field: string; sort?: string | null }>): AssetSortModel[] => {
     return gridSortModel
@@ -943,21 +926,6 @@ const Page = () => {
   // EVENT HANDLERS
   // ==========================================
 
-  /**
-   * Creates a filter model for asset type filtering
-   * @param assetTypeId - The asset type ID to filter by
-   */
-  const getFilterModelForAssetType = (assetTypeId: string): GridFilterModel => {
-    return {
-      items: [{ field: 'AssetTypeId', operator: 'is', value: assetTypeId }],
-      logicOperator: GridLogicOperator.And,
-    };
-  };
-
-  /**
-   * Handles asset type filter selection from the dropdown
-   * @param assetTypeId - The selected asset type ID
-   */
   // AUG-363: Asset Type multi-select quick filter helpers
   const ALL_ASSET_TYPES_VALUE = 'All';
 
@@ -1624,11 +1592,6 @@ const Page = () => {
   const triggerCreateNewAsset = () => {
     setAssetCreationDrawerOpen(true);
   };
-
-  // Handler to close the asset creation drawer
-  const handleAssetCreationDrawerClose = useCallback(() => {
-    setAssetCreationDrawerOpen(false);
-  }, []);
 
   // Memoized callback for CreationEditPage onDrawerClose to prevent unnecessary re-renders
   const handleCreationEditDrawerClose = useCallback(() => {
