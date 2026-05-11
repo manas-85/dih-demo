@@ -6,7 +6,6 @@ import {
   Breadcrumbs,
   Link,
   Stack,
-  useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { useSearchParams } from 'next/navigation';
@@ -17,7 +16,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from '@/sections/dashboard/orchestrator/nav-info';
 import NavInfoUsers from '@/sections/dashboard/users/create-user/nav-info';
-import WizardLayout from './components/wizard-layout';
+import WizardLayout from './components/wizard/wizard-layout';
 import { paths } from 'src/paths';
 
 /**
@@ -35,7 +34,6 @@ import { paths } from 'src/paths';
  *  requirements for useSearchParams. */
 function OrchestratorContent() {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const searchParams = useSearchParams();
@@ -107,9 +105,7 @@ function OrchestratorContent() {
     >
       <WizardLayout
         theme={theme}
-        isMobile={isMobile}
         showHistory={false}
-        hideNewConversation={isTicketContext}
       />
     </Box>
   );

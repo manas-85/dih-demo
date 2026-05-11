@@ -20,7 +20,6 @@ export interface StreamChatParams {
   message: string;
   conversationId: string | null;
   accessToken: string;
-  refreshToken: string | null;
   executionMode?: ExecutionMode;
   confirmPlan?: boolean;
   cancelPlan?: boolean;
@@ -105,16 +104,25 @@ class OrchestratorApi {
    *
    * Rejects if a non-SSE HTTP error occurs before streaming starts.
    */
-  async streamChat(params: StreamChatParams, onEvent: (evt: OrchestratorSSEEvent) => void, signal: AbortSignal): Promise<void> {
-    const { message, conversationId, accessToken, refreshToken, executionMode, confirmPlan, cancelPlan, removeFailedSteps } = params;
+  async streamChat(
+    params: StreamChatParams,
+    onEvent: (evt: OrchestratorSSEEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const {
+      message,
+      conversationId,
+      accessToken,
+      executionMode,
+      confirmPlan,
+      cancelPlan,
+      removeFailedSteps,
+    } = params;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
     };
-    if (refreshToken) {
-      headers['X-Refresh-Token'] = refreshToken;
-    }
 
     // Build a combined abort controller: fires on user cancel OR 30s connection timeout.
     const connectController = new AbortController();
@@ -135,7 +143,7 @@ class OrchestratorApi {
         body: JSON.stringify({
           conversation_id: conversationId,
           message,
-          execution_mode: executionMode ?? 'copilot',
+          execution_mode: executionMode ?? 'orchestrate',
           confirm_plan: confirmPlan ?? false,
           cancel_plan: cancelPlan ?? false,
           ...(removeFailedSteps ? { remove_failed_steps: true } : {}),
@@ -145,8 +153,8 @@ class OrchestratorApi {
 
         async onopen(response) {
           // Clear the connection timeout once headers arrive.
+          // Keep the abort listener so user cancellation still propagates during streaming.
           clearTimeout(timeoutId);
-          signal.removeEventListener('abort', onCallerAbort);
 
           if (response.ok) return;
 
@@ -201,13 +209,10 @@ class OrchestratorApi {
 
   // ---- Chat history endpoints -------------------------------------------
 
-  /** Shared auth headers for history endpoints that also accept refresh token forwarding. */
-  private buildAuthHeaders(accessToken: string, refreshToken: string | null): Record<string, string> {
-    const headers: Record<string, string> = {
+  private buildAuthHeaders(accessToken: string): Record<string, string> {
+    return {
       Authorization: `Bearer ${accessToken}`,
     };
-    if (refreshToken) headers['X-Refresh-Token'] = refreshToken;
-    return headers;
   }
 
   private async parseError(response: Response): Promise<OrchestratorHttpError> {
@@ -221,32 +226,39 @@ class OrchestratorApi {
     return new OrchestratorHttpError(detail ?? `HTTP ${response.status}`, response.status);
   }
 
-  /** GET `/chat/history` — returns recent chat sessions for the authenticated user. */
-  async listChats(accessToken: string, refreshToken: string | null, limit = 50): Promise<ChatHistoryListResponse> {
+  async listChats(
+    accessToken: string,
+    limit = 50,
+  ): Promise<ChatHistoryListResponse> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history?limit=${limit}`, {
       method: 'GET',
-      headers: this.buildAuthHeaders(accessToken, refreshToken),
+      headers: this.buildAuthHeaders(accessToken),
     });
     if (!res.ok) throw await this.parseError(res);
     return (await res.json()) as ChatHistoryListResponse;
   }
 
-  /** GET `/chat/history/{thread_id}` — returns thread metadata with full message history. */
-  async getChat(threadId: string, accessToken: string, refreshToken: string | null): Promise<ChatHistoryDetail> {
+  async getChat(
+    threadId: string,
+    accessToken: string,
+  ): Promise<ChatHistoryDetail> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
       method: 'GET',
-      headers: this.buildAuthHeaders(accessToken, refreshToken),
+      headers: this.buildAuthHeaders(accessToken),
     });
     if (!res.ok) throw await this.parseError(res);
     return (await res.json()) as ChatHistoryDetail;
   }
 
-  /** PATCH `/chat/history/{thread_id}` — updates the session title for sidebar/history display. */
-  async renameChat(threadId: string, title: string, accessToken: string, refreshToken: string | null): Promise<ChatHistorySessionSummary> {
+  async renameChat(
+    threadId: string,
+    title: string,
+    accessToken: string,
+  ): Promise<ChatHistorySessionSummary> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
       method: 'PATCH',
       headers: {
-        ...this.buildAuthHeaders(accessToken, refreshToken),
+        ...this.buildAuthHeaders(accessToken),
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ title }),
@@ -255,11 +267,13 @@ class OrchestratorApi {
     return (await res.json()) as ChatHistorySessionSummary;
   }
 
-  /** DELETE `/chat/history/{thread_id}` — removes a chat session from persisted history. */
-  async deleteChat(threadId: string, accessToken: string, refreshToken: string | null): Promise<void> {
+  async deleteChat(
+    threadId: string,
+    accessToken: string,
+  ): Promise<void> {
     const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
       method: 'DELETE',
-      headers: this.buildAuthHeaders(accessToken, refreshToken),
+      headers: this.buildAuthHeaders(accessToken),
     });
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
   }
@@ -269,11 +283,17 @@ class OrchestratorApi {
    * orchestrate batch. Returns 204. The in-flight step completes; remaining
    * queued steps are marked `cancelled`.
    */
-  async cancelBatch(conversationId: string, accessToken: string, refreshToken: string | null): Promise<void> {
-    const res = await fetch(`${this.getBaseUrl()}/chat/${encodeURIComponent(conversationId)}/cancel`, {
-      method: 'POST',
-      headers: this.buildAuthHeaders(accessToken, refreshToken),
-    });
+  async cancelBatch(
+    conversationId: string,
+    accessToken: string,
+  ): Promise<void> {
+    const res = await fetch(
+      `${this.getBaseUrl()}/chat/${encodeURIComponent(conversationId)}/cancel`,
+      {
+        method: 'POST',
+        headers: this.buildAuthHeaders(accessToken),
+      },
+    );
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
   }
 }

@@ -1,6 +1,6 @@
 import type { User } from 'src/types/user';
 import { createResourceId } from 'src/lib/utils/create-resource-id';
-import { decode, JWT_EXPIRES_IN, JWT_SECRET, sign } from 'src/lib/utils/jwt';
+import { decode, getMockJwtSecret, isMockAuthEnabled, JWT_EXPIRES_IN, sign } from 'src/lib/utils/jwt';
 import { wait } from 'src/lib/utils/wait';
 import { handleApiCall } from '@/lib/utils/axios-error-handler';
 import { apiClient } from '@/lib/api/client';
@@ -56,8 +56,14 @@ const persistUser = (user: User): void => {
 
 class AuthApi {
   // ── Mock Auth Methods ───────────────────────────────────
+  private assertMockAuthEnabled(): void {
+    if (!isMockAuthEnabled()) {
+      throw new Error('Mock auth is disabled in this environment');
+    }
+  }
 
   async signIn(request: SignInRequest): Promise<SignInResponse> {
+    this.assertMockAuthEnabled();
     const { email, password } = request;
 
     await wait(500);
@@ -76,7 +82,9 @@ class AuthApi {
         }
 
         // Create the access token
-        const accessToken = sign({ userId: user.id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+        const accessToken = sign({ userId: user.id }, getMockJwtSecret(), {
+          expiresIn: JWT_EXPIRES_IN,
+        });
 
         resolve({ accessToken });
       } catch (err) {
@@ -87,6 +95,7 @@ class AuthApi {
   }
 
   async signUp(request: SignUpRequest): Promise<SignUpResponse> {
+    this.assertMockAuthEnabled();
     const { email, name, password } = request;
 
     await wait(1000);
@@ -115,7 +124,9 @@ class AuthApi {
 
         persistUser(user);
 
-        const accessToken = sign({ userId: user.id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+        const accessToken = sign({ userId: user.id }, getMockJwtSecret(), {
+          expiresIn: JWT_EXPIRES_IN,
+        });
 
         resolve({ accessToken });
       } catch (err) {
@@ -126,12 +137,13 @@ class AuthApi {
   }
 
   me(request: MeRequest): Promise<MeResponse> {
+    this.assertMockAuthEnabled();
     const { accessToken } = request;
 
     return new Promise((resolve, reject) => {
       try {
         // Decode access token
-        const decodedToken = decode(accessToken) as any;
+        const decodedToken = decode(accessToken, getMockJwtSecret()) as any;
 
         // Merge static users (data file) with persisted users (browser storage)
         const mergedUsers = [...users, ...getPersistedUsers()];

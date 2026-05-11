@@ -2,6 +2,9 @@
 
 import React from 'react';
 import { Box, Divider, Stack, Typography } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
+import type { VisualData } from '../types/augment-ai';
+import type { ConversationHistoryItem } from '../hooks/use-conversation';
 import QuestionHeader from './question-header';
 import AssistantStepsSection from './assistant-steps-section';
 import Assistant from './assistant';
@@ -19,7 +22,7 @@ interface ConversationHistoryItemProps {
     shouldStart: boolean;
     assistantStepsExpanded?: boolean;
     thinkingContent?: string;
-    visualData?: any;
+    visualData?: VisualData | null;
     questionExpanded?: boolean;
     showQuestionMore?: boolean;
   };
@@ -28,23 +31,23 @@ interface ConversationHistoryItemProps {
   submittedQuery: string;
   fullResponse: string;
   activeTab: 'response' | 'sources' | 'steps';
-  safetyResults: any;
+  safetyResults: Record<string, Record<string, string>> | null;
   safetyImagePreview: string | null;
   safetyAnalyzedImage: string | null;
   safetyFilename: string | null;
   isProcessingSafety: boolean;
-  assetResults: any;
+  assetResults: Record<string, string> | null;
   assetImagePreview: string | null;
   assetAnalyzedImage: string | null;
   assetFilename: string | null;
   isProcessingAsset: boolean;
-  onHistoryItemUpdate: (updater: (prev: any[]) => any[]) => void;
+  onHistoryItemUpdate: (updater: (prev: ConversationHistoryItem[]) => ConversationHistoryItem[]) => void;
   onEditQuestion: (id: string, query: string) => void;
   onRelatedClick: (query: string) => void;
   onStreamingComplete: () => void;
   onStreamingStopped: (wasInAssistantSteps: boolean) => void;
   getCleanThinkingText: (text: string) => string;
-  theme: any;
+  theme: Theme;
   conversationRef: (el: HTMLDivElement | null) => void;
   historyQuestionTextRef: (el: HTMLDivElement | null) => void;
 }

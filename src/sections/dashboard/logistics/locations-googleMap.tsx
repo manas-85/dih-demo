@@ -1,19 +1,25 @@
-import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
-import { Box, IconButton, Typography, Paper } from '@mui/material';
-import { googleMapConfig, mapboxConfig } from 'src/config';
-import { GoogleMap, LoadScript, Marker, useLoadScript, InfoWindow } from '@react-google-maps/api';
-import { Cluster, MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
+import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
+import { googleMapConfig } from 'src/config';
+import { GoogleMap, Marker, useLoadScript, InfoWindow } from '@react-google-maps/api';
+import { MarkerClusterer } from '@googlemaps/markerclusterer';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus } from '@fortawesome/pro-solid-svg-icons';
-import { paths } from 'src/paths';
-import { useRouter } from 'src/lib/hooks/use-router';
-import { faChevronLeft, faTimes, faChevronDown, faChevronUp, faLocationDot, faBuilding, faMapPin, faUser, faCircleInfo } from '@fortawesome/pro-solid-svg-icons';
+import { faLocationDot, faBuilding, faMapPin, faUser, faCircleInfo } from '@fortawesome/pro-solid-svg-icons';
 import { GPSCluster, GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/global-positioning-system';
 import { GPSRequestInterface } from '@/app/api/global-positioning-system';
 import { HttpStatusCode } from 'axios';
 import { useUI } from '@/hooks/use-ui';
 import { PlacesAutocomplete } from '@/sections/dashboard/logistics/places-Autocomplete-location-maps';
 import { faXmark } from '@fortawesome/pro-light-svg-icons';
+
+/**
+ * Module: Dashboard/Logistics/LocationsGoogleMap
+ * Renders the logistics map viewport with marker/cluster visualization, viewport-driven GPS fetching,
+ * and a side drawer for location details.
+ */
 
 // MUI sx styles for drawer components
 const drawerStyles = {
@@ -292,6 +298,10 @@ const boldTextStyle = {
   fontWeight: 'bold',
 };
 
+/**
+ * Normalized location shape used by map rendering and marker detail UI.
+ * API responses are converted to this structure so map layers can consume a single contract.
+ */
 export interface LocationData {
   id: string;
   latitude: number;
@@ -354,7 +364,7 @@ const createClusterIcon = (count: number, size = 40) => {
 const libraries: 'places'[] = ['places'];
 
 export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = [] }) => {
-  const router = useRouter();
+  // ── State & Refs ────────────────────────────────────────
   const { showSnackbar } = useUI();
   const [markers, setMarkers] = useState<{ [key: string]: google.maps.Marker }>({});
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -376,11 +386,42 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const [apiClusters, setApiClusters] = useState<GPSCluster[]>([]);
   const [isClusteringEnabled, setIsClusteringEnabled] = useState<boolean>(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const inFlightRequestRef = useRef(false);
+  const latestRequestIdRef = useRef(0);
+  const clusterIconCacheRef = useRef<Map<number, google.maps.Icon>>(new Map());
   const [selectedCluster, setSelectedCluster] = useState<GPSCluster | null>(null);
 
+  // ── Memoized marker visuals ─────────────────────────────
   // Create custom marker icons
   const customMarkerIcon = createCircleIcon('#4285F4', '#FFFFFF', 20, 20);
   const selectedMarkerIcon = createCircleIcon('#d63031', '#FFFFFF', 25, 25);
+  const defaultMarkerIconConfig = useMemo<google.maps.Icon>(
+    () => ({
+      url: customMarkerIcon,
+      scaledSize: { width: 20, height: 20 } as google.maps.Size,
+      anchor: { x: 10, y: 10 } as google.maps.Point,
+    }),
+    [customMarkerIcon]
+  );
+  const selectedMarkerIconConfig = useMemo<google.maps.Icon>(
+    () => ({
+      url: selectedMarkerIcon,
+      scaledSize: { width: 25, height: 25 } as google.maps.Size,
+      anchor: { x: 12.5, y: 12.5 } as google.maps.Point,
+    }),
+    [selectedMarkerIcon]
+  );
+  const getClusterMarkerIcon = useCallback((count: number): google.maps.Icon => {
+    const existingIcon = clusterIconCacheRef.current.get(count);
+    if (existingIcon) return existingIcon;
+    const icon = {
+      url: createClusterIcon(count),
+      scaledSize: { width: 40, height: 40 } as google.maps.Size,
+      anchor: { x: 20, y: 20 } as google.maps.Point,
+    };
+    clusterIconCacheRef.current.set(count, icon);
+    return icon;
+  }, []);
   // const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
   const handleMarkerHover = (location: LocationData) => {
@@ -410,32 +451,37 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         mapRef.current.setZoom(newZoom);
       }
     },
-    [currentZoom],
+    [currentZoom]
   );
 
   const handleClusterInfoWindowClose = () => {
     setSelectedCluster(null);
   };
 
+  // ── Google Maps bootstrap & clustering mode ─────────────
   const { isLoaded } = useLoadScript({
     googleMapsApiKey: googleMapConfig.apiKey,
     libraries,
   });
+  const hasServerClusters = apiClusters.length > 0;
+  // Prefer server-provided clusters when available to avoid double-clustering the same dataset.
+  const shouldUseClientClusterer = isClusteringEnabled && !hasServerClusters;
+
   // Initialize MarkerClusterer if the map has changed
   useEffect(() => {
     if (mapRef.current && !clusterer.current) {
       clusterer.current = new MarkerClusterer({ map: mapRef.current });
     }
-  }, [mapRef.current]);
+  }, []);
 
   useEffect(() => {
-    if (locationsChecked && isClusteringEnabled) {
+    if (locationsChecked && shouldUseClientClusterer) {
       clusterer.current?.clearMarkers();
       clusterer.current?.addMarkers(Object.values(markers));
     } else {
       clusterer.current?.clearMarkers();
     }
-  }, [markers, locationsChecked, isClusteringEnabled]);
+  }, [markers, locationsChecked, shouldUseClientClusterer]);
 
   // Cleanup debounce timer on component unmount
   useEffect(() => {
@@ -485,10 +531,10 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     }
   }, [selectedLocation]);
 
-  const handleMarkerClick = (location: LocationData) => {
+  const handleMarkerClick = useCallback((location: LocationData) => {
     setMarkerDetailDrawerContent(location);
     setIsMarkerDetailDrawerOpen(true);
-  };
+  }, []);
 
   const handleMarkerDetailDrawerClose = () => {
     setIsMarkerDetailDrawerOpen(false);
@@ -504,9 +550,9 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
    * @param apiLocation - Location from API response
    * @returns LocationData object
    */
-  const mapApiLocationToLocationData = (apiLocation: any): LocationData => {
+  const mapApiLocationToLocationData = useCallback((apiLocation: any, index: number): LocationData => {
     return {
-      id: apiLocation.code || apiLocation.id || `api-${Math.random().toString(36).substr(2, 9)}`,
+      id: String(apiLocation.code || apiLocation.id || `viewport-${index}`),
       latitude: apiLocation.latitude || 0,
       longitude: apiLocation.longitude || 0,
       locationType: apiLocation.type || '-',
@@ -517,29 +563,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
       state: apiLocation.state || '-',
       region: apiLocation.region || '-',
     };
-  };
-
-  /**
-   * Debounced version of callForMarkerPointers to prevent excessive API calls
-   * @param bounds - Current map bounds
-   * @param incomingSouthernWestBounds - Southwest corner of bounds
-   * @param incomingNorthEasterBounds - Northeast corner of bounds
-   * @param zoom - Current zoom level
-   */
-  const debouncedCallForMarkerPointers = useCallback(
-    (bounds: google.maps.LatLngBounds, incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng, zoom: number) => {
-      // Clear existing timer
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-
-      // Set new timer
-      debounceTimerRef.current = setTimeout(() => {
-        callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds, undefined, zoom);
-      }, 500); // 0.5 second debounce
-    },
-    [],
-  );
+  }, []);
 
   /**
    * Fetches coordinates for the current viewport bounds
@@ -554,15 +578,18 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     incomingSouthernWestBounds: google.maps.LatLng,
     incomingNorthEasterBounds: google.maps.LatLng,
     searchQuery?: string,
-    zoomLevel?: number,
+    zoomLevel?: number
   ) => {
-    // Prevent multiple simultaneous API calls
-    if (isLoadingCoordinates) {
+    // Ref-based guard avoids stale-closure issues during rapid pan/zoom events.
+    if (inFlightRequestRef.current) {
       console.log('⏳ API call already in progress, skipping...');
       return;
     }
 
     try {
+      inFlightRequestRef.current = true;
+      // Monotonic request id lets us ignore out-of-order responses after newer viewport fetches start.
+      const requestId = ++latestRequestIdRef.current;
       setIsLoadingCoordinates(true);
       setCoordinatesError(null);
 
@@ -590,6 +617,8 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
 
       const actualCoordinates = responseCoordinatesData.locations;
       const actualCluster = responseCoordinatesData.clusters;
+      // Drop stale responses so old viewport data does not overwrite newer map state.
+      if (requestId !== latestRequestIdRef.current) return;
 
       console.log('✅ Actual coordinates fetched successfully:', actualCoordinates);
       console.log('✅ Actual cluster fetched successfully:', actualCluster);
@@ -635,11 +664,35 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         showSnackbar('warning', error?.error);
       }
     } finally {
+      inFlightRequestRef.current = false;
       setIsLoadingCoordinates(false);
     }
   };
+
+  /**
+   * Debounced version of callForMarkerPointers to prevent excessive API calls
+   * @param bounds - Current map bounds
+   * @param incomingSouthernWestBounds - Southwest corner of bounds
+   * @param incomingNorthEasterBounds - Northeast corner of bounds
+   * @param zoom - Current zoom level
+   */
+  const debouncedCallForMarkerPointers = useCallback(
+    (bounds: google.maps.LatLngBounds, incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng, zoom: number) => {
+      // Clear existing timer
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+
+      // Set new timer
+      debounceTimerRef.current = setTimeout(() => {
+        void callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds, undefined, zoom);
+      }, 500); // 500ms balances API load reduction and map responsiveness while panning.
+    },
+    [callForMarkerPointers]
+  );
+
+  // ── Viewport event handling ─────────────────────────────
   const onBoundsChanged = useCallback(() => {
-    ;
     if (!mapRef.current) return;
 
     // Get current bounds and zoom level
@@ -666,50 +719,63 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   }, []);
 
   // Combine existing locationData with API-fetched locations
-  const allLocations = [...locationData, ...apiLocations];
+  const allLocations = useMemo(() => [...locationData, ...apiLocations], [locationData, apiLocations]);
+  const apiLocationIds = useMemo(() => new Set(apiLocations.map(location => location.id)), [apiLocations]);
 
+  // ── Derived data (filtering & render source) ────────────
   // Filter and group location data based on selected regions, state and location type
-  const filteredLocationData = locationsChecked
-    ? lastSelectedFilter === 'region' && selectedRegions.length > 0
-      ? allLocations.filter(
-        location =>
-          location.region &&
-          selectedRegions.includes(location.region) &&
-          (!selectedStates.length || (location.state && selectedStates.includes(location.state))) &&
-          (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType))),
-      )
-      : lastSelectedFilter === 'state' && selectedStates.length > 0
-        ? allLocations.filter(
-          location =>
-            location.state &&
-            selectedStates.includes(location.state) &&
-            (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
-            (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType))),
-        )
-        : lastSelectedFilter === 'locationType' && selectedLocationType.length > 0
+  const filteredLocationData = useMemo(
+    () =>
+      locationsChecked
+        ? lastSelectedFilter === 'region' && selectedRegions.length > 0
           ? allLocations.filter(
-            location =>
-              location.locationType &&
-              selectedLocationType.includes(location.locationType) &&
-              (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
-              (!selectedStates.length || (location.state && selectedStates.includes(location.state))),
-          )
-          : selectedRegions.length > 0 || selectedStates.length > 0 || selectedLocationType.length > 0
-            ? allLocations.filter(
               location =>
-                (selectedRegions.length > 0 ? location.region && selectedRegions.includes(location.region) : true) &&
-                (selectedStates.length > 0 ? location.state && selectedStates.includes(location.state) : true) &&
-                (selectedLocationType.length > 0 ? location.locationType && selectedLocationType.includes(location.locationType) : true),
+                location.region &&
+                selectedRegions.includes(location.region) &&
+                (!selectedStates.length || (location.state && selectedStates.includes(location.state))) &&
+                (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType)))
             )
-            : allLocations
-    : [];
+          : lastSelectedFilter === 'state' && selectedStates.length > 0
+            ? allLocations.filter(
+                location =>
+                  location.state &&
+                  selectedStates.includes(location.state) &&
+                  (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
+                  (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType)))
+              )
+            : lastSelectedFilter === 'locationType' && selectedLocationType.length > 0
+              ? allLocations.filter(
+                  location =>
+                    location.locationType &&
+                    selectedLocationType.includes(location.locationType) &&
+                    (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
+                    (!selectedStates.length || (location.state && selectedStates.includes(location.state)))
+                )
+              : selectedRegions.length > 0 || selectedStates.length > 0 || selectedLocationType.length > 0
+                ? allLocations.filter(
+                    location =>
+                      (selectedRegions.length > 0 ? location.region && selectedRegions.includes(location.region) : true) &&
+                      (selectedStates.length > 0 ? location.state && selectedStates.includes(location.state) : true) &&
+                      (selectedLocationType.length > 0 ? location.locationType && selectedLocationType.includes(location.locationType) : true)
+                  )
+                : allLocations
+        : [],
+    [allLocations, lastSelectedFilter, locationsChecked, selectedLocationType, selectedRegions, selectedStates]
+  );
+
+  const renderedLocationData = useMemo(
+    // When server clusters are active, hide matching raw API markers to prevent duplicate visual layers.
+    () => (hasServerClusters ? filteredLocationData.filter(location => !apiLocationIds.has(location.id)) : filteredLocationData),
+    [apiLocationIds, filteredLocationData, hasServerClusters]
+  );
 
   if (!isLoaded) {
     return <div>Loading...</div>;
   }
 
+  // ── Render ──────────────────────────────────────────────
   return (
-    <>
+    <Box sx={{ position: 'relative' }}>
       <Box
         sx={{
           position: 'absolute',
@@ -757,15 +823,11 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           },
         }}
       >
-        {filteredLocationData.map(location => (
+        {renderedLocationData.map(location => (
           <Marker
             key={location.id}
             position={{ lat: location.latitude, lng: location.longitude }}
-            icon={{
-              url: selectedLocation?.id === location.id ? selectedMarkerIcon : customMarkerIcon,
-              scaledSize: new google.maps.Size(selectedLocation?.id === location.id ? 25 : 20, selectedLocation?.id === location.id ? 25 : 20),
-              anchor: new google.maps.Point(selectedLocation?.id === location.id ? 12.5 : 10, selectedLocation?.id === location.id ? 12.5 : 10),
-            }}
+            icon={selectedLocation?.id === location.id ? selectedMarkerIconConfig : defaultMarkerIconConfig}
             onLoad={marker => setMarkerRef(marker, location.id)}
             onUnmount={() => setMarkerRef(null, location.id)}
             onClick={ev => handleClick(ev, location)}
@@ -775,7 +837,8 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         ))}
 
         {/* Render cluster markers */}
-        {apiClusters &&
+        {!shouldUseClientClusterer &&
+          apiClusters &&
           apiClusters.length > 0 &&
           apiClusters.map(
             (cluster, index) =>
@@ -784,15 +847,11 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                 <Marker
                   key={cluster.clusterId || `cluster-${index}`}
                   position={{ lat: cluster.latitude, lng: cluster.longitude }}
-                  icon={{
-                    url: createClusterIcon(cluster.count || 0),
-                    scaledSize: new google.maps.Size(40, 40),
-                    anchor: new google.maps.Point(20, 20),
-                  }}
+                  icon={getClusterMarkerIcon(cluster.count || 0)}
                   onClick={() => handleClusterClick(cluster)}
                   zIndex={1000}
                 />
-              ),
+              )
           )}
 
         {selectedLocation && selectedLocation.id && (
@@ -812,9 +871,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                     {selectedLocation.id}
                   </div>
                   {selectedLocation.locationType && selectedLocation.locationType !== '-' && (
-                    <div style={{ fontSize: '12px', color: '#5f6368', marginTop: '2px' }}>
-                      {selectedLocation.locationType}
-                    </div>
+                    <div style={{ fontSize: '12px', color: '#5f6368', marginTop: '2px' }}>{selectedLocation.locationType}</div>
                   )}
                 </div>
               </div>
@@ -854,21 +911,14 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
 
         {/* Cluster InfoWindow */}
         {selectedCluster && selectedCluster.latitude && selectedCluster.longitude && (
-          <InfoWindow
-            position={{ lat: selectedCluster.latitude, lng: selectedCluster.longitude }}
-            onCloseClick={handleClusterInfoWindowClose}
-          >
+          <InfoWindow position={{ lat: selectedCluster.latitude, lng: selectedCluster.longitude }} onCloseClick={handleClusterInfoWindowClose}>
             <div style={infoWindowStyle}>
               {/* Cluster Header with Icon */}
               <div style={clusterHeaderStyle}>
-                <div style={clusterIconWrapper}>
-                  {selectedCluster.count}
-                </div>
+                <div style={clusterIconWrapper}>{selectedCluster.count}</div>
                 <div>
                   <div style={infoWindowTitle}>Location Cluster</div>
-                  <div style={{ fontSize: '12px', color: '#5f6368', marginTop: '2px' }}>
-                    {selectedCluster.count} locations grouped
-                  </div>
+                  <div style={{ fontSize: '12px', color: '#5f6368', marginTop: '2px' }}>{selectedCluster.count} locations grouped</div>
                 </div>
               </div>
 
@@ -944,9 +994,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                     <Box sx={drawerStyles.infoContent}>
                       <Typography sx={drawerStyles.infoLabel}>Address</Typography>
                       <Typography sx={drawerStyles.infoText}>
-                        {MarkerDetaildrawerContent.address && MarkerDetaildrawerContent.address !== '-'
-                          ? MarkerDetaildrawerContent.address
-                          : 'Not available'}
+                        {MarkerDetaildrawerContent.address && MarkerDetaildrawerContent.address !== '-' ? MarkerDetaildrawerContent.address : 'Not available'}
                       </Typography>
                     </Box>
                   </Box>
@@ -960,9 +1008,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                       <Box sx={drawerStyles.infoContent}>
                         <Typography sx={drawerStyles.infoLabel}>City, State</Typography>
                         <Typography sx={drawerStyles.infoText}>
-                          {[MarkerDetaildrawerContent.city, MarkerDetaildrawerContent.state]
-                            .filter(v => v && v !== '-')
-                            .join(', ') || 'Not available'}
+                          {[MarkerDetaildrawerContent.city, MarkerDetaildrawerContent.state].filter(v => v && v !== '-').join(', ') || 'Not available'}
                         </Typography>
                       </Box>
                     </Box>
@@ -1023,7 +1069,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                         <Box sx={drawerStyles.infoContent}>
                           <Typography sx={drawerStyles.infoLabel}>Site Status</Typography>
                           <Box
-                            component="span"
+                            component='span'
                             sx={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -1048,7 +1094,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                             }}
                           >
                             <Box
-                              component="span"
+                              component='span'
                               sx={{
                                 width: '8px',
                                 height: '8px',
@@ -1073,6 +1119,41 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           )}
         </Box>
       </GoogleMap>
-    </>
+
+      {isLoadingCoordinates && (
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 11,
+            bgcolor: 'rgba(255, 255, 255, 0.6)',
+            backdropFilter: 'blur(2px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'all',
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 1,
+              px: 2.5,
+              py: 1.5,
+              borderRadius: 1.5,
+              bgcolor: 'rgba(255,255,255,0.92)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+            }}
+          >
+            <CircularProgress size={28} />
+            <Typography variant='body2' sx={{ fontWeight: 500 }}>
+              Mapping locations...
+            </Typography>
+          </Box>
+        </Box>
+      )}
+    </Box>
   );
 };

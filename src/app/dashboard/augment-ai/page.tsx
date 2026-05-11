@@ -3752,12 +3752,12 @@ const Page = () => {
                           submittedQuery={submittedQuery}
                           fullResponse={fullResponse}
                           activeTab={activeTab}
-                          safetyResults={safety.results}
+                          safetyResults={safety.results as Record<string, Record<string, string>> | null}
                           safetyImagePreview={safety.imagePreview}
                           safetyAnalyzedImage={safety.analyzedImage}
                           safetyFilename={safety.filename}
                           isProcessingSafety={safety.isProcessing}
-                          assetResults={asset.results}
+                          assetResults={asset.results as Record<string, string> | null}
                           assetImagePreview={asset.imagePreview}
                           assetAnalyzedImage={asset.analyzedImage}
                           assetFilename={asset.filename}

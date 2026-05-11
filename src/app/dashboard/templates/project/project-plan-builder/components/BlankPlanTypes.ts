@@ -1,0 +1,181 @@
+'use client';
+
+import React from 'react';
+import type { DropResult } from '@hello-pangea/dnd';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import type { AccordionData } from '../accordionViewData';
+
+type StringMap = Record<string, string>;
+type BooleanMap = Record<string, boolean>;
+
+interface ProjectListItem {
+  id: number;
+  label: string;
+  description: string;
+}
+
+interface MenuOption {
+  label: string;
+  icon: IconProp;
+  type: string;
+}
+
+interface CountryCodeOption {
+  label: string;
+  code: string;
+}
+
+interface CurrencyOption {
+  label: string;
+  symbol: string;
+}
+
+export interface BlankPlanContext {
+  [key: string]: any;
+  projectsList: ProjectListItem[];
+  menuOptions: MenuOption[];
+  countryCodes: CountryCodeOption[];
+  currencies: CurrencyOption[];
+  accordionData: AccordionData[];
+  isStep: number;
+  setStep: React.Dispatch<React.SetStateAction<number>>;
+  isStepMethod?: string;
+  setStepMethod: React.Dispatch<React.SetStateAction<string>>;
+  templateTitle?: string;
+  templateDescription?: string;
+  viewRightPanel: boolean;
+  setViewRightPanel?: React.Dispatch<React.SetStateAction<boolean>>;
+  showPlusIcon: boolean;
+  setViewModeOnly?: React.Dispatch<React.SetStateAction<boolean>>;
+  isViewModeOnly: boolean;
+  setEditMode?: React.Dispatch<React.SetStateAction<boolean>>;
+  isEditMode: boolean;
+  accordionFieldWidth: number;
+  accordionX_Padding: number;
+  data: AccordionData[];
+  setData: React.Dispatch<React.SetStateAction<AccordionData[]>>;
+  selectedAccordionId: string | null;
+  setSelectedAccordionId: React.Dispatch<React.SetStateAction<string | null>>;
+  sectionTitles: StringMap;
+  setSectionTitles: React.Dispatch<React.SetStateAction<StringMap>>;
+  taskTitles: StringMap;
+  setTaskTitles: React.Dispatch<React.SetStateAction<StringMap>>;
+  fieldTitles: StringMap;
+  setFieldTitles: React.Dispatch<React.SetStateAction<StringMap>>;
+  fieldHelperText: StringMap;
+  setFieldHelperText: React.Dispatch<React.SetStateAction<StringMap>>;
+  fieldHoverText: StringMap;
+  setFieldHoverText: React.Dispatch<React.SetStateAction<StringMap>>;
+  fieldPlaceHolder: StringMap;
+  setFieldPlaceHolder: React.Dispatch<React.SetStateAction<StringMap>>;
+  confirmationEmailPlaceHolder: StringMap;
+  setConfirmationEmailPlaceHolder: React.Dispatch<React.SetStateAction<StringMap>>;
+  confirmationEmailFieldValues: StringMap;
+  setConfirmationEmailFieldValues: React.Dispatch<React.SetStateAction<StringMap>>;
+  modifiedHelperTextFields: BooleanMap;
+  setModifiedHelperTextFields: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  modifiedPlaceHolderFields: BooleanMap;
+  setModifiedPlaceHolderFields: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  isReadOnly: BooleanMap;
+  setIsReadOnly: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  isHideField: BooleanMap;
+  setIsHideField: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  timeField: BooleanMap;
+  setTimeField: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  isFreeAddresses: BooleanMap;
+  setIsFreeAddresses: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  emailError: Record<string, string | null>;
+  setEmailError: React.Dispatch<React.SetStateAction<Record<string, string | null>>>;
+  confirmationEmailField: BooleanMap;
+  setConfirmationEmailField: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  specialCharacterField: BooleanMap;
+  setSpecialCharacterField: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  isNegativeValues: BooleanMap;
+  setIsNegativeValues: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  maxFieldLength: StringMap;
+  setMaxFieldLength: React.Dispatch<React.SetStateAction<StringMap>>;
+  maxDecimalLength: StringMap;
+  setMaxDecimalLength: React.Dispatch<React.SetStateAction<StringMap>>;
+  maxPhoneLength: StringMap;
+  setMaxPhoneLength: React.Dispatch<React.SetStateAction<StringMap>>;
+  fileType: Record<string, string[]>;
+  setFileType: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
+  countryCode: StringMap;
+  setCountryCode: React.Dispatch<React.SetStateAction<StringMap>>;
+  selectedCurrency: StringMap;
+  setSelectedCurrency: React.Dispatch<React.SetStateAction<StringMap>>;
+  editableLabel: string;
+  setEditableLabel: React.Dispatch<React.SetStateAction<string>>;
+  currentLabel: string;
+  setCurrentLabel: React.Dispatch<React.SetStateAction<string>>;
+  isEditing: string | null;
+  setIsEditing: React.Dispatch<React.SetStateAction<string | null>>;
+  expandedAccordion: BooleanMap;
+  setExpandedAccordion: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  accordionsLevel0: string[];
+  setAccordionsLevel0: React.Dispatch<React.SetStateAction<string[]>>;
+  accordionsLevel1: Record<string, string[]>;
+  setAccordionsLevel1: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
+  textValues: StringMap;
+  setTextValues: React.Dispatch<React.SetStateAction<StringMap>>;
+  editableText: BooleanMap;
+  setEditableText: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  fieldValues: StringMap;
+  setFieldValues: React.Dispatch<React.SetStateAction<StringMap>>;
+  requiredField: BooleanMap;
+  setRequiredField: React.Dispatch<React.SetStateAction<BooleanMap>>;
+  hoveredId: string | null;
+  setHoveredId: React.Dispatch<React.SetStateAction<string | null>>;
+  selectedField: string | null;
+  setSelectedField: React.Dispatch<React.SetStateAction<string | null>>;
+  titlePropertiesOpen: boolean;
+  setTitlePropertiesOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  sectionPropertiesOpen: boolean;
+  setSectionPropertiesOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  taskPropertiesOpen: boolean;
+  setTaskPropertiesOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  fieldPropertiesOpen: boolean;
+  setFieldPropertiesOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  hoverBlock: number;
+  setHoverBlock: React.Dispatch<React.SetStateAction<number>>;
+  durationType: string;
+  setDurationType: React.Dispatch<React.SetStateAction<string>>;
+  PD_Task: string;
+  setPD_Task: React.Dispatch<React.SetStateAction<string>>;
+  UG_Approvals: string;
+  setUG_Approvals: React.Dispatch<React.SetStateAction<string>>;
+  isFieldType: string;
+  setFieldType: React.Dispatch<React.SetStateAction<string>>;
+  showMenu: number;
+  setShowMenu: React.Dispatch<React.SetStateAction<number>>;
+  menuAnchor: HTMLElement | null;
+  setMenuAnchor: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
+  accordionID: number;
+  setAccordionID: React.Dispatch<React.SetStateAction<number>>;
+  activeParent: string | null;
+  setActiveParent: React.Dispatch<React.SetStateAction<string | null>>;
+  value: number;
+  setValue: React.Dispatch<React.SetStateAction<number>>;
+  defaultDateToggle: string;
+  setDefaultDateToggle: React.Dispatch<React.SetStateAction<string>>;
+  dropdownSourceToggle: string;
+  setDropdownSourceToggle: React.Dispatch<React.SetStateAction<string>>;
+  defaultTimeToggle: string;
+  setDefaultTimeToggle: React.Dispatch<React.SetStateAction<string>>;
+  systemOptions: string[];
+  selectedSystemValue: string | null;
+  setSelectedSystemValue: React.Dispatch<React.SetStateAction<string | null>>;
+  userDefinedOptions: string[];
+  setUserDefinedOptions: React.Dispatch<React.SetStateAction<string[]>>;
+  inputValue: string;
+  setInputValue: React.Dispatch<React.SetStateAction<string>>;
+  selectedUserValue?: string;
+  setSelectedUserValue: React.Dispatch<React.SetStateAction<string | undefined>>;
+  handleDragEnd: (result: DropResult) => void;
+  handleKeyPress: (event: React.KeyboardEvent, type: 'title' | 'description') => void;
+  handleKeyDown: (event: React.KeyboardEvent<HTMLDivElement>, parentId?: string) => void;
+  handleTabChange: (event: React.SyntheticEvent, newValue: number) => void;
+  handleDateToggleChange: (event: React.MouseEvent<HTMLElement>, value: string) => void;
+  handleDropdownSourceToggleChange: (event: React.MouseEvent<HTMLElement>, value: string) => void;
+  handleTimeToggleChange: (event: React.MouseEvent<HTMLElement>, value: string) => void;
+}

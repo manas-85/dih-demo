@@ -4,6 +4,22 @@
  */
 
 class RefreshTokenCookieService {
+  private getAppBaseUrl(): string {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      return window.location.origin;
+    }
+
+    return process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  }
+
+  private getApiUrl(path: string): string {
+    if (typeof window !== 'undefined') {
+      return path;
+    }
+
+    return new URL(path, this.getAppBaseUrl()).toString();
+  }
+
   /**
    * Set refresh token in httpOnly cookie
    * @param refreshToken - The refresh token to store
@@ -11,8 +27,9 @@ class RefreshTokenCookieService {
    */
   async setRefreshToken(refreshToken: string): Promise<boolean> {
     try {
-      const response = await fetch('/api/auth/set-refresh-token', {
+      const response = await fetch(this.getApiUrl('/api/auth/set-refresh-token'), {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -39,8 +56,9 @@ class RefreshTokenCookieService {
    */
   async clearRefreshToken(): Promise<boolean> {
     try {
-      const response = await fetch('/api/auth/clear-refresh-token', {
+      const response = await fetch(this.getApiUrl('/api/auth/clear-refresh-token'), {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -66,8 +84,9 @@ class RefreshTokenCookieService {
    */
   async getRefreshToken(): Promise<string | null> {
     try {
-      const response = await fetch('/api/auth/get-refresh-token', {
+      const response = await fetch(this.getApiUrl('/api/auth/get-refresh-token'), {
         method: 'GET',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -83,7 +102,7 @@ class RefreshTokenCookieService {
       }
 
       const result = await response.json();
-      return result.refreshToken;
+      return result.refreshToken ?? null;
     } catch (error) {
       console.error('Error getting refresh token cookie:', error);
       return null;
