@@ -1,19 +1,11 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo, useRef, RefObject, FC } from 'react';
-import * as Yup from 'yup';
-import { useFormik, FormikHelpers } from 'formik';
-import { useRouter } from 'src/lib/hooks/use-router';
-import { useMounted } from 'src/lib/hooks/use-mounted';
+import React, { useCallback, useEffect, useState, useMemo, useRef, FC } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import Grid from '@mui/material/Unstable_Grid2';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { paths } from 'src/paths';
 import NextLink from 'next/link';
-import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import NavInfo from 'src/sections/dashboard/locations/nav-info';
-import { RouterLink } from 'src/components/router-link';
-import { UiContextType } from 'src/providers/ui';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import { AvatarGroup, Switch, Table, TableBody, TableCell, TableRow } from '@mui/material';
@@ -23,38 +15,22 @@ import {
   defaultTicketRows,
 } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import LinearProgress from '@mui/material/LinearProgress';
-import BannerComponent from 'src/components/bannercomponent/banner-component';
-import { SeverityPill } from 'src/components/severity-pill';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import {
   Autocomplete,
   Select,
-  Menu,
   MenuItem,
-  IconButton,
   Box,
-  Breadcrumbs,
   Button,
-  ButtonProps,
   Card,
   CardContent,
   Chip,
-  Link,
   Stack,
   TextField,
   Typography,
-  Stepper,
-  Step,
-  StepButton,
-  Divider,
   SvgIcon,
   Skeleton,
-  OutlinedInput,
-  InputAdornment,
   useMediaQuery,
-  FormControlLabel,
-  Checkbox,
   useTheme,
   Tooltip,
   Avatar,
@@ -64,16 +40,10 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import type { Theme } from '@mui/material/styles/createTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faMemo,
-  faXmark,
   faListCheck,
-  faCalendarDays,
-  faEllipsisStrokeVertical,
   faAngleDown,
   faPlus,
   faTrash,
@@ -83,14 +53,11 @@ import {
   faGears,
 } from '@fortawesome/pro-light-svg-icons';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
   StyledDataGrid,
   formatCustomCompleteDate,
-  convertHexToRGBA,
-  stringAvatar,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
@@ -99,25 +66,12 @@ import {
   GridRowSelectionModel,
   GridFilterModel,
   GridPaginationModel,
-  GridColumnGroupingModel,
-  DataGridPremiumProps,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridCellEditStopParams,
   GridCellEditStopReasons,
   MuiEvent,
-  GridRenderCellParams,
-  gridFilteredDescendantCountLookupSelector,
-  useGridApiContext,
-  useGridSelector,
-  GridApi,
-  GridRowModel,
-  GridRowId,
-  GridTreeNode,
-  useGridApiRef,
 } from '@mui/x-data-grid-premium';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { green, success, info, warning, error } from 'src/theme/colors';
-import { CustomGridTreeDataGroupingCell } from 'src/custom-components/custom-grid-tree/customGridTreeDataGroupingCell';
 import {
   getColorByIndex,
   getLighterColorByIndex,
@@ -129,10 +83,8 @@ import CustomAssigneeEditComponent from 'src/custom-components/custom-assignee-e
 import AdvancedFiltersPanel, {
   AdvancedFiltersPanelRef,
   FilterCategoryMapping,
-  QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import Popover from '@mui/material/Popover';
 import { faCircleCheck } from '@fortawesome/pro-regular-svg-icons';
 
 interface User {
@@ -442,7 +394,7 @@ interface MaintenanceRowType {
   id: number;
   location: string[];
   owner: string;
-  plannedDate: Date | string | any;
+  plannedDate: Date | string | null;
   priority: string;
 }
 
@@ -450,7 +402,7 @@ interface TravelExpenseRowType {
   id: number;
   employee: string;
   driver: string;
-  date: Date | string | any;
+  date: Date | string | null;
   travelFrom: string;
   travelTo: string;
 }
@@ -459,7 +411,7 @@ interface AssetDecomRowType {
   id: number;
   location: string;
   assignee: string;
-  plannedDate: Date | string | any;
+  plannedDate: Date | string | null;
   priority: string;
 }
 
@@ -517,11 +469,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   setRowWithErrors,
 }) => {
   const loading = useLoadingDelay(1000);
-  const router = useRouter();
   const theme = useTheme();
-  const isMounted = useMounted();
-  const queryRef = useRef<HTMLInputElement | null>(null);
-  const { setComponent } = useUI<UiContextType>();
   const { showSnackbar } = useUI();
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
 
@@ -532,14 +480,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [isImportSuccess, setImportSuccess] = useState(false);
   const [hover1, setHover1] = useState(false);
   const [hover2, setHover2] = useState(false);
-  const [hover3, setHover3] = useState(false);
   const [isMethod, setMethod] = useState<string>('');
 
   const [files, setFiles] = useState<File[]>([]);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
-  const [assigneeCount, setAssigneeCount] = React.useState<any | null>(null); // Start with null
+  const [density, setDensity] = useState<GridDensity>(() => {
+    const stored = localStorage.getItem('gridDensity');
+    return (stored?.toLowerCase() || 'standard') as GridDensity;
+  });
   const [progress, setProgress] = React.useState(0);
   const [progressDownload, setProgressDownload] = React.useState(0);
   const [showDownloadProgress, setShowDownloadProgress] = useState(false);
@@ -555,8 +503,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const [isDeleteDialog, setDeleteDialog] = useState(false);
   const [isUploadDialog, setUploadDialog] = useState(false);
-  // const [isErrorEditable, setErrorEditable] = useState(false);
-  // const [locationTaskAssign, setLocationTaskAssign] = React.useState(bulkUploadRows);
   const [locationTaskAssign, setLocationTaskAssign] = React.useState<TaskRow[]>(bulkUploadRows);
   const [errorRows, setErrorRows] = React.useState<TaskRow[]>([]);
   const totalRows = locationTaskAssign.length + 42; // Total number of rows (including the 42 additional rows)
@@ -598,30 +544,21 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   // Function to generate avatar initials
-  const generateAvatarInitials = (name: any): string => {
+  const generateAvatarInitials = (name: string | string[]): string => {
     if (Array.isArray(name)) {
-      // Handle array of names
       return name
-        .map((item: any) => {
-          if (Array.isArray(item)) {
-            // Handle nested arrays
-            return generateAvatarInitials(item); // Recursively call generateAvatarInitials
-          } else if (typeof item === 'string') {
-            const nameParts = item.split(' ');
-            return nameParts
-              .map((part: any) => (part.trim() ? part[0].toUpperCase() : ''))
-              .join('');
-          }
-          return '';
+        .map((item: string) => {
+          const nameParts = item.split(' ');
+          return nameParts
+            .map((part: string) => (part.trim() ? part[0].toUpperCase() : ''))
+            .join('');
         })
         .join('');
     } else if (typeof name === 'string') {
-      // Handle single string name
       const nameParts = name.split(' ');
-      return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-    } else {
-      return '';
+      return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     }
+    return '';
   };
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
@@ -633,8 +570,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [summaryText, setSummaryText] = useState('');
   const [selectedTicketForm, setSelectedTicketForm] = useState<string[]>([]);
   const [selectedTravelFrom, setSelectedTravelFrom] = useState<string[]>([]);
-  const [isStartDate, setStartDate] = useState<any>(null);
-  const [isEndDate, setEndDate] = useState<any>(null);
+  const [isStartDate, setStartDate] = useState<Date | null>(null);
+  const [isEndDate, setEndDate] = useState<Date | null>(null);
   const [selectedTravelTo, setSelectedTravelTo] = useState<string[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState<string[]>([]);
   const [selectedDriver, setSelectedDriver] = useState<string[]>([]);
@@ -644,11 +581,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [locationMaintenanceInputValue, setLocationMaintenanceInputValue] = useState('');
   const [selectedLocations, setSelectedLocations] = useState(false);
   const [selectedMaintenanceLocations, setSelectedMaintenanceLocations] = useState(false);
-  /* const [ticketTypeSelected, setTicketTypeSelected] = useState(false);
-  const [ticketFromSelected, setTicketFromSelected] = useState(false);
-  const [ticketProjectSelected, setTicketProjectSelected] = useState(false); */
 
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const [storedDateFormat] = useState(
+    () => localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'
+  );
 
   // ---------------------------------------------------------------------------------------------------------------------------
 
@@ -667,8 +603,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     pageSize: 100,
   });
   const showPagination = locationTaskAssign.length >= 100; // Determine if pagination should be shown
-  const [selectedLocationRows, setSelectedLocationRows] = React.useState<any>([]);
-  const [selectedLocationMaintenanceRows, setSelectedLocationMaintenanceRows] = React.useState<any>([]);
+  const [selectedLocationRows, setSelectedLocationRows] = React.useState<string[]>([]);
+  const [selectedLocationMaintenanceRows, setSelectedLocationMaintenanceRows] = React.useState<string[]>([]);
   const [rowDrawerSelectionModel, setRowDrawerSelectionModel] = React.useState<boolean>(false);
   const [allRowDrawerSelection, setAllRowDrawerSelection] = React.useState<boolean>(false);
   const [editedCells, setEditedCells] = React.useState<EditedCells>({});
@@ -697,7 +633,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [initialRegion, setInitialRegion] = useState<filterHeaderType[]>([]);
   const [initialLocationId, setInitialLocationId] = useState<filterHeaderType[]>([]);
   const { changeMenu, toggleMenu } = useUI();
-  const [navMenu, setNavMenu] = useState<Boolean>(false);
+  const [navMenu, setNavMenu] = useState<boolean>(false);
 
   const [onFilterClick, setOnFilterClick] = useState<boolean>(false);
   const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
@@ -775,7 +711,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       setSelectedLocations(true);
       setSingleLocationSelected(false);
       setLocationInputValue('');
-      console.log('Show Loc ' + selectedLocationRows);
     }
   };
 
@@ -831,7 +766,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
     // Check if any filters are applied
     const hasActiveFilters = Object.values(appliedFilters || {}).some(
       (filter) => Array.isArray(filter) && filter.length > 0
@@ -879,10 +813,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     });
 
     return filteredRows;
-  }, [appliedFilters, showAllRows]);
+  }, [appliedFilters, showAllRows, locationRowsAssign, selectedRows]);
 
   const resetFilters = () => {
-    console.log('reset filters');
     setAppliedFilters({
       //locationID: [],
       locationType: [],
@@ -898,11 +831,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setLocationId(initialLocationId);
 
     if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
       // Call handleClearAll from AdvancedFiltersPanel
       advancedFiltersPanelRef.current.handleClearAll();
     }
-    // preventPanelOpen = true; // Set the flag to prevent panel opening
   };
 
   const appliedFilterCount = useMemo(() => {
@@ -922,7 +853,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   }, [appliedFilters]);
 
   const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
     setOnFilterClick(true);
     setOpenAdvanceFilters(true); // Open the advanced filters panel
   };
@@ -938,13 +868,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const handleDockChange = (isDockedToLeft: boolean) => {
     setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
   };
 
-  const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
+  const handleApplyFilters = (filters: AppliedFilters) => {
     setAppliedFilters(filters);
-    // Implement your filtering logic here
   };
 
   //   --------------------------------------------------- Datagrid Columns --------------------------------------------
@@ -1304,7 +1231,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setMultipleLocationDrawer(false);
   };
 
-  const renderOption = ({ key, ...props }: any, option: any) => (
+  const renderOption = ({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string }, option: User) => (
     <li
       key={key}
       {...props}
@@ -1319,7 +1246,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             width: 24,
             height: 24,
             backgroundColor:
-              avatarBackgroundColors.find((color) => color.id === option.id)?.color || '#FFFFFF',
+              avatarBackgroundColors.find((color) => color.id === option.id)?.color || 'background.paper',
           }}
         >
           {generateAvatarInitials(option.name)}
@@ -1370,51 +1297,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       />
     );
   };
-
-  // const renderEditCell = (params: any) => {
-  //   return (
-  //     <Autocomplete
-  //       className="selectAssigneeAutocomplete"
-  //       options={users}
-  //       sx={{ width: '100%' }}
-  //       getOptionLabel={(user) => user.name}
-  //       value={assigneeCount || null} // Make sure assigneeCount is properly initialized
-  //       onChange={(event: any, newValue: User | null) => {
-  //         // Use proper typing if possible
-  //         setAssigneeCount(newValue); // Update the state for assigneeCount
-  //         params.api.setEditCellValue({
-  //           id: params.id,
-  //           field: params.field,
-  //           value: newValue ? newValue.name : '', // Ensure newValue is handled correctly
-  //         });
-  //       }}
-  //       isOptionEqualToValue={(option, value) => option.id === value?.id} // Ensure proper comparison
-  //       renderOption={renderOption}
-  //       renderInput={(params) => (
-  //         <TextField
-  //           {...params}
-  //           InputProps={{
-  //             ...params.InputProps,
-  //             startAdornment: assigneeCount ? (
-  //               <Avatar
-  //                 sx={{
-  //                   width: 24,
-  //                   height: 24,
-  //                   backgroundColor:
-  //                     avatarBackgroundColors.find((color) => color.id === assigneeCount.id)
-  //                       ?.color || '#FFFFFF', // Fallback to default color
-  //                 }}
-  //               >
-  //                 {generateAvatarInitials(assigneeCount.name)}
-  //               </Avatar>
-  //             ) : null,
-  //           }}
-  //           placeholder="Select Assignee"
-  //         />
-  //       )}
-  //     />
-  //   );
-  // };
 
   const renderDynamicFields = () => {
     switch (selectedTicketType[0]) {
@@ -1811,20 +1693,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   <StyledDataGrid
                     // filterModel={filterModel}
-                    // onFilterModelChange={(model: any) => setFilterModel(model)}
                     rows={customFilteredRows}
-                    // rows={
-                    //   showAllRows
-                    //     ? customFilteredRows
-                    //     : locationRowsAssign.filter((row) => selectedRows.includes(row.id))
-                    // }
                     sx={dataGridStylesListView}
                     columns={assignLocationColumns}
                     density={density}
                     onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                     pagination={showPaginationLocationAssign}
                     cellSelection
-                    // className="editableDrawerTables"
                     getCellClassName={getCellClassName}
                     onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
                       if (params.reason === GridCellEditStopReasons.cellFocusOut) {
@@ -1863,7 +1738,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         }),
                       },
                       toolbar: {
-                        //  setFilterButtonEl,
                         setColumnsButtonEl,
                         setFilterActive,
                         loadingState: loading,
@@ -1926,7 +1800,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       },
                     }}
                     rowSelectionModel={selectedRows}
-                    onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                    onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                       if (newRowSelectionModel.length === 0) {
                         setCheckboxSelectionVisibleOnly(true);
                       }
@@ -2107,17 +1981,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const formNextStep: boolean = selectedTicketForm.length > 0;
-
-  // const handleTicketTypeChange = (_: React.SyntheticEvent, newValue: string | null) => {
-  //   const newTicketType = (newValue ?? '') as string;
-  //   setSelectedTicketType([newTicketType]);
-
-  //   // Clear the ticketform if it doesn't match the options of the new ticket type
-  //   const availableForms = getTicketFormOptions(newTicketType);
-  //   if (!availableForms.includes(selectedTicketForm[0])) {
-  //     setSelectedTicketForm(['']); // Clear ticketform if invalid
-  //   }
-  // };
 
   const handleTicketTypeChange = (_: React.SyntheticEvent, newValue: string | null) => {
     const newTicketType = (newValue ?? '') as string;
@@ -2328,7 +2191,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 <Chip
                   onClick={() => {
                     setDraweropen(true);
-                    console.log('click');
                   }}
                   variant="outlined"
                   label="Select Location"
@@ -2351,7 +2213,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       sx={{
                         marginRight: '8px',
                         color: 'primary.main',
-                        backgroundColor: '#DCE2FF',
+                        backgroundColor: 'primary.lightest',
                       }}
                     />
                   ))}
@@ -2427,7 +2289,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     mr: 1,
                     backgroundColor:
                       avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#F9EBB2',
+                      'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -2500,7 +2362,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderEditCell: (params) => (
         <DatePicker
           value={params.value ? new Date(params.value) : null}
-          onChange={(newValue: any) => {
+          onChange={(newValue: Date | null) => {
             if (newValue) {
               // Update the date (value field)
               params.api.setEditCellValue({
@@ -2700,7 +2562,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     mr: 1,
                     backgroundColor:
                       avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#F9EBB2',
+                      'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -2778,7 +2640,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     mr: 1,
                     backgroundColor:
                       avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#F9EBB2',
+                      'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -2980,7 +2842,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderEditCell: (params) => (
         <DatePicker
           value={params.value ? new Date(params.value) : null}
-          onChange={(newValue: any) => {
+          onChange={(newValue: Date | null) => {
             if (newValue) {
               // Update the date (value field)
               params.api.setEditCellValue({
@@ -3146,7 +3008,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     mr: 1,
                     backgroundColor:
                       avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#F9EBB2',
+                      'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -3225,7 +3087,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderEditCell: (params) => (
         <DatePicker
           value={params.value ? new Date(params.value) : null}
-          onChange={(newValue: any) => {
+          onChange={(newValue: Date | null) => {
             if (newValue) {
               // Update the date (value field)
               params.api.setEditCellValue({
@@ -3365,7 +3227,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       />
     );
   };
-  const renderLimitedTags = (params: any) => {
+  const renderLimitedTags = (params: { value: string[]; row: { id: number } }) => {
     return (
       <>
         <Box>
@@ -3383,7 +3245,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             {params.value.length > 1 ? (
               <AvatarGroup max={3}>
                 {/* Render Avatars for each item in params.value */}
-                {params.value.map((item: any, index: number) => (
+                {params.value.map((item: string, index: number) => (
                   <Tooltip
                     title={item}
                     key={index}
@@ -3395,7 +3257,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         marginRight: '0 !important',
                         backgroundColor:
                           avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                          '#FFFFFF',
+                          'background.paper',
                       }}
                     >
                       {generateAvatarInitials(item)}
@@ -3412,7 +3274,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     mr: 1,
                     backgroundColor:
                       avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#FFFFFF',
+                      'background.paper',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -3438,20 +3300,20 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const regexDDMMYYYY = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
     return regexMMDDYYYY.test(value) || regexDDMMYYYY.test(value);
   };
-  const getCellClass = (value: any) => {
+  const getCellClass = (value: unknown) => {
     // Check if value is undefined, null, or an empty array
     return !value || (Array.isArray(value) && value.length === 0) ? 'error-cell' : 'filled-cell';
   };
 
-  const getCellClassForRow = (params: any) => {
+  const getCellClassForRow = (params: { row: TaskRow; field: string }) => {
     const row = params.row;
-    const columnField = params.field;
+    const columnField = params.field as keyof TaskRow;
     // Check if the cell's value is empty
     return getCellClass(row[columnField]);
   };
 
-  const getRowsWithErrorCells = (rows: any) => {
-    return rows.filter((row: any) =>
+  const getRowsWithErrorCells = (rows: TaskRow[]) => {
+    return rows.filter((row: TaskRow) =>
       Object.keys(row).some((columnField) => getCellClass(row[columnField]) === 'error-cell')
     );
   };
@@ -3462,9 +3324,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     if (setRowWithErrors) {
       setRowWithErrors(rowsWithErrorCells);
     }
-    console.log('locationTaskAssign:', locationTaskAssign);
-    console.log('rowsWithErrorCells:', rowsWithErrorCells);
-    //  console.log('errorRows:', errorRows);
   }, [locationTaskAssign]);
 
   useEffect(() => {
@@ -3513,7 +3372,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setNavMenu(storedValue ? JSON.parse(storedValue) : false);
   }, [navMenu]);
 
-  const updateLocationTaskAssign = (id: number, field: any, value: any) => {
+  const updateLocationTaskAssign = (id: number, field: keyof TaskRow, value: string | string[] | Date | null) => {
     setLocationTaskAssign((prevRows) => {
       const updatedRows = prevRows.map((row) => (row.id === id ? { ...row, [field]: value } : row));
       const rowsWithErrorCells = getRowsWithErrorCells(updatedRows);
@@ -3530,21 +3389,18 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setNavMenu(!navMenu);
   };
 
-  const CustomEditCell = (params: any) => {
+  const CustomEditCell = (params: GridCellEditStopParams & { api: { setEditCellValue: (args: { id: number; field: string; value: unknown }, event: React.ChangeEvent) => void }; colDef: { type?: string }; value: Date | string | null }) => {
     const { id, field, value } = params;
 
-    const handleChange = (event: any) => {
-      let newValue = event.target.value;
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      let newValue: string | Date | null = event.target.value;
 
-      //If the field is a date, parse it as a Date object
       if (params.colDef.type === 'date') {
         newValue = event.target.value ? new Date(event.target.value) : null;
-        // newValue = new Date(newValue);
       }
 
-      // Update the cell in DataGrid and locationTaskAssign state
       params.api?.setEditCellValue({ id, field, value: newValue }, event);
-      updateLocationTaskAssign(id, field, newValue);
+      updateLocationTaskAssign(id as number, field as keyof TaskRow, newValue);
     };
 
     // Conditionally render a date picker or text field based on the column type
@@ -3696,7 +3552,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       minWidth: 160,
       flex: 0.1,
       display: 'flex',
-      // cellClassName: 'error-cell',
       cellClassName: getCellClassForRow,
       type: 'date',
       pastedValueParser: (value, params) => {
@@ -3761,8 +3616,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               >
                 <Box
                   sx={{ width: '100%', height: '100%', position: 'relative' }}
-                  /* onMouseEnter={handlePopoverOpen}
-                onMouseLeave={handlePopoverClose} */
                 >
                   {formatCustomCompleteDate(params.value, storedDateFormat)}
                   <Box sx={{ position: 'absolute', right: 0, top: '16px' }}>
@@ -3779,28 +3632,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   </Box>
                 </Box>
               </Tooltip>
-              {/* <Popover
-                open={openPopover}
-                anchorEl={popoverAnchorEl}
-                onClose={handlePopoverClose}
-                disableRestoreFocus
-                anchorOrigin={{
-                  vertical: 'center',
-                  horizontal: 'right',
-                }}
-                transformOrigin={{
-                  vertical: 'center',
-                  horizontal: 'left',
-                }}
-              >
-                Missing data
-              </Popover> */}
             </>
           )}
         </>
       ),
       renderEditCell: isErrorEditable ? CustomEditCell : undefined,
-      // renderEditCell: CustomEditCell,
     },
     {
       field: 'assigne1',
@@ -3813,7 +3649,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: renderLimitedTags,
       renderEditCell: renderEditInputCell,
       valueSetter: (value, row) => {
-        console.log(value);
         let newValue = value;
         if (typeof value === 'string') {
           newValue = value.split(',');
@@ -3832,7 +3667,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: renderLimitedTags,
       renderEditCell: renderEditInputCell,
       valueSetter: (value, row) => {
-        console.log(value);
         let newValue = value;
         if (typeof value === 'string') {
           newValue = value.split(',');
@@ -3851,7 +3685,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: renderLimitedTags,
       renderEditCell: renderEditInputCell,
       valueSetter: (value, row) => {
-        console.log(value);
         let newValue = value;
         if (typeof value === 'string') {
           newValue = value.split(',');
@@ -3870,7 +3703,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: renderLimitedTags,
       renderEditCell: renderEditInputCell,
       valueSetter: (value, row) => {
-        console.log(value);
         let newValue = value;
         if (typeof value === 'string') {
           newValue = value.split(',');
@@ -3918,9 +3750,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             <Box
               sx={{
                 width: '100%',
-                textOverflow: 'ellipses',
+                textOverflow: 'ellipsis',
                 overflow: 'hidden',
-                whiteSpace: 'no-wrap',
+                whiteSpace: 'nowrap',
               }}
             >
               {params.value}
@@ -3987,7 +3819,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       if (setImportDone) {
         setImportDone(true);
       }
-      // showSnackbar('success', 'Data have been validated successfully');
       if (setImportSuccessful) {
         setImportSuccessful(true);
       }
@@ -4045,7 +3876,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               left: 0,
                               right: 0,
                               bottom: 0,
-                              border: hover2 ? '2px solid #6366F1' : 'none',
+                              border: hover2 ? `2px solid ${theme.palette.primary.main}` : 'none',
                               borderRadius: '20px',
                               pointerEvents: 'none',
                             }}
@@ -4056,7 +3887,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 sx={{
                                   height: '80px',
                                   width: '80px',
-                                  backgroundColor: '#6366F1',
+                                  backgroundColor: 'primary.main',
                                   borderRadius: '20px',
                                 }}
                               >
@@ -4110,7 +3941,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               left: 0,
                               right: 0,
                               bottom: 0,
-                              border: hover1 ? '2px solid #6366F1' : 'none',
+                              border: hover1 ? `2px solid ${theme.palette.primary.main}` : 'none',
                               borderRadius: '20px',
                               pointerEvents: 'none',
                             }}
@@ -4121,7 +3952,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 sx={{
                                   height: '80px',
                                   width: '80px',
-                                  backgroundColor: '#15B79E',
+                                  backgroundColor: 'success.main',
                                   borderRadius: '20px',
                                 }}
                               >
@@ -4466,7 +4297,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               left: 0,
                               right: 0,
                               bottom: 0,
-                              border: hover2 ? '2px solid #6366F1' : 'none',
+                              border: hover2 ? `2px solid ${theme.palette.primary.main}` : 'none',
                               borderRadius: '20px',
                               pointerEvents: 'none',
                             }}
@@ -4478,12 +4309,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   {
                                     /* height: '80px',
                                   width: '80px',
-                                  backgroundColor: '#6366F1',
+                                  backgroundColor: 'primary.main',
                                   borderRadius: '20px', */
                                   }
                                 }
                               >
-                                <SvgIcon sx={{ fontSize: '60px', color: '#6366F1' }}>
+                                <SvgIcon sx={{ fontSize: '60px', color: 'primary.main' }}>
                                   <FontAwesomeIcon icon={faFileArrowDown} />
                                 </SvgIcon>
                               </Stack>
@@ -4555,138 +4386,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   )}
                                 />
 
-                                {/* <TextField
-                                  label="Summary"
-                                  value={summaryText}
-                                  onChange={(e) => setSummaryText(e.target.value)}
-                                  fullWidth
-                                  disabled={
-                                    selectedTicketFormDownload[0] !== '' &&
-                                    selectedTicketFormDownload.length > 0
-                                      ? false
-                                      : true
-                                  }
-                                  sx={{
-                                    flexGrow: 1,
-                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                      borderColor: 'neutral.200',
-                                    },
-                                    '& .MuiFormLabel-asterisk': {
-                                      color: 'error.main',
-                                    },
-                                    '& .MuiInputBase-root': {
-                                      overflow: 'hidden',
-                                    },
-                                    
-                                  }}
-                                /> */}
-
-                                {/* <Autocomplete
-                                  fullWidth
-                                  disabled={
-                                    selectedTicketFormDownload[0] !== '' &&
-                                    selectedTicketFormDownload.length > 0
-                                      ? false
-                                      : true
-                                  }
-                                  options={operationType
-                                    .map((type) => type.name)
-                                    .concat(selectedProjectDownload)}
-                                  onChange={handleProjectDownloadChange}
-                                  value={
-                                    selectedProjectDownload.length > 0 &&
-                                    selectedProjectDownload[0] !== ''
-                                      ? selectedProjectDownload[0]
-                                      : null
-                                  }
-                                  filterSelectedOptions
-                                  ChipProps={{
-                                    size: 'small',
-                                  }}
-                                  renderInput={(params) => (
-                                    <TextField
-                                      {...params}
-                                      label="Project"
-                                    />
-                                  )}
-                                /> */}
-
-                                {/* {!selectedLocations ? (
-                                  <Button
-                                    variant="outlined"
-                                    color="primary"
-                                    disabled={
-                                      selectedTicketFormDownload[0] !== '' &&
-                                      selectedTicketFormDownload.length > 0
-                                        ? false
-                                        : true
-                                    }
-                                    onClick={() => {
-                                      setMultipleLocationDrawer(true);
-                                    }}
-                                  >
-                                    Select Location(s)
-                                  </Button>
-                                ) : (
-                                  <Stack
-                                    flexDirection="row"
-                                    gap={2}
-                                    justifyContent="space-between"
-                                    alignItems="center"
-                                  >
-                                    <Stack
-                                      flexDirection="row"
-                                      gap={1}
-                                    >
-                                      {selectedLocationRows.length > 0 &&
-                                        selectedLocationRows
-                                          .slice(0, 3)
-                                          .map((locationId: string, index: number) => (
-                                            <Chip
-                                              sx={{
-                                                backgroundColor: 'primary.light',
-                                                color: 'primary.main',
-                                                height: '28px',
-                                              }}
-                                              onClick={() => {
-                                                setMultipleLocationDrawer(true);
-                                                handleShowSelected();
-                                              }}
-                                              key={index}
-                                              label={locationId}
-                                            />
-                                          ))}
-                                      {selectedLocationRows.length > 3 && (
-                                        <Chip
-                                          color="primary"
-                                          sx={{
-                                            height: '28px',
-                                          }}
-                                          onClick={() => {
-                                            setMultipleLocationDrawer(true);
-                                            handleShowSelected();
-                                          }}
-                                          label={'+ ' + (selectedLocationRows.length - 3) + ' more'}
-                                        />
-                                      )}
-                                    </Stack>
-                                    <Stack>
-                                      <Button
-                                        variant="text"
-                                        color="primary"
-                                        onClick={() => {
-                                          clearSelectionClose();
-                                          setSelectedLocations(false);
-                                          setSingleLocationSelected(false);
-                                          setLocationInputValue('');
-                                        }}
-                                      >
-                                        Clear All
-                                      </Button>
-                                    </Stack>
-                                  </Stack>
-                                )} */}
-
                                 {showDownloadProgress && (
                                   <LinearProgress
                                     variant="determinate"
@@ -4741,7 +4440,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               left: 0,
                               right: 0,
                               bottom: 0,
-                              border: hover1 ? '2px solid #6366F1' : 'none',
+                              border: hover1 ? `2px solid ${theme.palette.primary.main}` : 'none',
                               borderRadius: '20px',
                               pointerEvents: 'none',
                             }}
@@ -4753,12 +4452,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   {
                                     /* height: '80px',
                                   width: '80px',
-                                  backgroundColor: '#15B79E',
+                                  backgroundColor: 'success.main',
                                   borderRadius: '20px', */
                                   }
                                 }
                               >
-                                <SvgIcon sx={{ fontSize: '60px', color: '#15B79E' }}>
+                                <SvgIcon sx={{ fontSize: '60px', color: 'success.main' }}>
                                   <FontAwesomeIcon icon={faFileArrowUp} />
                                 </SvgIcon>
                               </Stack>
@@ -4905,7 +4604,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               >
                                 <StyledDataGrid
                                   className="editableDrawerTables"
-                                  //rows={isValidateDone ? errorRows : locationTaskAssign}
                                   rows={locationTaskAssign}
                                   columns={ticketsColumns}
                                   density={density}
@@ -4928,14 +4626,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
                                     },
                                   }}
-                                  // getRowClassName={(params) => {
-                                  //   // Highlight rows with errors when validation is shown
-                                  //   if (errorRows.some((err) => err.id === params.row.id)) {
-                                  //     return 'super-app-theme--error';
-                                  //   }
-                                  //   return `super-app-theme--${params.row.status}`;
-                                  // }}
-                                  getRowClassName={(params: any) =>
+                                  getRowClassName={(params: { row: { status: string } }) =>
                                     `super-app-theme--${params.row.status}`
                                   }
                                   pageSizeOptions={[25, 50, 100]}
@@ -4967,7 +4658,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       }),
                                     },
                                     toolbar: {
-                                      // setFilterButtonEl,
                                       setColumnsButtonEl,
                                       setFilterActive,
                                       loadingState: loading,
@@ -4996,7 +4686,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                     },
                                   }}
-                                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                                  onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                                     {
                                       newRowSelectionModel.length > 0
                                         ? setRowSelectionModel(true)
@@ -5016,7 +4706,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               >
                                 <StyledDataGrid
                                   className="editableDrawerTables"
-                                  //rows={isValidateDone ? errorRows : locationTaskAssign}
                                   rows={locationTaskAssign}
                                   columns={ticketsColumns}
                                   density={density}
@@ -5039,14 +4728,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
                                     },
                                   }}
-                                  // getRowClassName={(params) => {
-                                  //   // Highlight rows with errors when validation is shown
-                                  //   if (errorRows.some((err) => err.id === params.row.id)) {
-                                  //     return 'super-app-theme--error';
-                                  //   }
-                                  //   return `super-app-theme--${params.row.status}`;
-                                  // }}
-                                  getRowClassName={(params: any) =>
+                                  getRowClassName={(params: { row: { status: string } }) =>
                                     `super-app-theme--${params.row.status}`
                                   }
                                   pageSizeOptions={[25, 50, 100]}
@@ -5078,7 +4760,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       }),
                                     },
                                     toolbar: {
-                                      // setFilterButtonEl,
                                       setColumnsButtonEl,
                                       setFilterActive,
                                       loadingState: loading,
@@ -5107,7 +4788,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                     },
                                   }}
-                                  onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                                  onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                                     {
                                       newRowSelectionModel.length > 0
                                         ? setRowSelectionModel(true)
@@ -5118,113 +4799,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               </div>
                             )}
                           </>
-                          {/* <div
-                            style={{
-                              height: isErrorEditable
-                                ? 'calc(100vh - 156px)'
-                                : 'calc(100vh - 246px)',
-                              width: '100%',
-                            }}
-                          >
-                            <StyledDataGrid
-                              className="editableDrawerTables"
-                              //rows={isValidateDone ? errorRows : locationTaskAssign}
-                              rows={locationTaskAssign}
-                              columns={ticketsColumns}
-                              density={density}
-                              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                              disableVirtualization
-                              sx={dataGridStylesListView}
-                              pagination={showPagination}
-                              initialState={{
-                                pagination: {
-                                  paginationModel: {
-                                    pageSize: 100,
-                                  },
-                                },
-                                columns: {
-                                  columnVisibilityModel: {
-                                    plannedDate: true,
-                                  },
-                                },
-                                pinnedColumns: {
-                                  left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
-                                },
-                              }}
-                              getRowClassName={(params) => {
-                                // Highlight rows with errors when validation is shown
-                                if (
-                                  errorRows.some((err) => err.id === params.row.id)
-                                ) {
-                                  return 'super-app-theme--error';
-                                }
-                                return `super-app-theme--${params.row.status}`;
-                              }}
-                              // getRowClassName={(params) => `super-app-theme--${params.row.status}`}
-                              pageSizeOptions={[25, 50, 100]}
-                              checkboxSelection
-                              disableRowSelectionOnClick
-                              disableAggregation
-                              disableRowGrouping
-                              hideFooterRowCount
-                              hideFooter
-                              hideFooterSelectedRowCount
-                              onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                                if (params.reason === GridCellEditStopReasons.cellFocusOut) {
-                                  event.defaultMuiPrevented = true;
-                                }
-                              }}
-                              slots={{
-                                toolbar: CustomToolbar,
-                                noRowsOverlay: CustomNoRowsOverlay,
-                                noResultsOverlay: CustomNoResultOverlay,
-                              }}
-                              slotProps={{
-                                panel: {
-                                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                                  ...(isFilterActive === false && {
-                                    placement: 'bottom-end',
-                                  }),
-                                },
-                                toolbar: {
-                                  // setFilterButtonEl,
-                                  setColumnsButtonEl,
-                                  setFilterActive,
-                                  loadingState: loading,
-                                  RowSelectionModel: rowSelectionModel,
-                                  onCustomFilterButtonClick,
-                                  showCustomFilterButton: false,
-                                  appliedFilterCount, // Use memoized filter count here
-                                  resetFilters,
-                                  showCreateButton: false,
-                                  showFilterButton: false,
-                                  showColumnsButton: false,
-                                  showDensitySelector: false,
-                                  showTrashButton: true,
-                                  onTrashButtonClick: () => {
-                                    setDeleteDialog(true);
-                                  },
-                                  showEllipsisMenuButton: false,
-                                  showEllipsisButton: false,
-                                },
-                                columnsPanel: {
-                                  sx: {
-                                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                      {
-                                        display: 'none',
-                                      },
-                                  },
-                                },
-                              }}
-                              onRowSelectionModelChange={(newRowSelectionModel) => {
-                                {
-                                  newRowSelectionModel.length > 0
-                                    ? setRowSelectionModel(true)
-                                    : setRowSelectionModel(false);
-                                }
-                              }}
-                            />
-                          </div> */}
                         </Stack>
                       </Stack>
                     </Grid>
@@ -5257,7 +4831,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           gap={3}
                           alignItems="center"
                         >
-                          <SvgIcon sx={{ fontSize: '60px', color: '#6366F1' }}>
+                          <SvgIcon sx={{ fontSize: '60px', color: 'primary.main' }}>
                             <FontAwesomeIcon icon={faGears} />
                           </SvgIcon>
                           {!showProgress ? (
@@ -5304,8 +4878,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                     toggleMenu();
                                     setLocalStorage();
                                   }}
-                                  // Route not implemented - batches.index doesn't exist
-                                  // href={paths.dashboard.batches.index}
                                 >
                                   View Batch Process
                                 </Button>
@@ -5319,41 +4891,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               </Stack>
                             </>
                           )}
-                          {/* <Typography variant="h6">CSV Upload Successful</Typography>
-                          <Typography variant="body2">
-                            Your CSV file has been successfully uploaded, and the bulk update
-                            process has started.
-                            <br />
-                            Total Records Processed: 500
-                          </Typography>
-
-                          <Typography variant="body2">
-                            Please note that processing may take a few moments.
-                          </Typography>
-
-                          <Stack
-                            flexDirection="row"
-                            gap={2}
-                          >
-                            <Button
-                              variant="contained"
-                              color="primary"
-                              onClick={() => {
-                                toggleMenu();
-                                setLocalStorage();
-                              }}
-                              href={paths.dashboard.batches.index}
-                            >
-                              View Batch Process
-                            </Button>
-                            <Button
-                              variant="contained"
-                              color="primary"
-                              onClick={closeDrawer}
-                            >
-                              Go Back to Tickets List
-                            </Button>
-                          </Stack> */}
                         </Stack>
                       </Stack>
                     </Grid>
@@ -5388,7 +4925,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           setDeleteDialog(false);
         }}
         icon={faTrash}
-        iconBackgroundColor="#ff1100"
+        iconBackgroundColor={theme.palette.error.main}
         title={'Delete Ticket(s)'}
         content={'Are you sure you want to delete the selected ticket(s)?'}
         button1Text={'No'}
@@ -5408,7 +4945,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           setUploadDialog(false);
         }}
         icon={faFileArrowDown}
-        iconBackgroundColor="#37B7D9"
+        iconBackgroundColor={theme.palette.info.main}
         title={'Bulk Ticket(s) Upload'}
         content={'Are you sure, you want to upload 42 success tickets?'}
         button1Text={'No'}
@@ -5428,237 +4965,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           }
         }}
       />
-      {/* <CustomDrawer
-        isOpen={multipleLocationDrawer}
-        onClose={handleMultipleLocationDrawerClose}
-        title={'Create Ticket ad'}
-        subTitle={'Select Multiple Locations'}
-        contentPadding={0}
-        drawerWidth={1000}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                handleMultipleLocationDrawerClose();
-              }}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                handleMultipleLocationDrawerClose(), checkLocationData();
-                //showSnackbar('success', 'Details configured successfully');
-              }}
-              variant="contained"
-            >
-              Continue
-            </Button>
-          </>
-        }
-        content={
-          <>
-            {clearSelectionWarning && (
-              <Stack
-                direction="row"
-                gap={2}
-                justifyContent="space-between"
-                alignItems="center"
-                padding={2}
-                margin={2}
-                mb={0}
-                sx={{ backgroundColor: 'error.light', borderRadius: 1.5 }}
-              >
-                <Stack>
-                  <Typography
-                    variant="body1"
-                    color="text.primary"
-                  >
-                    Are you sure you want to clear the selection?
-                  </Typography>
-                </Stack>
-                <Stack
-                  direction="row"
-                  gap={2}
-                >
-                  <Button
-                    onClick={() => {
-                      setClearSelectionWarning(false);
-                    }}
-                    variant="text"
-                    sx={{ color: 'inherit' }}
-                    size="small"
-                  >
-                    No
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      if (selectedRows.length > 1) {
-                        showSnackbar('error', 'All selection(s) have been cleared');
-                      } else {
-                        showSnackbar('error', 'Selected location has been cleared');
-                      }
-                      clearSelectionClose();
-                    }}
-                    variant="contained"
-                    color="error"
-                    size="small"
-                  >
-                    Clear
-                  </Button>
-                </Stack>
-              </Stack>
-            )}
-            <div
-              style={{
-                height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
-              }}
-            >
-              <StyledDataGrid
-                filterModel={filterModel}
-                onFilterModelChange={(model: any) => setFilterModel(model)}
-                rows={
-                  showAllRows
-                    ? locationRowsAssign
-                    : locationRowsAssign.filter((row) => selectedRows.includes(row.id))
-                }
-                sx={dataGridStylesListView}
-                columns={assignLocationColumns}
-                density={density}
-                onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                pagination={showPaginationLocationAssign}
-                cellSelection
-                // className="editableDrawerTables"
-                getCellClassName={getCellClassName}
-                onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                  if (params.reason === GridCellEditStopReasons.cellFocusOut) {
-                    event.defaultMuiPrevented = true;
-                  }
-                }}
-                initialState={{
-                  pagination: {
-                    paginationModel: {
-                      pageSize: 100,
-                    },
-                  },
-                  // columns: {
-                  //   columnVisibilityModel: {
-                  //     assignee: false,
-                  //     plannedDate: false,
-                  //     priority: false,
-                  //   },
-                  // },
-                  // sorting: { sortModel: [{ field: 'locationId', sort: 'asc' }] },
-                }}
-                getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
-                checkboxSelection
-                checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}
-                paginationModel={paginationModel}
-                onPaginationModelChange={setPaginationModel}
-                disableRowSelectionOnClick
-                disableAggregation
-                disableRowGrouping
-                slots={{
-                  toolbar: CustomToolbar,
-                  noRowsOverlay: CustomNoRowsOverlay,
-                  noResultsOverlay: CustomNoResultOverlay,
-                }}
-                slotProps={{
-                  panel: {
-                    anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                    placement: 'bottom',
-                    ...(isFilterActive === false && {
-                      placement: 'bottom-end',
-                    }),
-                  },
-                  toolbar: {
-                    setFilterButtonEl,
-                    setColumnsButtonEl,
-                    setFilterActive,
-                    loadingState: loading,
-                    showCreateButton: false,
-                    RowSelectionModel: rowDrawerSelectionModel,
-                    onAllRowSelection: allRowDrawerSelection,
-                    allRowSelectionText: (
-                      <>
-                        All <strong>{selectedRows?.length}</strong> locations on this page are
-                        selected.
-                      </>
-                    ),
-                    allRowSelectionButtonText: allRowSelectionButtonText,
-                    allRowSelectionButtonVariant: 'text',
-                    allRowSelectionButtonClick: () => {
-                      clearAllRowSelection
-                        ? clearAllRowSelectionButton()
-                        : allRowSelectionButtonClick();
-                    },
-                    showTrashButton: false,
-                    showEllipsisMenuButton: false,
-                    showEllipsisButton: false,
-                    showExportButton: false,
-                    showColumnsButton: false,
-                    showDensitySelector: false,
-                    showCustomMenuButtonOnClick: true,
-                    drawerViewToolbarPadding: false,
-                    onClickCustomMenuButtonProps: {
-                      buttonText: `${selectedRows?.length} Selected`,
-                      endIcon: faAngleDown,
-                      buttonColor: 'inherit',
-                      buttonVariant: 'text',
-                      menuItems: [
-                        {
-                          title: 'Show Selected',
-                          onClick: handleShowSelected,
-                        },
-                        {
-                          title: 'Show All',
-                          onClick: handleShowAll,
-                        },
-                      ],
-                    },
-                    onSelectSingleButtonText: 'Clear Selection',
-                    onSelectSingleButtonClick: clearSelectionOpen,
-                    onSelectSingleButtonVariant: 'text',
-                    onSelectSingleButtonColor: 'primary',
-                  },
-                  columnsPanel: {
-                    sx: {
-                      [`& .MuiDataGrid-columnsManagement > label:first-child`]: {
-                        display: 'none',
-                      },
-                    },
-                  },
-                }}
-                rowSelectionModel={selectedRows}
-                onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                  if (newRowSelectionModel.length === 0) {
-                    setCheckboxSelectionVisibleOnly(true);
-                  }
-                  {
-                    newRowSelectionModel.length > 0
-                      ? setRowDrawerSelectionModel(true)
-                      : setRowDrawerSelectionModel(false);
-                  }
-                  checkboxSelectionVisibleOnly &&
-                  newRowSelectionModel.length >= paginationModel.pageSize
-                    ? setAllRowDrawerSelection(true)
-                    : setAllRowDrawerSelection(false);
-
-                  setSelectedRows(newRowSelectionModel);
-                  // Map the selected row IDs to their corresponding locationId
-                  const selectedLocationsIds = locationRows
-                    .filter((row) => newRowSelectionModel.includes(row.id))
-                    .map((row) => row.locationId);
-
-                  // Update the selected location IDs
-                  setSelectedLocationRows(selectedLocationsIds);
-                }}
-              />
-            </div>
-          </>
-        }
-      /> */}
     </>
   );
 };
