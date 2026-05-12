@@ -49,22 +49,16 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
       ? theme.palette.info.main
       : theme.palette.primary.main;
 
-  if (isKnownStatus) {
+  if (isKnownStatus || isLive) {
+    const label = isKnownStatus ? content.replace(/\.{3}$/, '') : 'Thinking';
     return (
       <Box
         sx={{
           display: 'flex',
           alignItems: 'center',
-          gap: 1.5,
-          px: 2,
-          py: 1,
-          borderLeft: `3px solid ${accent}`,
-          background: 'transparent',
-          '@keyframes accentPulse': {
-            '0%, 100%': { borderLeftColor: alpha(accent, 0.5) },
-            '50%': { borderLeftColor: accent },
-          },
-          animation: 'accentPulse 2s ease-in-out infinite',
+          gap: 2,
+          py: 1.5,
+          px: 1.5,
         }}
       >
         <CircularProgress size={14} thickness={5} sx={{ color: accent }} />
@@ -72,11 +66,39 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
           variant="body2"
           sx={{
             fontSize: 14,
-            color: theme.palette.text.secondary,
+            fontWeight: 500,
             fontStyle: 'italic',
+            color: 'text.secondary',
+            // animation: 'blink 2s ease-in-out infinite',
+            '& .dots': {
+              '@keyframes dotPulse': {
+                '0%': { content: '""' },
+                '25%': { content: '"."' },
+                '50%': { content: '".."' },
+                '75%': { content: '"..."' },
+              },
+            },
           }}
         >
-          {content}
+          {label}
+          <Box
+            component="span"
+            sx={{
+              '&::after': {
+                content: '"..."',
+                display: 'inline-block',
+                width: '1.5em',
+                textAlign: 'left',
+                '@keyframes dots': {
+                  '0%': { content: '""' },
+                  '25%': { content: '"."' },
+                  '50%': { content: '".."' },
+                  '75%, 100%': { content: '"..."' },
+                },
+                animation: 'dots 1.2s steps(1) infinite',
+              },
+            }}
+          />
         </Typography>
       </Box>
     );
@@ -85,10 +107,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
   return (
     <Box
       sx={{
-        borderTop: isStreaming ? 'none' : `1px solid ${theme.palette.divider}`,
         background: 'transparent',
-        border: `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
-        borderRadius: '0px 0px 15px 15px',
         transition: 'background 0.25s ease',
       }}
     >

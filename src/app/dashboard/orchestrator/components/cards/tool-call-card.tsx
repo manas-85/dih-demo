@@ -59,8 +59,8 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
     <Box
       sx={{
         px: 2,
-        py: 1,
-        borderTop: isStreaming ? 'none' : `1px solid ${theme.palette.divider}`,
+        py: 1.5,
+        borderTop: isStreaming ? 'none' : `1px solid ${alpha(theme.palette.text.secondary,0.2)}`,
         background: 'transparent',
         display: 'flex',
         alignItems: 'center',

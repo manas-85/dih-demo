@@ -129,9 +129,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const hasFieldInfo = !!message.fieldInfo;
   const hasError = !!message.error;
   const hasToolCalls = !!message.toolCalls && message.toolCalls.length > 0;
-  // Suppress the "calling tool / executing tool" status spinner once the user
-  // has interrupted — those indicators describe an active backend operation
-  // that no longer applies after Stop.
+  const hasToolResults = !!message.toolResults && message.toolResults.length > 0;
   const hasStatus = message.isStreaming && !isInterrupted && !!message.status;
   // The streaming cursor (blinking caret in the markdown body) is purely
   // cosmetic; freeze it on interrupt so the partial text reads as "final".
@@ -204,7 +202,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
         )}
 
         {/* Response bubble — thinking + text + tool calls all inside */}
-        {(hasContent || hasBlocks || hasToolCalls || hasThinking) && (
+        {(hasContent || hasBlocks || hasToolResults || hasThinking) && (
           <Box
             sx={{
               mt: hasProgress ? 1.5 : 0,
@@ -296,28 +294,24 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           <FormCard formData={message.formData!} theme={theme} onSubmit={onFormSubmit} />
         )}
 
-        {/* Status indicator (agent state) */}
+        {/* Status indicator (agent state) — bare, no bubble */}
         {hasStatus && (
-          <Box sx={{ mt: hasContent || hasProgress || hasToolCalls ? 1 : 0 }}>
-            <StatusIndicator
-              status={message.status!}
-              theme={theme}
-              executionMode={executionMode}
-            />
-          </Box>
+          <StatusIndicator
+            status={message.status!}
+            theme={theme}
+            executionMode={executionMode}
+          />
         )}
 
         {/* Initial loading state — suppressed once interrupted so the user
             doesn't see "Processing..." linger after they hit Stop. */}
-        {!hasContent && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && !isInterrupted && (
-          <Box sx={{ mt: 0.25 }}>
-            <ThinkingIndicator
-              content="Processing..."
-              theme={theme}
-              isLive
-              executionMode={executionMode}
-            />
-          </Box>
+        {!hasContent && !hasBlocks && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && !isInterrupted && (
+          <ThinkingIndicator
+            content="Processing..."
+            theme={theme}
+            isLive
+            executionMode={executionMode}
+          />
         )}
 
         {/* Interrupted indicator — calm, low-emphasis line shown when the user
