@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Autocomplete, TextField, CircularProgress, Box, Typography, Chip, Paper, InputAdornment, IconButton } from '@mui/material';
-import { Search as SearchIcon, Clear as ClearIcon } from '@mui/icons-material';
+import SearchIcon from '@mui/icons-material/Search';
+import ClearIcon from '@mui/icons-material/Clear';
 import { debounce } from '@/lib/utils/helpers';
 import { env } from '@/lib/utils/environment';
 import { handleApiCall, handleApiError } from '@/lib/utils/axios-error-handler';

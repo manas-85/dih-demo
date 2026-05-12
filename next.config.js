@@ -179,6 +179,7 @@ const nextConfig = {
     // Image sizes for smaller images (thumbnails, icons)
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
   },
+  turbopack: {},
   webpack: (config, { isServer }) => {
     // Exclude test files from build
     config.module.rules.push({

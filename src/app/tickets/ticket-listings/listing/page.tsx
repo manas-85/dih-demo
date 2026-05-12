@@ -124,6 +124,7 @@ import AdvancedFiltersPanel, {
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
 import { useMemo } from 'react';
+import { AssigneeAutocomplete } from './assignee-autocomplete';
 import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
@@ -615,22 +616,6 @@ const Page = () => {
     }
     preventPanelOpen = true; // Set the flag to prevent panel opening
   };
-  // Memoize applied filter count to avoid unnecessary re-renders
-  // const appliedFilterCount = useMemo(() => {
-  //   let count = 0;
-
-  //   Object.keys(appliedFilters).forEach((key) => {
-  //     const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-  //     if (Array.isArray(filterValue) && filterValue.length > 0) {
-  //       count += filterValue.length; // Count each individual filter in the array
-  //     } else if (filterValue && !Array.isArray(filterValue)) {
-  //       count += 1; // Count date or other non-array filters as 1
-  //     }
-  //   });
-
-  //   return count;
-  // }, [appliedFilters]); // Only recalculate the filter count when appliedFilters change
 
   const handleDockChange = (isDockedToLeft: boolean) => {
     setIsDocktToLeft(isDockedToLeft);
@@ -755,7 +740,7 @@ const Page = () => {
     localStorage.setItem('TicketStatus', params.row.status);
   };
 
-  const columns: GridColDef[] = [
+  const columns: GridColDef[] = useMemo(() => [
     {
       field: 'ticket',
       headerName: 'Ticket ID',
@@ -811,43 +796,6 @@ const Page = () => {
               >
                 {params.value}
               </Link>
-              {/* <Link
-                component={RouterLink}
-                href={paths.dashboard.tickets.summary.index}
-                onClick={() => {
-                  if (params.row.ticketForm === 'Preventive Maintenance') {
-                    localStorage.setItem('workFlow', 'Preventive Maintenance');
-                  } else if (params.row.ticketForm === 'Corrective Maintenance') {
-                    localStorage.setItem('workFlow', 'Corrective Maintenance');
-                  } else if (params.row.ticketForm === 'Operational Visit') {
-                    localStorage.setItem('workFlow', 'Operational Visit');
-                  } else if (params.row.ticketForm === 'Site Assessment') {
-                    localStorage.setItem('workFlow', 'Site Assessment');
-                  } else if (params.row.ticketForm === 'SAR') {
-                    localStorage.setItem('workFlow', 'SAR');
-                  } else if (params.row.ticketForm === 'C&I Acceptance') {
-                    localStorage.setItem('workFlow', 'C&I Acceptance');
-                  } else if (params.row.ticketForm === 'PAC') {
-                    localStorage.setItem('workFlow', 'PAC');
-                  } else if (params.row.ticketForm === 'Backhaul Troubleshooting') {
-                    localStorage.setItem('workFlow', 'Backhaul Troubleshooting');
-                  } else if (params.row.ticketForm === 'Site Access Management') {
-                    localStorage.setItem('workFlow', 'Site Access Management');
-                  } else if (params.row.ticketForm === 'Performance Testing') {
-                    localStorage.setItem('workFlow', 'Performance Testing');
-                  } else if (params.row.ticketForm === 'Performance Check') {
-                    localStorage.setItem('workFlow', 'Performance Check');
-                  } else if (params.row.ticketForm === 'Asset Decommissioning') {
-                    localStorage.setItem('workFlow', 'Asset Decommissioning');
-                  } else if (params.row.ticketForm === 'Asset Audit') {
-                    localStorage.setItem('workFlow', 'Asset Audit');
-                  }
-                  localStorage.setItem('TicketID', params.value);
-                  localStorage.setItem('TicketStatus', params.row.status);
-                }}
-              >
-                {params.value}
-              </Link> */}
               <Tooltip title={params.row.description} placement='right'>
                 <SvgIcon
                   className='descriptionIcon'
@@ -1115,7 +1063,7 @@ const Page = () => {
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
+                              backgroundColor: colorMap.get(index) ?? 'background.paper',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1135,7 +1083,7 @@ const Page = () => {
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                              backgroundColor: colorMap.get(params.row.id) ?? 'background.paper',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1279,7 +1227,8 @@ const Page = () => {
         </>
       ),
     },
-  ];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [loading, isFeatureEnabled, drawerOpenResponsiveWidth, drawerCloseResponsiveWidth, storedDateFormat, theme]);
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
@@ -1342,6 +1291,8 @@ const Page = () => {
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
+
+  const colorMap = useMemo(() => new Map(avatarBackgroundColors.map(c => [c.id, c.color])), [avatarBackgroundColors]);
 
   const [createDrawer, setCreateDrawer] = React.useState(false);
 
@@ -1515,7 +1466,7 @@ const Page = () => {
             sx={{
               width: 24,
               height: 24,
-              backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
+              backgroundColor: colorMap.get(option.id) ?? 'background.paper',
             }}
           >
             {generateAvatarInitials(option.name)}
@@ -1671,7 +1622,7 @@ const Page = () => {
             sx={{
               width: 24,
               height: 24,
-              backgroundColor: avatarBackgroundColors.find(color => color.id === intoNum)?.color || '#FFFFFF',
+              backgroundColor: colorMap.get(intoNum) ?? 'background.paper',
             }}
           >
             {generateAvatarInitials(key)}
@@ -1776,7 +1727,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
+                          backgroundColor: colorMap.get(index) ?? 'warning.lighter',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -1794,7 +1745,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
+                          backgroundColor: colorMap.get(index) ?? 'warning.lighter',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -1956,7 +1907,7 @@ const Page = () => {
     }
   };
 
-  const assignLocationColumns: GridColDef[] = [
+  const assignLocationColumns: GridColDef[] = useMemo(() => [
     {
       field: 'locationId',
       headerName: 'Location ID',
@@ -2084,344 +2035,8 @@ const Page = () => {
         );
       },
     },
-    // {
-    //   field: 'assignee',
-    //   headerName: 'Assignee(s)',
-    //   minWidth: 230,
-    //   flex: 0.1,
-    //   // editable: true,
-    //   display: 'flex',
-    //   renderHeader: () => {
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={150}
-    //           />
-    //         ) : (
-    //           <Typography
-    //             variant="subtitle2"
-    //             fontWeight={600}
-    //           >
-    //             Assignee(s)
-    //           </Typography>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderCell: (params: GridRenderCellParams) => (
-    //     <>
-    //       <Box>
-    //         <Stack
-    //           direction="row"
-    //           gap={0.5}
-    //           alignItems="center"
-    //           sx={{
-    //             '& .MuiAvatar-circular.MuiAvatar-colorDefault': {
-    //               width: 24,
-    //               height: 24,
-    //               marginLeft: 0,
-    //             },
-    //           }}
-    //         >
-    //           {params.value.length > 1 ? (
-    //             <AvatarGroup max={3}>
-    //               {params.value.map((item: string, index: number) => (
-    //                 <div
-    //                   key={index}
-    //                   style={{ display: 'flex', alignItems: 'center' }}
-    //                 >
-    //                   <Avatar
-    //                     sx={{
-    //                       width: 24,
-    //                       height: 24,
-    //                       marginRight: '0 !important',
-    //                       backgroundColor:
-    //                         avatarBackgroundColors.find((color) => color.id === index)?.color ||
-    //                         '#FFFFFF',
-    //                     }}
-    //                   >
-    //                     {generateAvatarInitials(item)}
-    //                   </Avatar>
-    //                 </div>
-    //               ))}
-    //             </AvatarGroup>
-    //           ) : params.value && params.value.length === 1 ? ( // Check if params.value is truthy and non-empty
-    //             <div style={{ display: 'flex', alignItems: 'center' }}>
-    //               <Avatar
-    //                 sx={{
-    //                   width: 24,
-    //                   height: 24,
-    //                   mr: 1,
-    //                   backgroundColor:
-    //                     avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-    //                     '#F9EBB2',
-    //                 }}
-    //               >
-    //                 {generateAvatarInitials(params.value)}
-    //               </Avatar>
-    //               {params.value}
-    //             </div>
-    //           ) : (
-    //             <Typography
-    //               variant="body2"
-    //               color="text.secondary"
-    //             >
-    //               Please Select
-    //             </Typography>
-    //           )}
-    //         </Stack>
-    //       </Box>
-    //     </>
-    //   ),
-    //   renderEditCell: renderEditInputCell,
-    //   valueSetter: (value, row) => {
-    //     console.log(value);
-    //     let newValue = value;
-    //     if (typeof value === 'string') {
-    //       newValue = value.split(',');
-    //     }
-    //     return { ...row, assignee: newValue };
-    //   },
-    // },
-    // {
-    //   field: 'plannedDate',
-    //   headerName: 'Planned Date',
-    //   minWidth: 120,
-    //   flex: 0.1,
-    //   display: 'flex',
-    //   // editable: true,
-    //   type: 'date',
-    //   pastedValueParser: (value, params) => {
-    //     return validateDateFormat(value) ? new Date(value) : params.value;
-    //   },
-    //   renderHeader: () => {
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={100}
-    //           />
-    //         ) : (
-    //           <Typography
-    //             variant="subtitle2"
-    //             fontWeight={600}
-    //           >
-    //             Planned Date
-    //           </Typography>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderCell: (params: GridRenderCellParams) => {
-    //     const isEdited = editedCells[params.id]?.plannedDate;
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={150}
-    //           />
-    //         ) : (
-    //           <Box
-    //             sx={{
-    //               display: 'flex',
-    //               alignItems: 'center',
-    //               width: '100%',
-    //               height: '100%',
-    //               backgroundColor: isEdited ? '#EDFCF2' : 'inherit', // Light green if edited
-    //             }}
-    //           >
-    //             {formatCustomCompleteDate(params.value, storedDateFormat)}
-    //           </Box>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderEditCell: (params) => (
-    //     <TextField
-    //       type="date"
-    //       sx={{ '& .MuiInputBase-input': { paddingTop: '16px', paddingBottom: '16px' } }}
-    //       value={params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : ''}
-    //       onChange={(e) => {
-    //         const newValue = e.target.value ? new Date(e.target.value) : null;
-    //         params.row[params.field] = newValue;
-
-    //         const updatedRowAssign = locationRowsAssign.map((item) => {
-    //           if (item.id === params.id) {
-    //             return params.row; // Replace the object with the updated row where id matches
-    //           } else {
-    //             return item; // Keep the other objects unchanged
-    //           }
-    //         });
-
-    //         setLocationRowsAssign(updatedRowAssign);
-
-    //         params.api.setEditCellValue(
-    //           {
-    //             id: params.id,
-    //             field: params.field,
-    //             value: newValue,
-    //           },
-    //           e
-    //         );
-
-    //         // Track the edited state
-    //         setEditedCells((prev) => ({
-    //           ...prev,
-    //           [params.id as string]: {
-    //             ...prev[params.id as string],
-    //             [params.field]: true,
-    //           },
-    //         }));
-
-    //         params.api.stopCellEditMode({ id: params.id, field: params.field }); // Close the editor after selecting
-    //       }}
-    //       fullWidth
-    //     />
-    //   ),
-    // },
-    // {
-    //   field: 'priority',
-    //   headerName: 'Priority',
-    //   minWidth: 120,
-    //   flex: 0.1,
-    //   // editable: true,
-    //   renderCell: (params: GridRenderCellParams) => {
-    //     let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-    //     switch (params.value) {
-    //       case 'High':
-    //         color = 'warning';
-    //         break;
-    //       case 'Medium':
-    //         color = 'primary';
-    //         break;
-    //       case 'Low':
-    //         color = 'info';
-    //         break;
-    //       case 'Critical':
-    //         color = 'error';
-    //         break;
-    //       default:
-    //         color = 'secondary';
-    //     }
-
-    //     return (
-    //       <Box
-    //         sx={{
-    //           padding: '4px',
-    //           borderRadius: '4px',
-    //           lineHeight: '44px',
-    //         }}
-    //       >
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={80}
-    //           />
-    //         ) : (
-    //           <SeverityPill
-    //             sx={(theme) => ({
-    //               color: theme.palette[color].main,
-    //               backgroundColor:
-    //                 theme.palette.mode === 'dark'
-    //                   ? 'transparent'
-    //                   : convertHexToRGBA(theme.palette[color].main, 0.2),
-    //               borderColor: theme.palette[color].main,
-    //               borderStyle: 'solid',
-    //               borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-    //             })}
-    //           >
-    //             {params.value}
-    //           </SeverityPill>
-    //         )}
-    //       </Box>
-    //     );
-    //   },
-    //   renderHeader: () => {
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={100}
-    //           />
-    //         ) : (
-    //           <Typography
-    //             variant="subtitle2"
-    //             fontWeight={600}
-    //           >
-    //             Priority
-    //           </Typography>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderEditCell: (params) => (
-    //     <Select
-    //       value={params.value}
-    //       sx={{ '& .MuiTypography-root': { fontSize: '14px' } }}
-    //       onChange={(e) => {
-    //         const newValue = e.target.value;
-    //         params.row[params.field] = newValue;
-
-    //         const updatedRowAssign = locationRowsAssign.map((item) => {
-    //           if (item.id === params.id) {
-    //             return params.row; // Replace the object with the updated row where id matches
-    //           } else {
-    //             return item; // Keep the other objects unchanged
-    //           }
-    //         });
-
-    //         setLocationRowsAssign(updatedRowAssign);
-
-    //         params.api.setEditCellValue(
-    //           {
-    //             id: params.id,
-    //             field: params.field,
-    //             value: newValue,
-    //           },
-    //           e
-    //         );
-
-    //         // Track the edited state
-    //         setEditedCells((prev) => ({
-    //           ...prev,
-    //           [params.id as string]: {
-    //             ...prev[params.id as string],
-    //             [params.field]: true,
-    //           },
-    //         }));
-
-    //         params.api.stopCellEditMode({ id: params.id, field: params.field }); // Close the editor after selecting
-    //         // Apply a temporary style to indicate that the cell was edited
-    //         const cell = params.api.getCellElement(params.id, params.field);
-    //         if (cell) {
-    //           cell.style.backgroundColor = '#EDFCF2'; // Light green to indicate edit
-    //         }
-    //       }}
-    //       renderValue={(selected) => <Typography>{selected}</Typography>}
-    //       fullWidth
-    //     >
-    //       {['Critical', 'High', 'Medium', 'Low'].map((priority) => (
-    //         <MenuItem
-    //           key={priority}
-    //           value={priority}
-    //         >
-    //           <Typography sx={{ fontSize: '14px' }}>{priority}</Typography>
-    //         </MenuItem>
-    //       ))}
-    //     </Select>
-    //   ),
-    // },
-  ];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [loading, storedDateFormat]);
 
   // Location Drawer End
 
@@ -2543,62 +2158,14 @@ const Page = () => {
                       <TableCell>
                         <Stack direction='row' gap={2} className='autocompleteStack'>
                           <Stack direction='row' alignItems='center' gap={1}>
-                            <Autocomplete
-                              className='selectAssigneeAutocomplete'
-                              multiple
+                            <AssigneeAutocomplete
                               options={users}
-                              sx={{ width: '100%' }}
-                              getOptionLabel={user => user.name}
                               value={assigneeCount}
-                              onChange={(_event, newValue) => {
-                                setAssigneeCount(newValue);
-                              }}
-                              //defaultValue={[users[1], users[2]]}
-                              isOptionEqualToValue={(option, value) => option.id === value.id}
+                              onChange={setAssigneeCount}
+                              placeholder='Select Assignee'
+                              colorMap={colorMap}
                               renderOption={renderOption}
-                              renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                              renderTags={(value, getTagProps) => (
-                                <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                                  {assigneeCount.length > 3 ? (
-                                    <AvatarGroup max={6}>
-                                      {value.map((user, index) => (
-                                        <Tooltip title={user.name} key={index}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '0 !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                        </Tooltip>
-                                      ))}
-                                    </AvatarGroup>
-                                  ) : (
-                                    value.map((user, index) => (
-                                      <>
-                                        <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '6px !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                          {user.name}
-                                        </Stack>
-                                      </>
-                                    ))
-                                  )}
-                                </div>
-                              )}
+                              generateAvatarInitials={generateAvatarInitials}
                             />
                           </Stack>
                         </Stack>
@@ -2741,62 +2308,14 @@ const Page = () => {
                       <TableCell>
                         <Stack direction='row' gap={2} className='autocompleteStack'>
                           <Stack direction='row' alignItems='center' gap={1}>
-                            <Autocomplete
-                              className='selectAssigneeAutocomplete'
-                              multiple
+                            <AssigneeAutocomplete
                               options={users}
-                              sx={{ width: '100%' }}
-                              getOptionLabel={user => user.name}
                               value={assigneeCount}
-                              onChange={(_event, newValue) => {
-                                setAssigneeCount(newValue);
-                              }}
-                              //defaultValue={[users[1], users[2]]}
-                              isOptionEqualToValue={(option, value) => option.id === value.id}
+                              onChange={setAssigneeCount}
+                              placeholder='Select Assignee'
+                              colorMap={colorMap}
                               renderOption={renderOption}
-                              renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                              renderTags={(value, getTagProps) => (
-                                <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                                  {assigneeCount.length > 3 ? (
-                                    <AvatarGroup max={6}>
-                                      {value.map((user, index) => (
-                                        <Tooltip title={user.name} key={index}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '0 !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                        </Tooltip>
-                                      ))}
-                                    </AvatarGroup>
-                                  ) : (
-                                    value.map((user, index) => (
-                                      <>
-                                        <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '6px !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                          {user.name}
-                                        </Stack>
-                                      </>
-                                    ))
-                                  )}
-                                </div>
-                              )}
+                              generateAvatarInitials={generateAvatarInitials}
                             />
                           </Stack>
                         </Stack>
@@ -2965,62 +2484,14 @@ const Page = () => {
                   <TableCell>
                     <Stack direction='row' gap={2} className='autocompleteStack'>
                       <Stack direction='row' alignItems='center' gap={1}>
-                        <Autocomplete
-                          className='selectAssigneeAutocomplete'
-                          multiple
+                        <AssigneeAutocomplete
                           options={users}
-                          sx={{ width: '100%' }}
-                          getOptionLabel={user => user.name}
                           value={assigneeCount}
-                          onChange={(_event, newValue) => {
-                            setAssigneeCount(newValue);
-                          }}
-                          //defaultValue={[users[1], users[2]]}
-                          isOptionEqualToValue={(option, value) => option.id === value.id}
+                          onChange={setAssigneeCount}
+                          placeholder='Select Assignee'
+                          colorMap={colorMap}
                           renderOption={renderOption}
-                          renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                          renderTags={(value, getTagProps) => (
-                            <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                              {assigneeCount.length > 3 ? (
-                                <AvatarGroup max={6}>
-                                  {value.map((user, index) => (
-                                    <Tooltip title={user.name} key={index}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '0 !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                    </Tooltip>
-                                  ))}
-                                </AvatarGroup>
-                              ) : (
-                                value.map((user, index) => (
-                                  <>
-                                    <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '6px !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                      {user.name}
-                                    </Stack>
-                                  </>
-                                ))
-                              )}
-                            </div>
-                          )}
+                          generateAvatarInitials={generateAvatarInitials}
                         />
                       </Stack>
                     </Stack>
@@ -3125,62 +2596,14 @@ const Page = () => {
                   <TableCell>
                     <Stack direction='row' gap={2} className='autocompleteStack'>
                       <Stack direction='row' alignItems='center' gap={1}>
-                        <Autocomplete
-                          className='selectAssigneeAutocomplete'
-                          multiple
+                        <AssigneeAutocomplete
                           options={users}
-                          sx={{ width: '100%' }}
-                          getOptionLabel={user => user.name}
                           value={assigneeCount}
-                          onChange={(_event, newValue) => {
-                            setAssigneeCount(newValue);
-                          }}
-                          //defaultValue={[users[1], users[2]]}
-                          isOptionEqualToValue={(option, value) => option.id === value.id}
+                          onChange={setAssigneeCount}
+                          placeholder='Select Assignee'
+                          colorMap={colorMap}
                           renderOption={renderOption}
-                          renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                          renderTags={(value, getTagProps) => (
-                            <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                              {assigneeCount.length > 3 ? (
-                                <AvatarGroup max={6}>
-                                  {value.map((user, index) => (
-                                    <Tooltip title={user.name} key={index}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '0 !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                    </Tooltip>
-                                  ))}
-                                </AvatarGroup>
-                              ) : (
-                                value.map((user, index) => (
-                                  <>
-                                    <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '6px !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                      {user.name}
-                                    </Stack>
-                                  </>
-                                ))
-                              )}
-                            </div>
-                          )}
+                          generateAvatarInitials={generateAvatarInitials}
                         />
                       </Stack>
                     </Stack>
@@ -3258,62 +2681,14 @@ const Page = () => {
               <TableCell>
                 <Stack direction='row' gap={2} className='autocompleteStack'>
                   <Stack direction='row' alignItems='center' gap={1}>
-                    <Autocomplete
-                      className='selectAssigneeAutocomplete'
-                      multiple
+                    <AssigneeAutocomplete
                       options={employee}
-                      sx={{ width: '100%' }}
-                      getOptionLabel={user => user.name}
                       value={employeeCount}
-                      onChange={(_event, newValue) => {
-                        setEmployeeCount(newValue);
-                      }}
-                      //defaultValue={[users[1], users[2]]}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      onChange={setEmployeeCount}
+                      placeholder='Select Employee(s)'
+                      colorMap={colorMap}
                       renderOption={renderOption}
-                      renderInput={params => <TextField {...params} placeholder={employeeCount.length == 0 ? 'Select Employee(s)' : ''} />}
-                      renderTags={(value, getTagProps) => (
-                        <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                          {employeeCount.length > 3 ? (
-                            <AvatarGroup max={6}>
-                              {value.map((user, index) => (
-                                <Tooltip title={user.name} key={index}>
-                                  <Avatar
-                                    key={index}
-                                    sx={{
-                                      width: 24,
-                                      height: 24,
-                                      marginRight: '0 !important',
-                                      backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                    }}
-                                  >
-                                    {generateAvatarInitials(user.name)}
-                                  </Avatar>
-                                </Tooltip>
-                              ))}
-                            </AvatarGroup>
-                          ) : (
-                            value.map((user, index) => (
-                              <>
-                                <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                  <Avatar
-                                    key={index}
-                                    sx={{
-                                      width: 24,
-                                      height: 24,
-                                      marginRight: '6px !important',
-                                      backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                    }}
-                                  >
-                                    {generateAvatarInitials(user.name)}
-                                  </Avatar>
-                                  {user.name}
-                                </Stack>
-                              </>
-                            ))
-                          )}
-                        </div>
-                      )}
+                      generateAvatarInitials={generateAvatarInitials}
                     />
                   </Stack>
                 </Stack>
@@ -3472,19 +2847,6 @@ const Page = () => {
                 />
               </TableCell>
             </TableRow>
-            {/* <TableRow>
-              <TableCell>Attachments</TableCell>
-              <TableCell>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption="Upload files (PDF, DOCX, PNG, JPG) – Max size: 10MB"
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
-              </TableCell>
-            </TableRow> */}
           </>
         );
       default:
@@ -3704,7 +3066,7 @@ const Page = () => {
               avatarIcon={faListCheck}
               showAvatarLeft={true}
               cardHeight='88px'
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white')}
               avatarIconHeight={30}
               avatarIconWidth={30}
               iconColor='primary.main'
@@ -3716,7 +3078,7 @@ const Page = () => {
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white')}
               avatarIcon={faClock}
               avatarIconHeight={30}
               avatarIconWidth={30}
@@ -3734,7 +3096,7 @@ const Page = () => {
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white')}
               avatarIcon={faFileCircleQuestion}
               avatarIconHeight={30}
               avatarIconWidth={30}
@@ -3752,7 +3114,7 @@ const Page = () => {
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white')}
               avatarIcon={faCircleCheck}
               avatarIconHeight={30}
               avatarIconWidth={30}
@@ -3788,10 +3150,10 @@ const Page = () => {
               },
               // Add these new styles for row hover effects
               '& .MuiDataGrid-row:hover': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                backgroundColor: theme.palette.mode === 'dark' ? theme.palette.action.hover : theme.palette.action.hover,
 
                 '& .MuiDataGrid-cell--pinnedRight': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.action.hover : theme.palette.action.hover,
                 },
               },
               '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
@@ -4042,7 +3404,7 @@ const Page = () => {
         isOpen={isArchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#ff1100'
+        iconBackgroundColor='error.main'
         title={'Delete Ticket'}
         content={'Are you sure you want to delete this ticket?'}
         button1Text={'No'}
@@ -4059,7 +3421,7 @@ const Page = () => {
         isOpen={isUnarchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#ff1100'
+        iconBackgroundColor='error.main'
         title={'Delete Ticket(s)'}
         content={'Are you sure you want to delete the selected ticket(s)?'}
         button1Text={'No'}
@@ -4089,37 +3451,6 @@ const Page = () => {
             >
               Cancel
             </Button>
-            {/* <LoadingButton
-              loading={buttonLoading}
-              loadingPosition="center"
-              onClick={() => {
-                loadingButtonTimer();
-                showSnackbar('success', 'The ticket has been successfully created.');
-              }}
-              variant="outlined"
-              disabled={
-                ((selectedTicketForm[0] === 'Preventive Maintenance' ||
-                  selectedTicketForm[0] === 'Asset Decommissioning') &&
-                  locationInputValue != '' &&
-                  assigneeCount.length > 0 &&
-                  priority != '') ||
-                (selectedTicketForm[0] === 'Operational Visit' &&
-                  selectedVehicle.length > 0 &&
-                  employeeCount.length > 0 &&
-                  isStartDate != null &&
-                  isEndDate != null &&
-                  selectedTravelFrom.length > 0 &&
-                  selectedTravelTo.length > 0) ||
-                (selectedTicketForm[0] === 'Asset Audit' &&
-                  locationInputValue != '' &&
-                  assigneeCount.length > 0) ||
-                selectedLocations
-                  ? false
-                  : true
-              }
-            >
-              Save and Create another
-            </LoadingButton> */}
             <Button
               onClick={() => {
                 // createDrawerClose();
@@ -4251,242 +3582,6 @@ const Page = () => {
         selectedRows={selectedRows}
         setSelectedRows={setSelectedRows}
       />
-      {/* <CustomDrawer
-        isOpen={openDrawer}
-        onClose={locationDrawerClose}
-        title={'Create Ticket'}
-        subTitle={'Select Multiple Locations'}
-        contentPadding={0}
-        drawerWidth={'50vw'}
-       // drawerWidth={1000}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                locationDrawerClose();
-              }}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                locationDrawerClose(), checkLocationData();
-                //showSnackbar('success', 'Details configured successfully');
-              }}
-              variant="contained"
-            >
-              Continue
-            </Button>
-          </>
-        }
-        content={
-          <>
-            {clearSelectionWarning && (
-              <Stack
-                direction="row"
-                gap={2}
-                justifyContent="space-between"
-                alignItems="center"
-                padding={2}
-                margin={2}
-                mb={0}
-                sx={{
-                  backgroundColor: (theme) =>
-                    theme.palette.mode === 'dark' ? 'error.dark' : 'error.light',
-                  borderRadius: 1.5,
-                }}
-              >
-                <Stack>
-                  <Typography
-                    variant="body1"
-                    color="text.primary"
-                  >
-                    Are you sure you want to clear the selection?
-                  </Typography>
-                </Stack>
-                <Stack
-                  direction="row"
-                  gap={2}
-                >
-                  <Button
-                    onClick={() => {
-                      setClearSelectionWarning(false);
-                    }}
-                    variant="text"
-                    sx={{ color: 'inherit' }}
-                    size="small"
-                  >
-                    No
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      if (selectedRows.length > 1) {
-                        showSnackbar('error', 'All selection(s) have been cleared');
-                      } else {
-                        showSnackbar('error', 'Selected location has been cleared');
-                      }
-                      clearSelectionClose();
-                    }}
-                    variant="contained"
-                    color="error"
-                    size="small"
-                  >
-                    Clear
-                  </Button>
-                </Stack>
-              </Stack>
-            )}
-            <div
-              style={{
-                height: clearSelectionWarning ? 'calc(100vh - 178px)' : 'calc(100vh - 94px)',
-              }}
-            >
-              <StyledDataGrid
-                columns={assignLocationColumns}
-                rows={
-                  showAllRows
-                    ? locationRowsAssign
-                    : locationRowsAssign.filter((row) => selectedRows.includes(row.id))
-                }
-                sx={dataGridStylesListView}
-                density={density}
-                onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                pagination={showPaginationLocationAssign}
-                initialState={{
-                  pagination: {
-                    paginationModel: {
-                      pageSize: 100,
-                    },
-                  },
-                  // columns: {
-                  //   columnVisibilityModel: {
-                  //     assignee: false,
-                  //     plannedDate: false,
-                  //     priority: false,
-                  //   },
-                  // },
-                  // sorting: { sortModel: [{ field: 'locationId', sort: 'asc' }] },
-                }}
-                filterModel={filterModel}
-                onFilterModelChange={(model: GridFilterModel) => setFilterModel(model)}
-                cellSelection
-                // className="editableDrawerTables"
-                getCellClassName={getCellClassName}
-                onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                  if (params.reason === GridCellEditStopReasons.cellFocusOut) {
-                    event.defaultMuiPrevented = true;
-                  }
-                }}
-                getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
-                checkboxSelection
-                checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}
-                paginationModel={paginationModel}
-                onPaginationModelChange={setPaginationModel}
-                disableRowSelectionOnClick
-                disableAggregation
-                disableRowGrouping
-                slots={{
-                  toolbar: CustomToolbar,
-                  noRowsOverlay: CustomNoRowsOverlay,
-                  noResultsOverlay: CustomNoResultOverlay,
-                }}
-                slotProps={{
-                  panel: {
-                    anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                    placement: 'bottom',
-                    ...(isFilterActive === false && {
-                      placement: 'bottom-end',
-                    }),
-                  },
-                  toolbar: {
-                    setFilterButtonEl,
-                    setColumnsButtonEl,
-                    setFilterActive,
-                    loadingState: loading,
-                    showCreateButton: false,
-                    RowSelectionModel: rowDrawerSelectionModel,
-                    onAllRowSelection: allRowDrawerSelection,
-                    allRowSelectionText: (
-                      <>
-                        All <strong>{selectedRows?.length}</strong> locations on this page are
-                        selected.
-                      </>
-                    ),
-                    allRowSelectionButtonText: allRowSelectionButtonText,
-                    allRowSelectionButtonVariant: 'text',
-                    allRowSelectionButtonClick: () => {
-                      clearAllRowSelection
-                        ? clearAllRowSelectionButton()
-                        : allRowSelectionButtonClick();
-                    },
-                    showTrashButton: false,
-                    showEllipsisMenuButton: false,
-                    showEllipsisButton: false,
-                    showExportButton: false,
-                    drawerViewToolbarPadding: false,
-                    showColumnsButton: false,
-                    showDensitySelector: false,
-                    showCustomMenuButtonOnClick: true,
-                    onClickCustomMenuButtonProps: {
-                      buttonText: `${selectedRows?.length} Selected`,
-                      endIcon: faAngleDown,
-                      buttonColor: 'inherit',
-                      buttonVariant: 'text',
-                      menuItems: [
-                        {
-                          title: 'Show Selected',
-                          onClick: handleShowSelected,
-                        },
-                        {
-                          title: 'Show All',
-                          onClick: handleShowAll,
-                        },
-                      ],
-                    },
-                    onSelectSingleButtonText: 'Clear Selection',
-                    onSelectSingleButtonClick: clearSelectionOpen,
-                    onSelectSingleButtonVariant: 'text',
-                    onSelectSingleButtonColor: 'primary',
-                  },
-                  columnsPanel: {
-                    sx: {
-                      [`& .MuiDataGrid-columnsManagement > label:first-child`]: {
-                        display: 'none',
-                      },
-                    },
-                  },
-                }}
-                rowSelectionModel={selectedRows}
-                onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
-                  if (newRowSelectionModel.length === 0) {
-                    setCheckboxSelectionVisibleOnly(true);
-                  }
-                  {
-                    newRowSelectionModel.length > 0
-                      ? setRowDrawerSelectionModel(true)
-                      : setRowDrawerSelectionModel(false);
-                  }
-                  checkboxSelectionVisibleOnly &&
-                  newRowSelectionModel.length >= paginationModel.pageSize
-                    ? setAllRowDrawerSelection(true)
-                    : setAllRowDrawerSelection(false);
-
-                  setSelectedRows(newRowSelectionModel);
-                  // Map the selected row IDs to their corresponding locationId
-                  const selectedLocationsIds = locationRows
-                    .filter((row) => newRowSelectionModel.includes(row.id))
-                    .map((row) => row.locationId);
-
-                  // Update the selected location IDs
-                  setSelectedLocationRows(selectedLocationsIds);
-                }}
-              />
-            </div>
-          </>
-        }
-      /> */}
       <BootstrapDialog
         onClose={bootstrapDialogClose}
         aria-labelledby='customized-dialog-title'
@@ -4750,17 +3845,6 @@ const Page = () => {
                 </Step>
               ))}
             </Stepper>
-            {/* <Stepper
-              sx={{ minWidth: '650px' }}
-              nonLinear
-              activeStep={activeStep}
-            >
-              {steps1.map((label) => (
-                <Step key={label}>
-                  <StepButton>{label}</StepButton>
-                </Step>
-              ))}
-            </Stepper> */}
           </>
         }
         actionButton={
@@ -4789,20 +3873,6 @@ const Page = () => {
                 Back
               </Button>
             )}
-            {/* {activeStep === 2 &&
-              isTrimmedType === 'Bulk Upload' &&
-              isValidateDone === false &&
-              // isImportDone === false &&
-              isReviewDone === true && (
-                <Button
-                  variant="contained"
-                  onClick={() => {
-                    setValidateDone(true);
-                  }}
-                >
-                  Validate
-                </Button>
-              )} */}
             {activeStep === 2 && isTrimmedType === 'Bulk Upload' && isReviewDone && !isValidateDone && (
               <Button
                 variant='contained'
@@ -4830,21 +3900,6 @@ const Page = () => {
                 Next
               </Button>
             )}
-            {/* {!isImportSuccessful && !isReviewDone && (
-              <Button
-                disabled={isNextDisabled()}
-                onClick={() => {
-                  if (activeStep < steps1.length - 1) {
-                    handleNext();
-                  } else {
-                    setBulkSuccessDialogOpen(true);
-                  }
-                }}
-                variant="contained"
-              >
-                {activeStep !== steps1.length - 1 ? 'Next' : 'Finish'}
-              </Button>
-            )} */}
 
             {activeStep === 2 && isTrimmedType === 'Bulk Upload' && isImportSuccessful && (
               <Button onClick={BulkCreationDrawerClose} variant='text' sx={{ color: 'inherit' }}>

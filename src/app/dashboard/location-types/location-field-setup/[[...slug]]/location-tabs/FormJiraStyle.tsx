@@ -61,7 +61,7 @@ import { faGripDotsVertical, faEllipsisVertical, faClone, faTrash, faSquareList 
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { HomeOutlined } from '@mui/icons-material';
+import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import {
