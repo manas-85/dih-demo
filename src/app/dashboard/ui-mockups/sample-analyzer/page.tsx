@@ -102,8 +102,7 @@ import {
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { useDateTimeFormats, useGridDensity, useFilterPanel, useMenuAnchor } from '@/custom-hooks';
 
-import { Roles } from 'src/providers/auth/jwt/auth-context';
-import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuth } from 'src/lib/stores/auth-store';
 import { getDynamicData } from 'src/lib/utils/get-dynamic-data';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel, {
@@ -450,7 +449,7 @@ const Page = () => {
   const [openDrawer, setOpenDrawer] = React.useState(false);
   const [expanded, setExpanded] = React.useState<string | false>(false);
   const { role } = useAuth();
-  const isManager = useMemo(() => role === Roles.MANAGER, [role]);
+  const isManager = useMemo(() => role === 'manager', [role]);
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
 
   const [isRowLevelAction, setRowLevelAction] = React.useState<boolean>(false);

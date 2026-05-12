@@ -23,9 +23,7 @@ import { paths } from 'src/paths';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { IconButton, InputAdornment, List, ListItem, OutlinedInput, Typography } from '@mui/material';
 import Link from 'next/link';
-import { Roles } from 'src/providers/auth/jwt/auth-context';
-import { useAuth } from 'src/lib/hooks/use-auth';
-import { useAuthStore } from 'src/lib/stores/auth-store';
+import { useAuth, useAuthStore } from 'src/lib/stores/auth-store';
 
 const SIDE_NAV_WIDTH = 280;
 
@@ -280,7 +278,7 @@ export const SideNav: FC<SideNavProps> = props => {
   const [projectSearch, setProjectSearch] = useState('');
   const [locationSearch, setLocationSearch] = useState('');
   const { role } = useAuth();
-  const isManager = useMemo(() => role === Roles.MANAGER, [role]);
+  const isManager = useMemo(() => role === 'manager', [role]);
 
   // Detect if running on DIH domain
   const [isDihDomain, setIsDihDomain] = useState(false);

@@ -25,7 +25,7 @@ import { SettingsButton } from 'src/components/settings/settings-button';
 import { SettingsDrawer } from 'src/components/settings/settings-drawer';
 import { Toaster } from 'src/components/toaster';
 import { gtmConfig } from 'src/config';
-import { AuthConsumer, AuthProvider } from 'src/providers/auth/jwt';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 import { NotificationProvider } from 'src/providers/notifications';
 import { SettingsConsumer, SettingsProvider } from 'src/providers/settings';
 import { createTheme } from 'src/theme';
@@ -69,11 +69,11 @@ interface ThemeWrapperProps {
     handleUpdate: (settings: Settings) => void;
     openDrawer: boolean;
   };
-  auth: { isInitialized: boolean };
   children: ReactNode;
 }
 
-const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
+const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, children }) => {
+  const isInitializing = useAuthStore(s => s.isInitializing);
   const themeRef = useRef(
     createTheme({
       colorPreset: settings.colorPreset,
@@ -184,8 +184,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
     window.dispatchEvent(themeChangeEvent);
   }, [theme, settings.paletteMode, settings.colorPreset, settings.contrast]);
 
-  // Prevent guards from redirecting
-  const showSlashScreen = !auth.isInitialized;
+  const showSlashScreen = isInitializing;
 
   return (
     <ThemeProvider theme={theme}>
@@ -233,21 +232,13 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
         <UiProvider>
           <UnsavedChangesProvider>
             <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <AuthProvider>
-            <AuthInitializer />
-            <CookieInitializer />
-            <AuthConsumer>
-              {auth => {
-                return (
-                  <NotificationProvider>
-                    <SettingsProvider onReset={resetSettings} onUpdate={updateSettings} settings={settings}>
-                      <SettingsConsumer>{settings => <ThemeWrapper settings={settings} auth={auth} children={children} />}</SettingsConsumer>
-                    </SettingsProvider>
-                  </NotificationProvider>
-                );
-              }}
-            </AuthConsumer>
-          </AuthProvider>
+              <AuthInitializer />
+              <CookieInitializer />
+              <NotificationProvider>
+                <SettingsProvider onReset={resetSettings} onUpdate={updateSettings} settings={settings}>
+                  <SettingsConsumer>{settings => <ThemeWrapper settings={settings} children={children} />}</SettingsConsumer>
+                </SettingsProvider>
+              </NotificationProvider>
             </LocalizationProvider>
           </UnsavedChangesProvider>
         </UiProvider>
