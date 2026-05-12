@@ -1609,7 +1609,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     </Stack>
                   </Scrollbar>
                   <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-                    <Button onClick={handleCloseDrawer} variant='outlined'>
+                    <Button onClick={() => handleCloseDrawer()} variant='outlined'>
                       Cancel
                     </Button>
                     <Button
