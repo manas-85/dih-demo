@@ -107,6 +107,7 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
   return (
     <Box
       sx={{
+        borderTop: isStreaming ? 'none' : `1px solid ${alpha(theme.palette.text.secondary, 0.15)}`,
         background: 'transparent',
         transition: 'background 0.25s ease',
       }}
