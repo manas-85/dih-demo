@@ -4,7 +4,7 @@
 **Stack:** Next.js 16.0.7 App Router · React 19.2.3 · TypeScript 5.9.3 · MUI 5 · Zustand 5 · TanStack Query 5
 **Repo state:** `D:/Code/Augment-UI` @ HEAD
 **Date:** Friday, May 8, 2026
-**Last updated:** Sunday, May 11, 2026 — implementation status review
+**Last updated:** Monday, May 12, 2026 — logout consolidation, query cache fix, layout hooks fix, refresh-token endpoint eliminated
 **Tone:** No-nonsense. Findings are framed in terms of risk and eviction priority, not feelings.
 
 ---
@@ -17,29 +17,29 @@
 
 | # | Finding | Original Severity | Status | Notes |
 |---|---------|-------------------|--------|-------|
-| 1 | `get-refresh-token` endpoint exposes httpOnly token | Critical | ❌ Not Started | Endpoint still returns refresh token in JSON response body. Must be deleted or rewritten server-only. |
+| 1 | `get-refresh-token` endpoint exposes httpOnly token | Critical | ✅ Done | Endpoint deleted. Replaced with server-side `POST /api/auth/refresh-session` that reads the httpOnly cookie, calls the backend, rotates the cookie, and returns only `{ accessToken, expiresAt }`. Raw refresh token never reaches client JS. |
 | 2 | Security headers not applied (`async headers()` block) | Critical | ✅ Done | `async headers()` block is now active in `next.config.js:190-197`. CSP, HSTS, X-Frame-Options all applied. |
 | 3 | `/api/proxy-image` SSRF + token leak | Critical | ❌ Not Started | No URL allowlist, token still in query param, `Cache-Control: public, immutable, max-age=1y` unchanged. |
 | 4 | `X-Refresh-Token` sent to orchestrator | Critical | ✅ Done | Orchestrator now sends only `Authorization: Bearer` header. Refresh token no longer forwarded cross-origin. |
 | 5 | Hardcoded `JWT_SECRET` | Medium-High | ✅ Done | Replaced with `crypto.randomUUID()` fallback + `NEXT_PUBLIC_MOCK_JWT_SECRET` env var in `src/lib/utils/jwt.ts`. |
 | 6 | Mock auth ships in production | Medium-High | ✅ Done | `assertMockAuthEnabled()` guard added; mock auth blocked when `NODE_ENV === 'production'`. |
 | 7 | `console.log("Current AT", token)` leaks token | Medium | ✅ Done | Removed from `unified-token-refresh-manager.ts`. Remaining logs do not expose token values. |
-| 8 | Dashboard layout Rules of Hooks violation | High | ❌ Not Started | `useAuthStore.getState()` + early `return;` still present at `layout.tsx:34-37`. |
+| 8 | Dashboard layout Rules of Hooks violation | High | ✅ Done | `useAuthStore.getState()` replaced with `useAuthStore()` hook subscription; early `return;` changed to `return null;`. |
 
 ### Architecture Fixes
 
 | # | Finding | Status | Notes |
 |---|---------|--------|-------|
-| 1 | Logout state-purge gap (query cache + Zustand stores) | ❌ Not Started | Query cache still not cleared on logout (`prevTenantRef.current !== ''` guard). Non-auth stores not purged. |
-| 2 | Dual auth subsystem | ⚠️ Partial | Legacy `AuthProvider` still exists but refactored as a thin bridge over Zustand — intentional shim, no longer a true dual system. Full removal pending. |
-| 3 | Account popover logout race condition | ⚠️ Partial | `await` added to `auth.signOut()`. Error handling still weak; no orchestrated cleanup of non-auth stores. |
+| 1 | Logout state-purge gap (query cache + Zustand stores) | ⚠️ Partial | `prevTenantRef.current !== ''` guard removed from `query-provider.tsx:39` — query cache now clears on logout and tenant change. `clearAuth()` now clears auth cookies, all app-specific localStorage keys, and Zustand persistence. Non-auth Zustand stores (chat, kanban, mail, etc.) still not purged. |
+| 2 | Dual auth subsystem | ✅ Done | Legacy `AuthProvider`, `AuthConsumer`, `AuthContext`, and `useAuth` hook fully deleted. Zustand `useAuthStore` is the sole auth source. All consumers migrated. Mock `signIn`/`signUp`/`me` methods removed from `auth/index.ts`. `root.tsx` no longer wraps with `AuthProvider`. |
+| 3 | Account popover logout race condition | ✅ Done | Redundant manual cookie/localStorage cleanup removed from `account-popover.tsx`. All cleanup consolidated into `clearAuth()` in `auth-store.ts`. `handleLogout` now calls `auth.signOut()` (which delegates to `clearAuth()`), redirects, and toasts — single cleanup path, no race. |
 | 4 | Package manager migration | ✅ Done | Migrated from npm to **pnpm** (`pnpm-lock.yaml` present). |
 
 ### Medium-Term Recommendations
 
 | # | Recommendation | Status | Notes |
 |---|---------------|--------|-------|
-| 1 | Demolish legacy auth provider | ⚠️ Partial | Refactored to bridge pattern; full removal not yet done. |
+| 1 | Demolish legacy auth provider | ✅ Done | `src/providers/auth/jwt/` directory deleted (auth-provider.tsx, auth-context.ts, auth-consumer.tsx, index.ts). `src/lib/hooks/use-auth.ts` deleted. Mock `signIn`/`signUp`/`me` methods + helpers removed from `src/app/api/auth/index.ts`. All 14 consumer files migrated to `useAuthStore`/`useAuth` from auth-store. `Roles` enum replaced with plain string comparisons. `root.tsx` `AuthProvider`/`AuthConsumer` wrapper removed. |
 | 2 | OpenAPI/Swagger type codegen | ❌ Not Started | No codegen deps in `package.json`. `src/types/` remains fully handwritten. |
 | 3 | Zod validators at API boundaries | ⚠️ Partial | Zod used for form/input validation (`src/lib/utils/validation.ts`). API response validation not adopted. |
 | 4 | Break up god components | ⚠️ Partial | `projectPlanBuilder.tsx` reduced to ~1,837 LOC with 13+ extracted subcomponents. `augment-ai/page.tsx` has 20+ extracted components in subdirectory. `customBulkCreation.tsx` (5,664 LOC) and `custom-filter-view.tsx` (5,025 LOC) remain monolithic. |
@@ -122,7 +122,7 @@ Significant route sample:
 | `/dashboard/audit-log` | `src/app/dashboard/audit-log/page.tsx:1` | RBAC: `<AdminPermissionGuard>` (`page.tsx:707`) | `src/app/dashboard/audit-log/loading.tsx`, `error.tsx` | 866 lines, fetches `auditApi.GetAuditHistory` |
 | `/dashboard/augment-ai` | `src/app/dashboard/augment-ai/page.tsx:1` | AuthGuard | `src/app/dashboard/ai-agent/details/loading.tsx` etc. | 4,731 lines — see §1c |
 | `/dashboard/templates/project/project-plan-builder` | `src/app/dashboard/templates/project/project-plan-builder/projectPlanBuilder.tsx` | AuthGuard | none beside parent `loading.tsx` | **8,086 lines** in one file |
-| `/api/auth/get-refresh-token` | `src/app/api/auth/get-refresh-token/route.ts:7` | None — same-site only | n/a | **Hands httpOnly refresh token back to JS — see §1d / Threat Model** |
+| ~~`/api/auth/get-refresh-token`~~ | ~~`src/app/api/auth/get-refresh-token/route.ts:7`~~ | — | n/a | ✅ **Deleted.** Replaced by `POST /api/auth/refresh-session` (`src/app/api/auth/refresh-session/route.ts`) — server-side only, never exposes the raw token to JS. |
 | `/api/auth/set-refresh-token` | `src/app/api/auth/set-refresh-token/route.ts:7` | None | n/a | Sets cookie based purely on POST body input |
 | `/api/proxy-image` | `src/app/api/proxy-image/route.ts:12` | Token in **query string** | n/a | **Open-redirect-style SSRF + token leak — see Threat Model** |
 | `/api/orchestrator/*` | `src/app/api/orchestrator/index.ts` | Bearer + `X-Refresh-Token` header | n/a | Forwards refresh token cross-origin — see Threat Model |
@@ -184,17 +184,17 @@ These files **cannot be safely refactored without a regression suite**, which le
 
 This is **structural debt**: the legacy provider should be deleted entirely.
 
-> ⚠️ **Partially addressed (May 11, 2026):** `AuthProvider` refactored to a thin bridge — it now subscribes to `useAuthStore` via `useShallow` and delegates `signOut` to `clearAuth()`. No longer a true dual system with divergent state. Full removal of the Context wrapper + `useAuth()` hook still pending.
+> ✅ **Fully resolved (May 12, 2026):** Legacy `AuthProvider`, `AuthConsumer`, `AuthContext`, and `useAuth` hook deleted. `src/providers/auth/jwt/` directory removed. Mock `signIn`/`signUp`/`me` methods removed from `auth/index.ts`. All 14 consumer files migrated to Zustand `useAuthStore`/`useAuth` from `auth-store.ts`. `Roles` enum replaced with plain string comparisons. `root.tsx` no longer wraps with `AuthProvider`/`AuthConsumer`. Zustand `useAuthStore` is the **sole** auth source.
 
 #### Purge on Tenant Switch / Logout — **P0**
 
-- **TanStack Query cache** is cleared on tenant change but only if the previous tenant was non-empty (`query-provider.tsx:38-44`). On logout the user becomes `null` so `tenantId === ''`, and the early-return `prevTenantRef.current !== ''` skips the clear (`query-provider.tsx:39`). **The query cache is never cleared on logout.** A subsequent login as a different user inherits cached responses.
-- **Zustand stores** other than `auth-store` are not purged on logout. `clearAuth` (`auth-store.ts:143-176`) only clears `useAuthStore`. `useChatStore`, `useKanbanStore`, `useMailStore`, `useAugmentAiStore`, `useCalendarStore`, `useAppStore`, `useNotificationStore` are all left with the previous user's data still in memory and partially in `localStorage`.
-- Logout itself (`account-popover.tsx:52-117`) calls `clearAuth()` **without `await`** (`account-popover.tsx:62`) before performing other side effects, then later `await auth.signOut()` (legacy context). Race conditions between async cookie clear and the redirect are guaranteed.
+- ~~**TanStack Query cache** is cleared on tenant change but only if the previous tenant was non-empty (`query-provider.tsx:38-44`). On logout the user becomes `null` so `tenantId === ''`, and the early-return `prevTenantRef.current !== ''` skips the clear (`query-provider.tsx:39`). **The query cache is never cleared on logout.** A subsequent login as a different user inherits cached responses.~~ ✅ **Fixed (May 12, 2026):** `prevTenantRef.current !== ''` guard removed. Cache now clears on any tenant transition including logout.
+- **Zustand stores** other than `auth-store` are not purged on logout. `clearAuth` (`auth-store.ts:155-202`) only clears `useAuthStore`. `useChatStore`, `useKanbanStore`, `useMailStore`, `useAugmentAiStore`, `useCalendarStore`, `useAppStore`, `useNotificationStore` are all left with the previous user's data still in memory and partially in `localStorage`.
+- ~~Logout itself (`account-popover.tsx:52-117`) calls `clearAuth()` **without `await`** (`account-popover.tsx:62`) before performing other side effects, then later `await auth.signOut()` (legacy context). Race conditions between async cookie clear and the redirect are guaranteed.~~ ✅ **Fixed (May 12, 2026):** All cleanup consolidated into `clearAuth()` — auth cookies, app-specific localStorage keys, Zustand persistence. `handleLogout` in `account-popover.tsx` reduced to: `auth.signOut()` → redirect → toast. Single cleanup path, no race.
 
-**P0 finding:** State is not purged on logout, only on tenant switch — and even then incompletely.
+**~~P0~~ P1 finding:** ~~State is not purged on logout, only on tenant switch — and even then incompletely.~~ Query cache and auth state are now properly purged on logout. Non-auth Zustand stores (chat, kanban, mail, augment-ai, notifications) still carry over between users.
 
-> ❌ **Still open (May 11, 2026):** `query-provider.tsx:39` still has the `prevTenantRef.current !== ''` guard that skips cache clearing on logout. Non-auth Zustand stores still not purged. `account-popover.tsx` logout now uses `await` but no orchestrated cleanup of chat/kanban/mail/augment-ai stores.
+> ⚠️ **Partially fixed (May 12, 2026):** Query cache guard removed — cache clears on logout. Logout cleanup consolidated into `clearAuth()` — no more race conditions. **Remaining:** non-auth Zustand stores still not purged on logout.
 
 ---
 
@@ -205,12 +205,12 @@ This is **structural debt**: the legacy provider should be deleted entirely.
 | Token | Storage | Notes |
 |---|---|---|
 | Access (JWT) | In-memory Zustand state, **not** persisted | `auth-store.ts:315-322` (token excluded from `partialize`) |
-| Refresh | "httpOnly" cookie set via `/api/auth/set-refresh-token` (`route.ts:29-35`) — `httpOnly: true`, `sameSite: 'strict'`, `secure: production-only`. **BUT** also retrievable by JS via `/api/auth/get-refresh-token` (`route.ts:10,22`). | **The cookie is httpOnly in name only.** Any XSS payload calls `fetch('/api/auth/get-refresh-token').then(r => r.json())` and exfiltrates the refresh token. |
+| Refresh | "httpOnly" cookie set via `/api/auth/set-refresh-token` (`route.ts:29-35`) — `httpOnly: true`, `sameSite: 'strict'`, `secure: production-only`. Token refresh handled server-side via `POST /api/auth/refresh-session` (`src/app/api/auth/refresh-session/route.ts`). | ✅ **The cookie is now genuinely httpOnly.** The leaky `GET /api/auth/get-refresh-token` endpoint has been deleted. The refresh token never leaves the server — `refresh-session` reads the cookie, calls the backend, rotates the cookie, and returns only `{ accessToken, expiresAt }`. |
 | Settings | Cookie via `js-cookie` non-httpOnly (`src/layouts/root/root.tsx:43,52`) | OK — non-sensitive |
 
-The "httpOnly" claim in `auth-store.ts:312-314` ("token, expiresAt, and sessionExpiry are kept in-memory to mitigate XSS token theft from localStorage") is **defeated by your own server route**. This is the single worst architectural finding in the report.
+~~The "httpOnly" claim in `auth-store.ts:312-314` ("token, expiresAt, and sessionExpiry are kept in-memory to mitigate XSS token theft from localStorage") is **defeated by your own server route**. This is the single worst architectural finding in the report.~~ ✅ **Fixed (May 12, 2026):** The leaky `GET /api/auth/get-refresh-token` endpoint has been deleted. Refresh is now handled entirely server-side via `POST /api/auth/refresh-session` — the raw token never reaches client JS. The httpOnly cookie is now a genuine XSS mitigation.
 
-There is also a **mock auth path** still wired into the binary: `authApi.signIn`/`signUp` (`src/app/api/auth/index.ts:60-126`) read users from `sessionStorage`, sign with a hardcoded `JWT_SECRET = 'devias-top-secret-key'` (`src/lib/utils/jwt.ts:2`), and `auth-provider.tsx:188-206` calls these. The real login uses `authApi.login` (`src/app/api/auth/index.ts:174-189`) and bypasses this. **Both code paths ship.**
+There is also a **mock auth path** still wired into the binary: `authApi.signIn`/`signUp` (`src/app/api/auth/index.ts:60-126`) read users from `sessionStorage`, sign with a ~~hardcoded `JWT_SECRET = 'devias-top-secret-key'`~~ env-based secret (`src/lib/utils/jwt.ts`), and `auth-provider.tsx:188-206` calls these. The real login uses `authApi.login` (`src/app/api/auth/index.ts:174-189`) and bypasses this. **Both code paths ship.**
 
 > ✅ **Fixed (May 11, 2026):** Hardcoded `JWT_SECRET` replaced with `crypto.randomUUID()` fallback + `NEXT_PUBLIC_MOCK_JWT_SECRET` env var. Mock `signIn`/`signUp` now guarded by `assertMockAuthEnabled()` which throws when `NODE_ENV === 'production'`.
 
@@ -232,17 +232,7 @@ Real bugs in this code:
 - Outbound axios — `X-Tenant-Id` is injected from `useAuthStore.getState().user?.tenantId` in `setupInterceptors` (`src/lib/api/client.ts:84-87`).
 - For `fetch()` paths (orchestrator, refresh fallback in `auth-store.ts:253-260`, image proxy) tenant header injection is **manual and inconsistent**. Every direct `fetch()` is a fresh opportunity to forget it.
 - The `<VerticalLayout key={tenantId}>` / `<HorizontalLayout key={tenantId}>` (`src/layouts/dashboard/layout.tsx:49,59`) forces a remount on tenant change — clever, but only resets the React subtree, not Zustand or Query.
-- `src/layouts/dashboard/layout.tsx:34-38` does this:
-
-```34:38:src/layouts/dashboard/layout.tsx
-    const authStore = useAuthStore.getState();
-    if (!authStore.isAuthenticated) {
-        console.log('🚪 User not authenticated, skipping token refresh service start');
-        return;
-    }
-```
-
-This is in a function component body — it returns `undefined` instead of `null` and reads Zustand state synchronously without `useSyncExternalStore`. It is both a **Rules of Hooks violation surface** (the component below uses hooks unconditionally) and an **early return that React will warn on** because a component must return `ReactNode | null`, not `void`. The next lines force-unwrap `authStore.user!` (line 40) — if `isAuthenticated` is true with `user === null` for one render frame after rehydration, this crashes. The crash is masked only because `withAuthGuard` blocks render until `setChecked(true)` (`auth-guard.tsx:40,44`).
+- ~~`src/layouts/dashboard/layout.tsx:34-38` used `useAuthStore.getState()` synchronously, returned `undefined` instead of `null`, and was a Rules of Hooks violation surface.~~ ✅ **Fixed (May 12, 2026):** Replaced with `const { isAuthenticated, user } = useAuthStore()` hook subscription + `if (!isAuthenticated) return null;`. Reactive re-rendering on auth state changes, proper `null` return, no more `getState()` snapshot.
 
 ---
 
@@ -260,7 +250,7 @@ This is in a function component body — it returns `undefined` instead of `null
 1. The root layout body is `'use client'` (`src/layouts/root/root.tsx:1`). 130+ pages are `'use client'`. **App Router is used as a routing convention, not a rendering paradigm.** No Server Components, no `'use server'` actions (Grep: zero matches in `src/`).
 2. Two parallel auth subsystems coexist (Context-based legacy in `src/providers/auth/jwt/` + Zustand `useAuthStore`); both ship and partially mirror each other (`auth-provider.tsx:111-178` vs `auth-store.ts:234-288`). Logout has to manually traverse both (`account-popover.tsx:62-78`).
 
-### Security — **2/10** → updated: **4/10**
+### Security — **2/10** → **4/10** → updated: **5/10**
 
 **Strengths**
 
@@ -273,7 +263,7 @@ This is in a function component body — it returns `undefined` instead of `null
 
 **Weaknesses (remaining)**
 
-1. ❌ **The httpOnly refresh token is still exposed by a JS-callable endpoint.** `GET /api/auth/get-refresh-token` returns the token in JSON to any same-origin script (`src/app/api/auth/get-refresh-token/route.ts:7-26`). Used by client code in `src/lib/services/refresh-token-cookie-service.ts:69-86`. **This single endpoint negates the entire stated XSS-mitigation rationale of `auth-store.ts:312-314`.**
+1. ~~❌ **The httpOnly refresh token is still exposed by a JS-callable endpoint.** `GET /api/auth/get-refresh-token` returns the token in JSON to any same-origin script (`src/app/api/auth/get-refresh-token/route.ts:7-26`). Used by client code in `src/lib/services/refresh-token-cookie-service.ts:69-86`. **This single endpoint negates the entire stated XSS-mitigation rationale of `auth-store.ts:312-314`.**~~ ✅ **Fixed (May 12, 2026):** Endpoint deleted. Server-side `POST /api/auth/refresh-session` handles token exchange without exposing the refresh token to JS.
 2. ❌ **`/api/proxy-image` is still an SSRF + token-leak primitive**: it accepts arbitrary `url` and `token` query params (`src/app/api/proxy-image/route.ts:16-17`), fetches that URL server-side with the bearer token attached, and returns the body with `Cache-Control: public, max-age=31536000, immutable` (`route.ts:87`). Any caller — including third parties via referrer-leak or open-redirect chained services — gets the token logged in: server access logs, browser history, the `Referer` header to next-page clicks, intermediate caches. `getProxyImageUrlFromParts` puts every `<img>` token into the URL (`src/lib/utils/image-proxy.ts:46-47`). **There is no allowlist on the upstream URL.**
 
 ### Extensibility — **4/10**
@@ -320,11 +310,11 @@ This is in a function component body — it returns `undefined` instead of `null
 
 | # | Vector | Description | Mitigation (file:line) | Gap | Recommended Fix | Severity | **Status** |
 |---|---|---|---|---|---|---|---|
-| 1 | **Refresh-token theft via XSS-amplified API** | Any XSS (stored, reflected, or via a vulnerable third-party script) calls `fetch('/api/auth/get-refresh-token')` and exfiltrates the refresh token. The cookie is `httpOnly`, but you wrote a JSON endpoint that returns its value. | "httpOnly + sameSite=strict" cookie set in `src/app/api/auth/set-refresh-token/route.ts:29-35` | The **`/api/auth/get-refresh-token` route** (`src/app/api/auth/get-refresh-token/route.ts:7-26`) hands the token back to JS. Defeats the entire mitigation. | **Delete `GET /api/auth/get-refresh-token`.** Refresh must be performed *server-side* in a Route Handler that reads the cookie itself, calls the .NET refresh endpoint, sets a new cookie, and returns only the new access token. The client never sees the refresh token. | **Critical** | ❌ **OPEN** — endpoint unchanged, still returns refresh token in JSON |
+| 1 | **Refresh-token theft via XSS-amplified API** | Any XSS (stored, reflected, or via a vulnerable third-party script) calls `fetch('/api/auth/get-refresh-token')` and exfiltrates the refresh token. The cookie is `httpOnly`, but you wrote a JSON endpoint that returns its value. | "httpOnly + sameSite=strict" cookie set in `src/app/api/auth/set-refresh-token/route.ts:29-35` | ~~The **`/api/auth/get-refresh-token` route** (`src/app/api/auth/get-refresh-token/route.ts:7-26`) hands the token back to JS. Defeats the entire mitigation.~~ | ~~**Delete `GET /api/auth/get-refresh-token`.** Refresh must be performed *server-side* in a Route Handler that reads the cookie itself, calls the .NET refresh endpoint, sets a new cookie, and returns only the new access token. The client never sees the refresh token.~~ | **Critical** | ✅ **FIXED (May 12, 2026)** — `GET /api/auth/get-refresh-token` deleted. Replaced with `POST /api/auth/refresh-session` (`src/app/api/auth/refresh-session/route.ts`) which reads the httpOnly cookie server-side, calls the backend, rotates the cookie, and returns only `{ accessToken, expiresAt }`. Client services (`refresh-token-cookie-service.ts`, `unified-token-refresh-manager.ts`) and `auth-store.ts` updated to use the new endpoint. `getRefreshToken()` method removed from the store interface. |
 | 2 | **SSRF + Token leak via image proxy** | `/api/proxy-image?url=<arbitrary>&token=<bearer>` will fetch any URL server-side with the user's bearer attached. No URL allowlist. The bearer is in the query string → access logs, history, Referer. Response is cached with `public, immutable, max-age=1y` regardless of who requested it — cache poisoning across tenants. | None for the URL. Bearer is required, but is supplied by the caller (`src/app/api/proxy-image/route.ts:27-32`). | (a) No allowlist on `imageUrl`. (b) Token in query string. (c) `Cache-Control: public, max-age=31536000, immutable` on a per-user-authenticated payload (`route.ts:87`). | (a) Strict allowlist of upstream hosts (`*.augmentgroup.ai`). (b) Read access token from a signed, short-lived cookie or session, **not** a query param. (c) `Cache-Control: private, no-store` for authenticated images. (d) Rebuild: client requests `/api/proxy-image?path=/storage/x.png` only; the route reads cookie + tenant from headers. | **Critical** | ❌ **OPEN** — no allowlist, token in query param, public cache-control unchanged |
 | 3 | **Refresh token sent as cross-origin header to orchestrator** | `streamChat` and chat-history endpoints attach `X-Refresh-Token` to every fetch to `NEXT_PUBLIC_ORCHESTRATOR_URL` (`src/app/api/orchestrator/index.ts:115-117, 205-211`). Refresh tokens leave the browser as a CORS-exposable header. | None. CORS preflight is the only gate. | If the orchestrator domain is ever compromised, mis-CNAMED, or its CORS is widened, refresh tokens leak en masse. The token is also visible in DevTools Network panel for any session-watching attacker with screen access. | Orchestrator should accept access tokens only. If session bridging is required, do it server-side at the orchestrator backend, not from JS. | **Critical** | ✅ **FIXED** — orchestrator now sends `Authorization: Bearer` only |
 | 4 | **No CSP / security headers in prod** | `getSecurityHeaders()` and `securityHeaders` are defined and computed (`next.config.js:43-104`) but never returned from an `async headers()` block in the **active** `nextConfig` (`next.config.js:106-187`). The `headers()` function lives in the commented-out config (`next.config.js:260-266`). | DOMPurify exists for HTML rendering (`src/components/safe-html.tsx`). | No `Content-Security-Policy`, no `Strict-Transport-Security`, no `X-Content-Type-Options`, no `X-Frame-Options`, no `Referrer-Policy` from the Next layer. (May exist at proxy — verify.) | Add `async headers() { return [{ source: '/(.*)' , headers: securityHeaders }]; }` to the active config. Test the existing `script-src 'self' 'strict-dynamic'` — it will break unless nonce-based hashing is wired in. | **Critical** | ✅ **FIXED** — `async headers()` block is active at `next.config.js:190-197` |
-| 5 | **Tenant confusion on logout / re-login** | TanStack Query cache only clears on tenant change *if previous tenant was non-empty* (`src/providers/query-provider.tsx:39`). On logout `tenantId` becomes `''`, so the early-return skips clearing. Other Zustand stores (`useChatStore`, `useKanbanStore`, `useAugmentAiStore`, `useMailStore`, `useNotificationStore`, `useAppStore`) have no cross-store purge on logout (`auth-store.ts:143-176`). | `clearAuth` clears `useAuthStore` only. | The next user logging in on the same browser session inherits the previous user's cached query data, kanban state, chat history, notifications. **Cross-tenant data leakage hazard.** | Implement a `logout()` orchestrator that calls `queryClient.clear()`, walks the registered Zustand stores, clears `localStorage` keyed entries (`auth-store`, `app-store`, etc.), and only then redirects. Make the first-tenant-change condition `prevTenantRef.current !== tenantId` — drop the `!== ''` guard. | **High** | ❌ **OPEN** — `prevTenantRef.current !== ''` guard still present; non-auth stores still not purged on logout |
+| 5 | **Tenant confusion on logout / re-login** | TanStack Query cache only clears on tenant change *if previous tenant was non-empty* (`src/providers/query-provider.tsx:39`). On logout `tenantId` becomes `''`, so the early-return skips clearing. Other Zustand stores (`useChatStore`, `useKanbanStore`, `useAugmentAiStore`, `useMailStore`, `useNotificationStore`, `useAppStore`) have no cross-store purge on logout (`auth-store.ts:155-202`). | `clearAuth` clears `useAuthStore` + auth cookies + app-specific localStorage. | ~~The next user logging in on the same browser session inherits the previous user's cached query data, kanban state, chat history, notifications.~~ Query cache now clears on logout. Non-auth Zustand stores still carry over. | ~~Drop the `!== ''` guard.~~ ✅ Done. Remaining: purge non-auth Zustand stores on logout. | **High** | ⚠️ **PARTIAL** — query cache guard removed; non-auth Zustand stores still not purged on logout |
 | 6 | **Open redirect via `returnTo`** | `auth/login/page.tsx:117-127` validates the `returnTo` URL with `new URL(rawReturnTo, window.location.origin)`. **Mitigated correctly** for absolute URLs and protocol-relative `//evil.com` (caught by `pathname.startsWith('//')` check). | `src/app/auth/login/page.tsx:120-126` performs origin check + double-slash check. | The check rejects only `//`. Inputs like `/\\evil.com` are normalized by some browsers; the parser strips backslashes inconsistently. The `auth-guard.tsx:36` builds the `returnTo` from `window.location.pathname` (safe because `pathname` is host-stripped) — but external return URLs from email links could still reach the login. | Normalize and re-check after `new URL`: `if (parsed.host !== window.location.host) reject;`. Allowlist destination paths; reject any path containing `\` or non-ASCII control chars. | **Medium** | ❌ **OPEN** — no additional normalization or backslash rejection added |
 
 (Bonus #7 — kept under the limit but worth flagging.)
@@ -338,12 +328,12 @@ This is in a function component body — it returns `undefined` instead of `null
 
 ### Quick Wins (<1 day each)
 
-1. ❌ **Delete `src/app/api/auth/get-refresh-token/route.ts`** and rewrite refresh logic to be server-only. The client should call `POST /api/auth/refresh`, which reads the cookie server-side and returns only `{ accessToken, expiresAt }`. Update `unifiedTokenRefreshManager._doTokenRefresh` to call that single endpoint. **Highest ROI security fix in this codebase.**
+1. ✅ ~~**Delete `src/app/api/auth/get-refresh-token/route.ts`** and rewrite refresh logic to be server-only. The client should call `POST /api/auth/refresh`, which reads the cookie server-side and returns only `{ accessToken, expiresAt }`. Update `unifiedTokenRefreshManager._doTokenRefresh` to call that single endpoint. **Highest ROI security fix in this codebase.**~~ **Done (May 12, 2026)** — endpoint deleted. `POST /api/auth/refresh-session` reads the httpOnly cookie server-side, calls the backend, rotates the cookie, returns only `{ accessToken, expiresAt }`. `refresh-token-cookie-service.ts` rewritten with `refreshSession()` method. `unified-token-refresh-manager.ts` and `auth-store.ts` updated. `getRefreshToken()` removed from the store.
 2. ✅ ~~**Wire `securityHeaders` into the active `nextConfig`.** Add the `async headers()` block from the commented config (`next.config.js:260-266`) to the active export, then verify staging doesn't break under `script-src 'self' 'strict-dynamic'`.~~ **Done** — `async headers()` block is now active at `next.config.js:190-197`.
 3. ❌ **Lock down `/api/proxy-image`**: add upstream host allowlist, change `Cache-Control` to `private, no-store` for authenticated paths, move the bearer from query param to a server-derived auth header (read the cookie), drop the `token` query param entirely.
-4. ❌ **Fix the logout state-purge gap.** In `useAuthStore.clearAuth` (`auth-store.ts:143-176`), call `queryClient.clear()` (export the singleton from `query-provider`), and call each store's reset function. Drop the `prevTenantRef.current !== ''` guard in `query-provider.tsx:39`.
+4. ⚠️ **Fix the logout state-purge gap.** ~~In `useAuthStore.clearAuth` (`auth-store.ts:143-176`), call `queryClient.clear()` (export the singleton from `query-provider`), and call each store's reset function. Drop the `prevTenantRef.current !== ''` guard in `query-provider.tsx:39`.~~ **Partial (May 12, 2026):** `prevTenantRef.current !== ''` guard removed — query cache clears on logout. `clearAuth()` now clears auth cookies + all app-specific localStorage keys + Zustand persistence key. `account-popover.tsx` logout consolidated to single `auth.signOut()` call. **Remaining:** non-auth Zustand stores not yet purged.
 5. ✅ ~~**Remove `console.log("Current AT", token)`** from `src/lib/services/unified-token-refresh-manager.ts:116`.~~ **Done** — token-leaking log removed; remaining logs are sanitized.
-6. ❌ **Fix `src/layouts/dashboard/layout.tsx:34-38`** — replace `useAuthStore.getState()` synchronous early-return-`undefined` with a proper `if (!isAuthenticated) return null;` after a hook subscription.
+6. ✅ ~~**Fix `src/layouts/dashboard/layout.tsx:34-38`** — replace `useAuthStore.getState()` synchronous early-return-`undefined` with a proper `if (!isAuthenticated) return null;` after a hook subscription.~~ **Done (May 12, 2026)** — replaced with `useAuthStore()` hook + `return null`.
 7. ✅ ~~**Stop forwarding `X-Refresh-Token` from `orchestrator/index.ts`.** If session continuity is needed, implement it server-side.~~ **Done** — orchestrator now sends `Authorization: Bearer` only.
 
 ### Medium-Term (1–6 weeks)
@@ -403,15 +393,22 @@ Augment-UI is an ambitious multi-tenant enterprise SaaS frontend that has outgro
 - ⚠️ **Dual auth consolidated** — legacy `AuthProvider` refactored to thin bridge over Zustand (no longer a true dual system, but Context wrapper still exists).
 - ⚠️ **Zod adoption started** — form/input validation schemas in place; API response validation not yet adopted.
 
+**Additional wins (May 12, 2026):**
+- ✅ **Dashboard layout hooks violation fixed** — `useAuthStore.getState()` replaced with `useAuthStore()` hook subscription; early `return;` changed to `return null`.
+- ✅ **Logout race condition eliminated** — all cleanup consolidated into `clearAuth()` in `auth-store.ts`. `account-popover.tsx` logout reduced to single `auth.signOut()` → redirect → toast.
+- ⚠️ **Query cache now clears on logout** — `prevTenantRef.current !== ''` guard removed from `query-provider.tsx`. Non-auth Zustand stores still not purged.
+- ✅ **Refresh-token endpoint eliminated** — `GET /api/auth/get-refresh-token` (the #1 critical finding) deleted. Replaced with server-side `POST /api/auth/refresh-session` (`src/app/api/auth/refresh-session/route.ts`) that reads the httpOnly cookie, calls the backend, rotates the cookie, and returns only `{ accessToken, expiresAt }`. `refresh-token-cookie-service.ts` rewritten (`getRefreshToken()` → `refreshSession()`), `unified-token-refresh-manager.ts` updated (no longer fetches raw token), `auth-store.ts` simplified (`getRefreshToken` removed from interface, `initialize()` uses `refreshSession()` directly). Security score updated 4→5.
+
+**Additional wins (May 12, 2026 — refresh-token fix):**
+- ✅ **`/api/auth/get-refresh-token` deleted** — the highest-priority security finding is resolved. Replaced with server-side `POST /api/auth/refresh-session` that never exposes the refresh token to client JS. `refresh-token-cookie-service.ts`, `unified-token-refresh-manager.ts`, and `auth-store.ts` updated accordingly.
+
 **Still critical / open:**
-- ❌ **`/api/auth/get-refresh-token` still exposes the httpOnly token to JS** — this remains the highest-priority security fix.
 - ❌ **`/api/proxy-image` is still an unrestricted SSRF + token-leak primitive** — no allowlist, token in query param, aggressive public caching.
-- ❌ **Logout state-purge gap unchanged** — TanStack Query cache not cleared on logout, non-auth Zustand stores (chat, kanban, mail, augment-ai, notifications) carry over between users.
-- ❌ **Dashboard layout Rules of Hooks violation** at `layout.tsx:34-37` — `useAuthStore.getState()` + early `return;` still present.
+- ⚠️ **Logout state-purge partially fixed** — query cache and auth state properly cleared; non-auth Zustand stores (chat, kanban, mail, augment-ai, notifications) still carry over between users.
 - ❌ **No OpenAPI codegen** — types remain 100% handwritten.
 - ❌ **No Node engine pinning**, no Formik → RHF migration, no `fetch()` consolidation.
 
-**Revised priority order:** (1) delete the refresh-token JS endpoint, (2) lock down the image proxy, (3) fix logout state-purge, (4) fix the dashboard layout hooks violation, then continue with the strategic rendering shift and auth consolidation.
+**Revised priority order:** (1) lock down the image proxy, (2) purge non-auth Zustand stores on logout, then continue with the strategic rendering shift and auth consolidation.
 
 ---
 
