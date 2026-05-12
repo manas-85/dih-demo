@@ -118,6 +118,7 @@ import {
 import { useProgressTimer } from './hooks/useProgressTimer';
 import { BulkMethodSelection } from './steps/BulkMethodSelection';
 import { MaintenanceDataGrid } from './steps/grids/MaintenanceDataGrid';
+import { StepOneContent } from './steps/StepOneContent';
 import { TravelExpenseDataGrid } from './steps/grids/TravelExpenseDataGrid';
 import { AssetDecomDataGrid } from './steps/grids/AssetDecomDataGrid';
 
@@ -145,8 +146,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [isImportSuccess, setImportSuccess] = useState(false);
-  const [hover1, setHover1] = useState(false);
-  const [hover2, setHover2] = useState(false);
   const [isMethod, setMethod] = useState<string>('');
 
   const [files, setFiles] = useState<File[]>([]);
@@ -155,16 +154,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const stored = localStorage.getItem('gridDensity');
     return (stored?.toLowerCase() || 'standard') as GridDensity;
   });
-  const [allFieldsSelected, setAllFieldsSelected] = useState(true);
   const [isUploadDocumentComplete, setUploadDocumentComplete] = useState<boolean>(false);
   const [showProcessing, setShowProcessing] = useState(false);
-
-  const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = '/assets/template-file.xlsx';
-    link.download = 'template-file.xlsx';
-    link.click();
-  };
 
   const uploadTimer = useProgressTimer({
     onComplete: () => {
@@ -177,14 +168,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   });
   const { progress, showProgress, start: startCounter } = uploadTimer;
 
-  const downloadTimer = useProgressTimer({
-    onComplete: () => {
-      showSnackbar('success', 'Template ready for download');
-      handleDownload();
-    },
-  });
-  const { progress: progressDownload, showProgress: showDownloadProgress, start: startDownloadCounter } = downloadTimer;
-  const [bannerState, setBannerState] = useState<boolean>(true);
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -208,30 +191,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setFiles([]);
   }, []);
 
-  const handleBannerStateChange = (state: boolean) => {
-    setBannerState(false);
-  };
 
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
   const [multipleLocationDrawer, setMultipleLocationDrawer] = useState<boolean>(false);
   const [selectedTicketType, setSelectedTicketType] = useState<string[]>([]);
-  const [selectedTicketTypeDownload, setSelectedTicketTypeDownload] = useState<string[]>([]);
-  const [selectedTicketFormDownload, setSelectedTicketFormDownload] = useState<string[]>([]);
-  const [selectedProjectDownload, setSelectedProjectDownload] = useState<string[]>([]);
-  const [summaryText, setSummaryText] = useState('');
   const [selectedTicketForm, setSelectedTicketForm] = useState<string[]>([]);
-  const [selectedTravelFrom, setSelectedTravelFrom] = useState<string[]>([]);
-  const [isStartDate, setStartDate] = useState<Date | null>(null);
-  const [isEndDate, setEndDate] = useState<Date | null>(null);
-  const [selectedTravelTo, setSelectedTravelTo] = useState<string[]>([]);
-  const [selectedVehicle, setSelectedVehicle] = useState<string[]>([]);
-  const [selectedDriver, setSelectedDriver] = useState<string[]>([]);
-  const [singleLocationSelected, setSingleLocationSelected] = useState(false);
   const [singleLocationMaintenanceSelected, setSingleLocationMaintenanceSelected] = useState(false);
-  const [locationInputValue, setLocationInputValue] = useState('');
   const [locationMaintenanceInputValue, setLocationMaintenanceInputValue] = useState('');
-  const [selectedLocations, setSelectedLocations] = useState(false);
   const [selectedMaintenanceLocations, setSelectedMaintenanceLocations] = useState(false);
 
   const [storedDateFormat] = useState(() => localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)');
@@ -274,221 +241,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
 
 
-  const renderDynamicFields = () => {
-    switch (selectedTicketType[0]) {
-      case 'Maintenance':
-        return (
-          <>
-            <TableRow>
-              <TableCell className='longHeight-Attachmentlabel'>Attachments</TableCell>
-              <TableCell>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption='Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB'
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Description</TableCell>
-              <TableCell>
-                <TextField
-                  fullWidth
-                  placeholder='Add Description'
-                  className='no-label-textarea-field'
-                  multiline={true}
-                  rows={3}
-                  sx={{
-                    flexGrow: 1,
-                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                      borderColor: 'neutral.200',
-                    },
-                    '& .MuiFormLabel-asterisk': {
-                      color: 'error.main',
-                    },
-                    '& .MuiInputBase-root': {
-                      overflow: 'hidden',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                <Typography color={'text.primary'}>
-                  <strong>Linkages</strong>
-                </Typography>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Link Tickets</TableCell>
-              <TableCell>
-                <Switch
-                  size='medium'
-                  sx={{
-                    '&.MuiSwitch-root': {
-                      // height: '40px !important',
-                      width: '60px !important',
-                    },
-                    '& .MuiSwitch-track': {
-                      borderRadius: '12px',
-                    },
-                    '& .MuiSwitch-thumb': {
-                      marginBottom: '4px',
-                      height: '20px',
-                      width: '20px',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-          </>
-        );
-
-      case 'Assets':
-        return (
-          <>
-            <TableRow>
-              <TableCell className='longHeight-Attachmentlabel'>Attachments</TableCell>
-              <TableCell>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption='Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB'
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Description</TableCell>
-              <TableCell>
-                <TextField
-                  fullWidth
-                  placeholder='Add Description'
-                  className='no-label-textarea-field'
-                  multiline={true}
-                  rows={3}
-                  sx={{
-                    flexGrow: 1,
-                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                      borderColor: 'neutral.200',
-                    },
-                    '& .MuiFormLabel-asterisk': {
-                      color: 'error.main',
-                    },
-                    '& .MuiInputBase-root': {
-                      overflow: 'hidden',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                <Typography color={'text.primary'}>
-                  <strong>Linkages</strong>
-                </Typography>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Link Assets</TableCell>
-              <TableCell>
-                <Switch
-                  size='medium'
-                  sx={{
-                    '&.MuiSwitch-root': {
-                      // height: '40px !important',
-                      width: '60px !important',
-                    },
-                    '& .MuiSwitch-track': {
-                      borderRadius: '12px',
-                    },
-                    '& .MuiSwitch-thumb': {
-                      marginBottom: '4px',
-                      height: '20px',
-                      width: '20px',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Link Move Request</TableCell>
-              <TableCell>
-                <Switch
-                  size='medium'
-                  sx={{
-                    '&.MuiSwitch-root': {
-                      // height: '40px !important',
-                      width: '60px !important',
-                    },
-                    '& .MuiSwitch-track': {
-                      borderRadius: '12px',
-                    },
-                    '& .MuiSwitch-thumb': {
-                      marginBottom: '4px',
-                      height: '20px',
-                      width: '20px',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-          </>
-        );
-
-      case 'Travel Expense':
-        return (
-          <>
-            <TableRow>
-              <TableCell className='longHeight-Attachmentlabel'>Attachments</TableCell>
-              <TableCell>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption='Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB'
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Description</TableCell>
-              <TableCell>
-                <TextField
-                  fullWidth
-                  placeholder='Add Description'
-                  className='no-label-textarea-field'
-                  multiline={true}
-                  rows={3}
-                  sx={{
-                    flexGrow: 1,
-                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                      borderColor: 'neutral.200',
-                    },
-                    '& .MuiFormLabel-asterisk': {
-                      color: 'error.main',
-                    },
-                    '& .MuiInputBase-root': {
-                      overflow: 'hidden',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-          </>
-        );
-
-      default:
-        return null;
-    }
-  };
 
   const renderCreateBulkStep = () => {
     switch (selectedTicketType[0]) {
@@ -537,51 +289,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
 
-
-  const handleTicketTypeChange = (_: React.SyntheticEvent, newValue: string | null) => {
-    const newTicketType = (newValue ?? '') as string;
-    setSelectedTicketType([newTicketType]);
-
-    // If the Ticket Form (Workflow) is already selected, trigger stepper update
-    if (selectedTicketForm[0]) {
-      onUpdateStepper?.(newTicketType, selectedTicketForm[0]); // Using optional chaining
-    }
-  };
-
-  const handleTicketFormChange = (_: React.SyntheticEvent, newValue: string | null) => {
-    const newTicketForm = (newValue ?? '') as string;
-    setSelectedTicketForm([newTicketForm]);
-
-    // Trigger stepper update based on selected type and form
-    if (selectedTicketType[0]) {
-      onUpdateStepper?.(selectedTicketType[0], newTicketForm); // Using optional chaining
-    }
-  };
-
-  const handleTicketTypeDownloadChange = (_: React.SyntheticEvent, newValue: string | null) => {
-    const newTicketType = (newValue ?? '') as string;
-    setSelectedTicketTypeDownload([newTicketType]);
-  };
-
-  const handleTicketFormDownloadChange = (_: React.SyntheticEvent, newValue: string | null) => {
-    const newTicketForm = (newValue ?? '') as string;
-    setSelectedTicketFormDownload([newTicketForm]);
-  };
-
-  const handleProjectDownloadChange = (_: React.SyntheticEvent, newValue: string | null) => {
-    const newProject = (newValue ?? '') as string;
-    setSelectedProjectDownload([newProject]);
-  };
-
-  const handleClearAllChange = () => {
-    setSelectedProjectDownload(['']);
-    setSelectedTicketTypeDownload(['']);
-    setSelectedTicketFormDownload(['']);
-    setSummaryText('');
-    setSelectedLocations(false);
-    setSingleLocationSelected(false);
-    setLocationInputValue('');
-  };
 
 
   const renderEditInputCell: GridColDef['renderCell'] = params => {
@@ -664,26 +371,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     }
   }, [locationTaskAssign]);
 
-  useEffect(() => {
-    if (
-      /* selectedTicketTypeDownload[0] !== '' &&
-      selectedTicketTypeDownload.length > 0 &&
-      selectedTicketFormDownload[0] !== '' &&
-      selectedTicketFormDownload.length > 0 &&
-      selectedProjectDownload[0] !== '' &&
-      selectedProjectDownload.length > 0 &&
-      selectedLocations */
-
-      selectedTicketTypeDownload[0] !== '' &&
-      selectedTicketTypeDownload.length > 0 &&
-      selectedTicketFormDownload[0] !== '' &&
-      selectedTicketFormDownload.length > 0
-    ) {
-      setAllFieldsSelected(false);
-    } else {
-      setAllFieldsSelected(true);
-    }
-  }, [selectedTicketTypeDownload, selectedTicketFormDownload, selectedProjectDownload]);
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
@@ -1069,105 +756,23 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 setSelectedTicketForm={setSelectedTicketForm}
               />
             )}
-            {currentStep === 1 && isMethod === 'Step-by-Step Guide' && (
-              <>
-                <Box
-                  sx={{
-                    width: '100%',
-                    marginBottom: '8px !important',
-                  }}
-                >
-                  <Grid xl={8} lg={12} sx={{ margin: 'auto' }}>
-                    <Stack
-                      display='flex'
-                      justifyContent='center'
-                      alignItems='center'
-                      mt={2}
-                      sx={{
-                        maxWidth: '1250px',
-                        height: '100%',
-                        // backgroundColor: 'lightCoral',
-                      }}
-                    >
-                      <Table
-                        className='editable-tasks-drawer noRowBorders standardPadding'
-                        sx={{
-                          minWidth: 700,
-                          '& .MuiTableCell-body:first-child': {
-                            width: '226px',
-                            color: 'text.secondary',
-                          },
-                        }}
-                      >
-                        <TableBody>
-                          <TableRow>
-                            <TableCell>
-                              Type <sup className='required-asterisk'>*</sup>
-                            </TableCell>
-                            <TableCell>
-                              <Autocomplete
-                                id='TicketType'
-                                className='no-label-autocomplete-field'
-                                fullWidth
-                                options={TicketType.map(type => type.name).concat(selectedTicketType)}
-                                // onChange={(_, newValue) => {
-                                //   setSelectedTicketType([(newValue ?? '') as string]);
-                                // }}
-                                // value={selectedTicketType[0]}
-                                onChange={handleTicketTypeChange}
-                                value={selectedTicketType.length > 0 && selectedTicketType[0] !== '' ? selectedTicketType[0] : null}
-                                filterSelectedOptions
-                                sx={{
-                                  '& .MuiFilledInput-root': {
-                                    pt: 1,
-                                    pb: 0,
-                                  },
-                                  '& .MuiInputBase-input': { marginTop: '8px' },
-                                }}
-                                ChipProps={{
-                                  size: 'small',
-                                }}
-                                renderInput={params => <TextField {...params} placeholder='Select Type' />}
-                              />
-                            </TableCell>
-                          </TableRow>
-                          <TableRow>
-                            <TableCell>
-                              Form <sup className='required-asterisk'>*</sup>
-                            </TableCell>
-                            <TableCell>
-                              <Autocomplete
-                                id='ticketform'
-                                className='no-label-autocomplete-field'
-                                options={getTicketFormOptions(selectedTicketType[0])}
-                                // onChange={(_, newValue) => {
-                                //   setSelectedTicketForm([(newValue ?? '') as string]);
-                                //   localStorage.setItem('formNextStep', formNextStep.toString());
-                                // }}
-                                onChange={handleTicketFormChange}
-                                value={selectedTicketForm.length > 0 && selectedTicketForm[0] !== '' ? selectedTicketForm[0] : null}
-                                filterSelectedOptions
-                                sx={{
-                                  '& .MuiFilledInput-root': {
-                                    pt: 1,
-                                    pb: 0,
-                                  },
-                                  '& .MuiInputBase-input': { marginTop: '8px' },
-                                }}
-                                ChipProps={{
-                                  size: 'small',
-                                }}
-                                renderInput={params => <TextField {...params} placeholder='Select Form' />}
-                              />
-                            </TableCell>
-                          </TableRow>
-                          {selectedTicketForm.length > 0 && selectedTicketForm[0] !== '' && renderDynamicFields()}
-                        </TableBody>
-                      </Table>
-                    </Stack>
-                  </Grid>
-                </Box>
-              </>
+            {currentStep === 1 && (
+              <StepOneContent
+                isMethod={isMethod}
+                selectedTicketType={selectedTicketType}
+                setSelectedTicketType={setSelectedTicketType}
+                selectedTicketForm={selectedTicketForm}
+                setSelectedTicketForm={setSelectedTicketForm}
+                onUpdateStepper={onUpdateStepper}
+                files={files}
+                onFilesDrop={handleFilesDrop}
+                onFileRemove={handleFileRemove}
+                onFilesRemoveAll={handleFilesRemoveAll}
+                onStartUpload={startCounter}
+                uploadProgress={progress}
+                showUploadProgress={showProgress}
+                isUploadDocumentComplete={isUploadDocumentComplete}
+              />
             )}
             {currentStep === 2 && isMethod === 'Step-by-Step Guide' && (
               <>
@@ -1196,182 +801,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   storedDateFormat={storedDateFormat}
                 />
               </Box>
-            )}
-            {currentStep === 1 && isMethod === 'Bulk Upload' && (
-              <>
-                <Box
-                  sx={{
-                    width: '100%',
-                    height: 'calc(100vh - 90px)',
-                    marginBottom: '8px !important',
-                  }}
-                >
-                  <Stack
-                    /* my={laptopSmallSize ? 8 : 24} */
-                    alignItems='center'
-                    sx={{ width: '100%', height: '100%' }}
-                  >
-                    <Grid xl={8} lg={12} sx={{ margin: 'auto' }}>
-                      <Stack display='flex' justifyContent='center' gap={5.25} direction='row' alignItems='center' sx={{ minWidth: '70%' }}>
-                        <Box
-                          sx={{ height: '500px', width: '500px', position: 'relative' }}
-                          onMouseEnter={() => setHover2(true)}
-                          onMouseLeave={() => setHover2(false)}
-                        >
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              border: hover2 ? `2px solid ${theme.palette.primary.main}` : 'none',
-                              borderRadius: '20px',
-                              pointerEvents: 'none',
-                            }}
-                          />
-                          <Card sx={{ height: '100%', width: '100%' }}>
-                            <CardContent sx={{ padding: '24px', paddingBottom: '24px !important' }}>
-                              <Stack
-                                sx={
-                                  {
-                                    /* height: '80px',
-                                  width: '80px',
-                                  backgroundColor: 'primary.main',
-                                  borderRadius: '20px', */
-                                  }
-                                }
-                              >
-                                <SvgIcon sx={{ fontSize: '60px', color: 'primary.main' }}>
-                                  <FontAwesomeIcon icon={faFileArrowDown} />
-                                </SvgIcon>
-                              </Stack>
-                              <Stack my={3} gap={1} sx={{ width: '100%' }}>
-                                <Typography variant='h6'>Download Template</Typography>
-                                <Typography variant='body2'>
-                                  Select Ticket Type and Form to generate a template. Fill in the sheet and upload it to create tickets in bulk
-                                </Typography>
-                              </Stack>
-                              <Stack spacing={2}>
-                                <Autocomplete
-                                  fullWidth
-                                  options={TicketType.map(type => type.name).concat(selectedTicketTypeDownload)}
-                                  onChange={handleTicketTypeDownloadChange}
-                                  value={selectedTicketTypeDownload.length > 0 && selectedTicketTypeDownload[0] !== '' ? selectedTicketTypeDownload[0] : null}
-                                  filterSelectedOptions
-                                  ChipProps={{
-                                    size: 'small',
-                                  }}
-                                  renderInput={params => <TextField {...params} label='Ticket Type' required />}
-                                />
-
-                                <Autocomplete
-                                  fullWidth
-                                  disabled={selectedTicketTypeDownload[0] !== '' && selectedTicketTypeDownload.length > 0 ? false : true}
-                                  options={deploymentType.map(type => type.name).concat(selectedTicketFormDownload)}
-                                  onChange={handleTicketFormDownloadChange}
-                                  value={selectedTicketFormDownload.length > 0 && selectedTicketFormDownload[0] !== '' ? selectedTicketFormDownload[0] : null}
-                                  filterSelectedOptions
-                                  ChipProps={{
-                                    size: 'small',
-                                  }}
-                                  renderInput={params => <TextField {...params} label='Ticket Form' required />}
-                                />
-
-                                {showDownloadProgress && <LinearProgress variant='determinate' value={progressDownload} />}
-
-                                <Stack flexDirection='row' gap={2}>
-                                  <Button onClick={startDownloadCounter} variant='contained' color='primary' disabled={allFieldsSelected}>
-                                    Download
-                                  </Button>
-                                  <Button
-                                    onClick={handleClearAllChange}
-                                    variant='contained'
-                                    color='primary'
-                                    disabled={selectedTicketTypeDownload[0] !== '' && selectedTicketTypeDownload.length > 0 ? false : true}
-                                  >
-                                    Clear
-                                  </Button>
-                                </Stack>
-                              </Stack>
-                            </CardContent>
-                          </Card>
-                        </Box>
-
-                        <Box
-                          sx={{
-                            height: '500px',
-                            width: '500px',
-                            position: 'relative',
-                          }}
-                          onMouseEnter={() => setHover1(true)}
-                          onMouseLeave={() => setHover1(false)}
-                        >
-                          <Box
-                            sx={{
-                              position: 'absolute',
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              border: hover1 ? `2px solid ${theme.palette.primary.main}` : 'none',
-                              borderRadius: '20px',
-                              pointerEvents: 'none',
-                            }}
-                          />
-                          <Card sx={{ height: '100%', width: '100%' }}>
-                            <CardContent sx={{ padding: '24px', paddingBottom: '24px !important' }}>
-                              <Stack
-                                sx={
-                                  {
-                                    /* height: '80px',
-                                  width: '80px',
-                                  backgroundColor: 'success.main',
-                                  borderRadius: '20px', */
-                                  }
-                                }
-                              >
-                                <SvgIcon sx={{ fontSize: '60px', color: 'success.main' }}>
-                                  <FontAwesomeIcon icon={faFileArrowUp} />
-                                </SvgIcon>
-                              </Stack>
-                              <Stack my={3} gap={1} sx={{ width: '100%' }}>
-                                <Typography variant='h6'>Upload Template</Typography>
-                                <Typography variant='body2'>To create tickets in bulk, upload your prepared template</Typography>
-                              </Stack>
-                              <Stack>
-                                <FileDropzone
-                                  accept={{ 'document/*': ['.csv', '.xlsx'] }}
-                                  caption='Upload an Excel or CSV file to create tickets in bulk'
-                                  maxFiles={1}
-                                  multiple={false}
-                                  files={files}
-                                  onDrop={handleFilesDrop}
-                                  onRemove={handleFileRemove}
-                                  onRemoveAll={handleFilesRemoveAll}
-                                  removeAllText='Discard'
-                                  onUpload={startCounter}
-                                  uploadDone={isUploadDocumentComplete}
-                                />
-                                {showProgress && (
-                                  <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
-                                    <Box sx={{ width: '100%', mr: 1 }}>
-                                      <LinearProgress variant='determinate' value={progress} />
-                                    </Box>
-                                    <Box sx={{ minWidth: 35 }}>
-                                      <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
-                                    </Box>
-                                  </Stack>
-                                )}
-                              </Stack>
-                            </CardContent>
-                          </Card>
-                        </Box>
-                      </Stack>
-                    </Grid>
-                  </Stack>
-                </Box>
-              </>
             )}
             {currentStep === 2 && isMethod === 'Bulk Upload' && (
               <>
