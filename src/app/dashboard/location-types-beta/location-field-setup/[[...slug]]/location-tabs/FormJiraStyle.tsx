@@ -69,7 +69,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 //import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { HomeOutlined } from '@mui/icons-material';
+import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { GridDensity } from '@mui/x-data-grid-premium';
