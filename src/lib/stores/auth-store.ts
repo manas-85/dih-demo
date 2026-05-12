@@ -5,6 +5,13 @@ import { unifiedTokenRefreshManager } from 'src/lib/services/unified-token-refre
 import { refreshTokenCookieService } from 'src/lib/services/refresh-token-cookie-service';
 import { accessTokenCookieService } from 'src/lib/services/access-token-cookie-service';
 import { AuthUser } from '@/types/user';
+import { useChatStore } from './chat-store';
+import { useKanbanStore } from './kanban-store';
+import { useMailStore } from './mail-store';
+import { useCalendarStore } from './calendar-store';
+import { useAugmentAiStore } from './augment-ai-store';
+import { useNotificationStore } from './notification-store';
+import { useAppStore } from './app-store';
 
 // Re-export for backward compatibility
 export type User = AuthUser;
@@ -200,6 +207,14 @@ export const useAuthStore = create<AuthStore>()(
             false,
             'clearAuth'
           );
+
+          useChatStore.getState().reset();
+          useKanbanStore.getState().reset();
+          useMailStore.getState().reset();
+          useCalendarStore.getState().reset();
+          useAugmentAiStore.getState().reset();
+          useNotificationStore.getState().reset();
+          useAppStore.getState().resetUserState();
         },
 
         setUser: user => {

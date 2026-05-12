@@ -29,6 +29,7 @@ interface ChatActions {
     recipientIds?: string[];
     body: string;
   }) => Promise<string>;
+  reset: () => void;
 }
 
 type ChatStore = ChatState & ChatActions;
@@ -130,6 +131,9 @@ export const useChatStore = create<ChatStore>()(
           console.error('Failed to add message:', error);
           throw error;
         }
+      },
+      reset: () => {
+        set(() => initialState, false, 'reset');
       },
     })),
     { name: 'chat-store' }
