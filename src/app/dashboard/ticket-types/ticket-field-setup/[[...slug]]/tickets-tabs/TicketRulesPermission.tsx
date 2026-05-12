@@ -428,6 +428,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
   const isDark = theme.palette.mode === 'dark';
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
+  const [roleSearchText, setRoleSearchText] = useState('');
   const componentAbortRef = useRef<AbortController>(new AbortController());
 
   // ── Lifecycle Guard ────────────────────────────────────────────────────────
@@ -678,6 +679,13 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
 
     return rows;
   }, [rules, rolesMap]);
+
+  const filteredGridRows = useMemo(() => {
+    const query = roleSearchText.trim().toLowerCase();
+    if (!query) return gridRows;
+
+    return gridRows.filter(row => row.roleName.toLowerCase().includes(query));
+  }, [gridRows, roleSearchText]);
 
   // ── Interaction Handlers ───────────────────────────────────────────────────
   const closeRoleEditor = () => {
@@ -1219,7 +1227,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
               <Card sx={CARD_SX}>
                 <div style={wrapperStyle}>
                   <StyledDataGrid
-                    rows={gridRows}
+                    rows={filteredGridRows}
                     getRowId={(row: any) => row.roleId}
                     columns={ruleColumns}
                     density={density}
@@ -1261,6 +1269,9 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
                         onCreateButtonClick: handleOpenAddRolesDrawer,
                         showSearchBar: true,
                         searchPlaceholder: 'Search',
+                        searchValue: roleSearchText,
+                        enableRealTimeFiltering: false,
+                        onSearchSubmit: (value: string) => setRoleSearchText(value),
                         showFilterButton: false,
                         showColumnsButton: true,
                         showDensitySelector: true,

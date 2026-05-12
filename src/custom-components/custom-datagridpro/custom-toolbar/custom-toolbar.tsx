@@ -51,6 +51,7 @@ import CustomChecklistButton, { CustomChecklistButtonProps } from 'src/custom-co
 import { useTheme } from '@mui/material/styles';
 import Badge from '@mui/material/Badge'; // Importing Badge from Material-UI
 import useMediaQuery from '@mui/material/useMediaQuery';
+import CloseIcon from '@mui/icons-material/Close';
 
 //import PropTypes from 'prop-types';
 
@@ -427,6 +428,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setSearchValue(value);
+    onSearchSubmit?.(value);
 
     // If real-time filtering is enabled, let the default behavior handle it
     if (enableRealTimeFiltering) {
@@ -488,15 +490,12 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   );
 
   // Memoize the menu item click handler factory
-  const createMenuItemHandler = useCallback(
-    (itemOnClick: () => void) => {
-      return () => {
-        itemOnClick();
-        setOpenOptions(false);
-      };
-    },
-    []
-  );
+  const createMenuItemHandler = useCallback((itemOnClick: () => void) => {
+    return () => {
+      itemOnClick();
+      setOpenOptions(false);
+    };
+  }, []);
 
   // ============= MEMOIZED STYLES =============
   const toolbarContainerSx = useMemo(
@@ -567,13 +566,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                 {loadingState ? (
                   <Skeleton animation='wave' variant='rounded' width={108} height={40} />
                 ) : (
-                  <Button
-                    sx={BUTTON_START_ICON_SX}
-                    disabled={!RowSelectionModel}
-                    variant='contained'
-                    color={approveButtonColor}
-                    onClick={onApproveButtonClick}
-                  >
+                  <Button sx={BUTTON_START_ICON_SX} disabled={!RowSelectionModel} variant='contained' color={approveButtonColor} onClick={onApproveButtonClick}>
                     {approveButtonText}
                   </Button>
                 )}
@@ -585,13 +578,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                 {loadingState ? (
                   <Skeleton animation='wave' variant='rounded' width={108} height={40} />
                 ) : (
-                  <Button
-                    sx={BUTTON_START_ICON_SX}
-                    disabled={!RowSelectionModel}
-                    variant='contained'
-                    color={rejectButtonColor}
-                    onClick={onRejectButtonClick}
-                  >
+                  <Button sx={BUTTON_START_ICON_SX} disabled={!RowSelectionModel} variant='contained' color={rejectButtonColor} onClick={onRejectButtonClick}>
                     {rejectButtonText}
                   </Button>
                 )}
@@ -719,20 +706,22 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                         </InputAdornment>
                       ),
-                      endAdornment: searchValue && (
-                        <InputAdornment position='end'>
+                      endAdornment: (
+                        <InputAdornment position='end' sx={{ ml: 0, width: 28, justifyContent: 'center' }}>
                           <IconButton
                             onClick={handleClearSearch}
                             edge='end'
                             size='small'
                             sx={{
                               padding: '4px',
+                              visibility: searchValue ? 'visible' : 'hidden',
+                              pointerEvents: searchValue ? 'auto' : 'none',
                               '&:hover': {
                                 backgroundColor: 'rgba(0, 0, 0, 0.04)',
                               },
                             }}
                           >
-                            <FontAwesomeIcon icon={faTimes} fontSize='14px' color='palette.neutral[500]' />
+                            <CloseIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                           </IconButton>
                         </InputAdornment>
                       ),
@@ -1095,10 +1084,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           >
                             De-activate
                           </MenuItem>
-                          <MenuItem
-                            sx={{ justifyContent: 'space-between', alignItems: 'center' }}
-                            onMouseEnter={handleOpenNestedOptions}
-                          >
+                          <MenuItem sx={{ justifyContent: 'space-between', alignItems: 'center' }} onMouseEnter={handleOpenNestedOptions}>
                             <Stack
                               direction='row'
                               gap={2}
