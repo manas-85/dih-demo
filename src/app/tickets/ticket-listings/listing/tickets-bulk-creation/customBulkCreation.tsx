@@ -10,10 +10,7 @@ import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import { AvatarGroup, Switch, Table, TableBody, TableCell, TableRow } from '@mui/material';
 import { locationRows } from 'src/app/dashboard/my-projects/table-data/project-locations';
-import {
-  bulkUploadRows,
-  defaultTicketRows,
-} from 'src/app/dashboard/tickets/table-data/ticket-table';
+import { bulkUploadRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import LinearProgress from '@mui/material/LinearProgress';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import {
@@ -53,12 +50,7 @@ import {
   faGears,
 } from '@fortawesome/pro-light-svg-icons';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import {
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-  StyledDataGrid,
-  formatCustomCompleteDate,
-} from 'src/custom-components/reusable-functions/functions';
+import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, formatCustomCompleteDate } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
   GridColDef,
@@ -69,14 +61,12 @@ import {
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridCellEditStopParams,
   GridCellEditStopReasons,
+  GridRenderCellParams,
+  GridRenderEditCellParams,
   MuiEvent,
 } from '@mui/x-data-grid-premium';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import CustomAssigneeEditComponent from 'src/custom-components/custom-assignee-edit/custom-assignee-edit';
@@ -86,370 +76,37 @@ import AdvancedFiltersPanel, {
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { faCircleCheck } from '@fortawesome/pro-regular-svg-icons';
-
-interface User {
-  id: number;
-  name: string;
-}
-
-export interface TaskRow {
-  id: number;
-  ticket: string;
-  streetAddress?: string;
-  assigne1?: string[];
-  assigne2?: string[];
-  assigne3?: string[];
-  assigne4?: string[];
-  plannedDate?: string;
-  comments?: string;
-  description?: string;
-}
-
-const TicketType = [
-  {
-    id: 0,
-    name: 'Maintenance',
-  },
-  {
-    id: 1,
-    name: 'Assets',
-  },
-  {
-    id: 2,
-    name: 'Travel Expense',
-  },
-  {
-    id: 3,
-    name: 'Deployment',
-  },
-  {
-    id: 4,
-    name: 'Operations',
-  },
-  {
-    id: 5,
-    name: 'Inspection',
-  },
-];
-
-const maintenanceType = [
-  {
-    id: 0,
-    name: 'Preventive Maintenance',
-  },
-  {
-    id: 1,
-    name: 'Corrective Maintenance',
-  },
-];
-
-const assetsType = [
-  {
-    id: 0,
-    name: 'Asset Decommissioning',
-  },
-  {
-    id: 1,
-    name: 'Asset Audit',
-  },
-];
-
-const travelExpenseType = [
-  {
-    id: 0,
-    name: 'Operational Visit',
-  },
-];
-
-const deploymentType = [
-  {
-    id: 0,
-    name: 'Site Assessment',
-  },
-  {
-    id: 1,
-    name: 'Site Acquisition Report (SAR)',
-  },
-  {
-    id: 2,
-    name: 'C&I Acceptance',
-  },
-  {
-    id: 3,
-    name: 'PAC',
-  },
-];
-
-const operationType = [
-  {
-    id: 0,
-    name: 'Backhaul Troubleshooting',
-  },
-  {
-    id: 1,
-    name: 'Site Access Management',
-  },
-  {
-    id: 2,
-    name: 'Performance Testing',
-  },
-];
-
-const inspectionType = [
-  {
-    id: 0,
-    name: 'Performance Check',
-  },
-];
-
-const locations = [
-  { id: 1, name: 'FL04A' },
-  { id: 2, name: 'IN01A' },
-  { id: 3, name: 'MD102A' },
-  { id: 4, name: 'MI100B' },
-  { id: 5, name: 'NY01A' },
-  { id: 6, name: 'MD100A' },
-  { id: 7, name: 'OH103A' },
-  { id: 8, name: 'MD02C' },
-  { id: 9, name: 'GA103D' },
-  { id: 10, name: 'GA104D' },
-  { id: 11, name: 'NY01A' },
-  { id: 12, name: 'PA103A' },
-  { id: 13, name: 'FL04A' },
-  { id: 14, name: 'NJ02C' },
-  { id: 15, name: 'IN01A' },
-  { id: 16, name: 'WV100A' },
-  { id: 17, name: 'NY01A' },
-  { id: 18, name: 'VA101A' },
-  { id: 19, name: 'OH105A' },
-  { id: 20, name: 'FL04A' },
-  { id: 21, name: 'OH105A' },
-  { id: 22, name: 'PA108D' },
-  { id: 23, name: 'IN104A' },
-  { id: 24, name: 'NJ01C' },
-  { id: 25, name: 'VA100A' },
-  { id: 26, name: 'IN104A' },
-  { id: 27, name: 'GA103D' },
-  { id: 28, name: 'GA103D' },
-  { id: 29, name: 'PA101B' },
-  { id: 30, name: 'IL04A' },
-  { id: 31, name: 'OH105A' },
-  { id: 32, name: 'OH103A' },
-  { id: 33, name: 'PA104A' },
-  { id: 34, name: 'PA102B' },
-  { id: 35, name: 'MA100A' },
-  { id: 36, name: 'WV100A' },
-  { id: 37, name: 'PA101B' },
-  { id: 38, name: 'IL04A' },
-  { id: 39, name: 'IN105F' },
-  { id: 40, name: 'VA101A' },
-  { id: 41, name: 'PA108D' },
-  { id: 42, name: 'GA104D' },
-  { id: 43, name: 'NY01A' },
-  { id: 44, name: 'PA107A' },
-  { id: 45, name: 'MI101H' },
-  { id: 46, name: 'MA101A' },
-  { id: 47, name: 'GA103D' },
-  { id: 48, name: 'MD102A' },
-  { id: 49, name: 'IN01A' },
-  { id: 50, name: 'VA103A' },
-];
-
-const employee = [
-  { id: 1, name: 'David Taylor' },
-  { id: 2, name: 'Mark Cooper' },
-  { id: 3, name: 'Simon Moore' },
-  { id: 4, name: 'Eva Wilson' },
-  { id: 5, name: 'Zoe Jackson' },
-];
-
-const drivers = [
-  { id: 1, name: 'Ross Pearson', contact: '+1 (757) 555-1234', status: 'Occupied' },
-  { id: 2, name: 'Jason Stewart', contact: '+1 (214) 555-5678', status: 'Occupied' },
-  { id: 3, name: 'Aaron Johnson', contact: '+1 (757) 555-9876', status: 'Available' },
-  { id: 4, name: 'Derek Adams', contact: '+1 (210) 555-4321', status: 'Available' },
-  { id: 5, name: 'Daniel Martinez', contact: '+1 (512) 555-2468', status: 'Occupied' },
-];
-
-const travelFrom = [
-  { id: 1, name: 'Houston' },
-  { id: 2, name: 'Austin' },
-  { id: 3, name: 'Arlington' },
-  { id: 4, name: 'Chesapeake' },
-  { id: 5, name: 'Richmond' },
-];
-
-const travelTo = [
-  { id: 1, name: 'Norfolk' },
-  { id: 2, name: 'Dallas' },
-  { id: 3, name: 'Hampton' },
-  { id: 4, name: 'San Antonio' },
-  { id: 5, name: 'Austin' },
-];
-
-const users: User[] = [
-  { id: 1, name: 'Mark Cooper' },
-  { id: 2, name: 'Simon Moore' },
-  { id: 3, name: 'Eva Wilson' },
-  { id: 4, name: 'Tim Matthews' },
-  { id: 5, name: 'Grace Russell' },
-];
-
-export const tempRowsMaintenance: MaintenanceRowType[] = [
-  {
-    id: 0,
-    location: ['FL04A', 'IN01A', 'MD102A', 'NY01A', 'OH103A', 'OH105A', 'MD02C'],
-    owner: 'Mark Cooper',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'Critical',
-  },
-  {
-    id: 1,
-    location: ['OH103A'],
-    owner: 'Simon Moore',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'High',
-  },
-  {
-    id: 2,
-    location: ['OH105A', 'MD02C'],
-    owner: 'Eva Wilson',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'Critical',
-  },
-  {
-    id: 3,
-    location: ['NY01A'],
-    owner: 'Tim Matthews',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'Critical',
-  },
-  {
-    id: 4,
-    location: ['MD02C'],
-    owner: 'Grace Russell',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'High',
-  },
-];
-
-export const tempRowsTravelExpense: TravelExpenseRowType[] = [
-  {
-    id: 0,
-    employee: 'Tim Matthews',
-    driver: 'Ross Pearson',
-    travelFrom: 'Houston',
-    travelTo: 'Norfolk',
-    date: new Date('6/16/2024'),
-  },
-  {
-    id: 1,
-    employee: 'Jason Steward',
-    driver: 'Mark Cooper',
-    travelFrom: 'Austin',
-    travelTo: 'Dallas',
-    date: new Date('6/16/2024'),
-  },
-];
-
-export const tempRowsAssetDecom: AssetDecomRowType[] = [
-  {
-    id: 0,
-    location: 'FL04A',
-    assignee: 'Mark Cooper',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'Critical',
-  },
-  {
-    id: 1,
-    location: 'OH103A',
-    assignee: 'Simon Moore',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'High',
-  },
-  {
-    id: 2,
-    location: 'MD02C',
-    assignee: 'Eva Wilson',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'Critical',
-  },
-  {
-    id: 3,
-    location: 'NY01A',
-    assignee: 'Tim Matthews',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'Critical',
-  },
-  {
-    id: 4,
-    location: 'MD02C',
-    assignee: 'Grace Russell',
-    plannedDate: new Date('6/16/2024'),
-    priority: 'High',
-  },
-];
-
-interface MaintenanceRowType {
-  id: number;
-  location: string[];
-  owner: string;
-  plannedDate: Date | string | null;
-  priority: string;
-}
-
-interface TravelExpenseRowType {
-  id: number;
-  employee: string;
-  driver: string;
-  date: Date | string | null;
-  travelFrom: string;
-  travelTo: string;
-}
-
-interface AssetDecomRowType {
-  id: number;
-  location: string;
-  assignee: string;
-  plannedDate: Date | string | null;
-  priority: string;
-}
-
-interface EditedCells {
-  [key: string]: {
-    [field: string]: boolean;
-  };
-}
-interface Params {
-  id: string | number;
-  field: string;
-}
-
-type AppliedFilters = {
-  locationType: string[];
-  // city: string[];
-  state: string[];
-  region: string[];
-  //locationID: string[];
-};
-
-interface BulkUpdateDrawerProps {
-  onNext?: () => void | any;
-  closeDrawer?: () => void | any;
-  currentStep?: number;
-  formNextEnable?: boolean;
-  setUploadDone?: React.Dispatch<React.SetStateAction<boolean>>;
-  setImportDone?: React.Dispatch<React.SetStateAction<boolean>>;
-  setImportSuccessful?: React.Dispatch<React.SetStateAction<boolean>>;
-  isValidateDone?: boolean;
-  isReviewDone?: boolean;
-  setReviewDone?: React.Dispatch<React.SetStateAction<boolean>>;
-  resetForm?: boolean;
-  onUpdateStepper?: (type: string, workflow: string) => void;
-  isErrorEditable?: boolean;
-  setErrorEditable?: (editable: boolean) => void;
-  setRowWithErrors?: (errors: TaskRow[]) => void;
-}
+import type {
+  User,
+  MaintenanceRowType,
+  TravelExpenseRowType,
+  AssetDecomRowType,
+  EditedCells,
+  Params,
+  AppliedFilters,
+  BulkUpdateDrawerProps,
+} from './types';
+export type { TaskRow } from './types';
+import type { TaskRow } from './types';
+import {
+  TicketType,
+  maintenanceType,
+  assetsType,
+  travelExpenseType,
+  deploymentType,
+  operationType,
+  inspectionType,
+  locations,
+  employee,
+  drivers,
+  travelFrom,
+  travelTo,
+  users,
+  tempRowsMaintenance,
+  tempRowsTravelExpense,
+  tempRowsAssetDecom,
+} from './data/mock-data';
+export { tempRowsMaintenance, tempRowsTravelExpense, tempRowsAssetDecom } from './data/mock-data';
 
 export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   onNext,
@@ -473,9 +130,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const { showSnackbar } = useUI();
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
 
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [isImportSuccess, setImportSuccess] = useState(false);
   const [hover1, setHover1] = useState(false);
@@ -509,11 +164,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const successfulRows = totalRows - errorRows.length; // Number of successful rows
 
   const handleFilesDrop = useCallback((newFiles: File[]): void => {
-    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+    setFiles(prevFiles => [...prevFiles, ...newFiles]);
   }, []);
 
   const handleFileRemove = useCallback((file: File): void => {
-    setFiles((prevFiles) => prevFiles.filter((_file) => _file.path !== file.path));
+    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
   }, []);
 
   const handleFilesRemoveAll = useCallback((): void => {
@@ -549,9 +204,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       return name
         .map((item: string) => {
           const nameParts = item.split(' ');
-          return nameParts
-            .map((part: string) => (part.trim() ? part[0].toUpperCase() : ''))
-            .join('');
+          return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
         })
         .join('');
     } else if (typeof name === 'string') {
@@ -582,9 +235,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [selectedLocations, setSelectedLocations] = useState(false);
   const [selectedMaintenanceLocations, setSelectedMaintenanceLocations] = useState(false);
 
-  const [storedDateFormat] = useState(
-    () => localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'
-  );
+  const [storedDateFormat] = useState(() => localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)');
 
   // ---------------------------------------------------------------------------------------------------------------------------
 
@@ -608,9 +259,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [rowDrawerSelectionModel, setRowDrawerSelectionModel] = React.useState<boolean>(false);
   const [allRowDrawerSelection, setAllRowDrawerSelection] = React.useState<boolean>(false);
   const [editedCells, setEditedCells] = React.useState<EditedCells>({});
-  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(
-    `Select all ${locationRows.length} rows`
-  );
+  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${locationRows.length} rows`);
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
@@ -643,7 +292,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     City: [], // Initially empty
   });
   const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue((prevValues) => ({
+    setSelectedDropdownValue(prevValues => ({
       ...prevValues,
       [categoryName]: newValue, // Update the selectedValue for the specific category
     }));
@@ -689,8 +338,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     },
   };
 
-  const [appliedFilters, setAppliedFilters] = useState({
-    // locationID: [],
+  const [appliedFilters, setAppliedFilters] = useState<AppliedFilters>({
     locationType: [],
     city: [],
     state: [],
@@ -734,8 +382,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const allRowSelectionButtonClick = () => {
-    setSelectedRows(locationRows.map((row) => row.id));
-    setSelectedLocationRows(locationRows.map((row) => row.locationId));
+    setSelectedRows(locationRows.map(row => row.id));
+    setSelectedLocationRows(locationRows.map(row => row.locationId));
     setAllRowSelectionButtonText('Undo Selection');
     setClearAllRowSelection(true);
   };
@@ -747,7 +395,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -767,21 +415,17 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const customFilteredRows = useMemo(() => {
     // Check if any filters are applied
-    const hasActiveFilters = Object.values(appliedFilters || {}).some(
-      (filter) => Array.isArray(filter) && filter.length > 0
-    );
+    const hasActiveFilters = Object.values(appliedFilters || {}).some(filter => Array.isArray(filter) && filter.length > 0);
 
     // If no rows are selected and no filters are applied, show all rows
     if (selectedRows.length === 0 && !hasActiveFilters) {
       return locationRowsAssign;
     }
     // Filter the selected rows if showAllRows is false
-    const rowsToFilter = showAllRows
-      ? locationRowsAssign
-      : locationRowsAssign.filter((row) => selectedRows.includes(row.id));
+    const rowsToFilter = showAllRows ? locationRowsAssign : locationRowsAssign.filter(row => selectedRows.includes(row.id));
 
     // Now apply the custom filters to the filtered rows
-    const filteredRows = rowsToFilter.filter((row) => {
+    const filteredRows = rowsToFilter.filter(row => {
       let matches = true;
 
       // if (appliedFilters?.locationID?.length > 0) {
@@ -790,23 +434,19 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       // }
 
       if (appliedFilters?.locationType?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.locationType?.some((locationType) =>
-            row.locationType.includes(locationType)
-          );
+        matches = matches && appliedFilters.locationType?.some(locationType => row.locationType.includes(locationType));
       }
 
       if (appliedFilters?.city?.length > 0) {
-        matches = matches && appliedFilters.city.some((city) => row.city === city);
+        matches = matches && appliedFilters.city.some(city => row.city === city);
       }
 
       if (appliedFilters?.state?.length > 0) {
-        matches = matches && appliedFilters.state?.some((state) => row.state.includes(state));
+        matches = matches && appliedFilters.state?.some(state => row.state.includes(state));
       }
 
       if (appliedFilters?.region?.length > 0) {
-        matches = matches && appliedFilters.region?.some((region) => row.region === region);
+        matches = matches && appliedFilters.region?.some(region => row.region === region);
       }
 
       return matches;
@@ -839,7 +479,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -887,16 +527,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location ID
               </Typography>
             )}
@@ -906,11 +539,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box
               sx={{
@@ -936,33 +565,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       minWidth: 150,
       flex: 0.3,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location Type
               </Typography>
             )}
@@ -980,35 +590,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 City
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
     },
     {
       field: 'state',
@@ -1016,33 +607,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       minWidth: 120,
       flex: 0.3,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 State
               </Typography>
             )}
@@ -1056,33 +628,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       minWidth: 120,
       flex: 0.3,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Region
               </Typography>
             )}
@@ -1096,7 +649,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = assignLocationColumns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
 
       if (category) {
@@ -1125,7 +678,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const locationIdCountMap: { [key: string]: number } = {};
 
     // Iterate over the ticketRows to count occurrences of both projects and statuses
-    locationRowsAssign.forEach((location) => {
+    locationRowsAssign.forEach(location => {
       const { locationType, city, state, region, locationId } = location;
 
       // Count projects
@@ -1201,7 +754,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setAvatarBackgroundColors(initialColors);
     if (isRunning) {
       const uploadTimer = setInterval(() => {
-        setProgress((prevProgress) => {
+        setProgress(prevProgress => {
           if (prevProgress >= 100) {
             showSnackbar('success', 'File uploaded successfully');
             if (setUploadDone) {
@@ -1232,21 +785,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const renderOption = ({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string }, option: User) => (
-    <li
-      key={key}
-      {...props}
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-      >
+    <li key={key} {...props}>
+      <Stack direction='row' alignItems='center' spacing={1}>
         <Avatar
           sx={{
             width: 24,
             height: 24,
-            backgroundColor:
-              avatarBackgroundColors.find((color) => color.id === option.id)?.color || 'background.paper',
+            backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || 'background.paper',
           }}
         >
           {generateAvatarInitials(option.name)}
@@ -1256,7 +801,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     </li>
   );
 
-  const renderEditInputCellRowsMaintenance: GridColDef['renderCell'] = (params) => {
+  const renderEditInputCellRowsMaintenance: GridColDef['renderCell'] = params => {
     return (
       <CustomAssigneeEditComponent
         {...params} // Pass down all the parameters to the custom edit component
@@ -1270,7 +815,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     );
   };
 
-  const renderEditInputCellRowsTravelExpense: GridColDef['renderCell'] = (params) => {
+  const renderEditInputCellRowsTravelExpense: GridColDef['renderCell'] = params => {
     return (
       <CustomAssigneeEditComponent
         {...params} // Pass down all the parameters to the custom edit component
@@ -1284,7 +829,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     );
   };
 
-  const renderEditInputCellRowsAssetDecom: GridColDef['renderCell'] = (params) => {
+  const renderEditInputCellRowsAssetDecom: GridColDef['renderCell'] = params => {
     return (
       <CustomAssigneeEditComponent
         {...params} // Pass down all the parameters to the custom edit component
@@ -1304,11 +849,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             <TableRow>
-              <TableCell className="longHeight-Attachmentlabel">Attachments</TableCell>
+              <TableCell className='longHeight-Attachmentlabel'>Attachments</TableCell>
               <TableCell>
                 <FileDropzone
                   accept={{ 'image/*, document/*': [] }}
-                  caption="Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB"
+                  caption='Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB'
                   files={files}
                   onDrop={handleFilesDrop}
                   onRemove={handleFileRemove}
@@ -1321,8 +866,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <TableCell>
                 <TextField
                   fullWidth
-                  placeholder="Add Description"
-                  className="no-label-textarea-field"
+                  placeholder='Add Description'
+                  className='no-label-textarea-field'
                   multiline={true}
                   rows={3}
                   sx={{
@@ -1351,7 +896,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <TableCell>Link Tickets</TableCell>
               <TableCell>
                 <Switch
-                  size="medium"
+                  size='medium'
                   sx={{
                     '&.MuiSwitch-root': {
                       // height: '40px !important',
@@ -1376,11 +921,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             <TableRow>
-              <TableCell className="longHeight-Attachmentlabel">Attachments</TableCell>
+              <TableCell className='longHeight-Attachmentlabel'>Attachments</TableCell>
               <TableCell>
                 <FileDropzone
                   accept={{ 'image/*, document/*': [] }}
-                  caption="Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB"
+                  caption='Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB'
                   files={files}
                   onDrop={handleFilesDrop}
                   onRemove={handleFileRemove}
@@ -1393,8 +938,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <TableCell>
                 <TextField
                   fullWidth
-                  placeholder="Add Description"
-                  className="no-label-textarea-field"
+                  placeholder='Add Description'
+                  className='no-label-textarea-field'
                   multiline={true}
                   rows={3}
                   sx={{
@@ -1423,7 +968,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <TableCell>Link Assets</TableCell>
               <TableCell>
                 <Switch
-                  size="medium"
+                  size='medium'
                   sx={{
                     '&.MuiSwitch-root': {
                       // height: '40px !important',
@@ -1445,7 +990,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <TableCell>Link Move Request</TableCell>
               <TableCell>
                 <Switch
-                  size="medium"
+                  size='medium'
                   sx={{
                     '&.MuiSwitch-root': {
                       // height: '40px !important',
@@ -1470,11 +1015,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             <TableRow>
-              <TableCell className="longHeight-Attachmentlabel">Attachments</TableCell>
+              <TableCell className='longHeight-Attachmentlabel'>Attachments</TableCell>
               <TableCell>
                 <FileDropzone
                   accept={{ 'image/*, document/*': [] }}
-                  caption="Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB"
+                  caption='Upload files (.PDF, .DOCX, .PNG, .JPG, .CSV) – Max size: 10MB'
                   files={files}
                   onDrop={handleFilesDrop}
                   onRemove={handleFileRemove}
@@ -1487,8 +1032,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <TableCell>
                 <TextField
                   fullWidth
-                  placeholder="Add Description"
-                  className="no-label-textarea-field"
+                  placeholder='Add Description'
+                  className='no-label-textarea-field'
                   multiline={true}
                   rows={3}
                   sx={{
@@ -1522,7 +1067,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             <Stack sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
               <div style={{ maxHeight: 'calc(100vh - 142px)', flex: 1, overflow: 'auto' }}>
                 <StyledDataGrid
-                  className="editableDrawerTables"
+                  className='editableDrawerTables'
                   rows={rowsMaintenance}
                   columns={maintenanceColumns}
                   density={density}
@@ -1561,10 +1106,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   slotProps={{
                     columnsPanel: {
                       sx: {
-                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                          {
-                            display: 'none',
-                          },
+                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                          display: 'none',
+                        },
                       },
                     },
                   }}
@@ -1572,31 +1116,18 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               </div>
 
               {/* Add rows control */}
-              <Stack
-                direction="row"
-                gap={1}
-                ml={2}
-                alignItems="center"
-                sx={{ mt: 1 }}
-              >
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  gap={0.5}
-                >
+              <Stack direction='row' gap={1} ml={2} alignItems='center' sx={{ mt: 1 }}>
+                <Stack direction='row' alignItems='center' gap={0.5}>
                   <SvgIcon sx={{ fontSize: '14px', color: 'text.secondary' }}>
                     <FontAwesomeIcon icon={faPlus} />
                   </SvgIcon>
-                  <Typography
-                    color="text.secondary"
-                    variant="subtitle2"
-                  >
+                  <Typography color='text.secondary' variant='subtitle2'>
                     Add
                   </Typography>
                 </Stack>
                 <TextField
                   value={newMaintenanceRowsCount}
-                  onChange={(e) => setNewMaintenanceRowsCount(e.target.value)}
+                  onChange={e => setNewMaintenanceRowsCount(e.target.value)}
                   onKeyPress={handleAddMaintenanceRows}
                   sx={{
                     flexGrow: 1,
@@ -1616,10 +1147,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     maxWidth: '56px !important',
                   }}
                 />
-                <Typography
-                  color="text.secondary"
-                  variant="subtitle2"
-                >
+                <Typography color='text.secondary' variant='subtitle2'>
                   {rowsMaintenance.length} / 500 more rows at the bottom.
                 </Typography>
               </Stack>
@@ -1637,34 +1165,28 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <Grid lg={8.6}>
                 {clearSelectionWarning && (
                   <Stack
-                    direction="row"
+                    direction='row'
                     gap={2}
-                    justifyContent="space-between"
-                    alignItems="center"
+                    justifyContent='space-between'
+                    alignItems='center'
                     padding={2}
                     margin={2}
                     mb={0}
                     sx={{ backgroundColor: 'error.light', borderRadius: 1.5 }}
                   >
                     <Stack>
-                      <Typography
-                        variant="body1"
-                        color="text.primary"
-                      >
+                      <Typography variant='body1' color='text.primary'>
                         Are you sure you want to clear the selection?
                       </Typography>
                     </Stack>
-                    <Stack
-                      direction="row"
-                      gap={2}
-                    >
+                    <Stack direction='row' gap={2}>
                       <Button
                         onClick={() => {
                           setClearSelectionWarning(false);
                         }}
-                        variant="text"
+                        variant='text'
                         sx={{ color: 'inherit' }}
-                        size="small"
+                        size='small'
                       >
                         No
                       </Button>
@@ -1677,9 +1199,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           }
                           clearSelectionClose();
                         }}
-                        variant="contained"
-                        color="error"
-                        size="small"
+                        variant='contained'
+                        color='error'
+                        size='small'
                       >
                         Clear
                       </Button>
@@ -1751,16 +1273,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         resetFilters,
                         allRowSelectionText: (
                           <>
-                            All <strong>{selectedRows?.length}</strong> locations on this page are
-                            selected.
+                            All <strong>{selectedRows?.length}</strong> locations on this page are selected.
                           </>
                         ),
                         allRowSelectionButtonText: allRowSelectionButtonText,
                         allRowSelectionButtonVariant: 'text',
                         allRowSelectionButtonClick: () => {
-                          clearAllRowSelection
-                            ? clearAllRowSelectionButton()
-                            : allRowSelectionButtonClick();
+                          clearAllRowSelection ? clearAllRowSelectionButton() : allRowSelectionButtonClick();
                         },
                         showTrashButton: false,
                         showEllipsisMenuButton: false,
@@ -1805,20 +1324,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         setCheckboxSelectionVisibleOnly(true);
                       }
                       {
-                        newRowSelectionModel.length > 0
-                          ? setRowDrawerSelectionModel(true)
-                          : setRowDrawerSelectionModel(false);
+                        newRowSelectionModel.length > 0 ? setRowDrawerSelectionModel(true) : setRowDrawerSelectionModel(false);
                       }
-                      checkboxSelectionVisibleOnly &&
-                      newRowSelectionModel.length >= paginationModel.pageSize
+                      checkboxSelectionVisibleOnly && newRowSelectionModel.length >= paginationModel.pageSize
                         ? setAllRowDrawerSelection(true)
                         : setAllRowDrawerSelection(false);
 
                       setSelectedRows(newRowSelectionModel);
                       // Map the selected row IDs to their corresponding locationId
-                      const selectedLocationsIds = locationRows
-                        .filter((row) => newRowSelectionModel.includes(row.id))
-                        .map((row) => row.locationId);
+                      const selectedLocationsIds = locationRows.filter(row => newRowSelectionModel.includes(row.id)).map(row => row.locationId);
 
                       // Update the selected location IDs
                       setSelectedLocationRows(selectedLocationsIds);
@@ -1826,10 +1340,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   />
                 </div>
               </Grid>
-              <Grid
-                lg={3.4}
-                sx={{ display: 'flex', justifyContent: 'center', pt: 1.75 }}
-              >
+              <Grid lg={3.4} sx={{ display: 'flex', justifyContent: 'center', pt: 1.75 }}>
                 <AdvancedFiltersPanel
                   ref={advancedFiltersPanelRef}
                   open={openAdvanceFilters}
@@ -1851,7 +1362,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             <Stack sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
               <div style={{ maxHeight: 'calc(100vh - 142px)', flex: 1, overflow: 'auto' }}>
                 <StyledDataGrid
-                  className="editableDrawerTables"
+                  className='editableDrawerTables'
                   rows={rowsTravelExpense}
                   columns={travelExpenseColumns}
                   density={density}
@@ -1890,10 +1401,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   slotProps={{
                     columnsPanel: {
                       sx: {
-                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                          {
-                            display: 'none',
-                          },
+                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                          display: 'none',
+                        },
                       },
                     },
                   }}
@@ -1901,31 +1411,18 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               </div>
 
               {/* Add rows control */}
-              <Stack
-                direction="row"
-                gap={1}
-                ml={2}
-                alignItems="center"
-                sx={{ mt: 1 }}
-              >
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  gap={0.5}
-                >
+              <Stack direction='row' gap={1} ml={2} alignItems='center' sx={{ mt: 1 }}>
+                <Stack direction='row' alignItems='center' gap={0.5}>
                   <SvgIcon sx={{ fontSize: '14px', color: 'text.secondary' }}>
                     <FontAwesomeIcon icon={faPlus} />
                   </SvgIcon>
-                  <Typography
-                    color="text.secondary"
-                    variant="subtitle2"
-                  >
+                  <Typography color='text.secondary' variant='subtitle2'>
                     Add
                   </Typography>
                 </Stack>
                 <TextField
                   value={newTravelExpenseRowsCount}
-                  onChange={(e) => setNewTravelExpenseRowsCount(e.target.value)}
+                  onChange={e => setNewTravelExpenseRowsCount(e.target.value)}
                   onKeyPress={handleAddTravelExpenseRows}
                   sx={{
                     flexGrow: 1,
@@ -1945,10 +1442,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     maxWidth: '56px !important',
                   }}
                 />
-                <Typography
-                  color="text.secondary"
-                  variant="subtitle2"
-                >
+                <Typography color='text.secondary' variant='subtitle2'>
                   {rowsTravelExpense.length} / 500 more rows at the bottom.
                 </Typography>
               </Stack>
@@ -1964,17 +1458,17 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const getTicketFormOptions = (selectedTicketType: string) => {
     switch (selectedTicketType) {
       case 'Maintenance':
-        return maintenanceType.map((type) => type.name);
+        return maintenanceType.map(type => type.name);
       case 'Assets':
-        return assetsType.map((type) => type.name);
+        return assetsType.map(type => type.name);
       case 'Travel Expense':
-        return travelExpenseType.map((type) => type.name);
+        return travelExpenseType.map(type => type.name);
       case 'Deployment':
-        return deploymentType.map((type) => type.name);
+        return deploymentType.map(type => type.name);
       case 'Operations':
-        return operationType.map((type) => type.name);
+        return operationType.map(type => type.name);
       case 'Inspection':
-        return inspectionType.map((type) => type.name);
+        return inspectionType.map(type => type.name);
       default:
         return [];
     }
@@ -2032,9 +1526,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const [rowsMaintenance, setRowsMaintenance] = useState<MaintenanceRowType[]>(tempRowsMaintenance);
 
-  const [newMaintenanceRowsCount, setNewMaintenanceRowsCount] = useState<number | string>(
-    500 - rowsMaintenance.length
-  );
+  const [newMaintenanceRowsCount, setNewMaintenanceRowsCount] = useState<number | string>(500 - rowsMaintenance.length);
 
   const handleAddMaintenanceRows = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter') {
@@ -2052,7 +1544,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         priority: '',
       }));
 
-      setRowsMaintenance((prevRows) => [...prevRows, ...newMaintenanceRows]);
+      setRowsMaintenance(prevRows => [...prevRows, ...newMaintenanceRows]);
 
       setNewMaintenanceRowsCount(500 - (rowsMaintenance.length + numberOfRows));
     }
@@ -2060,12 +1552,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   // ---------------------------------------------------- Travel Expense -------------------------------------------
 
-  const [rowsTravelExpense, setRowsTravelExpense] =
-    useState<TravelExpenseRowType[]>(tempRowsTravelExpense);
+  const [rowsTravelExpense, setRowsTravelExpense] = useState<TravelExpenseRowType[]>(tempRowsTravelExpense);
 
-  const [newTravelExpenseRowsCount, setNewTravelExpenseRowsCount] = useState<number | string>(
-    500 - rowsTravelExpense.length
-  );
+  const [newTravelExpenseRowsCount, setNewTravelExpenseRowsCount] = useState<number | string>(500 - rowsTravelExpense.length);
 
   const handleAddTravelExpenseRows = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter') {
@@ -2084,7 +1573,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         travelTo: 'Select City',
       }));
 
-      setRowsTravelExpense((prevRows) => [...prevRows, ...newTravelExpenseRows]);
+      setRowsTravelExpense(prevRows => [...prevRows, ...newTravelExpenseRows]);
 
       setNewTravelExpenseRowsCount(500 - (rowsTravelExpense.length + numberOfRows));
     }
@@ -2094,9 +1583,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const [rowsAssetDecom, setRowsAssetDecom] = useState<AssetDecomRowType[]>(tempRowsAssetDecom);
 
-  const [newAssetDecomRowsCount, setNewAssetDecomRowsCount] = useState<number | string>(
-    500 - rowsAssetDecom.length
-  );
+  const [newAssetDecomRowsCount, setNewAssetDecomRowsCount] = useState<number | string>(500 - rowsAssetDecom.length);
 
   const handleAddAssetDecomRows = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter') {
@@ -2114,7 +1601,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         priority: '',
       }));
 
-      setRowsAssetDecom((prevRows) => [...prevRows, ...newAssetDecomRows]);
+      setRowsAssetDecom(prevRows => [...prevRows, ...newAssetDecomRows]);
 
       setNewAssetDecomRowsCount(500 - (rowsAssetDecom.length + numberOfRows));
     }
@@ -2131,19 +1618,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={50}
-            />
+            <Skeleton animation='wave' variant='rounded' width={50} />
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography variant="subtitle2">{params.value + 1}.</Typography>
+            <Stack direction='row' alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+              <Typography variant='subtitle2'>{params.value + 1}.</Typography>
             </Stack>
           )}
         </>
@@ -2158,16 +1636,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               {'Location(s) *'}
             </Typography>
           )}
@@ -2176,24 +1647,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
               {params.value.length === 0 || params.value[0] === 'Select Location' ? (
                 <Chip
                   onClick={() => {
                     setDraweropen(true);
                   }}
-                  variant="outlined"
-                  label="Select Location"
+                  variant='outlined'
+                  label='Select Location'
                   sx={{
                     color: 'primary.main',
                     borderColor: 'primary.main',
@@ -2220,7 +1683,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   {params.value.length > 3 && (
                     <Tooltip title={params.value.slice(4).join(', ')}>
                       <Chip
-                        variant="outlined"
+                        variant='outlined'
                         onClick={() => {
                           setDraweropen(true);
                           console.log('click');
@@ -2252,16 +1715,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Assignee
             </Typography>
           )}
@@ -2270,26 +1726,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : params.value.length > 1 ? (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 <Avatar
                   sx={{
                     width: 24,
                     height: 24,
                     mr: 1,
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      'warning.lightest',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || 'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -2298,10 +1744,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               </Stack>
             </Box>
           ) : (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-            >
+            <Typography variant='body2' color='text.secondary'>
               Select Assignee
             </Typography>
           )}
@@ -2318,16 +1761,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Planned date
             </Typography>
           )}
@@ -2336,30 +1772,19 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : params.value ? (
             <Box>{formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Typography variant='body2' color='text.secondary'>
                 Select Planned Date
               </Typography>
             </Stack>
           )}
         </>
       ),
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <DatePicker
           value={params.value ? new Date(params.value) : null}
           onChange={(newValue: Date | null) => {
@@ -2392,16 +1817,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Priority
             </Typography>
           )}
@@ -2429,57 +1847,36 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : params.value ? (
-              <Stack
-                alignItems="center"
-                gap={2}
-                direction="row"
-                sx={{ height: '100%' }}
-              >
-                <SvgIcon
-                  fontSize="small"
-                  sx={{ color: theme.palette[color].main, width: '14px' }}
-                >
+              <Stack alignItems='center' gap={2} direction='row' sx={{ height: '100%' }}>
+                <SvgIcon fontSize='small' sx={{ color: theme.palette[color].main, width: '14px' }}>
                   <FontAwesomeIcon icon={faFlagPennant} />
                 </SvgIcon>
-                <Typography
-                  sx={{ color: 'text.primary' }}
-                  variant="body2"
-                >
+                <Typography sx={{ color: 'text.primary' }} variant='body2'>
                   {params.value}
                 </Typography>
               </Stack>
             ) : (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+              <Typography variant='body2' color='text.secondary'>
                 Select Priority
               </Typography>
             )}
           </>
         );
       },
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value || ''}
-          onChange={(e) => {
+          onChange={e => {
             const newValue = e.target.value;
             params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
           }}
           fullWidth
           sx={{ width: '100%' }}
         >
-          {['Critical', 'High', 'Medium', 'Low'].map((priority) => (
-            <MenuItem
-              key={priority}
-              value={priority}
-            >
+          {['Critical', 'High', 'Medium', 'Low'].map(priority => (
+            <MenuItem key={priority} value={priority}>
               {priority}
             </MenuItem>
           ))}
@@ -2497,19 +1894,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={50}
-            />
+            <Skeleton animation='wave' variant='rounded' width={50} />
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography variant="subtitle2">{params.value + 1}.</Typography>
+            <Stack direction='row' alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+              <Typography variant='subtitle2'>{params.value + 1}.</Typography>
             </Stack>
           )}
         </>
@@ -2525,16 +1913,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               {'EMPLOYEE *'}
             </Typography>
           )}
@@ -2543,26 +1924,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : params.value ? (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 <Avatar
                   sx={{
                     width: 24,
                     height: 24,
                     mr: 1,
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      'warning.lightest',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || 'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -2576,15 +1947,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               </Stack>
             </Box>
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Typography variant='body2' color='text.secondary'>
                 Select Employee
               </Typography>
             </Stack>
@@ -2603,16 +1967,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               {'DRIIVER *'}
             </Typography>
           )}
@@ -2621,26 +1978,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : params.value ? (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 <Avatar
                   sx={{
                     width: 24,
                     height: 24,
                     mr: 1,
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      'warning.lightest',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || 'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -2649,15 +1996,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               </Stack>
             </Box>
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Typography variant='body2' color='text.secondary'>
                 Select Driver
               </Typography>
             </Stack>
@@ -2676,51 +2016,29 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               TRAVEL FROM *
             </Typography>
           )}
         </>
       ),
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>;
       },
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value || ''}
-          onChange={(e) => {
+          onChange={e => {
             const newValue = e.target.value;
             params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
           }}
           fullWidth
           sx={{ width: '100%' }}
         >
-          {travelFrom.map((location) => (
-            <MenuItem
-              key={location.id}
-              value={location.name}
-            >
+          {travelFrom.map(location => (
+            <MenuItem key={location.id} value={location.name}>
               {location.name}
             </MenuItem>
           ))}
@@ -2737,51 +2055,29 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               TRAVEL To *
             </Typography>
           )}
         </>
       ),
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>;
       },
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value || ''}
-          onChange={(e) => {
+          onChange={e => {
             const newValue = e.target.value;
             params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
           }}
           fullWidth
           sx={{ width: '100%' }}
         >
-          {travelTo.map((location) => (
-            <MenuItem
-              key={location.id}
-              value={location.name}
-            >
+          {travelTo.map(location => (
+            <MenuItem key={location.id} value={location.name}>
               {location.name}
             </MenuItem>
           ))}
@@ -2798,16 +2094,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Date *
             </Typography>
           )}
@@ -2816,30 +2105,19 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : params.value ? (
             <Box>{formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Typography variant='body2' color='text.secondary'>
                 Select Date
               </Typography>
             </Stack>
           )}
         </>
       ),
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <DatePicker
           value={params.value ? new Date(params.value) : null}
           onChange={(newValue: Date | null) => {
@@ -2874,19 +2152,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={50}
-            />
+            <Skeleton animation='wave' variant='rounded' width={50} />
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography variant="subtitle2">{params.value + 1}.</Typography>
+            <Stack direction='row' alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+              <Typography variant='subtitle2'>{params.value + 1}.</Typography>
             </Stack>
           )}
         </>
@@ -2901,16 +2170,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               {'Location *'}
             </Typography>
           )}
@@ -2919,17 +2181,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
               <Typography
                 variant={params.value === 'Select Location' ? 'body2' : 'subtitle2'}
                 color={params.value === 'Select Location' ? 'text.secondary' : 'text.primary'}
@@ -2940,21 +2194,18 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           )}
         </>
       ),
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value || ''}
-          onChange={(e) => {
+          onChange={e => {
             const newValue = e.target.value;
             params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
           }}
           fullWidth
           sx={{ width: '100%' }}
         >
-          {locations.map((location) => (
-            <MenuItem
-              key={location.id}
-              value={location.name}
-            >
+          {locations.map(location => (
+            <MenuItem key={location.id} value={location.name}>
               {location.name}
             </MenuItem>
           ))}
@@ -2971,16 +2222,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Assignee
             </Typography>
           )}
@@ -2989,26 +2233,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : params.value ? (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 <Avatar
                   sx={{
                     width: 24,
                     height: 24,
                     mr: 1,
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      'warning.lightest',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || 'warning.lightest',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -3017,15 +2251,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               </Stack>
             </Box>
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Typography variant='body2' color='text.secondary'>
                 Select Assignee
               </Typography>
             </Stack>
@@ -3043,16 +2270,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Planned date
             </Typography>
           )}
@@ -3061,30 +2281,19 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : params.value ? (
             <Box>{formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
           ) : (
-            <Stack
-              direction="row"
-              alignItems="center"
-              sx={{ height: '100%' }}
-            >
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+            <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Typography variant='body2' color='text.secondary'>
                 Select Planned Date
               </Typography>
             </Stack>
           )}
         </>
       ),
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <DatePicker
           value={params.value ? new Date(params.value) : null}
           onChange={(newValue: Date | null) => {
@@ -3118,16 +2327,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Priority
             </Typography>
           )}
@@ -3155,57 +2357,36 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : params.value ? (
-              <Stack
-                alignItems="center"
-                gap={2}
-                direction="row"
-                sx={{ height: '100%' }}
-              >
-                <SvgIcon
-                  fontSize="small"
-                  sx={{ color: theme.palette[color].main, width: '14px' }}
-                >
+              <Stack alignItems='center' gap={2} direction='row' sx={{ height: '100%' }}>
+                <SvgIcon fontSize='small' sx={{ color: theme.palette[color].main, width: '14px' }}>
                   <FontAwesomeIcon icon={faFlagPennant} />
                 </SvgIcon>
-                <Typography
-                  sx={{ color: 'text.primary' }}
-                  variant="body2"
-                >
+                <Typography sx={{ color: 'text.primary' }} variant='body2'>
                   {params.value}
                 </Typography>
               </Stack>
             ) : (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+              <Typography variant='body2' color='text.secondary'>
                 Select Priority
               </Typography>
             )}
           </>
         );
       },
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value || ''}
-          onChange={(e) => {
+          onChange={e => {
             const newValue = e.target.value;
             params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
           }}
           fullWidth
           sx={{ width: '100%' }}
         >
-          {['Critical', 'High', 'Medium', 'Low'].map((priority) => (
-            <MenuItem
-              key={priority}
-              value={priority}
-            >
+          {['Critical', 'High', 'Medium', 'Low'].map(priority => (
+            <MenuItem key={priority} value={priority}>
               {priority}
             </MenuItem>
           ))}
@@ -3214,7 +2395,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     },
   ];
 
-  const renderEditInputCell: GridColDef['renderCell'] = (params) => {
+  const renderEditInputCell: GridColDef['renderCell'] = params => {
     // return <CustomEditComponent {...params} />;
     return (
       <CustomAssigneeEditComponent
@@ -3227,14 +2408,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       />
     );
   };
-  const renderLimitedTags = (params: { value: string[]; row: { id: number } }) => {
+  const renderLimitedTags = (params: GridRenderCellParams) => {
     return (
       <>
         <Box>
           <Stack
-            direction="row"
+            direction='row'
             gap={0.5}
-            alignItems="center"
+            alignItems='center'
             sx={{
               '& .MuiAvatar-circular.MuiAvatar-colorDefault': {
                 width: 24,
@@ -3246,18 +2427,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               <AvatarGroup max={3}>
                 {/* Render Avatars for each item in params.value */}
                 {params.value.map((item: string, index: number) => (
-                  <Tooltip
-                    title={item}
-                    key={index}
-                  >
+                  <Tooltip title={item} key={index}>
                     <Avatar
                       sx={{
                         width: 24,
                         height: 24,
                         marginRight: '0 !important',
-                        backgroundColor:
-                          avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                          'background.paper',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || 'background.paper',
                       }}
                     >
                       {generateAvatarInitials(item)}
@@ -3272,9 +2448,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     width: 24,
                     height: 24,
                     mr: 1,
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      'background.paper',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || 'background.paper',
                   }}
                 >
                   {generateAvatarInitials(params.value)}
@@ -3282,10 +2456,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 {params.value}
               </div>
             ) : (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-              >
+              <Typography variant='body2' color='text.secondary'>
                 Please Select
               </Typography>
             )}
@@ -3313,9 +2484,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const getRowsWithErrorCells = (rows: TaskRow[]) => {
-    return rows.filter((row: TaskRow) =>
-      Object.keys(row).some((columnField) => getCellClass(row[columnField]) === 'error-cell')
-    );
+    return rows.filter((row: TaskRow) => (Object.keys(row) as (keyof TaskRow)[]).some(columnField => getCellClass(row[columnField]) === 'error-cell'));
   };
 
   useEffect(() => {
@@ -3350,7 +2519,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   useEffect(() => {
     if (isDownloadRunning) {
       const downloadTimer = setInterval(() => {
-        setProgressDownload((prevProgress) => {
+        setProgressDownload(prevProgress => {
           if (prevProgress >= 100) {
             showSnackbar('success', 'Template ready for download');
             setShowDownloadProgress(false);
@@ -3373,8 +2542,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   }, [navMenu]);
 
   const updateLocationTaskAssign = (id: number, field: keyof TaskRow, value: string | string[] | Date | null) => {
-    setLocationTaskAssign((prevRows) => {
-      const updatedRows = prevRows.map((row) => (row.id === id ? { ...row, [field]: value } : row));
+    setLocationTaskAssign(prevRows => {
+      const updatedRows = prevRows.map(row => (row.id === id ? { ...row, [field]: value } : row));
       const rowsWithErrorCells = getRowsWithErrorCells(updatedRows);
       setErrorRows(rowsWithErrorCells);
       if (setRowWithErrors) {
@@ -3389,7 +2558,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setNavMenu(!navMenu);
   };
 
-  const CustomEditCell = (params: GridCellEditStopParams & { api: { setEditCellValue: (args: { id: number; field: string; value: unknown }, event: React.ChangeEvent) => void }; colDef: { type?: string }; value: Date | string | null }) => {
+  const CustomEditCell = (params: GridRenderEditCellParams) => {
     const { id, field, value } = params;
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -3406,20 +2575,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     // Conditionally render a date picker or text field based on the column type
     return params.colDef.type === 'date' ? (
       <TextField
-        type="date"
+        type='date'
         value={value ? value?.toISOString().split('T')[0] : ''} // Format date for input type="date"
         onChange={handleChange}
-        variant="outlined"
-        size="small"
+        variant='outlined'
+        size='small'
         fullWidth
       />
     ) : (
-      <TextField
-        value={value || ''}
-        onChange={handleChange}
-        variant="outlined"
-        size="small"
-      />
+      <TextField value={value || ''} onChange={handleChange} variant='outlined' size='small' />
     );
   };
 
@@ -3439,14 +2603,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     {
       field: 'ticket',
       headerName: 'Location ID',
-      minWidth:
-        macSize && !laptopSize && !laptopSmallSize
-          ? 180
-          : laptopSize && !laptopSmallSize
-          ? 130
-          : laptopSmallSize
-          ? 130
-          : 235,
+      minWidth: macSize && !laptopSize && !laptopSmallSize ? 180 : laptopSize && !laptopSmallSize ? 130 : laptopSmallSize ? 130 : 235,
       flex: 1,
       display: 'flex',
       cellClassName: getCellClassForRow,
@@ -3454,16 +2611,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={180}
-              />
+              <Skeleton animation='wave' variant='rounded' width={180} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location ID
               </Typography>
             )}
@@ -3473,11 +2623,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={180}
-            />
+            <Skeleton animation='wave' variant='rounded' width={180} />
           ) : (
             <Box
               sx={{
@@ -3514,35 +2660,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Street Address
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
       renderEditCell: CustomEditCell,
     },
     {
@@ -3561,16 +2688,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Planned Date
               </Typography>
             )}
@@ -3580,50 +2700,40 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={150}
-            />
+            <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <>
               <Tooltip
                 title={
                   <>
-                    <Typography variant="h6">Missing Data</Typography>
+                    <Typography variant='h6'>Missing Data</Typography>
                     <List>
                       <ListItem sx={{ px: 0 }}>
                         <ListItemIcon sx={{ mr: 1 }}>
                           <SvgIcon
                             sx={{
                               fontSize: 14,
-                              color: (theme) =>
-                                theme.palette.mode === 'dark' ? '#10B981' : '#10B981',
+                              color: theme => (theme.palette.mode === 'dark' ? '#10B981' : '#10B981'),
                             }}
                           >
                             <FontAwesomeIcon icon={faCircleCheck} />
                           </SvgIcon>
                         </ListItemIcon>
-                        <ListItemText
-                          primary={<Typography variant="body2">Single-line item</Typography>}
-                        />
+                        <ListItemText primary={<Typography variant='body2'>Single-line item</Typography>} />
                       </ListItem>
                     </List>
                   </>
                 }
-                placement="right"
+                placement='right'
                 arrow
               >
-                <Box
-                  sx={{ width: '100%', height: '100%', position: 'relative' }}
-                >
+                <Box sx={{ width: '100%', height: '100%', position: 'relative' }}>
                   {formatCustomCompleteDate(params.value, storedDateFormat)}
                   <Box sx={{ position: 'absolute', right: 0, top: '16px' }}>
                     <SvgIcon
                       sx={{
                         fontSize: 14,
-                        color: (theme) =>
-                          theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900',
+                        color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
                         ml: '4px',
                       }}
                     >
@@ -3722,16 +2832,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Description
               </Typography>
             )}
@@ -3741,11 +2844,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Box
               sx={{
@@ -3774,35 +2873,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Comments
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
       renderEditCell: CustomEditCell,
     },
   ];
@@ -3828,15 +2908,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   return (
     <>
       <Grid container>
-        <Grid
-          xl={12}
-          lg={12}
-          sx={{ margin: '0 auto' }}
-        >
-          <Stack
-            alignItems="center"
-            sx={{ width: '100%', height: '100%' }}
-          >
+        <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
+          <Stack alignItems='center' sx={{ width: '100%', height: '100%' }}>
             {currentStep === 0 && (
               <>
                 <Box
@@ -3846,24 +2919,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     marginBottom: '8px !important',
                   }}
                 >
-                  <Stack
-                    my={laptopSmallSize ? 8 : 24}
-                    alignItems="center"
-                    sx={{ width: '100%' }}
-                  >
-                    <Grid
-                      xl={8}
-                      lg={12}
-                      sx={{ margin: 'auto' }}
-                    >
-                      <Stack
-                        display="flex"
-                        justifyContent="center"
-                        gap={7}
-                        direction="row"
-                        alignItems="center"
-                        sx={{ minWidth: '70%' }}
-                      >
+                  <Stack my={laptopSmallSize ? 8 : 24} alignItems='center' sx={{ width: '100%' }}>
+                    <Grid xl={8} lg={12} sx={{ margin: 'auto' }}>
+                      <Stack display='flex' justifyContent='center' gap={7} direction='row' alignItems='center' sx={{ minWidth: '70%' }}>
                         <Box
                           sx={{ height: '330px', width: '300px', position: 'relative' }}
                           onMouseEnter={() => setHover2(true)}
@@ -3895,19 +2953,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   <FontAwesomeIcon icon={faListCheck} />
                                 </SvgIcon>
                               </Stack>
-                              <Stack
-                                my={3}
-                                gap={1}
-                                sx={{ width: '100%', height: '98px' }}
-                              >
-                                <Typography variant="h6">Bulk Upload</Typography>
-                                <Typography variant="body2">
-                                  Upload an Excel file to create tickets in bulk
-                                </Typography>
+                              <Stack my={3} gap={1} sx={{ width: '100%', height: '98px' }}>
+                                <Typography variant='h6'>Bulk Upload</Typography>
+                                <Typography variant='body2'>Upload an Excel file to create tickets in bulk</Typography>
                               </Stack>
                               {hover2 && (
                                 <Button
-                                  variant="contained"
+                                  variant='contained'
                                   sx={{ transition: 'opacity 0.3s', opacity: hover2 ? 1 : 0 }}
                                   onClick={() => {
                                     if (onNext) {
@@ -3960,20 +3012,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   <FontAwesomeIcon icon={faMemo} />
                                 </SvgIcon>
                               </Stack>
-                              <Stack
-                                my={3}
-                                gap={1}
-                                sx={{ width: '100%', height: '98px' }}
-                              >
-                                <Typography variant="h6">Step-by-Step Guide</Typography>
-                                <Typography variant="body2">
-                                  Follow a simple, step-by-step process to create bulk tickets in
-                                  the system
-                                </Typography>
+                              <Stack my={3} gap={1} sx={{ width: '100%', height: '98px' }}>
+                                <Typography variant='h6'>Step-by-Step Guide</Typography>
+                                <Typography variant='body2'>Follow a simple, step-by-step process to create bulk tickets in the system</Typography>
                               </Stack>
                               {hover1 && (
                                 <Button
-                                  variant="contained"
+                                  variant='contained'
                                   sx={{ transition: 'opacity 0.3s', opacity: hover1 ? 1 : 0 }}
                                   onClick={() => {
                                     if (onNext) {
@@ -4007,15 +3052,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     marginBottom: '8px !important',
                   }}
                 >
-                  <Grid
-                    xl={8}
-                    lg={12}
-                    sx={{ margin: 'auto' }}
-                  >
+                  <Grid xl={8} lg={12} sx={{ margin: 'auto' }}>
                     <Stack
-                      display="flex"
-                      justifyContent="center"
-                      alignItems="center"
+                      display='flex'
+                      justifyContent='center'
+                      alignItems='center'
                       mt={2}
                       sx={{
                         maxWidth: '1250px',
@@ -4024,7 +3065,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       }}
                     >
                       <Table
-                        className="editable-tasks-drawer noRowBorders standardPadding"
+                        className='editable-tasks-drawer noRowBorders standardPadding'
                         sx={{
                           minWidth: 700,
                           '& .MuiTableCell-body:first-child': {
@@ -4036,26 +3077,20 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         <TableBody>
                           <TableRow>
                             <TableCell>
-                              Type <sup className="required-asterisk">*</sup>
+                              Type <sup className='required-asterisk'>*</sup>
                             </TableCell>
                             <TableCell>
                               <Autocomplete
-                                id="TicketType"
-                                className="no-label-autocomplete-field"
+                                id='TicketType'
+                                className='no-label-autocomplete-field'
                                 fullWidth
-                                options={TicketType.map((type) => type.name).concat(
-                                  selectedTicketType
-                                )}
+                                options={TicketType.map(type => type.name).concat(selectedTicketType)}
                                 // onChange={(_, newValue) => {
                                 //   setSelectedTicketType([(newValue ?? '') as string]);
                                 // }}
                                 // value={selectedTicketType[0]}
                                 onChange={handleTicketTypeChange}
-                                value={
-                                  selectedTicketType.length > 0 && selectedTicketType[0] !== ''
-                                    ? selectedTicketType[0]
-                                    : null
-                                }
+                                value={selectedTicketType.length > 0 && selectedTicketType[0] !== '' ? selectedTicketType[0] : null}
                                 filterSelectedOptions
                                 sx={{
                                   '& .MuiFilledInput-root': {
@@ -4067,34 +3102,25 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 ChipProps={{
                                   size: 'small',
                                 }}
-                                renderInput={(params) => (
-                                  <TextField
-                                    {...params}
-                                    placeholder="Select Type"
-                                  />
-                                )}
+                                renderInput={params => <TextField {...params} placeholder='Select Type' />}
                               />
                             </TableCell>
                           </TableRow>
                           <TableRow>
                             <TableCell>
-                              Form <sup className="required-asterisk">*</sup>
+                              Form <sup className='required-asterisk'>*</sup>
                             </TableCell>
                             <TableCell>
                               <Autocomplete
-                                id="ticketform"
-                                className="no-label-autocomplete-field"
+                                id='ticketform'
+                                className='no-label-autocomplete-field'
                                 options={getTicketFormOptions(selectedTicketType[0])}
                                 // onChange={(_, newValue) => {
                                 //   setSelectedTicketForm([(newValue ?? '') as string]);
                                 //   localStorage.setItem('formNextStep', formNextStep.toString());
                                 // }}
                                 onChange={handleTicketFormChange}
-                                value={
-                                  selectedTicketForm.length > 0 && selectedTicketForm[0] !== ''
-                                    ? selectedTicketForm[0]
-                                    : null
-                                }
+                                value={selectedTicketForm.length > 0 && selectedTicketForm[0] !== '' ? selectedTicketForm[0] : null}
                                 filterSelectedOptions
                                 sx={{
                                   '& .MuiFilledInput-root': {
@@ -4106,18 +3132,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 ChipProps={{
                                   size: 'small',
                                 }}
-                                renderInput={(params) => (
-                                  <TextField
-                                    {...params}
-                                    placeholder="Select Form"
-                                  />
-                                )}
+                                renderInput={params => <TextField {...params} placeholder='Select Form' />}
                               />
                             </TableCell>
                           </TableRow>
-                          {selectedTicketForm.length > 0 &&
-                            selectedTicketForm[0] !== '' &&
-                            renderDynamicFields()}
+                          {selectedTicketForm.length > 0 && selectedTicketForm[0] !== '' && renderDynamicFields()}
                         </TableBody>
                       </Table>
                     </Stack>
@@ -4135,9 +3154,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     // backgroundColor: 'lightCoral',
                   }}
                 >
-                  {selectedTicketForm.length > 0 &&
-                    selectedTicketForm[0] !== '' &&
-                    renderCreateBulkStep()}
+                  {selectedTicketForm.length > 0 && selectedTicketForm[0] !== '' && renderCreateBulkStep()}
                 </Box>
               </>
             )}
@@ -4152,7 +3169,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   <Stack sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ maxHeight: 'calc(100vh - 142px)', flex: 1, overflow: 'auto' }}>
                       <StyledDataGrid
-                        className="editableDrawerTables"
+                        className='editableDrawerTables'
                         rows={rowsAssetDecom}
                         columns={assetDecomColumns}
                         density={density}
@@ -4191,10 +3208,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         slotProps={{
                           columnsPanel: {
                             sx: {
-                              [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                {
-                                  display: 'none',
-                                },
+                              [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                                display: 'none',
+                              },
                             },
                           },
                         }}
@@ -4202,32 +3218,19 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     </div>
 
                     {/* Add rows control */}
-                    <Stack
-                      direction="row"
-                      gap={1}
-                      ml={2}
-                      alignItems="center"
-                      sx={{ mt: 1 }}
-                    >
-                      <Stack
-                        direction="row"
-                        alignItems="center"
-                        gap={0.5}
-                      >
+                    <Stack direction='row' gap={1} ml={2} alignItems='center' sx={{ mt: 1 }}>
+                      <Stack direction='row' alignItems='center' gap={0.5}>
                         <SvgIcon sx={{ fontSize: '14px', color: 'text.secondary' }}>
                           <FontAwesomeIcon icon={faPlus} />
                         </SvgIcon>
-                        <Typography
-                          color="text.secondary"
-                          variant="subtitle2"
-                        >
+                        <Typography color='text.secondary' variant='subtitle2'>
                           Add
                         </Typography>
                       </Stack>
                       <TextField
                         value={newAssetDecomRowsCount}
                         // placeholder={`${newAssetDecomRowsCount}`}
-                        onChange={(e) => setNewAssetDecomRowsCount(e.target.value)}
+                        onChange={e => setNewAssetDecomRowsCount(e.target.value)}
                         onKeyPress={handleAddAssetDecomRows}
                         sx={{
                           flexGrow: 1,
@@ -4247,10 +3250,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           maxWidth: '56px !important',
                         }}
                       />
-                      <Typography
-                        color="text.secondary"
-                        variant="subtitle2"
-                      >
+                      <Typography color='text.secondary' variant='subtitle2'>
                         {rowsAssetDecom.length} / 500 more rows at the bottom.
                       </Typography>
                     </Stack>
@@ -4269,22 +3269,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   <Stack
                     /* my={laptopSmallSize ? 8 : 24} */
-                    alignItems="center"
+                    alignItems='center'
                     sx={{ width: '100%', height: '100%' }}
                   >
-                    <Grid
-                      xl={8}
-                      lg={12}
-                      sx={{ margin: 'auto' }}
-                    >
-                      <Stack
-                        display="flex"
-                        justifyContent="center"
-                        gap={5.25}
-                        direction="row"
-                        alignItems="center"
-                        sx={{ minWidth: '70%' }}
-                      >
+                    <Grid xl={8} lg={12} sx={{ margin: 'auto' }}>
+                      <Stack display='flex' justifyContent='center' gap={5.25} direction='row' alignItems='center' sx={{ minWidth: '70%' }}>
                         <Box
                           sx={{ height: '500px', width: '500px', position: 'relative' }}
                           onMouseEnter={() => setHover2(true)}
@@ -4318,103 +3307,49 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   <FontAwesomeIcon icon={faFileArrowDown} />
                                 </SvgIcon>
                               </Stack>
-                              <Stack
-                                my={3}
-                                gap={1}
-                                sx={{ width: '100%' }}
-                              >
-                                <Typography variant="h6">Download Template</Typography>
-                                <Typography variant="body2">
-                                  Select Ticket Type and Form to generate a template. Fill in the
-                                  sheet and upload it to create tickets in bulk
+                              <Stack my={3} gap={1} sx={{ width: '100%' }}>
+                                <Typography variant='h6'>Download Template</Typography>
+                                <Typography variant='body2'>
+                                  Select Ticket Type and Form to generate a template. Fill in the sheet and upload it to create tickets in bulk
                                 </Typography>
                               </Stack>
                               <Stack spacing={2}>
                                 <Autocomplete
                                   fullWidth
-                                  options={TicketType.map((type) => type.name).concat(
-                                    selectedTicketTypeDownload
-                                  )}
+                                  options={TicketType.map(type => type.name).concat(selectedTicketTypeDownload)}
                                   onChange={handleTicketTypeDownloadChange}
-                                  value={
-                                    selectedTicketTypeDownload.length > 0 &&
-                                    selectedTicketTypeDownload[0] !== ''
-                                      ? selectedTicketTypeDownload[0]
-                                      : null
-                                  }
+                                  value={selectedTicketTypeDownload.length > 0 && selectedTicketTypeDownload[0] !== '' ? selectedTicketTypeDownload[0] : null}
                                   filterSelectedOptions
                                   ChipProps={{
                                     size: 'small',
                                   }}
-                                  renderInput={(params) => (
-                                    <TextField
-                                      {...params}
-                                      label="Ticket Type"
-                                      required
-                                    />
-                                  )}
+                                  renderInput={params => <TextField {...params} label='Ticket Type' required />}
                                 />
 
                                 <Autocomplete
                                   fullWidth
-                                  disabled={
-                                    selectedTicketTypeDownload[0] !== '' &&
-                                    selectedTicketTypeDownload.length > 0
-                                      ? false
-                                      : true
-                                  }
-                                  options={deploymentType
-                                    .map((type) => type.name)
-                                    .concat(selectedTicketFormDownload)}
+                                  disabled={selectedTicketTypeDownload[0] !== '' && selectedTicketTypeDownload.length > 0 ? false : true}
+                                  options={deploymentType.map(type => type.name).concat(selectedTicketFormDownload)}
                                   onChange={handleTicketFormDownloadChange}
-                                  value={
-                                    selectedTicketFormDownload.length > 0 &&
-                                    selectedTicketFormDownload[0] !== ''
-                                      ? selectedTicketFormDownload[0]
-                                      : null
-                                  }
+                                  value={selectedTicketFormDownload.length > 0 && selectedTicketFormDownload[0] !== '' ? selectedTicketFormDownload[0] : null}
                                   filterSelectedOptions
                                   ChipProps={{
                                     size: 'small',
                                   }}
-                                  renderInput={(params) => (
-                                    <TextField
-                                      {...params}
-                                      label="Ticket Form"
-                                      required
-                                    />
-                                  )}
+                                  renderInput={params => <TextField {...params} label='Ticket Form' required />}
                                 />
 
-                                {showDownloadProgress && (
-                                  <LinearProgress
-                                    variant="determinate"
-                                    value={progressDownload}
-                                  />
-                                )}
+                                {showDownloadProgress && <LinearProgress variant='determinate' value={progressDownload} />}
 
-                                <Stack
-                                  flexDirection="row"
-                                  gap={2}
-                                >
-                                  <Button
-                                    onClick={startDownloadCounter}
-                                    variant="contained"
-                                    color="primary"
-                                    disabled={allFieldsSelected}
-                                  >
+                                <Stack flexDirection='row' gap={2}>
+                                  <Button onClick={startDownloadCounter} variant='contained' color='primary' disabled={allFieldsSelected}>
                                     Download
                                   </Button>
                                   <Button
                                     onClick={handleClearAllChange}
-                                    variant="contained"
-                                    color="primary"
-                                    disabled={
-                                      selectedTicketTypeDownload[0] !== '' &&
-                                      selectedTicketTypeDownload.length > 0
-                                        ? false
-                                        : true
-                                    }
+                                    variant='contained'
+                                    color='primary'
+                                    disabled={selectedTicketTypeDownload[0] !== '' && selectedTicketTypeDownload.length > 0 ? false : true}
                                   >
                                     Clear
                                   </Button>
@@ -4461,48 +3396,31 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   <FontAwesomeIcon icon={faFileArrowUp} />
                                 </SvgIcon>
                               </Stack>
-                              <Stack
-                                my={3}
-                                gap={1}
-                                sx={{ width: '100%' }}
-                              >
-                                <Typography variant="h6">Upload Template</Typography>
-                                <Typography variant="body2">
-                                  To create tickets in bulk, upload your prepared template
-                                </Typography>
+                              <Stack my={3} gap={1} sx={{ width: '100%' }}>
+                                <Typography variant='h6'>Upload Template</Typography>
+                                <Typography variant='body2'>To create tickets in bulk, upload your prepared template</Typography>
                               </Stack>
                               <Stack>
                                 <FileDropzone
                                   accept={{ 'document/*': ['.csv', '.xlsx'] }}
-                                  caption="Upload an Excel or CSV file to create tickets in bulk"
+                                  caption='Upload an Excel or CSV file to create tickets in bulk'
                                   maxFiles={1}
                                   multiple={false}
                                   files={files}
                                   onDrop={handleFilesDrop}
                                   onRemove={handleFileRemove}
                                   onRemoveAll={handleFilesRemoveAll}
-                                  removeAllText="Discard"
+                                  removeAllText='Discard'
                                   onUpload={startCounter}
                                   uploadDone={isUploadDocumentComplete}
                                 />
                                 {showProgress && (
-                                  <Stack
-                                    mt={1}
-                                    gap={0.5}
-                                    flexDirection={'row'}
-                                    alignItems={'center'}
-                                  >
+                                  <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
                                     <Box sx={{ width: '100%', mr: 1 }}>
-                                      <LinearProgress
-                                        variant="determinate"
-                                        value={progress}
-                                      />
+                                      <LinearProgress variant='determinate' value={progress} />
                                     </Box>
                                     <Box sx={{ minWidth: 35 }}>
-                                      <Typography
-                                        variant="body2"
-                                        color="text.secondary"
-                                      >{`${Math.round(progress)}%`}</Typography>
+                                      <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
                                     </Box>
                                   </Stack>
                                 )}
@@ -4525,37 +3443,23 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       marginBottom: '8px !important',
                     }}
                   >
-                    <Grid
-                      xl={12}
-                      lg={12}
-                      sx={{ margin: 'auto' }}
-                    >
+                    <Grid xl={12} lg={12} sx={{ margin: 'auto' }}>
                       <Stack
-                        display="flex"
-                        justifyContent="center"
-                        alignItems="center"
+                        display='flex'
+                        justifyContent='center'
+                        alignItems='center'
                         mt={isErrorEditable ? 0 : 2}
                         px={2}
                         sx={{
                           height: '100%',
                         }}
                       >
-                        <Stack
-                          spacing={2}
-                          sx={{ width: '100%' }}
-                        >
+                        <Stack spacing={2} sx={{ width: '100%' }}>
                           {!isErrorEditable && (
                             <>
-                              <Stack
-                                flexDirection="row"
-                                gap={2}
-                              >
-                                <Alert
-                                  severity="error"
-                                  sx={{ flexGrow: 1 }}
-                                >
-                                  {errorRows.length} rows failed validation. Please fix the errors
-                                  and validate again
+                              <Stack flexDirection='row' gap={2}>
+                                <Alert severity='error' sx={{ flexGrow: 1 }}>
+                                  {errorRows.length} rows failed validation. Please fix the errors and validate again
                                 </Alert>
                                 <Button
                                   sx={{ minWidth: '98px' }}
@@ -4572,14 +3476,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   Review
                                 </Button>
                               </Stack>
-                              <Stack
-                                flexDirection="row"
-                                gap={2}
-                              >
-                                <Alert
-                                  severity="success"
-                                  sx={{ flexGrow: 1 }}
-                                >
+                              <Stack flexDirection='row' gap={2}>
+                                <Alert severity='success' sx={{ flexGrow: 1 }}>
                                   {successfulRows} rows successfully validated and uploaded
                                 </Alert>
                                 <Button
@@ -4596,14 +3494,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             {!isReviewDone ? (
                               <div
                                 style={{
-                                  height: isErrorEditable
-                                    ? 'calc(100vh - 156px)'
-                                    : 'calc(100vh - 246px)',
+                                  height: isErrorEditable ? 'calc(100vh - 156px)' : 'calc(100vh - 246px)',
                                   width: '100%',
                                 }}
                               >
                                 <StyledDataGrid
-                                  className="editableDrawerTables"
+                                  className='editableDrawerTables'
                                   rows={locationTaskAssign}
                                   columns={ticketsColumns}
                                   density={density}
@@ -4626,9 +3522,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
                                     },
                                   }}
-                                  getRowClassName={(params: { row: { status: string } }) =>
-                                    `super-app-theme--${params.row.status}`
-                                  }
+                                  getRowClassName={(params: { row: { status: string } }) => `super-app-theme--${params.row.status}`}
                                   pageSizeOptions={[25, 50, 100]}
                                   checkboxSelection
                                   disableRowSelectionOnClick
@@ -4637,10 +3531,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   hideFooterRowCount
                                   hideFooter
                                   hideFooterSelectedRowCount
-                                  onCellEditStop={(
-                                    params: GridCellEditStopParams,
-                                    event: MuiEvent
-                                  ) => {
+                                  onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
                                     if (params.reason === GridCellEditStopReasons.cellFocusOut) {
                                       event.defaultMuiPrevented = true;
                                     }
@@ -4679,18 +3570,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                     } as any,
                                     columnsPanel: {
                                       sx: {
-                                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                          {
-                                            display: 'none',
-                                          },
+                                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                                          display: 'none',
+                                        },
                                       },
                                     },
                                   }}
                                   onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                                     {
-                                      newRowSelectionModel.length > 0
-                                        ? setRowSelectionModel(true)
-                                        : setRowSelectionModel(false);
+                                      newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                                     }
                                   }}
                                 />
@@ -4698,14 +3586,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             ) : (
                               <div
                                 style={{
-                                  height: isErrorEditable
-                                    ? 'calc(100vh - 156px)'
-                                    : 'calc(100vh - 246px)',
+                                  height: isErrorEditable ? 'calc(100vh - 156px)' : 'calc(100vh - 246px)',
                                   width: '100%',
                                 }}
                               >
                                 <StyledDataGrid
-                                  className="editableDrawerTables"
+                                  className='editableDrawerTables'
                                   rows={locationTaskAssign}
                                   columns={ticketsColumns}
                                   density={density}
@@ -4728,9 +3614,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
                                     },
                                   }}
-                                  getRowClassName={(params: { row: { status: string } }) =>
-                                    `super-app-theme--${params.row.status}`
-                                  }
+                                  getRowClassName={(params: { row: { status: string } }) => `super-app-theme--${params.row.status}`}
                                   pageSizeOptions={[25, 50, 100]}
                                   checkboxSelection
                                   disableRowSelectionOnClick
@@ -4739,10 +3623,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                   hideFooterRowCount
                                   hideFooter
                                   hideFooterSelectedRowCount
-                                  onCellEditStop={(
-                                    params: GridCellEditStopParams,
-                                    event: MuiEvent
-                                  ) => {
+                                  onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
                                     if (params.reason === GridCellEditStopReasons.cellFocusOut) {
                                       event.defaultMuiPrevented = true;
                                     }
@@ -4781,18 +3662,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                     } as any,
                                     columnsPanel: {
                                       sx: {
-                                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                          {
-                                            display: 'none',
-                                          },
+                                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                                          display: 'none',
+                                        },
                                       },
                                     },
                                   }}
                                   onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
                                     {
-                                      newRowSelectionModel.length > 0
-                                        ? setRowSelectionModel(true)
-                                        : setRowSelectionModel(false);
+                                      newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                                     }
                                   }}
                                 />
@@ -4810,15 +3688,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       marginBottom: '8px !important',
                     }}
                   >
-                    <Grid
-                      xl={12}
-                      lg={12}
-                      sx={{ margin: 'auto' }}
-                    >
+                    <Grid xl={12} lg={12} sx={{ margin: 'auto' }}>
                       <Stack
-                        display="flex"
-                        justifyContent="center"
-                        alignItems="center"
+                        display='flex'
+                        justifyContent='center'
+                        alignItems='center'
                         mt={2}
                         px={2}
                         sx={{
@@ -4826,40 +3700,30 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           margin: '0 auto',
                         }}
                       >
-                        <Stack
-                          sx={{ maxWidth: '450px', textAlign: 'center' }}
-                          gap={3}
-                          alignItems="center"
-                        >
+                        <Stack sx={{ maxWidth: '450px', textAlign: 'center' }} gap={3} alignItems='center'>
                           <SvgIcon sx={{ fontSize: '60px', color: 'primary.main' }}>
                             <FontAwesomeIcon icon={faGears} />
                           </SvgIcon>
                           {!showProgress ? (
                             <>
-                              <Typography variant="h6">File Ready for Bulk Creation</Typography>
-                              <Typography variant="body2">
+                              <Typography variant='h6'>File Ready for Bulk Creation</Typography>
+                              <Typography variant='body2'>
                                 The file has been uploaded successfully.
                                 <br />
-                                Review and confirm by clicking{' '}
-                                <strong>"Proceed to Bulk Creation"</strong> to process the available
-                                500 records.
+                                Review and confirm by clicking <strong>"Proceed to Bulk Creation"</strong> to process the available 500 records.
                               </Typography>
 
-                              <Button
-                                variant="contained"
-                                color="primary"
-                                onClick={() => setShowProgress(true)}
-                              >
+                              <Button variant='contained' color='primary' onClick={() => setShowProgress(true)}>
                                 Proceed to Bulk Creation
                               </Button>
                             </>
                           ) : (
                             <>
-                              <Typography variant="h6">Processing Bulk Creation</Typography>
+                              <Typography variant='h6'>Processing Bulk Creation</Typography>
                               <Box sx={{ width: '100%', mb: 2 }}>
                                 <LinearProgress />
                               </Box>
-                              <Typography variant="body2">
+                              <Typography variant='body2'>
                                 We are processing your bulk creation request.
                                 <br />
                                 Time Remaining: Approximately 2 minutes
@@ -4867,13 +3731,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 Stay updated on the process or return to the tickets list.
                               </Typography>
 
-                              <Stack
-                                flexDirection="row"
-                                gap={2}
-                              >
+                              <Stack flexDirection='row' gap={2}>
                                 <Button
-                                  variant="contained"
-                                  color="primary"
+                                  variant='contained'
+                                  color='primary'
                                   onClick={() => {
                                     toggleMenu();
                                     setLocalStorage();
@@ -4881,11 +3742,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 >
                                   View Batch Process
                                 </Button>
-                                <Button
-                                  variant="contained"
-                                  color="primary"
-                                  onClick={closeDrawer}
-                                >
+                                <Button variant='contained' color='primary' onClick={closeDrawer}>
                                   Go Back to Tickets List
                                 </Button>
                               </Stack>
@@ -4902,8 +3759,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         </Grid>
       </Grid>
       <SelectMultipleLocationDrawer
-        title="Create Bulk Ticket"
-        subTiile="Select Multiple Locations"
+        title='Create Bulk Ticket'
+        subTiile='Select Multiple Locations'
         openDrawer={drawerOpen}
         closeDrawer={handleDrawerClose}
         fullWidthDrawer={true}
