@@ -1,6 +1,5 @@
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { unifiedTokenRefreshManager } from '@/lib/services/unified-token-refresh-manager';
-import { defaultRateLimiter } from '@/lib/utils/rateLimiter';
 
 export interface SafeFetchOptions extends RequestInit {
   skipAuth?: boolean;
@@ -108,6 +107,7 @@ export async function safeFetch(
   const url = resolveUrl(input);
 
   if (!skipRateLimit) {
+    const { defaultRateLimiter } = await import('@/lib/utils/rateLimiter');
     await defaultRateLimiter.checkRateLimit({
       url,
       method,
