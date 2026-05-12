@@ -115,6 +115,7 @@ import {
   getRowsWithErrorCells,
   getTicketFormOptions,
 } from './utils';
+import { useProgressTimer } from './hooks/useProgressTimer';
 
 export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   onNext,
@@ -151,14 +152,35 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const stored = localStorage.getItem('gridDensity');
     return (stored?.toLowerCase() || 'standard') as GridDensity;
   });
-  const [progress, setProgress] = React.useState(0);
-  const [progressDownload, setProgressDownload] = React.useState(0);
-  const [showDownloadProgress, setShowDownloadProgress] = useState(false);
-  const [isDownloadRunning, setDownloadRunning] = useState(false);
   const [allFieldsSelected, setAllFieldsSelected] = useState(true);
-  const [isRunning, setIsRunning] = useState(false);
-  const [showProgress, setShowProgress] = useState(false);
   const [isUploadDocumentComplete, setUploadDocumentComplete] = useState<boolean>(false);
+  const [showProcessing, setShowProcessing] = useState(false);
+
+  const handleDownload = () => {
+    const link = document.createElement('a');
+    link.href = '/assets/template-file.xlsx';
+    link.download = 'template-file.xlsx';
+    link.click();
+  };
+
+  const uploadTimer = useProgressTimer({
+    onComplete: () => {
+      showSnackbar('success', 'File uploaded successfully');
+      if (setUploadDone) {
+        setUploadDone(true);
+      }
+      setUploadDocumentComplete(true);
+    },
+  });
+  const { progress, showProgress, start: startCounter } = uploadTimer;
+
+  const downloadTimer = useProgressTimer({
+    onComplete: () => {
+      showSnackbar('success', 'Template ready for download');
+      handleDownload();
+    },
+  });
+  const { progress: progressDownload, showProgress: showDownloadProgress, start: startDownloadCounter } = downloadTimer;
   const [bannerState, setBannerState] = useState<boolean>(true);
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -183,27 +205,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setFiles([]);
   }, []);
 
-  const startCounter = () => {
-    setProgress(0); // Reset counter if needed
-    setShowProgress(true);
-    setIsRunning(true);
-  };
-
   const handleBannerStateChange = (state: boolean) => {
     setBannerState(false);
-  };
-
-  const startDownloadCounter = () => {
-    setProgressDownload(0); // Reset counter if needed
-    setShowDownloadProgress(true);
-    setDownloadRunning(true);
-  };
-
-  const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = '/assets/template-file.xlsx'; // Specify the file path or URL here
-    link.download = 'template-file.xlsx'; // Specify the file name here
-    link.click();
   };
 
 
@@ -745,27 +748,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       lighterColor: getLighterColorByIndex(index),
     }));
     setAvatarBackgroundColors(initialColors);
-    if (isRunning) {
-      const uploadTimer = setInterval(() => {
-        setProgress(prevProgress => {
-          if (prevProgress >= 100) {
-            showSnackbar('success', 'File uploaded successfully');
-            if (setUploadDone) {
-              setUploadDone(true);
-            }
-            setShowProgress(false);
-            setUploadDocumentComplete(true);
-            clearInterval(uploadTimer);
-            setIsRunning(false);
-            return prevProgress;
-          }
-          return prevProgress + 50;
-        });
-      }, 500);
-
-      return () => clearInterval(uploadTimer);
-    }
-  }, [isRunning]);
+  }, []);
 
   // ---------------------------------------------------------------------------------------------------------------------------
 
@@ -2472,26 +2455,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   }, [selectedTicketTypeDownload, selectedTicketFormDownload, selectedProjectDownload]);
 
   useEffect(() => {
-    if (isDownloadRunning) {
-      const downloadTimer = setInterval(() => {
-        setProgressDownload(prevProgress => {
-          if (prevProgress >= 100) {
-            showSnackbar('success', 'Template ready for download');
-            setShowDownloadProgress(false);
-            clearInterval(downloadTimer);
-            setDownloadRunning(false);
-            handleDownload();
-            return prevProgress;
-          }
-          return prevProgress + 50;
-        });
-      }, 500);
-
-      return () => clearInterval(downloadTimer);
-    }
-  }, [isDownloadRunning]);
-
-  useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
     setNavMenu(storedValue ? JSON.parse(storedValue) : false);
   }, [navMenu]);
@@ -3659,7 +3622,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           <SvgIcon sx={{ fontSize: '60px', color: 'primary.main' }}>
                             <FontAwesomeIcon icon={faGears} />
                           </SvgIcon>
-                          {!showProgress ? (
+                          {!showProcessing ? (
                             <>
                               <Typography variant='h6'>File Ready for Bulk Creation</Typography>
                               <Typography variant='body2'>
@@ -3668,7 +3631,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 Review and confirm by clicking <strong>"Proceed to Bulk Creation"</strong> to process the available 500 records.
                               </Typography>
 
-                              <Button variant='contained' color='primary' onClick={() => setShowProgress(true)}>
+                              <Button variant='contained' color='primary' onClick={() => setShowProcessing(true)}>
                                 Proceed to Bulk Creation
                               </Button>
                             </>
