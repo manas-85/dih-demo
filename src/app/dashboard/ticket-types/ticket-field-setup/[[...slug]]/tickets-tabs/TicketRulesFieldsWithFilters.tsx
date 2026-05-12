@@ -495,6 +495,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   const [showCountsRoles, setShowCountsRoles] = useState<Set<string>>(new Set());
   /** Role filter: 'all' shows all roles, a specific roleId filters to that role only. */
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<'all' | string>('all');
+  const [searchText, setSearchText] = useState('');
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   useEffect(() => {
@@ -1000,14 +1001,23 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
   }, [rules, selectedRoleFilter]);
 
   const gridRows = useMemo<FieldGridRow[]>(() => {
+    const query = searchText.trim().toLowerCase();
     const rows: FieldGridRow[] = [];
     for (const rule of filteredRules) {
+      const roleMatches = query.length > 0 && rule.role.toLowerCase().includes(query);
+      const matchedFieldNames = query.length > 0 ? fieldNames.filter(name => name.toLowerCase().includes(query)) : fieldNames;
+      const shouldShowBySearch = query.length === 0 ? true : roleMatches || matchedFieldNames.length > 0;
+      if (!shouldShowBySearch) continue;
+
       // Group header
       const groupRow: FieldGridRow = { id: `group__${rule.id}`, displayName: rule.role, kind: 'group', roleId: rule.id };
       rows.push(groupRow);
-      // Children — only if expanded
-      if (expandedRoles.has(rule.id)) {
-        for (const fieldName of fieldNames) {
+      // Children: keep normal expand/collapse behavior without search,
+      // but always reveal matching rows when a search query is active.
+      const shouldShowChildren = query.length > 0 || expandedRoles.has(rule.id);
+      if (shouldShowChildren) {
+        const childFieldNames = roleMatches ? fieldNames : matchedFieldNames;
+        for (const fieldName of childFieldNames) {
           const childRow: FieldGridRow = { id: `${rule.id}__${fieldName}`, displayName: fieldName, kind: 'child', roleId: rule.id };
           statusMeta.forEach(s => {
             childRow[s.key] = rule.statusFields[s.key]?.[fieldName] ?? 'readOnly';
@@ -1017,7 +1027,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       }
     }
     return rows;
-  }, [filteredRules, expandedRoles, fieldNames, statusMeta]);
+  }, [filteredRules, expandedRoles, fieldNames, statusMeta, searchText]);
 
   // ── Columns ────────────────────────────────────────────────────────
 
@@ -1477,6 +1487,9 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       loadingState: loading,
       showSearchBar: true,
       searchPlaceholder: 'Search fields',
+      searchValue: searchText,
+      enableRealTimeFiltering: false,
+      onSearchSubmit: (value: string) => setSearchText(value),
       showFilterButton: true,
       showColumnsButton: true,
       showDensitySelector: true,
@@ -1489,7 +1502,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
       showCustomIconButtons: true,
       customIconButtons: expandCollapseButton,
     }),
-    [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, expandCollapseButton, roleFilterSelect]
+    [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, expandCollapseButton, roleFilterSelect, searchText]
   );
   const dataGridSlotProps = useMemo(() => ({ panel: panelSlotProps, toolbar: toolbarSlotProps }), [panelSlotProps, toolbarSlotProps]);
   const dataGridInitialState = useMemo(
