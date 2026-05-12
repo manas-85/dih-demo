@@ -107,6 +107,14 @@ import {
   tempRowsAssetDecom,
 } from './data/mock-data';
 export { tempRowsMaintenance, tempRowsTravelExpense, tempRowsAssetDecom } from './data/mock-data';
+import {
+  generateAvatarInitials,
+  validateDateFormat,
+  getCellClass,
+  getCellClassForRow,
+  getRowsWithErrorCells,
+  getTicketFormOptions,
+} from './utils';
 
 export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   onNext,
@@ -198,21 +206,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     link.click();
   };
 
-  // Function to generate avatar initials
-  const generateAvatarInitials = (name: string | string[]): string => {
-    if (Array.isArray(name)) {
-      return name
-        .map((item: string) => {
-          const nameParts = item.split(' ');
-          return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-        })
-        .join('');
-    } else if (typeof name === 'string') {
-      const nameParts = name.split(' ');
-      return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
-    }
-    return '';
-  };
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
   const [multipleLocationDrawer, setMultipleLocationDrawer] = useState<boolean>(false);
@@ -1455,24 +1448,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     }
   };
 
-  const getTicketFormOptions = (selectedTicketType: string) => {
-    switch (selectedTicketType) {
-      case 'Maintenance':
-        return maintenanceType.map(type => type.name);
-      case 'Assets':
-        return assetsType.map(type => type.name);
-      case 'Travel Expense':
-        return travelExpenseType.map(type => type.name);
-      case 'Deployment':
-        return deploymentType.map(type => type.name);
-      case 'Operations':
-        return operationType.map(type => type.name);
-      case 'Inspection':
-        return inspectionType.map(type => type.name);
-      default:
-        return [];
-    }
-  };
 
   const formNextStep: boolean = selectedTicketForm.length > 0;
 
@@ -2466,26 +2441,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     );
   };
 
-  const validateDateFormat = (value: string) => {
-    const regexMMDDYYYY = /^(0[1-9]|1[0-2])\/(0[1-9]|[12][0-9]|3[01])\/\d{4}$/;
-    const regexDDMMYYYY = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
-    return regexMMDDYYYY.test(value) || regexDDMMYYYY.test(value);
-  };
-  const getCellClass = (value: unknown) => {
-    // Check if value is undefined, null, or an empty array
-    return !value || (Array.isArray(value) && value.length === 0) ? 'error-cell' : 'filled-cell';
-  };
-
-  const getCellClassForRow = (params: { row: TaskRow; field: string }) => {
-    const row = params.row;
-    const columnField = params.field as keyof TaskRow;
-    // Check if the cell's value is empty
-    return getCellClass(row[columnField]);
-  };
-
-  const getRowsWithErrorCells = (rows: TaskRow[]) => {
-    return rows.filter((row: TaskRow) => (Object.keys(row) as (keyof TaskRow)[]).some(columnField => getCellClass(row[columnField]) === 'error-cell'));
-  };
 
   useEffect(() => {
     const rowsWithErrorCells = getRowsWithErrorCells(locationTaskAssign);
