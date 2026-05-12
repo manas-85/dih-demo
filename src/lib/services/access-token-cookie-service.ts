@@ -1,3 +1,5 @@
+import { safeFetch } from '@/lib/api/safe-fetch';
+
 class AccessTokenCookieService {
   private getAppBaseUrl(): string {
     if (typeof window !== 'undefined' && window.location?.origin) {
@@ -17,13 +19,13 @@ class AccessTokenCookieService {
 
   async setAccessToken(accessToken: string, tenantId: string): Promise<boolean> {
     try {
-      const response = await fetch(this.getApiUrl('/api/auth/set-access-token'), {
+      const response = await safeFetch(this.getApiUrl('/api/auth/set-access-token'), {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accessToken, tenantId }),
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {
@@ -41,12 +43,12 @@ class AccessTokenCookieService {
 
   async clearAccessToken(): Promise<boolean> {
     try {
-      const response = await fetch(this.getApiUrl('/api/auth/clear-access-token'), {
+      const response = await safeFetch(this.getApiUrl('/api/auth/clear-access-token'), {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {

@@ -1,9 +1,4 @@
-/**
- * Service for managing refresh token cookies
- * Handles secure storage and retrieval of refresh tokens via httpOnly cookies.
- * The raw refresh token never leaves the server — refreshSession() delegates
- * the token exchange to a server-side API route.
- */
+import { safeFetch } from '@/lib/api/safe-fetch';
 
 export interface RefreshSessionResult {
   accessToken: string;
@@ -29,13 +24,13 @@ class RefreshTokenCookieService {
 
   async setRefreshToken(refreshToken: string): Promise<boolean> {
     try {
-      const response = await fetch(this.getApiUrl('/api/auth/set-refresh-token'), {
+      const response = await safeFetch(this.getApiUrl('/api/auth/set-refresh-token'), {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {
@@ -53,12 +48,12 @@ class RefreshTokenCookieService {
 
   async clearRefreshToken(): Promise<boolean> {
     try {
-      const response = await fetch(this.getApiUrl('/api/auth/clear-refresh-token'), {
+      const response = await safeFetch(this.getApiUrl('/api/auth/clear-refresh-token'), {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {
@@ -81,10 +76,12 @@ class RefreshTokenCookieService {
         headers['X-Tenant-Id'] = tenantId;
       }
 
-      const response = await fetch(this.getApiUrl('/api/auth/refresh-session'), {
+      const response = await safeFetch(this.getApiUrl('/api/auth/refresh-session'), {
         method: 'POST',
         credentials: 'include',
         headers,
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {
