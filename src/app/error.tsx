@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { safeFetch } from '@/lib/api/safe-fetch';
 
 export default function Error({
   error,
@@ -13,11 +14,11 @@ export default function Error({
     // Log the error to our error handler
     const logError = async () => {
       try {
-        await fetch('/api/log-error', {
+        await safeFetch('/api/log-error', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: { 'Content-Type': 'application/json' },
+          skipTokenRefresh: true,
+          maxRetries: 0,
           body: JSON.stringify({
             error: {
               name: error.name,

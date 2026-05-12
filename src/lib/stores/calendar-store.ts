@@ -29,15 +29,19 @@ interface CalendarActions {
     };
   }) => Promise<void>;
   deleteEvent: (params: { eventId: string }) => Promise<void>;
+  reset: () => void;
 }
 
 type CalendarStore = CalendarState & CalendarActions;
 
+const initialState: CalendarState = {
+  events: [],
+};
+
 export const useCalendarStore = create<CalendarStore>()(
   devtools(
     immer((set) => ({
-      // Initial state
-      events: [] as CalendarEvent[],
+      ...initialState,
 
       // Actions
       getEvents: async () => {
@@ -91,6 +95,9 @@ export const useCalendarStore = create<CalendarStore>()(
           console.error('Failed to delete event:', error);
           throw error;
         }
+      },
+      reset: () => {
+        set(() => initialState, false, 'reset');
       },
     })),
     { name: 'calendar-store' }

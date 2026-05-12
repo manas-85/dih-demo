@@ -76,11 +76,8 @@ import {
   faTimes,
   faBallotCheck,
   faRectangleVerticalHistory,
-  faFileCircleQuestion,
   faCircleCheck,
   faTriangleExclamation,
-  faListCheck,
-  faClock,
 } from '@fortawesome/pro-light-svg-icons';
 
 import { SeverityPill } from 'src/components/severity-pill';
@@ -124,6 +121,9 @@ import AdvancedFiltersPanel, {
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
 import { useMemo } from 'react';
+import { AssigneeAutocomplete } from './assignee-autocomplete';
+import { TicketWidgetCards } from './ticket-widget-cards';
+import { RecurrenceDialog } from './recurrence-dialog';
 import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
@@ -279,6 +279,7 @@ const Page = () => {
   const theme = useTheme();
   // const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef1>(null);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const preventPanelOpenRef = useRef(false);
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -613,24 +614,8 @@ const Page = () => {
       // Call handleClearAll from AdvancedFiltersPanel
       advancedFiltersPanelRef.current.handleClearAll();
     }
-    preventPanelOpen = true; // Set the flag to prevent panel opening
+    preventPanelOpenRef.current = true;
   };
-  // Memoize applied filter count to avoid unnecessary re-renders
-  // const appliedFilterCount = useMemo(() => {
-  //   let count = 0;
-
-  //   Object.keys(appliedFilters).forEach((key) => {
-  //     const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-  //     if (Array.isArray(filterValue) && filterValue.length > 0) {
-  //       count += filterValue.length; // Count each individual filter in the array
-  //     } else if (filterValue && !Array.isArray(filterValue)) {
-  //       count += 1; // Count date or other non-array filters as 1
-  //     }
-  //   });
-
-  //   return count;
-  // }, [appliedFilters]); // Only recalculate the filter count when appliedFilters change
 
   const handleDockChange = (isDockedToLeft: boolean) => {
     setIsDocktToLeft(isDockedToLeft);
@@ -660,16 +645,14 @@ const Page = () => {
     }
   };
 
-  let preventPanelOpen = false; // Declare flag outside to track the state across clicks
-
   const onCustomFilterButtonClick = () => {
     // Only open the filter panel if the close button wasn't clicked
-    if (!preventPanelOpen) {
+    if (!preventPanelOpenRef.current) {
       console.log('Custom button clicked');
       setUseCustomFilters(true);
       setOpenAdvanceFilters(true); // Open the advanced filters panel
     }
-    preventPanelOpen = false; // Reset the flag after the click
+    preventPanelOpenRef.current = false;
   };
   // This function sets the rows to filteredRows when "All tickets type" is clicked
   const handleAllTicketsClick = () => {
@@ -755,531 +738,498 @@ const Page = () => {
     localStorage.setItem('TicketStatus', params.row.status);
   };
 
-  const columns: GridColDef[] = [
-    {
-      field: 'ticket',
-      headerName: 'Ticket ID',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
+  const columns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'ticket',
+        headerName: 'Ticket ID',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={180} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Ticket ID
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={180} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Ticket ID
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={180} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  minWidth: '100%',
-                  textOverflow: 'ellipsis',
-                  overflow: 'hidden',
-                  '&:hover': {
-                    textDecoration: 'underline',
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    minWidth: '100%',
+                    textOverflow: 'ellipsis',
+                    overflow: 'hidden',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                    },
                   },
-                },
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <Link
-                href={paths.dashboard.tickets.summary.index}
-                onClick={() => {
-                  setLocalStorageValues(params);
+                  display: 'flex',
+                  alignItems: 'center',
                 }}
-                onAuxClick={e => {
-                  // Handle right-click or middle-click to ensure localStorage is set
-                  if (e.button === 1 || e.button === 2) {
+              >
+                <Link
+                  href={paths.dashboard.tickets.summary.index}
+                  onClick={() => {
                     setLocalStorageValues(params);
-                  }
-                }}
-              >
-                {params.value}
-              </Link>
-              {/* <Link
-                component={RouterLink}
-                href={paths.dashboard.tickets.summary.index}
-                onClick={() => {
-                  if (params.row.ticketForm === 'Preventive Maintenance') {
-                    localStorage.setItem('workFlow', 'Preventive Maintenance');
-                  } else if (params.row.ticketForm === 'Corrective Maintenance') {
-                    localStorage.setItem('workFlow', 'Corrective Maintenance');
-                  } else if (params.row.ticketForm === 'Operational Visit') {
-                    localStorage.setItem('workFlow', 'Operational Visit');
-                  } else if (params.row.ticketForm === 'Site Assessment') {
-                    localStorage.setItem('workFlow', 'Site Assessment');
-                  } else if (params.row.ticketForm === 'SAR') {
-                    localStorage.setItem('workFlow', 'SAR');
-                  } else if (params.row.ticketForm === 'C&I Acceptance') {
-                    localStorage.setItem('workFlow', 'C&I Acceptance');
-                  } else if (params.row.ticketForm === 'PAC') {
-                    localStorage.setItem('workFlow', 'PAC');
-                  } else if (params.row.ticketForm === 'Backhaul Troubleshooting') {
-                    localStorage.setItem('workFlow', 'Backhaul Troubleshooting');
-                  } else if (params.row.ticketForm === 'Site Access Management') {
-                    localStorage.setItem('workFlow', 'Site Access Management');
-                  } else if (params.row.ticketForm === 'Performance Testing') {
-                    localStorage.setItem('workFlow', 'Performance Testing');
-                  } else if (params.row.ticketForm === 'Performance Check') {
-                    localStorage.setItem('workFlow', 'Performance Check');
-                  } else if (params.row.ticketForm === 'Asset Decommissioning') {
-                    localStorage.setItem('workFlow', 'Asset Decommissioning');
-                  } else if (params.row.ticketForm === 'Asset Audit') {
-                    localStorage.setItem('workFlow', 'Asset Audit');
-                  }
-                  localStorage.setItem('TicketID', params.value);
-                  localStorage.setItem('TicketStatus', params.row.status);
-                }}
-              >
-                {params.value}
-              </Link> */}
-              <Tooltip title={params.row.description} placement='right'>
-                <SvgIcon
-                  className='descriptionIcon'
-                  sx={{
-                    fontSize: 14,
-                    color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
-                    ml: '4px',
+                  }}
+                  onAuxClick={e => {
+                    // Handle right-click or middle-click to ensure localStorage is set
+                    if (e.button === 1 || e.button === 2) {
+                      setLocalStorageValues(params);
+                    }
                   }}
                 >
-                  <FontAwesomeIcon icon={faCircleInfo} />
-                </SvgIcon>
-              </Tooltip>
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'location',
-      headerName: 'Location(s)',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                {'Location(s)'}
-              </Typography>
+                  {params.value}
+                </Link>
+                <Tooltip title={params.row.description} placement='right'>
+                  <SvgIcon
+                    className='descriptionIcon'
+                    sx={{
+                      fontSize: 14,
+                      color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
+                      ml: '4px',
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faCircleInfo} />
+                  </SvgIcon>
+                </Tooltip>
+              </Box>
             )}
           </>
-        );
+        ),
       },
-      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
-    },
-    {
-      field: 'type',
-      headerName: 'Ticket Type',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderCell: (params: GridRenderCellParams) => {
-        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
+      {
+        field: 'location',
+        headerName: 'Location(s)',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={80} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  {'Location(s)'}
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
       },
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={120} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Type
-              </Typography>
-            )}
-          </>
-        );
+      {
+        field: 'type',
+        headerName: 'Ticket Type',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderCell: (params: GridRenderCellParams) => {
+          return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
+        },
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={120} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Type
+                </Typography>
+              )}
+            </>
+          );
+        },
       },
-    },
-    {
-      field: 'ticketForm',
-      headerName: 'Workflow',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderCell: (params: GridRenderCellParams) => {
-        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
+      {
+        field: 'ticketForm',
+        headerName: 'Workflow',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderCell: (params: GridRenderCellParams) => {
+          return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
+        },
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={120} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Workflow
+                </Typography>
+              )}
+            </>
+          );
+        },
       },
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={120} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Workflow
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Status
-              </Typography>
-            )}
-          </>
-        );
-      },
+      {
+        field: 'status',
+        headerName: 'Status',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={80} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Status
+                </Typography>
+              )}
+            </>
+          );
+        },
 
-      renderCell: (params: GridRenderCellParams) => {
-        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-        switch (params.value) {
-          case 'Complete':
-          case 'Completed':
-          case 'Closed':
-            color = 'success';
-            break;
-          case 'In Progress':
-            color = 'primary';
-            break;
-          case 'To Do':
-          case 'Draft':
-            color = 'warning';
-            break;
-          case 'Accepted':
-          case 'Assigned':
-          case 'Approved':
-          case 'Arrived at Location':
-          case 'Verified':
-            color = 'info';
-            break;
-          case 'Reopened':
-            color = 'error';
-            break;
-          case 'Traveling to Location':
-          case 'Ticket Created':
-          case 'Pending Approval':
-          case 'Decommissioned':
-            color = 'secondary';
-            break;
-          default:
-            color = 'secondary';
-        }
+        renderCell: (params: GridRenderCellParams) => {
+          let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
+          switch (params.value) {
+            case 'Complete':
+            case 'Completed':
+            case 'Closed':
+              color = 'success';
+              break;
+            case 'In Progress':
+              color = 'primary';
+              break;
+            case 'To Do':
+            case 'Draft':
+              color = 'warning';
+              break;
+            case 'Accepted':
+            case 'Assigned':
+            case 'Approved':
+            case 'Arrived at Location':
+            case 'Verified':
+              color = 'info';
+              break;
+            case 'Reopened':
+              color = 'error';
+              break;
+            case 'Traveling to Location':
+            case 'Ticket Created':
+            case 'Pending Approval':
+            case 'Decommissioned':
+              color = 'secondary';
+              break;
+            default:
+              color = 'secondary';
+          }
 
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <SeverityPill
-                sx={theme => ({
-                  color: theme.palette[color].main,
-                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
-                  borderColor: theme.palette[color].main,
-                  borderStyle: 'solid',
-                  borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-                })}
-              >
-                {params.value}
-              </SeverityPill>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'priority',
-      headerName: 'Priority',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Priority
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: GridRenderCellParams) => {
-        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-        switch (params.value) {
-          case 'Critical':
-            color = 'error';
-            break;
-          case 'High':
-            color = 'warning';
-            break;
-          case 'Medium':
-            color = 'primary';
-            break;
-          case 'Low':
-            color = 'info';
-            break;
-          default:
-            color = 'secondary';
-        }
-
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Stack alignItems='center' gap={2} direction='row'>
-                <SvgIcon fontSize='small' sx={{ color: theme.palette[color].main, width: '14px' }}>
-                  <FontAwesomeIcon icon={faFlagPennant} />
-                </SvgIcon>
-                <Typography
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={80} />
+              ) : (
+                <SeverityPill
                   sx={theme => ({
-                    color: 'text.primary',
+                    color: theme.palette[color].main,
+                    backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
+                    borderColor: theme.palette[color].main,
+                    borderStyle: 'solid',
+                    borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
                   })}
-                  variant='body2'
                 >
                   {params.value}
-                </Typography>
-              </Stack>
-            )}
-          </>
-        );
+                </SeverityPill>
+              )}
+            </>
+          );
+        },
       },
-    },
-    {
-      field: 'owner',
-      headerName: 'Created By',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
+      {
+        field: 'priority',
+        headerName: 'Priority',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={80} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Priority
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: GridRenderCellParams) => {
+          let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
+          switch (params.value) {
+            case 'Critical':
+              color = 'error';
+              break;
+            case 'High':
+              color = 'warning';
+              break;
+            case 'Medium':
+              color = 'primary';
+              break;
+            case 'Low':
+              color = 'info';
+              break;
+            default:
+              color = 'secondary';
+          }
+
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={80} />
+              ) : (
+                <Stack alignItems='center' gap={2} direction='row'>
+                  <SvgIcon fontSize='small' sx={{ color: theme.palette[color].main, width: '14px' }}>
+                    <FontAwesomeIcon icon={faFlagPennant} />
+                  </SvgIcon>
+                  <Typography
+                    sx={theme => ({
+                      color: 'text.primary',
+                    })}
+                    variant='body2'
+                  >
+                    {params.value}
+                  </Typography>
+                </Stack>
+              )}
+            </>
+          );
+        },
+      },
+      {
+        field: 'owner',
+        headerName: 'Created By',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={130} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Created By
+                </Typography>
+              )}
+            </>
+          );
+        },
+
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Created By
-              </Typography>
-            )}
-          </>
-        );
-      },
-
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={130} />
-          ) : (
-            <>
-              {params.value.length > 1 ? (
-                <AvatarGroup
-                  max={5}
-                  sx={{
-                    '& .MuiAvatarGroup-avatar': {
-                      height: 25,
-                      width: 25,
-                    },
-                  }}
-                >
-                  {params.value.map((user: string, index: number) => {
+              <>
+                {params.value.length > 1 ? (
+                  <AvatarGroup
+                    max={5}
+                    sx={{
+                      '& .MuiAvatarGroup-avatar': {
+                        height: 25,
+                        width: 25,
+                      },
+                    }}
+                  >
+                    {params.value.map((user: string, index: number) => {
+                      return (
+                        <>
+                          <Tooltip title={user}>
+                            <Avatar
+                              className={'Class-' + index}
+                              sx={{
+                                width: '25px',
+                                height: '25px',
+                                fontSize: '12px',
+                                backgroundColor: colorMap.get(index) ?? 'background.paper',
+                              }}
+                              {...stringAvatar(user)}
+                            />
+                          </Tooltip>
+                        </>
+                      );
+                    })}
+                  </AvatarGroup>
+                ) : (
+                  params.value.map((user: string, index: number) => {
                     return (
                       <>
-                        <Tooltip title={user}>
-                          <Avatar
-                            className={'Class-' + index}
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
+                        <Box>
+                          <Stack direction='row' gap={1} alignItems='center'>
+                            <Avatar
+                              sx={{
+                                width: '25px',
+                                height: '25px',
+                                fontSize: '12px',
+                                backgroundColor: colorMap.get(params.row.id) ?? 'background.paper',
+                              }}
+                              {...stringAvatar(user)}
+                            />
+                            {user}
+                          </Stack>
+                        </Box>
                       </>
                     );
-                  })}
-                </AvatarGroup>
+                  })
+                )}
+              </>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'startDate',
+        headerName: 'Created On',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={120} />
               ) : (
-                params.value.map((user: string, index: number) => {
-                  return (
-                    <>
-                      <Box>
-                        <Stack direction='row' gap={1} alignItems='center'>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
-                    </>
-                  );
-                })
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Created On
+                </Typography>
               )}
             </>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'startDate',
-      headerName: 'Created On',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
+          );
+        },
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
+          </>
+        ),
+      },
+      {
+        field: 'plannedDate',
+        headerName: 'Planned date',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={120} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Planned date
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
+          </>
+        ),
+      },
+      {
+        field: 'completionDate',
+        headerName: 'Completion Date',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={120} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Completion Date
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: GridRenderCellParams) => (
+          <>
+            <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
+          </>
+        ),
+      },
+      {
+        field: 'project',
+        headerName: 'Project',
+        minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+        flex: 1,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={80} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Project
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+      },
+      {
+        field: 'Actions',
+        filterable: false,
+        hideable: false,
+        headerName: '',
+        type: 'string',
+        editable: false,
+        disableColumnMenu: true,
+        sortable: false,
+        maxWidth: 60,
+        align: 'center',
+        cellClassName: 'option-cell',
+        flex: 1,
+        display: 'flex',
+        renderCell: (params: GridRenderCellParams) => (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={120} />
+              <Skeleton animation='wave' variant='rounded' height={30} width={30} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Created On
-              </Typography>
+              <IconButton
+                aria-label='project-menu'
+                sx={{ width: '34px' }}
+                onClick={e => {
+                  handleProjectBtn(e, params.row.id);
+                }}
+              >
+                <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+              </IconButton>
             )}
           </>
-        );
+        ),
       },
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
-      ),
-    },
-    {
-      field: 'plannedDate',
-      headerName: 'Planned date',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={120} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Planned date
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
-      ),
-    },
-    {
-      field: 'completionDate',
-      headerName: 'Completion Date',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={120} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Completion Date
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
-      ),
-    },
-    {
-      field: 'project',
-      headerName: 'Project',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Project
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
-    },
-    {
-      field: 'Actions',
-      filterable: false,
-      hideable: false,
-      headerName: '',
-      type: 'string',
-      editable: false,
-      disableColumnMenu: true,
-      sortable: false,
-      maxWidth: 60,
-      align: 'center',
-      cellClassName: 'option-cell',
-      flex: 1,
-      display: 'flex',
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
-          ) : (
-            <IconButton
-              aria-label='project-menu'
-              sx={{ width: '34px' }}
-              onClick={e => {
-                handleProjectBtn(e, params.row.id);
-              }}
-            >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
-            </IconButton>
-          )}
-        </>
-      ),
-    },
-  ];
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    ],
+    [loading, isFeatureEnabled, drawerOpenResponsiveWidth, drawerCloseResponsiveWidth, storedDateFormat, theme]
+  );
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
@@ -1343,6 +1293,8 @@ const Page = () => {
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
+  const colorMap = useMemo(() => new Map(avatarBackgroundColors.map(c => [c.id, c.color])), [avatarBackgroundColors]);
+
   const [createDrawer, setCreateDrawer] = React.useState(false);
 
   const createDrawerOpen = () => {
@@ -1361,17 +1313,6 @@ const Page = () => {
   const createDrawerCloseByMistake = () => {
     setCancelDialogOpen(true);
   };
-
-  // Create Drawer Items Start
-
-  const BootstrapDialog = styled(Dialog)(({ theme }) => ({
-    '& .MuiDialogContent-root': {
-      padding: theme.spacing(2),
-    },
-    '& .MuiDialogActions-root': {
-      padding: theme.spacing(1),
-    },
-  }));
 
   const [locationList, setLocationList] = useState([
     'FL04A',
@@ -1475,7 +1416,7 @@ const Page = () => {
   const [employeeCount, setEmployeeCount] = useState<{ id: number; name: string }[]>([]);
   const [recurrenceInputValue, setRecurrenceInputValue] = useState('');
   const [openBootstrapDialog, setOpenBootstrapDialog] = useState(false);
-  const [weekToggled, setWeekToggled] = useState('10');
+  const [initialWeekToggled, setInitialWeekToggled] = useState('10');
   const [files, setFiles] = useState<File[]>([]);
 
   const [priority, setPriority] = useState('');
@@ -1488,19 +1429,19 @@ const Page = () => {
   const generateAvatarInitials = (name: string | string[]): string => {
     if (Array.isArray(name)) {
       return name
-        .map((item) => {
+        .map(item => {
           if (Array.isArray(item)) {
             return generateAvatarInitials(item);
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts.map((part) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+            return nameParts.map(part => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
         .join('');
     } else if (typeof name === 'string') {
       const nameParts = name.split(' ');
-      return nameParts.map((part) => (part.trim() ? part[0].toUpperCase() : '')).join('');
+      return nameParts.map(part => (part.trim() ? part[0].toUpperCase() : '')).join('');
     } else {
       return '';
     }
@@ -1515,7 +1456,7 @@ const Page = () => {
             sx={{
               width: 24,
               height: 24,
-              backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
+              backgroundColor: colorMap.get(option.id) ?? 'background.paper',
             }}
           >
             {generateAvatarInitials(option.name)}
@@ -1549,16 +1490,6 @@ const Page = () => {
     setFiles([]);
     setUploadDocumentComplete(false);
   }, []);
-
-  const handleWeekChange = (event: SelectChangeEvent) => {
-    setWeekToggled(event.target.value as string);
-  };
-
-  const [radioValue, setRadioValue] = React.useState('opt1');
-
-  const handleRadioChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setRadioValue((event.target as HTMLInputElement).value);
-  };
 
   const resetTheForm = () => {
     setPriority('');
@@ -1671,7 +1602,7 @@ const Page = () => {
             sx={{
               width: 24,
               height: 24,
-              backgroundColor: avatarBackgroundColors.find(color => color.id === intoNum)?.color || '#FFFFFF',
+              backgroundColor: colorMap.get(intoNum) ?? 'background.paper',
             }}
           >
             {generateAvatarInitials(key)}
@@ -1721,7 +1652,7 @@ const Page = () => {
 
     const uniqueOptions = new Set();
 
-    const flattenedOptions = locationRows.flatMap((row) =>
+    const flattenedOptions = locationRows.flatMap(row =>
       ((row as unknown as Record<string, string[]>)[field] || []).filter((option: string) => {
         if (!uniqueOptions.has(option)) {
           uniqueOptions.add(option);
@@ -1776,7 +1707,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
+                          backgroundColor: colorMap.get(index) ?? 'warning.lighter',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -1794,7 +1725,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
+                          backgroundColor: colorMap.get(index) ?? 'warning.lighter',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -1945,483 +1876,147 @@ const Page = () => {
     //setBulkDiscardDialogOpen(true);
   };
 
-  const checkLocationData = () => {
-    if (selectedRows?.length < 1) {
-      setSelectedLocations(false);
-    } else {
-      setSelectedLocations(true);
-      setSingleLocationSelected(false);
-      setLocationInputValue('');
-      console.log('Show Loc ' + selectedLocationRows);
-    }
-  };
+  // const checkLocationData = () => {
+  //   if (selectedRows?.length < 1) {
+  //     setSelectedLocations(false);
+  //   } else {
+  //     setSelectedLocations(true);
+  //     setSingleLocationSelected(false);
+  //     setLocationInputValue('');
+  //     console.log('Show Loc ' + selectedLocationRows);
+  //   }
+  // };
 
-  const assignLocationColumns: GridColDef[] = [
-    {
-      field: 'locationId',
-      headerName: 'Location ID',
-      minWidth: 120,
-      maxWidth: 160,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Location ID
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: GridRenderCellParams) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={100} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                  },
-                },
-              }}
-            >
-              <NextLink href={paths.dashboard.locations.summary.index}>{params.value}</NextLink>
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'locationType',
-      headerName: 'Location Type',
-      minWidth: 200,
-      flex: 0.1,
-      display: 'flex',
-      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Location Type
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'city',
-      headerName: 'City',
-      minWidth: 100,
-      flex: 0.1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                City
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
-    },
-    {
-      field: 'state',
-      headerName: 'State',
-      minWidth: 100,
-      flex: 0.1,
-      display: 'flex',
-      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                State
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'region',
-      headerName: 'Region',
-      minWidth: 120,
-      flex: 0.1,
-      display: 'flex',
-      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Region
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    // {
-    //   field: 'assignee',
-    //   headerName: 'Assignee(s)',
-    //   minWidth: 230,
-    //   flex: 0.1,
-    //   // editable: true,
-    //   display: 'flex',
-    //   renderHeader: () => {
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={150}
-    //           />
-    //         ) : (
-    //           <Typography
-    //             variant="subtitle2"
-    //             fontWeight={600}
-    //           >
-    //             Assignee(s)
-    //           </Typography>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderCell: (params: GridRenderCellParams) => (
-    //     <>
-    //       <Box>
-    //         <Stack
-    //           direction="row"
-    //           gap={0.5}
-    //           alignItems="center"
-    //           sx={{
-    //             '& .MuiAvatar-circular.MuiAvatar-colorDefault': {
-    //               width: 24,
-    //               height: 24,
-    //               marginLeft: 0,
-    //             },
-    //           }}
-    //         >
-    //           {params.value.length > 1 ? (
-    //             <AvatarGroup max={3}>
-    //               {params.value.map((item: string, index: number) => (
-    //                 <div
-    //                   key={index}
-    //                   style={{ display: 'flex', alignItems: 'center' }}
-    //                 >
-    //                   <Avatar
-    //                     sx={{
-    //                       width: 24,
-    //                       height: 24,
-    //                       marginRight: '0 !important',
-    //                       backgroundColor:
-    //                         avatarBackgroundColors.find((color) => color.id === index)?.color ||
-    //                         '#FFFFFF',
-    //                     }}
-    //                   >
-    //                     {generateAvatarInitials(item)}
-    //                   </Avatar>
-    //                 </div>
-    //               ))}
-    //             </AvatarGroup>
-    //           ) : params.value && params.value.length === 1 ? ( // Check if params.value is truthy and non-empty
-    //             <div style={{ display: 'flex', alignItems: 'center' }}>
-    //               <Avatar
-    //                 sx={{
-    //                   width: 24,
-    //                   height: 24,
-    //                   mr: 1,
-    //                   backgroundColor:
-    //                     avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-    //                     '#F9EBB2',
-    //                 }}
-    //               >
-    //                 {generateAvatarInitials(params.value)}
-    //               </Avatar>
-    //               {params.value}
-    //             </div>
-    //           ) : (
-    //             <Typography
-    //               variant="body2"
-    //               color="text.secondary"
-    //             >
-    //               Please Select
-    //             </Typography>
-    //           )}
-    //         </Stack>
-    //       </Box>
-    //     </>
-    //   ),
-    //   renderEditCell: renderEditInputCell,
-    //   valueSetter: (value, row) => {
-    //     console.log(value);
-    //     let newValue = value;
-    //     if (typeof value === 'string') {
-    //       newValue = value.split(',');
-    //     }
-    //     return { ...row, assignee: newValue };
-    //   },
-    // },
-    // {
-    //   field: 'plannedDate',
-    //   headerName: 'Planned Date',
-    //   minWidth: 120,
-    //   flex: 0.1,
-    //   display: 'flex',
-    //   // editable: true,
-    //   type: 'date',
-    //   pastedValueParser: (value, params) => {
-    //     return validateDateFormat(value) ? new Date(value) : params.value;
-    //   },
-    //   renderHeader: () => {
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={100}
-    //           />
-    //         ) : (
-    //           <Typography
-    //             variant="subtitle2"
-    //             fontWeight={600}
-    //           >
-    //             Planned Date
-    //           </Typography>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderCell: (params: GridRenderCellParams) => {
-    //     const isEdited = editedCells[params.id]?.plannedDate;
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={150}
-    //           />
-    //         ) : (
-    //           <Box
-    //             sx={{
-    //               display: 'flex',
-    //               alignItems: 'center',
-    //               width: '100%',
-    //               height: '100%',
-    //               backgroundColor: isEdited ? '#EDFCF2' : 'inherit', // Light green if edited
-    //             }}
-    //           >
-    //             {formatCustomCompleteDate(params.value, storedDateFormat)}
-    //           </Box>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderEditCell: (params) => (
-    //     <TextField
-    //       type="date"
-    //       sx={{ '& .MuiInputBase-input': { paddingTop: '16px', paddingBottom: '16px' } }}
-    //       value={params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : ''}
-    //       onChange={(e) => {
-    //         const newValue = e.target.value ? new Date(e.target.value) : null;
-    //         params.row[params.field] = newValue;
-
-    //         const updatedRowAssign = locationRowsAssign.map((item) => {
-    //           if (item.id === params.id) {
-    //             return params.row; // Replace the object with the updated row where id matches
-    //           } else {
-    //             return item; // Keep the other objects unchanged
-    //           }
-    //         });
-
-    //         setLocationRowsAssign(updatedRowAssign);
-
-    //         params.api.setEditCellValue(
-    //           {
-    //             id: params.id,
-    //             field: params.field,
-    //             value: newValue,
-    //           },
-    //           e
-    //         );
-
-    //         // Track the edited state
-    //         setEditedCells((prev) => ({
-    //           ...prev,
-    //           [params.id as string]: {
-    //             ...prev[params.id as string],
-    //             [params.field]: true,
-    //           },
-    //         }));
-
-    //         params.api.stopCellEditMode({ id: params.id, field: params.field }); // Close the editor after selecting
-    //       }}
-    //       fullWidth
-    //     />
-    //   ),
-    // },
-    // {
-    //   field: 'priority',
-    //   headerName: 'Priority',
-    //   minWidth: 120,
-    //   flex: 0.1,
-    //   // editable: true,
-    //   renderCell: (params: GridRenderCellParams) => {
-    //     let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-    //     switch (params.value) {
-    //       case 'High':
-    //         color = 'warning';
-    //         break;
-    //       case 'Medium':
-    //         color = 'primary';
-    //         break;
-    //       case 'Low':
-    //         color = 'info';
-    //         break;
-    //       case 'Critical':
-    //         color = 'error';
-    //         break;
-    //       default:
-    //         color = 'secondary';
-    //     }
-
-    //     return (
-    //       <Box
-    //         sx={{
-    //           padding: '4px',
-    //           borderRadius: '4px',
-    //           lineHeight: '44px',
-    //         }}
-    //       >
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={80}
-    //           />
-    //         ) : (
-    //           <SeverityPill
-    //             sx={(theme) => ({
-    //               color: theme.palette[color].main,
-    //               backgroundColor:
-    //                 theme.palette.mode === 'dark'
-    //                   ? 'transparent'
-    //                   : convertHexToRGBA(theme.palette[color].main, 0.2),
-    //               borderColor: theme.palette[color].main,
-    //               borderStyle: 'solid',
-    //               borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-    //             })}
-    //           >
-    //             {params.value}
-    //           </SeverityPill>
-    //         )}
-    //       </Box>
-    //     );
-    //   },
-    //   renderHeader: () => {
-    //     return (
-    //       <>
-    //         {loading ? (
-    //           <Skeleton
-    //             animation="wave"
-    //             variant="rounded"
-    //             width={100}
-    //           />
-    //         ) : (
-    //           <Typography
-    //             variant="subtitle2"
-    //             fontWeight={600}
-    //           >
-    //             Priority
-    //           </Typography>
-    //         )}
-    //       </>
-    //     );
-    //   },
-    //   renderEditCell: (params) => (
-    //     <Select
-    //       value={params.value}
-    //       sx={{ '& .MuiTypography-root': { fontSize: '14px' } }}
-    //       onChange={(e) => {
-    //         const newValue = e.target.value;
-    //         params.row[params.field] = newValue;
-
-    //         const updatedRowAssign = locationRowsAssign.map((item) => {
-    //           if (item.id === params.id) {
-    //             return params.row; // Replace the object with the updated row where id matches
-    //           } else {
-    //             return item; // Keep the other objects unchanged
-    //           }
-    //         });
-
-    //         setLocationRowsAssign(updatedRowAssign);
-
-    //         params.api.setEditCellValue(
-    //           {
-    //             id: params.id,
-    //             field: params.field,
-    //             value: newValue,
-    //           },
-    //           e
-    //         );
-
-    //         // Track the edited state
-    //         setEditedCells((prev) => ({
-    //           ...prev,
-    //           [params.id as string]: {
-    //             ...prev[params.id as string],
-    //             [params.field]: true,
-    //           },
-    //         }));
-
-    //         params.api.stopCellEditMode({ id: params.id, field: params.field }); // Close the editor after selecting
-    //         // Apply a temporary style to indicate that the cell was edited
-    //         const cell = params.api.getCellElement(params.id, params.field);
-    //         if (cell) {
-    //           cell.style.backgroundColor = '#EDFCF2'; // Light green to indicate edit
-    //         }
-    //       }}
-    //       renderValue={(selected) => <Typography>{selected}</Typography>}
-    //       fullWidth
-    //     >
-    //       {['Critical', 'High', 'Medium', 'Low'].map((priority) => (
-    //         <MenuItem
-    //           key={priority}
-    //           value={priority}
-    //         >
-    //           <Typography sx={{ fontSize: '14px' }}>{priority}</Typography>
-    //         </MenuItem>
-    //       ))}
-    //     </Select>
-    //   ),
-    // },
-  ];
+  // const assignLocationColumns: GridColDef[] = useMemo(() => [
+  //   {
+  //     field: 'locationId',
+  //     headerName: 'Location ID',
+  //     minWidth: 120,
+  //     maxWidth: 160,
+  //     flex: 0.2,
+  //     display: 'flex',
+  //     renderHeader: () => {
+  //       return (
+  //         <>
+  //           {loading ? (
+  //             <Skeleton animation='wave' variant='rounded' width={100} />
+  //           ) : (
+  //             <Typography variant='subtitle2' fontWeight={600}>
+  //               Location ID
+  //             </Typography>
+  //           )}
+  //         </>
+  //       );
+  //     },
+  //     renderCell: (params: GridRenderCellParams) => (
+  //       <>
+  //         {loading ? (
+  //           <Skeleton animation='wave' variant='rounded' width={100} />
+  //         ) : (
+  //           <Box
+  //             sx={{
+  //               '& a': {
+  //                 color: 'text.primary',
+  //                 textDecoration: 'none',
+  //                 fontWeight: '500',
+  //                 '&:hover': {
+  //                   textDecoration: 'underline',
+  //                 },
+  //               },
+  //             }}
+  //           >
+  //             <NextLink href={paths.dashboard.locations.summary.index}>{params.value}</NextLink>
+  //           </Box>
+  //         )}
+  //       </>
+  //     ),
+  //   },
+  //   {
+  //     field: 'locationType',
+  //     headerName: 'Location Type',
+  //     minWidth: 200,
+  //     flex: 0.1,
+  //     display: 'flex',
+  //     renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+  //     renderHeader: () => {
+  //       return (
+  //         <>
+  //           {loading ? (
+  //             <Skeleton animation='wave' variant='rounded' width={100} />
+  //           ) : (
+  //             <Typography variant='subtitle2' fontWeight={600}>
+  //               Location Type
+  //             </Typography>
+  //           )}
+  //         </>
+  //       );
+  //     },
+  //   },
+  //   {
+  //     field: 'city',
+  //     headerName: 'City',
+  //     minWidth: 100,
+  //     flex: 0.1,
+  //     display: 'flex',
+  //     renderHeader: () => {
+  //       return (
+  //         <>
+  //           {loading ? (
+  //             <Skeleton animation='wave' variant='rounded' width={100} />
+  //           ) : (
+  //             <Typography variant='subtitle2' fontWeight={600}>
+  //               City
+  //             </Typography>
+  //           )}
+  //         </>
+  //       );
+  //     },
+  //     renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+  //   },
+  //   {
+  //     field: 'state',
+  //     headerName: 'State',
+  //     minWidth: 100,
+  //     flex: 0.1,
+  //     display: 'flex',
+  //     renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+  //     renderHeader: () => {
+  //       return (
+  //         <>
+  //           {loading ? (
+  //             <Skeleton animation='wave' variant='rounded' width={100} />
+  //           ) : (
+  //             <Typography variant='subtitle2' fontWeight={600}>
+  //               State
+  //             </Typography>
+  //           )}
+  //         </>
+  //       );
+  //     },
+  //   },
+  //   {
+  //     field: 'region',
+  //     headerName: 'Region',
+  //     minWidth: 120,
+  //     flex: 0.1,
+  //     display: 'flex',
+  //     renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+  //     renderHeader: () => {
+  //       return (
+  //         <>
+  //           {loading ? (
+  //             <Skeleton animation='wave' variant='rounded' width={100} />
+  //           ) : (
+  //             <Typography variant='subtitle2' fontWeight={600}>
+  //               Region
+  //             </Typography>
+  //           )}
+  //         </>
+  //       );
+  //     },
+  //   },
+  // // eslint-disable-next-line react-hooks/exhaustive-deps
+  // ], [loading, storedDateFormat]);
 
   // Location Drawer End
 
@@ -2543,62 +2138,14 @@ const Page = () => {
                       <TableCell>
                         <Stack direction='row' gap={2} className='autocompleteStack'>
                           <Stack direction='row' alignItems='center' gap={1}>
-                            <Autocomplete
-                              className='selectAssigneeAutocomplete'
-                              multiple
+                            <AssigneeAutocomplete
                               options={users}
-                              sx={{ width: '100%' }}
-                              getOptionLabel={user => user.name}
                               value={assigneeCount}
-                              onChange={(_event, newValue) => {
-                                setAssigneeCount(newValue);
-                              }}
-                              //defaultValue={[users[1], users[2]]}
-                              isOptionEqualToValue={(option, value) => option.id === value.id}
+                              onChange={setAssigneeCount}
+                              placeholder='Select Assignee'
+                              colorMap={colorMap}
                               renderOption={renderOption}
-                              renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                              renderTags={(value, getTagProps) => (
-                                <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                                  {assigneeCount.length > 3 ? (
-                                    <AvatarGroup max={6}>
-                                      {value.map((user, index) => (
-                                        <Tooltip title={user.name} key={index}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '0 !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                        </Tooltip>
-                                      ))}
-                                    </AvatarGroup>
-                                  ) : (
-                                    value.map((user, index) => (
-                                      <>
-                                        <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '6px !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                          {user.name}
-                                        </Stack>
-                                      </>
-                                    ))
-                                  )}
-                                </div>
-                              )}
+                              generateAvatarInitials={generateAvatarInitials}
                             />
                           </Stack>
                         </Stack>
@@ -2708,16 +2255,16 @@ const Page = () => {
                             setRecurrenceInputValue(newInputValue);
                             if (newInputValue === 'Custom') {
                               bootstrapDialogOpen();
-                              setWeekToggled('10');
+                              setInitialWeekToggled('10');
                             } else if (newInputValue === 'Weekly') {
                               bootstrapDialogOpen();
-                              setWeekToggled('20');
+                              setInitialWeekToggled('20');
                             } else if (newInputValue === 'Daily') {
                               bootstrapDialogOpen();
-                              setWeekToggled('10');
+                              setInitialWeekToggled('10');
                             } else if (newInputValue === 'Monthly') {
                               bootstrapDialogOpen();
-                              setWeekToggled('30');
+                              setInitialWeekToggled('30');
                             }
                           }}
                           renderInput={params => (
@@ -2741,62 +2288,14 @@ const Page = () => {
                       <TableCell>
                         <Stack direction='row' gap={2} className='autocompleteStack'>
                           <Stack direction='row' alignItems='center' gap={1}>
-                            <Autocomplete
-                              className='selectAssigneeAutocomplete'
-                              multiple
+                            <AssigneeAutocomplete
                               options={users}
-                              sx={{ width: '100%' }}
-                              getOptionLabel={user => user.name}
                               value={assigneeCount}
-                              onChange={(_event, newValue) => {
-                                setAssigneeCount(newValue);
-                              }}
-                              //defaultValue={[users[1], users[2]]}
-                              isOptionEqualToValue={(option, value) => option.id === value.id}
+                              onChange={setAssigneeCount}
+                              placeholder='Select Assignee'
+                              colorMap={colorMap}
                               renderOption={renderOption}
-                              renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                              renderTags={(value, getTagProps) => (
-                                <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                                  {assigneeCount.length > 3 ? (
-                                    <AvatarGroup max={6}>
-                                      {value.map((user, index) => (
-                                        <Tooltip title={user.name} key={index}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '0 !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                        </Tooltip>
-                                      ))}
-                                    </AvatarGroup>
-                                  ) : (
-                                    value.map((user, index) => (
-                                      <>
-                                        <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                          <Avatar
-                                            key={index}
-                                            sx={{
-                                              width: 24,
-                                              height: 24,
-                                              marginRight: '6px !important',
-                                              backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                            }}
-                                          >
-                                            {generateAvatarInitials(user.name)}
-                                          </Avatar>
-                                          {user.name}
-                                        </Stack>
-                                      </>
-                                    ))
-                                  )}
-                                </div>
-                              )}
+                              generateAvatarInitials={generateAvatarInitials}
                             />
                           </Stack>
                         </Stack>
@@ -2965,62 +2464,14 @@ const Page = () => {
                   <TableCell>
                     <Stack direction='row' gap={2} className='autocompleteStack'>
                       <Stack direction='row' alignItems='center' gap={1}>
-                        <Autocomplete
-                          className='selectAssigneeAutocomplete'
-                          multiple
+                        <AssigneeAutocomplete
                           options={users}
-                          sx={{ width: '100%' }}
-                          getOptionLabel={user => user.name}
                           value={assigneeCount}
-                          onChange={(_event, newValue) => {
-                            setAssigneeCount(newValue);
-                          }}
-                          //defaultValue={[users[1], users[2]]}
-                          isOptionEqualToValue={(option, value) => option.id === value.id}
+                          onChange={setAssigneeCount}
+                          placeholder='Select Assignee'
+                          colorMap={colorMap}
                           renderOption={renderOption}
-                          renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                          renderTags={(value, getTagProps) => (
-                            <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                              {assigneeCount.length > 3 ? (
-                                <AvatarGroup max={6}>
-                                  {value.map((user, index) => (
-                                    <Tooltip title={user.name} key={index}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '0 !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                    </Tooltip>
-                                  ))}
-                                </AvatarGroup>
-                              ) : (
-                                value.map((user, index) => (
-                                  <>
-                                    <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '6px !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                      {user.name}
-                                    </Stack>
-                                  </>
-                                ))
-                              )}
-                            </div>
-                          )}
+                          generateAvatarInitials={generateAvatarInitials}
                         />
                       </Stack>
                     </Stack>
@@ -3125,62 +2576,14 @@ const Page = () => {
                   <TableCell>
                     <Stack direction='row' gap={2} className='autocompleteStack'>
                       <Stack direction='row' alignItems='center' gap={1}>
-                        <Autocomplete
-                          className='selectAssigneeAutocomplete'
-                          multiple
+                        <AssigneeAutocomplete
                           options={users}
-                          sx={{ width: '100%' }}
-                          getOptionLabel={user => user.name}
                           value={assigneeCount}
-                          onChange={(_event, newValue) => {
-                            setAssigneeCount(newValue);
-                          }}
-                          //defaultValue={[users[1], users[2]]}
-                          isOptionEqualToValue={(option, value) => option.id === value.id}
+                          onChange={setAssigneeCount}
+                          placeholder='Select Assignee'
+                          colorMap={colorMap}
                           renderOption={renderOption}
-                          renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
-                          renderTags={(value, getTagProps) => (
-                            <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                              {assigneeCount.length > 3 ? (
-                                <AvatarGroup max={6}>
-                                  {value.map((user, index) => (
-                                    <Tooltip title={user.name} key={index}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '0 !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                    </Tooltip>
-                                  ))}
-                                </AvatarGroup>
-                              ) : (
-                                value.map((user, index) => (
-                                  <>
-                                    <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                      <Avatar
-                                        key={index}
-                                        sx={{
-                                          width: 24,
-                                          height: 24,
-                                          marginRight: '6px !important',
-                                          backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                        }}
-                                      >
-                                        {generateAvatarInitials(user.name)}
-                                      </Avatar>
-                                      {user.name}
-                                    </Stack>
-                                  </>
-                                ))
-                              )}
-                            </div>
-                          )}
+                          generateAvatarInitials={generateAvatarInitials}
                         />
                       </Stack>
                     </Stack>
@@ -3258,62 +2661,14 @@ const Page = () => {
               <TableCell>
                 <Stack direction='row' gap={2} className='autocompleteStack'>
                   <Stack direction='row' alignItems='center' gap={1}>
-                    <Autocomplete
-                      className='selectAssigneeAutocomplete'
-                      multiple
+                    <AssigneeAutocomplete
                       options={employee}
-                      sx={{ width: '100%' }}
-                      getOptionLabel={user => user.name}
                       value={employeeCount}
-                      onChange={(_event, newValue) => {
-                        setEmployeeCount(newValue);
-                      }}
-                      //defaultValue={[users[1], users[2]]}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      onChange={setEmployeeCount}
+                      placeholder='Select Employee(s)'
+                      colorMap={colorMap}
                       renderOption={renderOption}
-                      renderInput={params => <TextField {...params} placeholder={employeeCount.length == 0 ? 'Select Employee(s)' : ''} />}
-                      renderTags={(value, getTagProps) => (
-                        <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
-                          {employeeCount.length > 3 ? (
-                            <AvatarGroup max={6}>
-                              {value.map((user, index) => (
-                                <Tooltip title={user.name} key={index}>
-                                  <Avatar
-                                    key={index}
-                                    sx={{
-                                      width: 24,
-                                      height: 24,
-                                      marginRight: '0 !important',
-                                      backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                    }}
-                                  >
-                                    {generateAvatarInitials(user.name)}
-                                  </Avatar>
-                                </Tooltip>
-                              ))}
-                            </AvatarGroup>
-                          ) : (
-                            value.map((user, index) => (
-                              <>
-                                <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
-                                  <Avatar
-                                    key={index}
-                                    sx={{
-                                      width: 24,
-                                      height: 24,
-                                      marginRight: '6px !important',
-                                      backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
-                                    }}
-                                  >
-                                    {generateAvatarInitials(user.name)}
-                                  </Avatar>
-                                  {user.name}
-                                </Stack>
-                              </>
-                            ))
-                          )}
-                        </div>
-                      )}
+                      generateAvatarInitials={generateAvatarInitials}
                     />
                   </Stack>
                 </Stack>
@@ -3385,7 +2740,7 @@ const Page = () => {
                   sx={{ width: '100%' }}
                   className='no-label-date-field'
                   value={isStartDate}
-                  onChange={(newValue) => {
+                  onChange={newValue => {
                     if (newValue) {
                       setStartDate(newValue);
                     }
@@ -3403,7 +2758,7 @@ const Page = () => {
                   sx={{ width: '100%' }}
                   className='no-label-date-field'
                   value={isEndDate}
-                  onChange={(newValue) => {
+                  onChange={newValue => {
                     if (newValue) {
                       setEndDate(newValue);
                     }
@@ -3472,19 +2827,6 @@ const Page = () => {
                 />
               </TableCell>
             </TableRow>
-            {/* <TableRow>
-              <TableCell>Attachments</TableCell>
-              <TableCell>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption="Upload files (PDF, DOCX, PNG, JPG) – Max size: 10MB"
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
-              </TableCell>
-            </TableRow> */}
           </>
         );
       default:
@@ -3692,81 +3034,7 @@ const Page = () => {
 
   return (
     <>
-      <Stack pb={2}>
-        <Grid container columnSpacing={2} rowSpacing={0}>
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showTitleAndValue={true}
-              showAmount={true}
-              title='Not Started'
-              amount='08'
-              avatarIcon={faListCheck}
-              showAvatarLeft={true}
-              cardHeight='88px'
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showCardContent={false}
-            />
-          </Grid>
-
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIcon={faClock}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showTitleAndValue={true}
-              showCardContent={false}
-              title='In Progress'
-              showAmount={true}
-              amount='11'
-              cardHeight='88px'
-            />
-          </Grid>
-
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIcon={faFileCircleQuestion}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showTitleAndValue={true}
-              showCardContent={false}
-              title='Pending Review'
-              showAmount={true}
-              amount='10'
-              cardHeight='88px'
-            />
-          </Grid>
-
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIcon={faCircleCheck}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showTitleAndValue={true}
-              showCardContent={false}
-              title='Closed'
-              showAmount={true}
-              amount='12'
-              cardHeight='88px'
-            />
-          </Grid>
-        </Grid>
-      </Stack>
+      <TicketWidgetCards macSize={macSize} laptopSize={laptopSize} />
       <Card>
         <div
           style={{
@@ -3788,10 +3056,10 @@ const Page = () => {
               },
               // Add these new styles for row hover effects
               '& .MuiDataGrid-row:hover': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                backgroundColor: theme.palette.mode === 'dark' ? theme.palette.action.hover : theme.palette.action.hover,
 
                 '& .MuiDataGrid-cell--pinnedRight': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.action.hover : theme.palette.action.hover,
                 },
               },
               '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
@@ -4042,7 +3310,7 @@ const Page = () => {
         isOpen={isArchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#ff1100'
+        iconBackgroundColor='error.main'
         title={'Delete Ticket'}
         content={'Are you sure you want to delete this ticket?'}
         button1Text={'No'}
@@ -4059,7 +3327,7 @@ const Page = () => {
         isOpen={isUnarchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#ff1100'
+        iconBackgroundColor='error.main'
         title={'Delete Ticket(s)'}
         content={'Are you sure you want to delete the selected ticket(s)?'}
         button1Text={'No'}
@@ -4089,37 +3357,6 @@ const Page = () => {
             >
               Cancel
             </Button>
-            {/* <LoadingButton
-              loading={buttonLoading}
-              loadingPosition="center"
-              onClick={() => {
-                loadingButtonTimer();
-                showSnackbar('success', 'The ticket has been successfully created.');
-              }}
-              variant="outlined"
-              disabled={
-                ((selectedTicketForm[0] === 'Preventive Maintenance' ||
-                  selectedTicketForm[0] === 'Asset Decommissioning') &&
-                  locationInputValue != '' &&
-                  assigneeCount.length > 0 &&
-                  priority != '') ||
-                (selectedTicketForm[0] === 'Operational Visit' &&
-                  selectedVehicle.length > 0 &&
-                  employeeCount.length > 0 &&
-                  isStartDate != null &&
-                  isEndDate != null &&
-                  selectedTravelFrom.length > 0 &&
-                  selectedTravelTo.length > 0) ||
-                (selectedTicketForm[0] === 'Asset Audit' &&
-                  locationInputValue != '' &&
-                  assigneeCount.length > 0) ||
-                selectedLocations
-                  ? false
-                  : true
-              }
-            >
-              Save and Create another
-            </LoadingButton> */}
             <Button
               onClick={() => {
                 // createDrawerClose();
@@ -4251,425 +3488,7 @@ const Page = () => {
         selectedRows={selectedRows}
         setSelectedRows={setSelectedRows}
       />
-      {/* <CustomDrawer
-        isOpen={openDrawer}
-        onClose={locationDrawerClose}
-        title={'Create Ticket'}
-        subTitle={'Select Multiple Locations'}
-        contentPadding={0}
-        drawerWidth={'50vw'}
-       // drawerWidth={1000}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                locationDrawerClose();
-              }}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                locationDrawerClose(), checkLocationData();
-                //showSnackbar('success', 'Details configured successfully');
-              }}
-              variant="contained"
-            >
-              Continue
-            </Button>
-          </>
-        }
-        content={
-          <>
-            {clearSelectionWarning && (
-              <Stack
-                direction="row"
-                gap={2}
-                justifyContent="space-between"
-                alignItems="center"
-                padding={2}
-                margin={2}
-                mb={0}
-                sx={{
-                  backgroundColor: (theme) =>
-                    theme.palette.mode === 'dark' ? 'error.dark' : 'error.light',
-                  borderRadius: 1.5,
-                }}
-              >
-                <Stack>
-                  <Typography
-                    variant="body1"
-                    color="text.primary"
-                  >
-                    Are you sure you want to clear the selection?
-                  </Typography>
-                </Stack>
-                <Stack
-                  direction="row"
-                  gap={2}
-                >
-                  <Button
-                    onClick={() => {
-                      setClearSelectionWarning(false);
-                    }}
-                    variant="text"
-                    sx={{ color: 'inherit' }}
-                    size="small"
-                  >
-                    No
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      if (selectedRows.length > 1) {
-                        showSnackbar('error', 'All selection(s) have been cleared');
-                      } else {
-                        showSnackbar('error', 'Selected location has been cleared');
-                      }
-                      clearSelectionClose();
-                    }}
-                    variant="contained"
-                    color="error"
-                    size="small"
-                  >
-                    Clear
-                  </Button>
-                </Stack>
-              </Stack>
-            )}
-            <div
-              style={{
-                height: clearSelectionWarning ? 'calc(100vh - 178px)' : 'calc(100vh - 94px)',
-              }}
-            >
-              <StyledDataGrid
-                columns={assignLocationColumns}
-                rows={
-                  showAllRows
-                    ? locationRowsAssign
-                    : locationRowsAssign.filter((row) => selectedRows.includes(row.id))
-                }
-                sx={dataGridStylesListView}
-                density={density}
-                onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                pagination={showPaginationLocationAssign}
-                initialState={{
-                  pagination: {
-                    paginationModel: {
-                      pageSize: 100,
-                    },
-                  },
-                  // columns: {
-                  //   columnVisibilityModel: {
-                  //     assignee: false,
-                  //     plannedDate: false,
-                  //     priority: false,
-                  //   },
-                  // },
-                  // sorting: { sortModel: [{ field: 'locationId', sort: 'asc' }] },
-                }}
-                filterModel={filterModel}
-                onFilterModelChange={(model: GridFilterModel) => setFilterModel(model)}
-                cellSelection
-                // className="editableDrawerTables"
-                getCellClassName={getCellClassName}
-                onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                  if (params.reason === GridCellEditStopReasons.cellFocusOut) {
-                    event.defaultMuiPrevented = true;
-                  }
-                }}
-                getRowClassName={(params: GridRowParams) => `super-app-theme--${params.row.status}`}
-                checkboxSelection
-                checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}
-                paginationModel={paginationModel}
-                onPaginationModelChange={setPaginationModel}
-                disableRowSelectionOnClick
-                disableAggregation
-                disableRowGrouping
-                slots={{
-                  toolbar: CustomToolbar,
-                  noRowsOverlay: CustomNoRowsOverlay,
-                  noResultsOverlay: CustomNoResultOverlay,
-                }}
-                slotProps={{
-                  panel: {
-                    anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                    placement: 'bottom',
-                    ...(isFilterActive === false && {
-                      placement: 'bottom-end',
-                    }),
-                  },
-                  toolbar: {
-                    setFilterButtonEl,
-                    setColumnsButtonEl,
-                    setFilterActive,
-                    loadingState: loading,
-                    showCreateButton: false,
-                    RowSelectionModel: rowDrawerSelectionModel,
-                    onAllRowSelection: allRowDrawerSelection,
-                    allRowSelectionText: (
-                      <>
-                        All <strong>{selectedRows?.length}</strong> locations on this page are
-                        selected.
-                      </>
-                    ),
-                    allRowSelectionButtonText: allRowSelectionButtonText,
-                    allRowSelectionButtonVariant: 'text',
-                    allRowSelectionButtonClick: () => {
-                      clearAllRowSelection
-                        ? clearAllRowSelectionButton()
-                        : allRowSelectionButtonClick();
-                    },
-                    showTrashButton: false,
-                    showEllipsisMenuButton: false,
-                    showEllipsisButton: false,
-                    showExportButton: false,
-                    drawerViewToolbarPadding: false,
-                    showColumnsButton: false,
-                    showDensitySelector: false,
-                    showCustomMenuButtonOnClick: true,
-                    onClickCustomMenuButtonProps: {
-                      buttonText: `${selectedRows?.length} Selected`,
-                      endIcon: faAngleDown,
-                      buttonColor: 'inherit',
-                      buttonVariant: 'text',
-                      menuItems: [
-                        {
-                          title: 'Show Selected',
-                          onClick: handleShowSelected,
-                        },
-                        {
-                          title: 'Show All',
-                          onClick: handleShowAll,
-                        },
-                      ],
-                    },
-                    onSelectSingleButtonText: 'Clear Selection',
-                    onSelectSingleButtonClick: clearSelectionOpen,
-                    onSelectSingleButtonVariant: 'text',
-                    onSelectSingleButtonColor: 'primary',
-                  },
-                  columnsPanel: {
-                    sx: {
-                      [`& .MuiDataGrid-columnsManagement > label:first-child`]: {
-                        display: 'none',
-                      },
-                    },
-                  },
-                }}
-                rowSelectionModel={selectedRows}
-                onRowSelectionModelChange={(newRowSelectionModel: GridRowSelectionModel) => {
-                  if (newRowSelectionModel.length === 0) {
-                    setCheckboxSelectionVisibleOnly(true);
-                  }
-                  {
-                    newRowSelectionModel.length > 0
-                      ? setRowDrawerSelectionModel(true)
-                      : setRowDrawerSelectionModel(false);
-                  }
-                  checkboxSelectionVisibleOnly &&
-                  newRowSelectionModel.length >= paginationModel.pageSize
-                    ? setAllRowDrawerSelection(true)
-                    : setAllRowDrawerSelection(false);
-
-                  setSelectedRows(newRowSelectionModel);
-                  // Map the selected row IDs to their corresponding locationId
-                  const selectedLocationsIds = locationRows
-                    .filter((row) => newRowSelectionModel.includes(row.id))
-                    .map((row) => row.locationId);
-
-                  // Update the selected location IDs
-                  setSelectedLocationRows(selectedLocationsIds);
-                }}
-              />
-            </div>
-          </>
-        }
-      /> */}
-      <BootstrapDialog
-        onClose={bootstrapDialogClose}
-        aria-labelledby='customized-dialog-title'
-        open={openBootstrapDialog}
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: '20px',
-          },
-        }}
-      >
-        <DialogTitle sx={{ m: 0, p: 2 }} id='customized-dialog-title'>
-          Set Recurrence
-        </DialogTitle>
-        <IconButton
-          aria-label='close'
-          onClick={bootstrapDialogClose}
-          sx={{
-            position: 'absolute',
-            right: 9,
-            top: 9,
-            color: theme => theme.palette.grey[500],
-          }}
-        >
-          <FontAwesomeIcon icon={faTimes} fontSize={'18px'} />
-        </IconButton>
-        <DialogContent dividers>
-          <Table
-            className='editable-dialog-table noRowBorders'
-            sx={{
-              minWidth: 500,
-              '& .MuiTableCell-body:first-child': {
-                width: '120px',
-                color: 'text.secondary',
-              },
-            }}
-          >
-            <TableBody>
-              <TableRow>
-                <TableCell>
-                  Start Date <sup className='required-asterisk'>*</sup>
-                </TableCell>
-                <TableCell>
-                  <DatePicker
-                    className='StyledDatePicker'
-                    format='dd/MM/yyyy'
-                    slotProps={{ textField: { size: 'small' } }}
-                    sx={{
-                      width: '100%',
-                    }}
-                  />
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>Repeat Every</TableCell>
-                <TableCell>
-                  <Stack gap={2} flexDirection='row' alignItems='center'>
-                    <Stack sx={{ width: '30%' }}>
-                      <TextField hiddenLabel fullWidth type='number' defaultValue={1} InputProps={{ inputProps: { min: 1, max: 31 } }} size='small' />
-                    </Stack>
-                    <Stack sx={{ width: '90%' }}>
-                      <Select value={weekToggled} fullWidth onChange={handleWeekChange} size='small'>
-                        <MenuItem value={10}>Day</MenuItem>
-                        <MenuItem value={20}>Week</MenuItem>
-                        <MenuItem value={30}>Month</MenuItem>
-                      </Select>
-                    </Stack>
-                  </Stack>
-                </TableCell>
-              </TableRow>
-              {weekToggled == '20' ? (
-                <TableRow>
-                  <TableCell></TableCell>
-                  <TableCell>
-                    <Stack className='weekDays-selector' gap={2} flexDirection={'row'}>
-                      <input type='checkbox' id='weekday-mon' className='weekday' />
-                      <label htmlFor='weekday-mon'>M</label>
-                      <input type='checkbox' id='weekday-tue' className='weekday' />
-                      <label htmlFor='weekday-tue'>T</label>
-                      <input type='checkbox' id='weekday-wed' className='weekday' />
-                      <label htmlFor='weekday-wed'>W</label>
-                      <input type='checkbox' id='weekday-thu' className='weekday' />
-                      <label htmlFor='weekday-thu'>T</label>
-                      <input type='checkbox' id='weekday-fri' className='weekday' />
-                      <label htmlFor='weekday-fri'>F</label>
-                      <input type='checkbox' id='weekday-sat' className='weekday' />
-                      <label htmlFor='weekday-sat'>S</label>
-                      <input type='checkbox' id='weekday-sun' className='weekday' />
-                      <label htmlFor='weekday-sun'>S</label>
-                    </Stack>
-                  </TableCell>
-                </TableRow>
-              ) : weekToggled == '30' ? (
-                <TableRow>
-                  <TableCell></TableCell>
-                  <TableCell>
-                    <RadioGroup value={radioValue} onChange={handleRadioChange}>
-                      <Stack gap={2} mb={2} flexDirection='row' alignItems='center'>
-                        <Stack sx={{ width: '30%' }}>
-                          <FormControlLabel value='opt1' control={<Radio size='small' />} label={<Typography variant='body2'>On Day</Typography>} />
-                        </Stack>
-                        <Stack sx={{ width: '90%' }}>
-                          <TextField
-                            hiddenLabel
-                            fullWidth
-                            disabled={radioValue !== 'opt1'}
-                            type='number'
-                            defaultValue={1}
-                            InputProps={{ inputProps: { min: 1, max: 31 } }}
-                            size='small'
-                          />
-                        </Stack>
-                      </Stack>
-                      <Stack gap={2} flexDirection='row' alignItems='center'>
-                        <Stack sx={{ width: '30%' }}>
-                          <FormControlLabel value='opt2' control={<Radio size='small' />} label={<Typography variant='body2'>On The</Typography>} />
-                        </Stack>
-                        <Stack sx={{ width: '43%' }}>
-                          <Select fullWidth size='small' defaultValue={10} disabled={radioValue !== 'opt2'}>
-                            <MenuItem value={10}>Frist</MenuItem>
-                            <MenuItem value={20}>Second</MenuItem>
-                            <MenuItem value={30}>Third</MenuItem>
-                            <MenuItem value={40}>Fourth</MenuItem>
-                            <MenuItem value={50}>Last</MenuItem>
-                          </Select>
-                        </Stack>
-                        <Stack sx={{ width: '43%' }}>
-                          <Select fullWidth size='small' defaultValue={20} disabled={radioValue !== 'opt2'}>
-                            <MenuItem value={10}>Sunday</MenuItem>
-                            <MenuItem value={20}>Monday</MenuItem>
-                            <MenuItem value={30}>Tuesday</MenuItem>
-                            <MenuItem value={40}>Wednesday</MenuItem>
-                            <MenuItem value={50}>Thursday</MenuItem>
-                            <MenuItem value={60}>Friday</MenuItem>
-                            <MenuItem value={70}>Saturday</MenuItem>
-                          </Select>
-                        </Stack>
-                      </Stack>
-                    </RadioGroup>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                <></>
-              )}
-              <TableRow>
-                <TableCell>
-                  End Date <sup className='required-asterisk'>*</sup>
-                </TableCell>
-                <TableCell>
-                  <DatePicker
-                    className='StyledDatePicker'
-                    format='dd/MM/yyyy'
-                    slotProps={{ textField: { size: 'small' } }}
-                    sx={{
-                      width: '100%',
-                    }}
-                  />
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell></TableCell>
-                {/* <TableCell>Occurs every day starting 30/07/2024</TableCell> */}
-              </TableRow>
-            </TableBody>
-          </Table>
-        </DialogContent>
-        <DialogActions>
-          <>
-            <Button onClick={bootstrapDialogClose} variant='text' sx={{ color: 'inherit' }}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                bootstrapDialogClose();
-                checkRecurrenceData();
-              }}
-              variant='contained'
-            >
-              Save
-            </Button>
-          </>
-        </DialogActions>
-      </BootstrapDialog>
+      <RecurrenceDialog open={openBootstrapDialog} onClose={bootstrapDialogClose} onSave={checkRecurrenceData} initialWeekToggled={initialWeekToggled} />
       {/* Use the AdvancedFiltersPanel component */}
       <AdvancedFiltersPanel
         ref={advancedFiltersPanelRef}
@@ -4750,17 +3569,6 @@ const Page = () => {
                 </Step>
               ))}
             </Stepper>
-            {/* <Stepper
-              sx={{ minWidth: '650px' }}
-              nonLinear
-              activeStep={activeStep}
-            >
-              {steps1.map((label) => (
-                <Step key={label}>
-                  <StepButton>{label}</StepButton>
-                </Step>
-              ))}
-            </Stepper> */}
           </>
         }
         actionButton={
@@ -4789,20 +3597,6 @@ const Page = () => {
                 Back
               </Button>
             )}
-            {/* {activeStep === 2 &&
-              isTrimmedType === 'Bulk Upload' &&
-              isValidateDone === false &&
-              // isImportDone === false &&
-              isReviewDone === true && (
-                <Button
-                  variant="contained"
-                  onClick={() => {
-                    setValidateDone(true);
-                  }}
-                >
-                  Validate
-                </Button>
-              )} */}
             {activeStep === 2 && isTrimmedType === 'Bulk Upload' && isReviewDone && !isValidateDone && (
               <Button
                 variant='contained'
@@ -4830,21 +3624,6 @@ const Page = () => {
                 Next
               </Button>
             )}
-            {/* {!isImportSuccessful && !isReviewDone && (
-              <Button
-                disabled={isNextDisabled()}
-                onClick={() => {
-                  if (activeStep < steps1.length - 1) {
-                    handleNext();
-                  } else {
-                    setBulkSuccessDialogOpen(true);
-                  }
-                }}
-                variant="contained"
-              >
-                {activeStep !== steps1.length - 1 ? 'Next' : 'Finish'}
-              </Button>
-            )} */}
 
             {activeStep === 2 && isTrimmedType === 'Bulk Upload' && isImportSuccessful && (
               <Button onClick={BulkCreationDrawerClose} variant='text' sx={{ color: 'inherit' }}>

@@ -9,9 +9,7 @@ import {useSections} from './config';
 import {HorizontalLayout} from './horizontal-layout';
 import {VerticalLayout} from './vertical-layout';
 import {useUI} from 'src/lib/hooks/use-ui';
-import {Roles} from 'src/providers/auth/jwt/auth-context';
-import {useAuth} from 'src/lib/hooks/use-auth';
-import {useAuthStore} from "@/stores/auth-store";
+import {useAuth, useAuthStore} from '@/stores/auth-store';
 // OrchestratorFab is hidden globally for now. Re-enable by uncommenting the
 // import and the two <OrchestratorFab /> mounts below.
 // import {OrchestratorFab} from 'src/components/orchestrator-fab/orchestrator-fab';
@@ -29,19 +27,17 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
     const {changeMenu, toggleMenu} = useUI();
 
     const {role} = useAuth();
-    const isManager = useMemo(() => role === Roles.MANAGER || role === Roles.ADMIN, [role]);
+    const isManager = useMemo(() => role === 'manager' || role === 'admin', [role]);
 
-    const authStore = useAuthStore.getState();
-    if (!authStore.isAuthenticated) {
-        console.log('🚪 User not authenticated, skipping token refresh service start');
-        return;
+    const { isAuthenticated, user } = useAuthStore();
+
+    if (!isAuthenticated) {
+        return null;
     }
 
-    const userRole = authStore.user!.role;
-
-    const userSystemAdmin = authStore.user!.isSystemAdmin;
-
-    const tenantId = authStore.user?.tenantId ?? '';
+    const userRole = user!.role;
+    const userSystemAdmin = user!.isSystemAdmin;
+    const tenantId = user?.tenantId ?? '';
 
     if (settings.layout === 'horizontal') {
         return (

@@ -3,14 +3,22 @@ import { devtools, persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/shallow';
 import { unifiedTokenRefreshManager } from 'src/lib/services/unified-token-refresh-manager';
 import { refreshTokenCookieService } from 'src/lib/services/refresh-token-cookie-service';
+import { accessTokenCookieService } from 'src/lib/services/access-token-cookie-service';
 import { AuthUser } from '@/types/user';
+import { useChatStore } from './chat-store';
+import { useKanbanStore } from './kanban-store';
+import { useMailStore } from './mail-store';
+import { useCalendarStore } from './calendar-store';
+import { useAugmentAiStore } from './augment-ai-store';
+import { useNotificationStore } from './notification-store';
+import { useAppStore } from './app-store';
 
 // Re-export for backward compatibility
 export type User = AuthUser;
 
 export interface AuthSession {
   token: string;
-  refreshToken: string;
+  refreshToken?: string;
   expiresAt: Date;
   user: User;
 }
@@ -51,7 +59,6 @@ interface AuthStore {
   clearPasswordExpiry: () => void;
   setWorkspaces: (workspaces: number[]) => void;
   initialize: () => Promise<void>;
-  getRefreshToken: () => Promise<string | null>;
 
   // Computed
   isTokenExpired: () => boolean;
@@ -120,6 +127,17 @@ export const useAuthStore = create<AuthStore>()(
             }
           }
 
+          // Store access token + tenantId in httpOnly cookies for server-side proxy auth
+          if (session.token) {
+            const accessCookieSuccess = await accessTokenCookieService.setAccessToken(
+              session.token,
+              session.user?.tenantId ?? ''
+            );
+            if (!accessCookieSuccess) {
+              console.error('Failed to set access token cookie');
+            }
+          }
+
           set(
             {
               user: session.user,
@@ -150,9 +168,25 @@ export const useAuthStore = create<AuthStore>()(
             console.error('Failed to clear refresh token cookie');
           }
 
-          // Clear password expiry dismissal from localStorage
+          // Clear access token from httpOnly cookie
+          const accessClearSuccess = await accessTokenCookieService.clearAccessToken();
+          if (!accessClearSuccess) {
+            console.error('Failed to clear access token cookie');
+          }
+
           if (typeof window !== 'undefined') {
+            document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
+            document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=strict';
+
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('tenantId');
+            localStorage.removeItem('user');
+            localStorage.removeItem('Banner');
+            localStorage.removeItem('Switch');
+            localStorage.removeItem('Summary');
+            localStorage.removeItem('changeMenu');
             localStorage.removeItem('passwordExpiryDismissed');
+            localStorage.removeItem('auth-store');
           }
 
           set(
@@ -173,6 +207,14 @@ export const useAuthStore = create<AuthStore>()(
             false,
             'clearAuth'
           );
+
+          useChatStore.getState().reset();
+          useKanbanStore.getState().reset();
+          useMailStore.getState().reset();
+          useCalendarStore.getState().reset();
+          useAugmentAiStore.getState().reset();
+          useNotificationStore.getState().reset();
+          useAppStore.getState().resetUserState();
         },
 
         setUser: user => {
@@ -237,42 +279,24 @@ export const useAuthStore = create<AuthStore>()(
             const { token, user, isAuthenticated } = get();
 
             try {
-              const hasRefreshToken = await refreshTokenCookieService.hasRefreshToken();
-
               if (token && user && isAuthenticated) {
-                if (hasRefreshToken) {
+                // Have an in-memory token — try a server-side refresh to verify the session is still valid
+                const sessionResult = await refreshTokenCookieService.refreshSession(user.tenantId);
+                if (sessionResult) {
                   unifiedTokenRefreshManager.start();
                 } else {
                   await get().clearAuth();
                 }
-              } else if (isAuthenticated && user && !token && hasRefreshToken) {
+              } else if (isAuthenticated && user && !token) {
+                // Persisted auth state but no in-memory token — silently re-acquire via httpOnly cookie
                 try {
-                  const refreshToken = await refreshTokenCookieService.getRefreshToken();
-                  if (refreshToken) {
-                    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-                    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-                    if (user.tenantId) headers['X-Tenant-Id'] = user.tenantId;
-
-                    const res = await fetch(`${baseUrl}/api/v1/auth/refresh-token`, {
-                      method: 'POST',
-                      headers,
-                      body: JSON.stringify({ refreshToken }),
+                  const sessionResult = await refreshTokenCookieService.refreshSession(user.tenantId);
+                  if (sessionResult) {
+                    await get().setAuth({
+                      token: sessionResult.accessToken,
+                      expiresAt: new Date(sessionResult.expiresAt || Date.now() + 15 * 60 * 1000),
+                      user: user,
                     });
-                    if (res.ok) {
-                      const data = await res.json();
-                      if (data?.accessToken) {
-                        await get().setAuth({
-                          token: data.accessToken,
-                          refreshToken: data.refreshToken || refreshToken,
-                          expiresAt: new Date(data.expiresAt || Date.now() + 15 * 60 * 1000),
-                          user: user,
-                        });
-                      } else {
-                        await get().clearAuth();
-                      }
-                    } else {
-                      await get().clearAuth();
-                    }
                   } else {
                     await get().clearAuth();
                   }
@@ -285,11 +309,6 @@ export const useAuthStore = create<AuthStore>()(
             }
           })();
           return _initPromise;
-        },
-
-        getRefreshToken: async () => {
-          // Get refresh token from httpOnly cookie
-          return await refreshTokenCookieService.getRefreshToken();
         },
 
         // Computed methods
@@ -375,6 +394,7 @@ export const useAuth = () =>
   useAuthStore(
     useShallow(state => ({
       user: state.user,
+      role: state.user?.role?.toLowerCase() ?? 'manager',
       isAuthenticated: state.isAuthenticated,
       isLoading: state.isLoading,
       isInitializing: state.isInitializing,
@@ -399,6 +419,5 @@ export const useAuthActions = () =>
       clearPasswordExpiry: state.clearPasswordExpiry,
       setWorkspaces: state.setWorkspaces,
       initialize: state.initialize,
-      getRefreshToken: state.getRefreshToken,
     }))
   );

@@ -42,9 +42,7 @@ import { faMessageLines, faChevronDown, faChevronUp } from '@fortawesome/pro-lig
 import { paths } from 'src/paths';
 import { LiMessageCircleDashed } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import { useAuthStore } from 'src/lib/stores/auth-store';
-import { useAuth } from 'src/lib/hooks/use-auth';
-import { Roles } from 'src/providers/auth/jwt/auth-context';
+import { useAuth, useAuthStore } from 'src/lib/stores/auth-store';
 import { useSectionsAdmin } from 'src/layouts/dashboard/config-admin';
 import { SideNavSection } from 'src/layouts/dashboard/vertical-layout/side-nav-section';
 import { useSystemScale } from 'src/lib/hooks/use-system-scale';

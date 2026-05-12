@@ -8,7 +8,9 @@ import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { AIModuleSwitcher } from 'src/components/ai-module-switcher';
 import { ChatInterface } from 'src/components/chat/ChatInterface';
 import { SuggestedQuestions } from 'src/components/chat/SuggestedQuestions';
-import { getJwtToken, generateUUID } from 'src/lib/utils/api-helpers';
+import { generateUUID } from 'src/lib/utils/api-helpers';
+import { safeFetch } from '@/lib/api/safe-fetch';
+
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown } from '@fortawesome/pro-light-svg-icons';
 import { SafeHtml } from '@/components/safe-html';
@@ -113,7 +115,6 @@ const Page = () => {
       setActiveChatId(chat_id);
     }
 
-    const jwtToken = getJwtToken();
     const apiUrl = 'http://localhost:5000/m2/query';
 
 
@@ -140,14 +141,12 @@ const Page = () => {
     };
 
     try {
-      const response = await fetch(apiUrl, {
+      const response = await safeFetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${jwtToken}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
         signal: controller.signal,
+        maxRetries: 0,
       });
 
       if (!response.ok) {

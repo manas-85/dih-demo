@@ -12,22 +12,6 @@ export const paths = {
     profileSetup: '/auth/profile-setup',
     forgotPassword: '/auth/forgot-password',
     resetPassword: '/auth/reset-password',
-    auth0: {
-      callback: '/auth/auth0/callback',
-      login: '/auth/auth0/login',
-    },
-    jwt: {},
-    firebase: {
-      login: '/auth/firebase/login',
-      register: '/auth/firebase/register',
-    },
-    amplify: {
-      confirmRegister: '/auth/amplify/confirm-register',
-      forgotPassword: '/auth/amplify/forgot-password',
-      login: '/auth/amplify/login',
-      register: '/auth/amplify/register',
-      resetPassword: '/auth/amplify/reset-password',
-    },
   },
   authDemo: {
     forgotPassword: {

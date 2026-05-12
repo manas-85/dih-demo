@@ -1,40 +1,46 @@
 import React from 'react';
 import dayjs from 'dayjs';
-import {
-  TableRow,
-  TableCell,
-  TextField,
-  Autocomplete,
-  ToggleButtonGroup,
-  ToggleButton,
-  Stack,
-  Switch,
-  Chip,
-  Avatar,
-  AvatarGroup,
-  Tooltip,
-  Box,
-  Typography,
-  LinearProgress,
-  CircularProgress,
-} from '@mui/material';
+import type { Dayjs } from 'dayjs';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TextField from '@mui/material/TextField';
+import Autocomplete from '@mui/material/Autocomplete';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import ToggleButton from '@mui/material/ToggleButton';
+import Stack from '@mui/material/Stack';
+import Chip from '@mui/material/Chip';
+import Avatar from '@mui/material/Avatar';
+import AvatarGroup from '@mui/material/AvatarGroup';
+import Tooltip from '@mui/material/Tooltip';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import LinearProgress from '@mui/material/LinearProgress';
+import CircularProgress from '@mui/material/CircularProgress';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { FileDropzone } from 'src/components/file-dropzone';
-import type { File } from 'src/components/file-dropzone';
-import { ConfiguredField, TicketCreationFormState, AssigneeOption, DefaultFieldIds } from '@/types/tickets';
+import { FileDropzone } from '@/components/file-dropzone';
+import type { File } from '@/components/file-dropzone';
+import {
+  ConfiguredField,
+  TicketCreationFormState,
+  AssigneeOption,
+  DefaultFieldIds,
+  InitialDropdownOption,
+} from '@/types/tickets';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
+
+type DynamicFieldValue = string | string[] | AssigneeOption[] | File[] | Dayjs | Date | null;
 
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
   formState: TicketCreationFormState;
-  onFieldChange: (fieldId: string, value: any, opts?: { isSummary?: boolean }) => void;
+  onFieldChange: (fieldId: string, value: DynamicFieldValue, opts?: { isSummary?: boolean }) => void;
   onPriorityChange: (event: React.MouseEvent<HTMLElement>, newPriority: string) => void;
-  onLocationInputChange: (event: any, newInputValue: string) => void;
-  onAssigneeChange: (event: any, newValue: AssigneeOption[] | null) => void;
+  onLocationInputChange: (event: React.SyntheticEvent, newInputValue: string) => void;
+  onAssigneeChange: (event: React.SyntheticEvent, newValue: AssigneeOption[] | null) => void;
   fetchAssignees: (search: string) => void;
   onFilesDrop: (newFiles: File[], fieldId?: string) => void;
   onFileRemove: (file: File, fieldId?: string) => void;
@@ -50,18 +56,56 @@ interface DynamicFieldRendererProps {
   onFieldTouched?: (fieldId: string) => void;
 }
 
-/**
- * Renders dynamic form fields based on field configuration
- */
+const normalizeInitialOptions = (field: ConfiguredField): InitialDropdownOption[] => {
+  return field.initialOptions ?? field.InitialOptions ?? [];
+};
+
 // Helper function to convert hex to rgba with opacity
 const hexToRgba = (hex: string, opacity: number): string => {
-  if (!hex) return '#e6e6e6';
+  if (!hex) return '#e0e0e0';
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   if (!result) return hex;
   const r = parseInt(result[1], 16);
   const g = parseInt(result[2], 16);
   const b = parseInt(result[3], 16);
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+};
+
+const readOnlyIconSx = {
+  ml: 0.5,
+  fontSize: '16px',
+  verticalAlign: 'middle',
+  color: 'text.secondary',
+  cursor: 'help',
+} as const;
+
+const textFieldBaseSx = {
+  flexGrow: 1,
+  '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
+  '& .MuiFormLabel-asterisk': { color: 'error.main' },
+  '& .MuiInputBase-root': { overflow: 'hidden' },
+} as const;
+
+const textFieldSx = {
+  ...textFieldBaseSx,
+  '& .MuiFilledInput-input': {
+    paddingTop: '16px !important',
+    paddingBottom: '14px !important',
+  },
+} as const;
+
+const locationChipSx = {
+  fontSize: '14px',
+  height: '24px',
+  backgroundColor: 'primary.light',
+  color: 'primary.main',
+} as const;
+
+const summaryCharCountStyle: React.CSSProperties = {
+  textAlign: 'right',
+  margin: '5px 10px -10px auto',
+  fontSize: '0.75em',
+  fontWeight: 300,
 };
 
 export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
@@ -86,6 +130,11 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   const fieldKey = `field_${field.id}`;
   const isReadOnly = Boolean(field.isReadOnly);
 
+  const avatarColorMap = React.useMemo(
+    () => new Map(avatarBackgroundColors.map(c => [c.id, c.color])),
+    [avatarBackgroundColors]
+  );
+
   // Derive flags from defaultFieldId primarily (server canonical IDs)
   const defaultId = field.defaultFieldId || '';
   const isSummary = defaultId === DefaultFieldIds.Summary;
@@ -101,7 +150,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   
   // Track initial planned date value to detect if user changed it (for edit mode)
   // This ref stores the value that was loaded when the component first mounted (for edit mode)
-  const initialPlannedDateRef = React.useRef<any>(null);
+  const initialPlannedDateRef = React.useRef<Dayjs | Date | null>(null);
   const hasUserChangedDateRef = React.useRef<boolean>(false);
   
   React.useEffect(() => {
@@ -141,8 +190,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     return hasUserChangedDateRef.current;
   }, [isPlannedDate, plannedDateValue, today, isEditMode]);
 
-  // Extract initial options from field configuration (from API's initialOptions)
-  const fieldInitialOptions = field.initialOptions || field.InitialOptions || [];
+  const fieldInitialOptions = normalizeInitialOptions(field);
 
   // Extract initial location names from field.initialOptions
   const initialLocationNames = React.useMemo(() => {
@@ -158,7 +206,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       return fieldInitialOptions.map(opt => ({
         id: opt.value,
         name: opt.label || opt.value,
-        email: undefined as any,
+        email: undefined,
       }));
     }
     return [];
@@ -215,8 +263,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     return merged;
   }, [isAssignee, isLocation, isPriority, field.dropdownGroup?.values, initialCustomDropdownOptions]);
 
-  // Helper function to get current field value
-  const getFieldValue = (): any => {
+  const getFieldValue = (): DynamicFieldValue => {
     // Special mappings via flags (system fields with DefaultFieldIds)
     if (isPriority) return formState.priority;
     if (isLocation) return formState.locationInputValue;
@@ -292,8 +339,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     return '';
   };
 
-  // Helper function to handle field value changes
-  const handleFieldValueChange = (value: any, opts?: { isSummary?: boolean }) => {
+  const handleFieldValueChange = (value: DynamicFieldValue, opts?: { isSummary?: boolean }) => {
     onFieldTouched?.(field.id);
     onFieldChange(field.id, value, opts);
   };
@@ -336,7 +382,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -351,26 +397,10 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               value={isSummary ? formState.isDescriptionValue : getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value, { isSummary: isSummary })}
               inputProps={isSummary ? { maxLength: formState.isMaxLength } : undefined}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
-                '& .MuiFormLabel-asterisk': { color: 'error.main' },
-                '& .MuiInputBase-root': { overflow: 'hidden' },
-                '& .MuiFilledInput-input': {
-                  paddingTop: !isSummary ? '16px !important' : undefined,
-                  paddingBottom: !isSummary ? '14px !important' : undefined,
-                },
-              }}
+              sx={isSummary ? textFieldBaseSx : textFieldSx}
             />
             {isSummary && (
-              <div
-                style={{
-                  textAlign: 'right',
-                  margin: '5px 10px -10px auto',
-                  fontSize: '0.75em',
-                  fontWeight: 300,
-                }}
-              >
+              <div style={summaryCharCountStyle}>
                 {`${formState.isDescriptionValue.length}/${formState.isMaxLength}`}
               </div>
             )}
@@ -387,7 +417,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -396,7 +426,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               <DatePicker
                 className='no-label-date-field'
                 sx={{ width: '100%' }}
-                value={getFieldValue()}
+                value={getFieldValue() as Dayjs | null}
                 disablePast
                 minDate={today}
                 disabled={isReadOnly}
@@ -414,7 +444,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                         hasUserChangedDateRef.current = true;
                       }
                     }
-                    updateFormState({ isStartDate: newValue as any });
+                    updateFormState({ isStartDate: newValue });
                   } else {
                     // Custom date field - store in dynamicFieldValues
                     handleFieldValueChange(newValue);
@@ -441,7 +471,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -450,7 +480,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               <DateTimePicker
                 sx={{ width: '100%' }}
                 className='no-label-date-field'
-                value={getFieldValue()}
+                value={getFieldValue() as Dayjs | null}
                 minDate={today}
                 disabled={isReadOnly}
                 onChange={newValue => {
@@ -467,7 +497,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                         hasUserChangedDateRef.current = true;
                       }
                     }
-                    updateFormState({ isStartDate: newValue as any });
+                    updateFormState({ isStartDate: newValue });
                   } else {
                     // Custom datetime field - store in dynamicFieldValues
                     handleFieldValueChange(newValue);
@@ -509,7 +539,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
               {isReadOnly && (
                 <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                  <InfoOutlinedIcon sx={readOnlyIconSx} />
                 </Tooltip>
               )}
             </TableCell>
@@ -533,14 +563,14 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                             backgroundColor: isSelected && colorCode ? hexToRgba(colorCode, 0.3) : 'transparent',
                             color: 'inherit',
                             '&:hover': {
-                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.1) : '#e6e6e6',
+                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.1) : 'grey.300',
                               color: colorCode ? colorCode : 'inherit',
                             },
                             '&.Mui-selected': {
-                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : '#e6e6e6',
+                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : 'grey.300',
                               color: colorCode ? colorCode : 'inherit',
                               '&:hover': {
-                                backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : '#e6e6e6',
+                                backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : 'grey.300',
                                 color: colorCode ? colorCode : 'inherit',
                               },
                             },
@@ -552,7 +582,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     })
                   : // Fallback if no priority options available
                     ['Low', 'Medium', 'High', 'Critical'].map(p => (
-                      <ToggleButton key={p} sx={{ textTransform: 'none', backgroundColor: '#e6e6e6' }} value={p.toLowerCase()} disabled={isReadOnly}>
+                      <ToggleButton key={p} sx={{ textTransform: 'none', backgroundColor: 'grey.300' }} value={p.toLowerCase()} disabled={isReadOnly}>
                         {p}
                       </ToggleButton>
                     ))}
@@ -571,7 +601,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
               {isReadOnly && (
                 <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                  <InfoOutlinedIcon sx={readOnlyIconSx} />
                 </Tooltip>
               )}
             </TableCell>
@@ -581,6 +611,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                   <Autocomplete
                     className='no-label-autocomplete-field'
                     multiple
+                    disableCloseOnSelect
                     disabled={isReadOnly}
                     value={formState.selectedLocationRows}
                     options={allLocationOptions}
@@ -600,7 +631,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     <Stack direction='row' my={2} gap={1} flexWrap='wrap'>
                       {formState.selectedLocationRows.map(loc => (
                         <Chip
-                          sx={{ fontSize: '14px', height: '24px', backgroundColor: 'primary.light', color: 'primary.main' }}
+                          sx={locationChipSx}
                           key={loc}
                           label={loc}
                           size='small'
@@ -633,7 +664,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
               {isReadOnly && (
                 <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                  <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                  <InfoOutlinedIcon sx={readOnlyIconSx} />
                 </Tooltip>
               )}
             </TableCell>
@@ -694,7 +725,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                                     width: 24,
                                     height: 24,
                                     marginRight: '0 !important',
-                                    backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                    backgroundColor: avatarColorMap.get(user.id) ?? 'background.paper',
                                   }}
                                 >
                                   {generateAvatarInitials(user.name)}
@@ -710,7 +741,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                                   width: 24,
                                   height: 24,
                                   marginRight: '6px !important',
-                                  backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
+                                  backgroundColor: avatarColorMap.get(user.id) ?? 'background.paper',
                                 }}
                               >
                                 {generateAvatarInitials(user.name)}
@@ -735,9 +766,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       const maxSelections = field?.maxDropdownSelections;
       const isSingleSelect = maxSelections === 1 || maxSelections === undefined || maxSelections === null;
       
-      // Normalize value for single-select: ensure it's a single string, not an array
-      const fieldValue = getFieldValue();
-      const normalizedValue = isSingleSelect 
+      const fieldValue = getFieldValue() as string | string[] | null;
+      const normalizedValue = isSingleSelect
         ? (Array.isArray(fieldValue) ? fieldValue[0] || null : fieldValue)
         : (Array.isArray(fieldValue) ? fieldValue : fieldValue ? [fieldValue] : []);
       
@@ -748,7 +778,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -761,10 +791,9 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               options={allCustomDropdownOptions}
               value={normalizedValue}
               onChange={(_, newValue) => {
-                // For single-select, ensure we store a single value (not array)
-                const valueToStore = isSingleSelect 
-                  ? (Array.isArray(newValue) ? newValue[0] || null : newValue)
-                  : newValue;
+                const valueToStore = isSingleSelect
+                  ? (Array.isArray(newValue) ? (newValue[0] as string) || null : (newValue as string | null))
+                  : (newValue as string[]);
                 handleFieldValueChange(valueToStore);
               }}
               openOnFocus
@@ -786,9 +815,9 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       const isSystemAttachment = isAttachment;
       // For custom Document fields, get files from dynamicFieldValues
       // For system Attachment field, use formState.files
-      const fieldFiles = isSystemAttachment 
-        ? formState.files 
-        : (getFieldValue() || []);
+      const fieldFiles = isSystemAttachment
+        ? formState.files
+        : ((getFieldValue() || []) as File[]);
       
       return (
         <TableRow key={fieldKey}>
@@ -797,7 +826,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -840,7 +869,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -852,22 +881,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
-              }}
+              sx={textFieldSx}
             />
           </TableCell>
         </TableRow>
@@ -882,7 +896,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -894,22 +908,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
-              }}
+              sx={textFieldSx}
             />
           </TableCell>
         </TableRow>
@@ -923,7 +922,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
             {isReadOnly && (
               <Tooltip title='This field is read-only field. No changes can happen on it.'>
-                <InfoOutlinedIcon sx={{ ml: 0.5, fontSize: '16px', verticalAlign: 'middle', color: 'text.secondary', cursor: 'help' }} />
+                <InfoOutlinedIcon sx={readOnlyIconSx} />
               </Tooltip>
             )}
           </TableCell>
@@ -934,22 +933,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               disabled={isReadOnly}
               value={getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value)}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
-              }}
+              sx={textFieldSx}
             />
           </TableCell>
         </TableRow>

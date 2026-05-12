@@ -17,7 +17,7 @@ import { useTheme } from '@mui/material/styles';
 import { alpha } from '@mui/system/colorManipulator';
 import Dashboard from './Dashboard';
 import TicketsApproval from './TicketsApproval';
-import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuth } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import AiDashboard from './Ai-Dashboard';

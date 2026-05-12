@@ -1,3 +1,4 @@
+import type { Dayjs } from 'dayjs';
 import { FilterModel, SortModel } from './mui-grid-types';
 import { DropdownSelection, MediaFile, FilterOperator, FilterOption, UserInfo } from './common';
 import { BaseDataType, BaseDropdownGroup, BaseDropdownValue } from './ticket-shared';
@@ -221,8 +222,8 @@ export interface TicketCreationFormState {
   isMaxLength: number;
 
   // Date fields
-  isStartDate: Date | null;
-  isEndDate: Date | null;
+  isStartDate: Dayjs | Date | null;
+  isEndDate: Dayjs | Date | null;
 
   // Selection fields
   assigneeCount: AssigneeOption[];

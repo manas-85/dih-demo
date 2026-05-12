@@ -20,8 +20,6 @@ import { useSearchParams } from 'next/navigation';
 import type { AccountLockoutError } from '@/types/auth';
 
 import { Seo } from 'src/components/seo';
-import type { AuthContextType } from 'src/providers/auth/jwt';
-import { useAuth } from 'src/lib/hooks/use-auth';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -50,7 +48,6 @@ const Page = () => {
   const isMounted = useMounted();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { forgotPassword } = useAuth<AuthContextType>();
   const [buttonLoading, setbuttonLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [lockoutData, setLockoutData] = useState<AccountLockoutError | null>(null);

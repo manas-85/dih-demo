@@ -1,3 +1,4 @@
+import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
@@ -13,6 +14,7 @@ import Typography from '@mui/material/Typography';
 import { Scrollbar } from '@/components/scrollbar';
 import type { RuleFormField } from '@/app/api/ticket-types/access-control';
 import type { ConditionItemWithRuleId } from './helpers/ConditionRulesUtils';
+import Tooltip from '@mui/material/Tooltip';
 
 interface ConditionSummaryViewProps {
   conditions: ConditionItemWithRuleId[];
@@ -59,6 +61,23 @@ export const ConditionSummaryView = ({
                 <SearchIcon fontSize='small' />
               </InputAdornment>
             ),
+            endAdornment: (
+              <InputAdornment position='end' sx={{ width: 32, maxWidth: 32, justifyContent: 'center', flexShrink: 0 }}>
+                <IconButton
+                  aria-label='Clear search'
+                  edge='end'
+                  size='small'
+                  onClick={() => onSearchChange('')}
+                  sx={{
+                    p: 0.5,
+                    visibility: searchQuery ? 'visible' : 'hidden',
+                    pointerEvents: searchQuery ? 'auto' : 'none',
+                  }}
+                >
+                  <CloseIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                </IconButton>
+              </InputAdornment>
+            ),
           }}
         />
       </Stack>
@@ -96,16 +115,18 @@ export const ConditionSummaryView = ({
                     {condition.isDisabled ? <Chip label='Disabled' size='small' color='default' /> : null}
                   </Stack>
                   <Stack direction='row' spacing={0.5}>
-                    <IconButton
-                      size='small'
-                      onClick={() => onEditCondition(condition.id)}
-                      sx={{
-                        color: 'text.secondary',
-                        '&:hover': { color: 'info.main' },
-                      }}
-                    >
-                      <EditOutlinedIcon fontSize='small' />
-                    </IconButton>
+                    <Tooltip title='Edit'>
+                      <IconButton
+                        size='small'
+                        onClick={() => onEditCondition(condition.id)}
+                        sx={{
+                          color: 'text.secondary',
+                          '&:hover': { color: 'info.main' },
+                        }}
+                      >
+                        <EditOutlinedIcon fontSize='small' />
+                      </IconButton>
+                    </Tooltip>
                     {/* Clone functionality temporarily disabled
                     <IconButton
                       size='small'
@@ -118,19 +139,23 @@ export const ConditionSummaryView = ({
                       <ContentCopyOutlinedIcon fontSize='small' />
                     </IconButton>
                     */}
-                    <IconButton
-                      size='small'
-                      onClick={() => onDeleteCondition(condition.id)}
-                      sx={{
-                        color: 'text.secondary',
-                        '&:hover': { color: 'error.main' },
-                      }}
-                    >
-                      <DeleteOutlineOutlinedIcon fontSize='small' />
-                    </IconButton>
-                    <IconButton size='small' onClick={() => onToggleDisabled(condition.id)}>
-                      <BlockOutlinedIcon fontSize='small' />
-                    </IconButton>
+                    <Tooltip title='Delete'>
+                      <IconButton
+                        size='small'
+                        onClick={() => onDeleteCondition(condition.id)}
+                        sx={{
+                          color: 'text.secondary',
+                          '&:hover': { color: 'error.main' },
+                        }}
+                      >
+                        <DeleteOutlineOutlinedIcon fontSize='small' />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title={condition.isDisabled ? 'Enable' : 'Disable'}>
+                      <IconButton size='small' onClick={() => onToggleDisabled(condition.id)}>
+                        <BlockOutlinedIcon fontSize='small' />
+                      </IconButton>
+                    </Tooltip>
                   </Stack>
                 </Stack>
                 <Typography variant='body2' color='text.secondary'>
@@ -158,9 +183,7 @@ export const ConditionSummaryView = ({
                     <Typography variant='body2' color='text.secondary'>
                       {(() => {
                         const summaryField = formFields.find(f => f.id === condition.summaryField);
-                        const summaryName = summaryField
-                          ? `${summaryField.sectionName} - ${summaryField.displayName || summaryField.fieldName}`
-                          : 'Not set';
+                        const summaryName = summaryField ? `${summaryField.sectionName} - ${summaryField.displayName || summaryField.fieldName}` : 'Not set';
                         return `Summary Field: ${summaryName}`;
                       })()}
                     </Typography>
@@ -202,9 +225,7 @@ export const ConditionSummaryView = ({
                         if (condition.type === 'Error/Warning Text') {
                           const targetFieldId = condition.targetFields[0];
                           const targetField = formFields.find(f => f.id === targetFieldId);
-                          const targetFieldName = targetField
-                            ? `${targetField.sectionName} - ${targetField.displayName || targetField.fieldName}`
-                            : 'Not set';
+                          const targetFieldName = targetField ? `${targetField.sectionName} - ${targetField.displayName || targetField.fieldName}` : 'Not set';
                           const valueField = condition.ifRules[0]?.valueField || 'Not set';
                           return `Target: ${targetFieldName} | Value: ${valueField} | Do: ${doLabel}`;
                         }

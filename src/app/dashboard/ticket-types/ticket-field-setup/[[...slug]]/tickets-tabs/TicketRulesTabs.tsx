@@ -18,6 +18,7 @@ import { TicketRulesSectionControl } from './TicketRulesSectionControl';
 interface TicketRulesTabsProps {
   /** The ticket type ID to configure rules for */
   ticketTypeId: string;
+  ticketTypeName: string;
   /** Callback fired when any tab has unsaved changes */
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -38,7 +39,7 @@ const ruleSections = [
  * @param props.ticketTypeId - The ticket type ID to configure rules for
  * @param props.onDirtyChange - Callback fired when any tab has unsaved changes
  */
-export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabsProps) => {
+export const TicketRulesTabs = ({ ticketTypeId, ticketTypeName, onDirtyChange }: TicketRulesTabsProps) => {
   // ── Tab Navigation State ──────────────────────────────────
   const [selectedSection, setSelectedSection] = useState<(typeof ruleSections)[number]['value']>('permissions');
   
@@ -138,7 +139,7 @@ export const TicketRulesTabs = ({ ticketTypeId, onDirtyChange }: TicketRulesTabs
           </Stack>
           
           {/* Conditionally render the selected tab content */}
-          {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} onDirtyChange={handlePermissionsDirtyChange} />}
+          {selectedSection === 'permissions' && <TicketRulesPermission ticketTypeId={ticketTypeId} ticketTypeName={ticketTypeName} onDirtyChange={handlePermissionsDirtyChange} />}
           {selectedSection === 'field-visibility' && (
             <TicketRulesFieldsVisibilityWithFilters ticketTypeId={ticketTypeId} onDirtyChange={handleFieldVisibilityDirtyChange} />
           )}

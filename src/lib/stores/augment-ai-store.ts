@@ -84,30 +84,36 @@ interface AugmentAiActions {
   triggerApiCallStarted: () => void;
   triggerLoadChatDetails: (chat_id: string, model: string, title: string) => void;
   resetPageSignals: () => void;
+  reset: () => void;
 }
 
 type AugmentAiStore = AugmentAiState & AugmentAiActions;
+
+// ── Initial State ─────────────────────────────────────────────────────────────
+
+const initialState: AugmentAiState = {
+  toggleOption: 'Insight',
+  sidebarExpanded: true,
+  newChatSignal: 0,
+  activeChatId: null,
+  refreshChatHistorySignal: null,
+  searchDialogOpen: false,
+  bookmarkDialogOpen: false,
+  showDashboardSignal: 0,
+  loadDashboardSignal: null,
+  filterCategorySignal: null,
+  saveDashboardSignal: null,
+  clearSelectedDashboardSignal: 0,
+  apiCallStartedSignal: null,
+  loadChatDetailsSignal: null,
+};
 
 // ── Store ─────────────────────────────────────────────────────────────────────
 
 export const useAugmentAiStore = create<AugmentAiStore>()(
   devtools(
     immer((set) => ({
-      // Initial state
-      toggleOption: 'Insight',
-      sidebarExpanded: true,
-      newChatSignal: 0,
-      activeChatId: null as string | null,
-      refreshChatHistorySignal: null as RefreshChatHistorySignal | null,
-      searchDialogOpen: false,
-      bookmarkDialogOpen: false,
-      showDashboardSignal: 0,
-      loadDashboardSignal: null as LoadDashboardSignal | null,
-      filterCategorySignal: null as FilterCategorySignal | null,
-      saveDashboardSignal: null as SaveDashboardSignal | null,
-      clearSelectedDashboardSignal: 0,
-      apiCallStartedSignal: null as ApiCallStartedSignal | null,
-      loadChatDetailsSignal: null as LoadChatDetailsSignal | null,
+      ...initialState,
 
       // Actions
       setToggleOption: (option: string) => {
@@ -278,6 +284,10 @@ export const useAugmentAiStore = create<AugmentAiStore>()(
           false,
           'resetPageSignals'
         );
+      },
+
+      reset: () => {
+        set(() => initialState, false, 'reset');
       },
     })),
     { name: 'augment-ai-store' }

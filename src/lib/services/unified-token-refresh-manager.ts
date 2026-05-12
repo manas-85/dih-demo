@@ -1,4 +1,3 @@
-import { authApi } from 'src/app/api/auth';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { refreshTokenCookieService } from './refresh-token-cookie-service';
 import { requestQueueManager } from './request-queue-manager';
@@ -173,64 +172,50 @@ class UnifiedTokenRefreshManager {
         try {
             console.log(`🔄 Performing token refresh (source: ${source})`);
 
-            // Get auth store state safely
             const authStore = this.getAuthStoreState();
             if (!authStore) {
                 throw new Error('Auth store not available');
             }
 
-            // Get refresh token from httpOnly cookie
-            const refreshToken = await authStore.getRefreshToken();
-            if (!refreshToken) {
-                throw new Error('No refresh token available');
+            const sessionResult = await refreshTokenCookieService.refreshSession(
+                authStore.user?.tenantId
+            );
+
+            if (!sessionResult) {
+                throw new Error('Session refresh failed — no valid response');
             }
 
-            // Call the refresh API
-            const refreshResponse = await authApi.refreshToken(refreshToken) as { accessToken?: string; refreshToken?: string; expiresAt?: string };
+            console.log('✅ Token refresh successful, updating auth store');
 
-            if (refreshResponse && refreshResponse.accessToken) {
-                console.log('✅ Token refresh successful, updating auth store');
+            await authStore.setAuth({
+                token: sessionResult.accessToken,
+                expiresAt: new Date(sessionResult.expiresAt || Date.now() + 15 * 60 * 1000),
+                user: authStore.user!,
+            });
 
-                // Update auth store with new tokens
-                await authStore.setAuth({
-                    token: refreshResponse.accessToken,
-                    refreshToken: refreshResponse.refreshToken || refreshToken, // Keep existing if not provided
-                    expiresAt: new Date(refreshResponse.expiresAt || new Date(Date.now() + 15 * 60 * 1000)),
-                    user: authStore.user!, // Keep existing user data
-                });
+            await requestQueueManager.processQueuedRequests(sessionResult.accessToken);
 
-                // Process all queued requests with the new token
-                await requestQueueManager.processQueuedRequests(refreshResponse.accessToken);
+            if (source === 'request' && config) {
+                const updatedConfig = {
+                    ...config,
+                    headers: {
+                        ...config.headers,
+                        Authorization: `Bearer ${sessionResult.accessToken}`,
+                    },
+                };
 
-                // If this was triggered by a request, retry the original request
-                if (source === 'request' && config) {
-                    const updatedConfig = {
-                        ...config,
-                        headers: {
-                            ...config.headers,
-                            Authorization: `Bearer ${refreshResponse.accessToken}`,
-                        },
-                    };
-
-                    console.log('🔄 Retrying original request with new token');
-                    return axios.request(updatedConfig);
-                }
-
-                console.log('✅ Token refresh completed successfully');
-            } else {
-                throw new Error('Invalid refresh response - no access token received');
+                console.log('🔄 Retrying original request with new token');
+                return axios.request(updatedConfig);
             }
 
+            console.log('✅ Token refresh completed successfully');
         } catch (error) {
             console.error('❌ Token refresh failed:', error);
 
-            // Reject all queued requests with the error
             requestQueueManager.rejectAllRequests(error);
 
-            // Handle refresh failure (logout user)
             this.handleRefreshFailure();
 
-            // Re-throw the error
             throw error;
         }
     }
