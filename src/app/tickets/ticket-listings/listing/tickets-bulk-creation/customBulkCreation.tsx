@@ -1,128 +1,30 @@
-﻿'use client';
+'use client';
 
-import React, { useCallback, useEffect, useState, useMemo, useRef, FC } from 'react';
+import React, { useCallback, useEffect, useState, FC } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import Grid from '@mui/material/Unstable_Grid2';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
-import { paths } from 'src/paths';
-import NextLink from 'next/link';
 import type { File } from 'src/components/file-dropzone';
-import { FileDropzone } from 'src/components/file-dropzone';
-import { AvatarGroup, Switch, Table, TableBody, TableCell, TableRow } from '@mui/material';
-import { locationRows } from 'src/app/dashboard/my-projects/table-data/project-locations';
 import { bulkUploadRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
-import LinearProgress from '@mui/material/LinearProgress';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import {
-  Autocomplete,
-  Select,
-  MenuItem,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  Stack,
-  TextField,
-  Typography,
-  SvgIcon,
-  Skeleton,
-  useMediaQuery,
-  useTheme,
-  Tooltip,
-  Avatar,
-  Alert,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-} from '@mui/material';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faMemo,
-  faListCheck,
-  faAngleDown,
-  faPlus,
-  faTrash,
-  faCircleExclamation,
-  faFileArrowUp,
-  faFileArrowDown,
-  faGears,
-} from '@fortawesome/pro-light-svg-icons';
+import { Box, Stack, useMediaQuery, useTheme } from '@mui/material';
+import { faTrash, faFileArrowDown } from '@fortawesome/pro-light-svg-icons';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, formatCustomCompleteDate } from 'src/custom-components/reusable-functions/functions';
-import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import {
-  GridColDef,
-  GridDensity,
-  GridRowSelectionModel,
-  GridFilterModel,
-  GridPaginationModel,
-  GRID_CHECKBOX_SELECTION_COL_DEF,
-  GridCellEditStopParams,
-  GridCellEditStopReasons,
-  GridRenderCellParams,
-  GridRenderEditCellParams,
-  MuiEvent,
-} from '@mui/x-data-grid-premium';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { GridDensity, GridRowSelectionModel } from '@mui/x-data-grid-premium';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
-import { faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
-import CustomAssigneeEditComponent from 'src/custom-components/custom-assignee-edit/custom-assignee-edit';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
-import { faCircleCheck } from '@fortawesome/pro-regular-svg-icons';
-import type {
-  User,
-  MaintenanceRowType,
-  TravelExpenseRowType,
-  AssetDecomRowType,
-  EditedCells,
-  Params,
-  AppliedFilters,
-  BulkUpdateDrawerProps,
-} from './types';
+import type { EditedCells, BulkUpdateDrawerProps } from './types';
 export type { TaskRow } from './types';
 import type { TaskRow } from './types';
-import {
-  TicketType,
-  maintenanceType,
-  assetsType,
-  travelExpenseType,
-  deploymentType,
-  operationType,
-  inspectionType,
-  locations,
-  employee,
-  drivers,
-  travelFrom,
-  travelTo,
-  users,
-  tempRowsMaintenance,
-  tempRowsTravelExpense,
-  tempRowsAssetDecom,
-} from './data/mock-data';
+import { tempRowsMaintenance } from './data/mock-data';
 export { tempRowsMaintenance, tempRowsTravelExpense, tempRowsAssetDecom } from './data/mock-data';
-import {
-  generateAvatarInitials,
-  validateDateFormat,
-  getCellClass,
-  getCellClassForRow,
-  getRowsWithErrorCells,
-  getTicketFormOptions,
-} from './utils';
+import { getRowsWithErrorCells } from './utils';
 import { useProgressTimer } from './hooks/useProgressTimer';
 import { BulkMethodSelection } from './steps/BulkMethodSelection';
-import { MaintenanceDataGrid } from './steps/grids/MaintenanceDataGrid';
 import { StepOneContent } from './steps/StepOneContent';
 import { ValidationReview } from './steps/ValidationReview';
+import { MaintenanceDataGrid } from './steps/grids/MaintenanceDataGrid';
 import { TravelExpenseDataGrid } from './steps/grids/TravelExpenseDataGrid';
 import { AssetDecomDataGrid } from './steps/grids/AssetDecomDataGrid';
-
 export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   onNext,
   closeDrawer,
