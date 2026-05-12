@@ -71,7 +71,8 @@
       "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git status -u)",
       "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git diff)",
       "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git diff --cached)",
-      "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git status)"
+      "PowerShell($git = \"C:\\\\Users\\\\Anas\\\\AppData\\\\Local\\\\GitHubDesktop\\\\app-3.5.8\\\\resources\\\\app\\\\git\\\\cmd\\\\git.exe\"; & $git status)",
+      "Bash(awk 'NR>135' \"src/app/tickets/ticket-listings/listing/tickets-bulk-creation/customBulkCreation.tsx\")"
     ],
     "deny": [],
     "ask": []
