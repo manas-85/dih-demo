@@ -59,9 +59,9 @@ import {
 import { faMagnifyingGlass, faBarsFilter, faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { faCaretRight } from '@fortawesome/pro-solid-svg-icons';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
-import CustomMenuButton, { CustomMenuButtonProps } from 'src/custom-components/custom-menu-button/custom-menu-button';
-import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
-import CustomChecklistButton, { CustomChecklistButtonProps } from 'src/custom-components/custom-checklist-button/custom-checklist-button';
+import CustomMenuButton, { CustomMenuButtonProps } from '@/custom-components/custom-menu-button/custom-menu-button';
+import CustomGroupButton, { CustomGroupButtonProps } from '@/custom-components/custom-group-button/custom-group-button';
+import CustomChecklistButton, { CustomChecklistButtonProps } from '@/custom-components/custom-checklist-button/custom-checklist-button';
 import { useTheme } from '@mui/material/styles';
 import Badge from '@mui/material/Badge'; // Importing Badge from Material-UI
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -428,8 +428,15 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   // ==========================================================================================-- Drawer Toolbar Ad-ons
 }) => {
   // ── State & Refs ──────────────────────────────────────────
-  const anchorOptions = React.useRef<ElementRef<'button'>>(null);
-  const [openOptions, setOpenOptions] = React.useState(false);
+  // Each menu gets its own anchor ref + open state to prevent cross-menu collisions
+  const anchorExpandAction = useRef<HTMLButtonElement>(null);
+  const anchorEllipsisNoCheck = useRef<HTMLButtonElement>(null);
+  const anchorEllipsisSelect = useRef<HTMLButtonElement>(null);
+  const anchorEllipsisMenu = useRef<HTMLButtonElement>(null);
+  const [openExpandAction, setOpenExpandAction] = useState(false);
+  const [openEllipsisNoCheck, setOpenEllipsisNoCheck] = useState(false);
+  const [openEllipsisSelect, setOpenEllipsisSelect] = useState(false);
+  const [openEllipsisMenu, setOpenEllipsisMenu] = useState(false);
   const [openNestedOptions, setOpenNestedOptions] = React.useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [searchValue, setSearchValue] = useState<string>('');
@@ -465,12 +472,10 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setSearchValue(value);
-    onSearchSubmit?.(value);
-
-    // When real-time filtering is off, prevent DataGrid's built-in quick filter
-    // so the grid only filters on explicit Enter key submission
-    if (!enableRealTimeFiltering) {
-      event.preventDefault();
+    // Only fire the search callback on each keystroke when real-time filtering is on;
+    // otherwise the user must press Enter (handled by handleSearchKeyDown)
+    if (enableRealTimeFiltering) {
+      onSearchSubmit?.(value);
     }
   };
 
@@ -493,13 +498,6 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   };
 
   // ============= MEMOIZED CALLBACKS =============
-  const handleToggleOptions = useCallback(() => {
-    setOpenOptions(x => !x);
-  }, []);
-
-  const handleCloseOptions = useCallback(() => {
-    setOpenOptions(false);
-  }, []);
 
   // Filter and columns panels share the same panel slot in DataGrid —
   // setFilterActive disambiguates which panel content to show
@@ -522,18 +520,18 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
       if (onEllipsisButtonClick) {
         onEllipsisButtonClick(event);
       } else {
-        setOpenOptions(x => !x);
+        setOpenEllipsisSelect(x => !x);
       }
     },
     [onEllipsisButtonClick]
   );
 
-  // Factory that wraps each menu item's onClick to also close the menu,
+  // Factory that wraps each menu item's onClick to also close the owning menu,
   // avoiding inline arrow functions in the render loop
-  const createMenuItemHandler = useCallback((itemOnClick: () => void) => {
+  const createMenuItemHandler = useCallback((itemOnClick: () => void, setOpen: React.Dispatch<React.SetStateAction<boolean>>) => {
     return () => {
       itemOnClick();
-      setOpenOptions(false);
+      setOpen(false);
     };
   }, []);
 
@@ -586,6 +584,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
       <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding ? 0 : 2} direction='row' sx={{ width: '100%' }}>
         {/* ── Left panel: primary actions, search, filters, row-selection actions ── */}
         <Grid
+          item
           xs={tabletSize ? 12 : 9}
           md={tabletSize ? 12 : 9}
           lg={tabletSize ? 12 : 9}
@@ -748,8 +747,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     }}
                     InputProps={{
                       startAdornment: (
-                        <InputAdornment position='start'>
-                          <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
+                        <InputAdornment position='start' sx={{ color: 'neutral.500' }}>
+                          <FontAwesomeIcon icon={faMagnifyingGlass} />
                         </InputAdornment>
                       ),
                       endAdornment: (
@@ -829,7 +828,10 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                         <FontAwesomeIcon
                           icon={faTimes}
                           style={{ marginLeft: '8px', cursor: 'pointer' }}
-                          onClick={resetFilters} // Call the resetFilters function here
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            resetFilters?.();
+                          }}
                         />
                       )}
                       {/* {`Filters${appliedFilterCount > 0 ? `: ${appliedFilterCount}` : ''}`}
@@ -864,7 +866,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     <Button
                       aria-controls='simple-menu'
                       aria-haspopup='true'
-                      onClick={handleToggleOptions}
+                      onClick={() => setOpenExpandAction(x => !x)}
                       variant='outlined'
                       sx={{ position: 'relative' }}
                       endIcon={
@@ -872,14 +874,14 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           <FontAwesomeIcon icon={faAngleDown} />
                         </SvgIcon>
                       }
-                      ref={anchorOptions}
+                      ref={anchorExpandAction}
                     >
                       Action
                     </Button>
                   )}
-                  <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
-                    {menuItems.map(item => (
-                      <MenuItem key={item.text} onClick={createMenuItemHandler(item.onClick)}>
+                  <Menu anchorEl={anchorExpandAction.current} open={openExpandAction} onClose={() => setOpenExpandAction(false)}>
+                    {menuItems.map((item, index) => (
+                      <MenuItem key={item.text ?? `expand-item-${index}`} onClick={createMenuItemHandler(item.onClick, setOpenExpandAction)}>
                         <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
                           {item.text}
                         </Typography>
@@ -960,15 +962,15 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                         width: '34px',
                         color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                       }}
-                      ref={anchorOptions}
-                      onClick={handleToggleOptions}
+                      ref={anchorEllipsisNoCheck}
+                      onClick={() => setOpenEllipsisNoCheck(x => !x)}
                     >
                       <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                     </IconButton>
                   )}
-                  <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
-                    {menuItemsNoCheck.map(item => (
-                      <MenuItem key={item.text} onClick={createMenuItemHandler(item.onClick)}>
+                  <Menu anchorEl={anchorEllipsisNoCheck.current} open={openEllipsisNoCheck} onClose={() => setOpenEllipsisNoCheck(false)}>
+                    {menuItemsNoCheck.map((item, index) => (
+                      <MenuItem key={item.text ?? `nocheck-item-${index}`} onClick={createMenuItemHandler(item.onClick, setOpenEllipsisNoCheck)}>
                         <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
                           {item.text}
                         </Typography>
@@ -1073,6 +1075,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           <IconButton
                             aria-label='project-menu'
                             className='toolbar-icon-buttons'
+                            ref={anchorEllipsisSelect}
                             sx={{
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
@@ -1084,9 +1087,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                         )}
                         {/* Only render the built-in menu when no custom handler overrides the click */}
                         {!onEllipsisButtonClick && (
-                          <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
-                            {menuItems.map(item => (
-                              <MenuItem key={item.text} onClick={createMenuItemHandler(item.onClick)}>
+                          <Menu anchorEl={anchorEllipsisSelect.current} open={openEllipsisSelect} onClose={() => setOpenEllipsisSelect(false)}>
+                            {menuItems.map((item, index) => (
+                              <MenuItem key={item.text ?? `select-item-${index}`} onClick={createMenuItemHandler(item.onClick, setOpenEllipsisSelect)}>
                                 <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
                                   {item.text}
                                 </Typography>
@@ -1108,13 +1111,13 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
-                            ref={anchorOptions}
-                            onClick={handleToggleOptions}
+                            ref={anchorEllipsisMenu}
+                            onClick={() => setOpenEllipsisMenu(x => !x)}
                           >
                             <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                         )}
-                        <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
+                        <Menu anchorEl={anchorEllipsisMenu.current} open={openEllipsisMenu} onClose={() => { setOpenEllipsisMenu(false); setOpenNestedOptions(false); }}>
                           <MenuItem
                             // onClick={() => {
                             //   setOpenOptions(false);
@@ -1151,7 +1154,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           </MenuItem>
                           <MenuItem
                             onClick={() => {
-                              setOpenOptions(false);
+                              setOpenEllipsisMenu(false);
                             }}
                           >
                             Edit
@@ -1168,7 +1171,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                         </Menu>
                         <Menu
                           id='nested-menu'
-                          anchorEl={anchorOptions.current}
+                          anchorEl={anchorEllipsisMenu.current}
                           open={openNestedOptions}
                           onClose={handleNestedClose}
                           anchorOrigin={{
@@ -1244,8 +1247,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           <IconButton
                             className='toolbar-icon-buttons'
                             sx={{
-                              // FIXME: 'priamry.main' is a typo — should be 'primary.main'
-                              color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'priamry.main'),
+                              color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'primary.main'),
                             }}
                             onClick={onExcludeButtonClick}
                           >
@@ -1262,6 +1264,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
         </Grid>
         {/* ── Right panel: columns, density, export controls ── */}
         <Grid
+          item
           xs={tabletSize ? 12 : 3}
           md={tabletSize ? 12 : 3}
           lg={tabletSize ? 12 : 3}
