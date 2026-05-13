@@ -1,3 +1,17 @@
+/**
+ * Module: CustomComponents/CustomDataGridPro/CustomToolbar
+ *
+ * Composable toolbar for MUI X DataGrid Premium grids across the platform.
+ * Supports two distinct modes: a default toolbar with search/filter/export controls,
+ * and a row-selection mode (activated via `RowSelectionModel`) that replaces standard
+ * controls with bulk-action buttons (delete, download, status change, custom menus).
+ *
+ * Also doubles as a drawer-view header when `drawerViewTitle` is provided,
+ * rendering title/subtitle instead of create buttons.
+ *
+ * Wrapped in React.memo — all callbacks and style objects are memoized to prevent
+ * unnecessary re-renders in large data grids.
+ */
 import React, { ElementRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Stack, styled } from '@mui/system';
 import {
@@ -82,6 +96,7 @@ const BUTTON_START_ICON_SX = {
   },
 } as const;
 
+// fontSize: '0px' hides MUI's default button label text, showing only the icon
 const EXPORT_BUTTON_SX = {
   fontSize: '0px',
   minWidth: 40,
@@ -102,11 +117,18 @@ const FILTER_BUTTON_SX = { fontSize: '14px', fontWeight: 500 } as const;
 
 const COLUMNS_BUTTON_SX = { fontSize: '14px' } as const;
 
+/** Item descriptor for dynamic ellipsis/action dropdown menus */
 interface MenuItemInfo {
   text?: string;
   onClick: () => void;
 }
 
+/**
+ * Props for the CustomToolbar component.
+ * Organized into logical groups: primary actions, search, filters,
+ * row-selection actions, grid controls (columns/density/export),
+ * and drawer-view overrides.
+ */
 export interface CustomToolbarProps extends GridToolbarProps {
   loadingState?: boolean;
   showApproveButton?: boolean; // The first toolbar button
@@ -134,9 +156,11 @@ export interface CustomToolbarProps extends GridToolbarProps {
   showSearchBar?: boolean;
   searchPlaceholder?: string;
   searchValue?: string;
+  /** When true (default), DataGrid filters on every keystroke; when false, only on Enter. */
   enableRealTimeFiltering?: boolean;
+  /** Called with the search string on Enter (or each keystroke if enableRealTimeFiltering). */
   onSearchSubmit?: (searchValue: string) => void;
-  /** Renders inline immediately after the quick search field (before filter/columns controls). */
+  /** Renders inline between the search field and filter/columns controls. */
   toolbarSlotAfterSearch?: React.ReactElement<any> | React.ReactNode;
   toolbarSwitchView?: React.ReactElement<any> | React.ReactNode;
   // ==========================================================================================-- Event Module
@@ -163,7 +187,8 @@ export interface CustomToolbarProps extends GridToolbarProps {
   showEllipsisButtonNoCheck?: boolean; // Generic Ellipsis icon button used to create menu while calling the props using menuItems
   menuItemsNoCheck?: MenuItemInfo[]; // This MenuItems is used to add menu items on the showEllipsisButton
   // ==========================================================================================-- RowSelectionModel
-  RowSelectionModel?: boolean; // A value that enables the following features in the toolbar
+  /** When true, switches toolbar from standard mode to bulk-action mode. */
+  RowSelectionModel?: boolean;
   onAllRowSelection?: boolean; // A value that enables on all item select
   allRowSelectionText?: string | React.ReactNode;
   allRowSelectionButtonText?: string;
@@ -237,8 +262,11 @@ export interface CustomToolbarProps extends GridToolbarProps {
   drawerViewToolbarPadding?: boolean;
   DrawerViewActionButtonProps?: React.ReactElement<any>;
   showAutoSaveButton?: boolean;
+  /** Ref callback — parent uses this to programmatically open the filter panel. */
   setFilterButtonEl?: React.Dispatch<React.SetStateAction<HTMLButtonElement | null>>;
+  /** Disambiguates filter vs columns when both share the DataGrid panel slot. */
   setFilterActive?: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Ref callback — parent uses this to programmatically open the columns panel. */
   setColumnsButtonEl?: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
   excelOptions?: {
     // exceljsPreProcess: (input: GridExceljsProcessInput) => void;
@@ -256,6 +284,13 @@ export interface CustomToolbarProps extends GridToolbarProps {
   // =========================boolean=================================================================-- Drawer Toolbar Ad-ons
 }
 
+/**
+ * Renders a responsive toolbar above MUI X DataGrid Premium grids.
+ * When `RowSelectionModel` is true the toolbar switches from standard
+ * search/filter/export controls to bulk-action controls (delete, download,
+ * status transitions, custom menus). All buttons show Skeleton placeholders
+ * while `loadingState` is true.
+ */
 const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   loadingState = true,
   showApproveButton = false, // The first toolbar button
@@ -392,6 +427,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   resetFilters,
   // ==========================================================================================-- Drawer Toolbar Ad-ons
 }) => {
+  // ── State & Refs ──────────────────────────────────────────
   const anchorOptions = React.useRef<ElementRef<'button'>>(null);
   const [openOptions, setOpenOptions] = React.useState(false);
   const [openNestedOptions, setOpenNestedOptions] = React.useState(false);
@@ -413,6 +449,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
     }
   }, [controlledSearchValue]);
 
+  // ── Event Handlers ────────────────────────────────────────
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
@@ -430,20 +467,18 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
     setSearchValue(value);
     onSearchSubmit?.(value);
 
-    // If real-time filtering is enabled, let the default behavior handle it
-    if (enableRealTimeFiltering) {
-      return;
+    // When real-time filtering is off, prevent DataGrid's built-in quick filter
+    // so the grid only filters on explicit Enter key submission
+    if (!enableRealTimeFiltering) {
+      event.preventDefault();
     }
-
-    // If real-time filtering is disabled, prevent the default filtering
-    event.preventDefault();
   };
 
   const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       if (onSearchSubmit) {
-        // Get the current value directly from the input element to ensure we have the latest value
+        // Read directly from the DOM element — React state may lag behind on rapid typing
         const currentValue = (event.currentTarget as HTMLInputElement).value || searchValue;
         onSearchSubmit(currentValue);
       }
@@ -466,6 +501,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
     setOpenOptions(false);
   }, []);
 
+  // Filter and columns panels share the same panel slot in DataGrid —
+  // setFilterActive disambiguates which panel content to show
   const handleFilterButtonClick = useCallback(() => {
     setFilterActive?.(true);
   }, [setFilterActive]);
@@ -478,6 +515,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
     setOpenNestedOptions(true);
   }, []);
 
+  // If a custom handler is provided, delegate entirely; otherwise fall back
+  // to the built-in options menu toggle
   const handleEllipsisClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       if (onEllipsisButtonClick) {
@@ -489,7 +528,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
     [onEllipsisButtonClick]
   );
 
-  // Memoize the menu item click handler factory
+  // Factory that wraps each menu item's onClick to also close the menu,
+  // avoiding inline arrow functions in the render loop
   const createMenuItemHandler = useCallback((itemOnClick: () => void) => {
     return () => {
       itemOnClick();
@@ -540,9 +580,11 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
     [theme.palette.mode]
   );
 
+  // ── Render ────────────────────────────────────────────────
   return (
     <GridToolbarContainer sx={toolbarContainerSx}>
       <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding ? 0 : 2} direction='row' sx={{ width: '100%' }}>
+        {/* ── Left panel: primary actions, search, filters, row-selection actions ── */}
         <Grid
           xs={tabletSize ? 12 : 9}
           md={tabletSize ? 12 : 9}
@@ -593,6 +635,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                   <Skeleton animation='wave' variant='rounded' width={108} height={40} />
                 ) : (
                   <Tooltip title={createButtonDisabled && createButtonTooltip ? createButtonTooltip : ''}>
+                    {/* MUI Tooltip requires a non-disabled wrapper to receive pointer events */}
                     <span>
                       <Button
                         sx={BUTTON_START_ICON_SX}
@@ -677,6 +720,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                 )}
               </>
             )}
+            {/* When enableRealTimeFiltering is on, QuickFilter runs uncontrolled
+               (value/onChange undefined) so DataGrid filters internally.
+               When off, we control the value and only submit on Enter. */}
             {showSearchBar && (
               <Box component='form' sx={{ borderRadius: '8px', flex: tabletSize ? 1 : 0 }}>
                 {loadingState ? (
@@ -714,6 +760,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                             size='small'
                             sx={{
                               padding: '4px',
+                              // Use visibility instead of conditional rendering to prevent input width shift
                               visibility: searchValue ? 'visible' : 'hidden',
                               pointerEvents: searchValue ? 'auto' : 'none',
                               '&:hover': {
@@ -935,6 +982,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                   <Stack alignItems='center'>{customIconButtons}</Stack>
                 </>
               )}
+              {/* Row-selection bulk actions — only visible when RowSelectionModel is true */}
               {RowSelectionModel && (
                 <Box>
                   <Stack alignItems='center' direction='row' gap={0.5}>
@@ -1034,6 +1082,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                             <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                         )}
+                        {/* Only render the built-in menu when no custom handler overrides the click */}
                         {!onEllipsisButtonClick && (
                           <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={handleCloseOptions}>
                             {menuItems.map(item => (
@@ -1130,6 +1179,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                             vertical: 'top',
                             horizontal: 'left',
                           }}
+                          // HACK: Hard-coded offsets to position the nested submenu beside its parent.
+                          // Proper fix: use anchorEl from the "Status" MenuItem instead of the button ref.
                           sx={{ marginTop: '90px', marginLeft: '75px' }}
                         >
                           <MenuItem
@@ -1193,6 +1244,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           <IconButton
                             className='toolbar-icon-buttons'
                             sx={{
+                              // FIXME: 'priamry.main' is a typo — should be 'primary.main'
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'priamry.main'),
                             }}
                             onClick={onExcludeButtonClick}
@@ -1208,6 +1260,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
             </Stack>
           </Stack>
         </Grid>
+        {/* ── Right panel: columns, density, export controls ── */}
         <Grid
           xs={tabletSize ? 12 : 3}
           md={tabletSize ? 12 : 3}
@@ -1311,6 +1364,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
           </Stack>
         </Grid>
       </Grid>
+      {/* ── "Select All" banner — appears below the toolbar when bulk selection is active ── */}
       {onAllRowSelection && (
         <Stack sx={allRowSelectionSx} flexDirection='row' alignItems='center' justifyContent='center' gap={2}>
           <Typography variant='body1'>{allRowSelectionText}</Typography>
