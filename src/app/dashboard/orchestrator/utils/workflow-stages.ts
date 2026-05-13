@@ -44,7 +44,6 @@ export const WORKFLOW_STAGES: WorkflowStage[] = [
       { id: 'section-field', label: 'Sections & Fields', ruleType: 'section_field', tools: ['admin_update_ticket_form'] },
       { id: 'conditions', label: 'Conditions', ruleType: 'form_condition' },
       { id: 'validations', label: 'Validations', ruleType: 'form_validation' },
-      { id: 'publish-form', label: 'Publish Form', ruleType: 'publish_form', tools: ['admin_publish_ticket_form'] },
     ],
   },
   {
