@@ -118,7 +118,7 @@ export async function safeFetch(
 
   const doFetch = (fetchHeaders: Headers, fetchSignal?: AbortSignal | null): Promise<Response> => {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    const timeoutId = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeout);
 
     const combinedSignal = fetchSignal
       ? AbortSignal.any([fetchSignal, controller.signal])
