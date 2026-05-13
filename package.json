@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Augment Frontend - Enterprise Web Application",
+  "engines": {
+    "node": ">=20.18 <21"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
