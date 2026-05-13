@@ -50,17 +50,23 @@ const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
  * Soft timeout for the cancellation handshake. When the user hits Stop / Esc,
  * the frontend POSTs `/chat/{conversation_id}/cancel` and waits for the
  * backend to emit `done(interrupt_type='cancelled')` on the existing SSE
- * stream. Within this window we trust the backend to:
- *  1. Cancel the in-flight LLM call (stops token billing on the provider side).
- *  2. Mark queued / in-flight commands as `cancelled` / `cancelled_uncertain`
- *     in the ledger.
- *  3. Emit a cleanup `todo_update` + the final `done` event.
+ * stream.
  *
- * If the timeout elapses before `done` arrives, we force-abort the local SSE
- * connection so the UI doesn't hang waiting for a worker that may have
- * crashed mid-cleanup. This is the safety valve — should be rare.
+ * The backend's cancellation flow can take 10-20 seconds end-to-end:
+ *  1. Current batch step completes (Augment-API tool call: 2-5s)
+ *  2. ``execute_batch`` flips remaining commands to ``cancelled`` and emits
+ *     a summary AIMessage (instant)
+ *  3. ``call_llm`` runs the batch-summary LLM call to produce the
+ *     user-facing "I've added X, cancelled Y" message (5-10s)
+ *  4. Done event with ``interrupt_type='cancelled'`` arrives
+ *
+ * A 5s window was too aggressive — it force-aborted before the LLM summary
+ * could arrive, leaving the user with just "Response interrupted by user."
+ * and no narrative of what actually executed. 30s gives the backend time
+ * to deliver the full summary on average; in pathological cases the safety
+ * valve still fires.
  */
-const CANCEL_HANDSHAKE_TIMEOUT_MS = 5000;
+const CANCEL_HANDSHAKE_TIMEOUT_MS = 30000;
 
 const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
 const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
