@@ -15,6 +15,26 @@ export interface OrchestratorSSEEvent {
 
 export type ExecutionMode = 'copilot' | 'orchestrate';
 
+/** One pre-parsed document carried inline on a chat request. */
+export interface ChatAttachment {
+  filename: string;
+  /** Markdown rendering of the document, produced by POST /chat/uploads. */
+  content: string;
+}
+
+/** Response from `POST /chat/uploads`. */
+export interface UploadResponse {
+  filename: string;
+  mime_type: string;
+  byte_count: number;
+  page_count: number;
+  row_count: number;
+  truncated: boolean;
+  summary: string;
+  /** Markdown the orchestrator will inject into the next HumanMessage. */
+  rendered: string;
+}
+
 /** Payload used by `POST /chat` to open an SSE stream. */
 export interface StreamChatParams {
   message: string;
@@ -24,6 +44,8 @@ export interface StreamChatParams {
   confirmPlan?: boolean;
   cancelPlan?: boolean;
   removeFailedSteps?: boolean;
+  /** Pre-parsed documents from POST /chat/uploads. Hydrated into the HumanMessage server-side. */
+  attachments?: ChatAttachment[];
 }
 
 // ---- Chat History types -----------------------------------------------------
@@ -117,6 +139,7 @@ class OrchestratorApi {
       confirmPlan,
       cancelPlan,
       removeFailedSteps,
+      attachments,
     } = params;
 
     const headers: Record<string, string> = {
@@ -147,6 +170,7 @@ class OrchestratorApi {
           confirm_plan: confirmPlan ?? false,
           cancel_plan: cancelPlan ?? false,
           ...(removeFailedSteps ? { remove_failed_steps: true } : {}),
+          ...(attachments && attachments.length > 0 ? { attachments } : {}),
         }),
         signal: connectController.signal,
         openWhenHidden: true,
@@ -205,6 +229,34 @@ class OrchestratorApi {
       clearTimeout(timeoutId);
       signal.removeEventListener('abort', onCallerAbort);
     }
+  }
+
+  /**
+   * POST /chat/uploads — parse a document and return its LLM-ready Markdown.
+   *
+   * The endpoint is stateless: bytes are parsed in-process and discarded.
+   * The returned `rendered` field is what the orchestrator will inject into
+   * the next HumanMessage when the file is referenced via `attachments` on
+   * the next streamChat call.
+   */
+  async uploadDocument(
+    file: File,
+    accessToken: string,
+    signal?: AbortSignal,
+  ): Promise<UploadResponse> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+
+    const res = await fetch(`${this.getBaseUrl()}/chat/uploads`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body,
+      signal,
+    });
+    if (!res.ok) throw await this.parseError(res);
+    return (await res.json()) as UploadResponse;
   }
 
   // ---- Chat history endpoints -------------------------------------------

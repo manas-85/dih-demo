@@ -1,0 +1,156 @@
+'use client';
+
+import { useCallback, useRef, useState } from 'react';
+import type { ChatAttachment, UploadResponse } from '@/app/api/orchestrator';
+import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
+import { useAuthStore } from '@/lib/stores/auth-store';
+
+/**
+ * Pending / completed upload tracked per chat session. The state machine is:
+ *
+ *   queued → uploading → parsed
+ *                      ↘ error
+ *
+ * A unique client-side `id` distinguishes entries before the server returns
+ * a filename — two users dropping `report.csv` simultaneously would otherwise
+ * collide in React's keying.
+ */
+export interface PendingAttachment {
+  id: string;
+  filename: string;
+  /** Byte size for display. */
+  size: number;
+  status: 'queued' | 'uploading' | 'parsed' | 'error';
+  /** Populated when status === 'parsed'. */
+  result?: UploadResponse;
+  /** Populated when status === 'error'. */
+  errorMessage?: string;
+}
+
+export interface UseOrchestratorUploadsApi {
+  attachments: PendingAttachment[];
+  /** True while at least one upload is in 'queued' or 'uploading'. */
+  pendingCount: number;
+  /** Parsed attachments shaped for inclusion in streamChat's `attachments`. */
+  parsedAttachments: ChatAttachment[];
+  addFiles: (files: File[]) => void;
+  removeAttachment: (id: string) => void;
+  clear: () => void;
+}
+
+let _nextId = 0;
+const generateId = (): string => {
+  _nextId += 1;
+  return `att-${Date.now()}-${_nextId}`;
+};
+
+export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  // Track in-flight uploads so we can abort them when removeAttachment is called.
+  const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
+
+  const update = useCallback(
+    (id: string, patch: Partial<PendingAttachment>) => {
+      setAttachments((prev) =>
+        prev.map((att) => (att.id === id ? { ...att, ...patch } : att)),
+      );
+    },
+    [],
+  );
+
+  const uploadOne = useCallback(
+    async (id: string, file: File) => {
+      const { token } = useAuthStore.getState();
+      if (!token) {
+        update(id, { status: 'error', errorMessage: 'Not authenticated' });
+        return;
+      }
+
+      const controller = new AbortController();
+      abortControllersRef.current.set(id, controller);
+      update(id, { status: 'uploading' });
+
+      try {
+        const result = await orchestratorApi.uploadDocument(
+          file,
+          token,
+          controller.signal,
+        );
+        update(id, { status: 'parsed', result });
+      } catch (err) {
+        // Aborts (user removed the chip mid-upload) are silent — the entry
+        // has already been removed in removeAttachment.
+        if (controller.signal.aborted) return;
+        const message =
+          err instanceof OrchestratorHttpError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : 'Upload failed';
+        update(id, { status: 'error', errorMessage: message });
+      } finally {
+        abortControllersRef.current.delete(id);
+      }
+    },
+    [update],
+  );
+
+  const addFiles = useCallback(
+    (files: File[]) => {
+      if (files.length === 0) return;
+      const queued: PendingAttachment[] = files.map((file) => ({
+        id: generateId(),
+        filename: file.name,
+        size: file.size,
+        status: 'queued',
+      }));
+      setAttachments((prev) => [...prev, ...queued]);
+      // Kick uploads after state commits — async work doesn't need to block render.
+      for (let i = 0; i < queued.length; i += 1) {
+        const entry = queued[i];
+        const file = files[i];
+        if (entry && file) {
+          void uploadOne(entry.id, file);
+        }
+      }
+    },
+    [uploadOne],
+  );
+
+  const removeAttachment = useCallback((id: string) => {
+    const controller = abortControllersRef.current.get(id);
+    if (controller) {
+      controller.abort();
+      abortControllersRef.current.delete(id);
+    }
+    setAttachments((prev) => prev.filter((att) => att.id !== id));
+  }, []);
+
+  const clear = useCallback(() => {
+    abortControllersRef.current.forEach((c) => c.abort());
+    abortControllersRef.current.clear();
+    setAttachments([]);
+  }, []);
+
+  const pendingCount = attachments.filter(
+    (att) => att.status === 'queued' || att.status === 'uploading',
+  ).length;
+
+  const parsedAttachments: ChatAttachment[] = attachments
+    .filter((att): att is PendingAttachment & { result: UploadResponse } =>
+      att.status === 'parsed' && att.result !== undefined,
+    )
+    .map((att) => ({
+      filename: att.result.filename,
+      content: att.result.rendered,
+    }));
+
+  return {
+    attachments,
+    pendingCount,
+    parsedAttachments,
+    addFiles,
+    removeAttachment,
+    clear,
+  };
+}
