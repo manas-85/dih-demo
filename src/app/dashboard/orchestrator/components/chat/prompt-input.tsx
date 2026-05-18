@@ -23,7 +23,7 @@ import { faStop } from '@fortawesome/pro-solid-svg-icons';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ExecutionMode } from '../../types/orchestrator';
-import type { PendingAttachment } from '../../hooks/use-orchestrator-uploads';
+import { ATTACH_LIMIT_MESSAGE, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { FileIcon } from '@/components/file-icon';
 
 const FILE_TYPE_META: Record<string, { color: string; label: string }> = {
@@ -63,7 +63,7 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
     attachment.status === 'queued' || attachment.status === 'uploading';
   const isError = attachment.status === 'error';
 
-  return (
+  const card = (
     <Box
       sx={{
         display: 'flex',
@@ -73,7 +73,7 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
         py: 1,
         borderRadius: 2,
         backgroundColor: alpha(theme.palette.text.primary, 0.06),
-        border: `1px solid ${alpha(theme.palette.divider, 0.3)}`,
+        border: `1px solid ${isError ? theme.palette.error.main : alpha(theme.palette.divider, 0.3)}`,
         position: 'relative',
         maxWidth: 280,
       }}
@@ -127,7 +127,7 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
               : theme.palette.text.secondary,
           }}
         >
-          {isError ? (attachment.errorMessage ?? 'Upload failed') : meta.label}
+          {meta.label}
         </Typography>
       </Box>
       {onRemove && (
@@ -161,6 +161,16 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
       )}
     </Box>
   );
+
+  if (isError) {
+    return (
+      <Tooltip title={attachment.errorMessage ?? 'Upload failed'}>
+        {card}
+      </Tooltip>
+    );
+  }
+
+  return card;
 };
 
 interface PromptInputProps {
@@ -185,6 +195,8 @@ interface PromptInputProps {
   onAttachFiles?: (files: File[]) => void;
   /** Remove a chip + abort any in-flight upload. */
   onRemoveAttachment?: (id: string) => void;
+  /** True when the attachment limit has been reached. */
+  attachLimitReached?: boolean;
 }
 
 const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
@@ -201,6 +213,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
   pendingUploadCount,
   onAttachFiles,
   onRemoveAttachment,
+  attachLimitReached,
 }, ref) => {
   const [value, setValue] = useState('');
   const [isMultiLine, setIsMultiLine] = useState(false);
@@ -433,11 +446,11 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         {onAttachFiles && !expanded && (
-          <Tooltip title="Attach a document (xlsx, docx, csv)">
+          <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
             <span>
               <IconButton
                 onClick={handlePaperclipClick}
-                disabled={disabled}
+                disabled={disabled || attachLimitReached}
                 size="small"
                 sx={{
                   width: 32,
@@ -650,11 +663,11 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
           }}
         >
           {onAttachFiles ? (
-            <Tooltip title="Attach a document (xlsx, docx, csv)">
+            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
               <span>
                 <IconButton
                   onClick={handlePaperclipClick}
-                  disabled={disabled}
+                  disabled={disabled || attachLimitReached}
                   size="small"
                   sx={{
                     width: 32,

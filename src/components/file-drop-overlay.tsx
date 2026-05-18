@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Box, Modal, Paper, Stack, SvgIcon, Typography, useTheme } from '@mui/material';
 import Upload01Icon from '@untitled-ui/icons-react/build/esm/Upload01';
+import XCircleIcon from '@untitled-ui/icons-react/build/esm/XCircle';
 
 /**
  * FileDropOverlay — a page-wide drag-and-drop overlay extracted from
@@ -37,6 +38,9 @@ export interface FileDropOverlayProps {
   title?: string;
   /** Sub-headline shown below the headline. */
   subtitle?: string;
+  /** When set, the overlay still appears on drag but shows this error and
+   *  rejects the drop instead of accepting files. */
+  rejectMessage?: string;
 }
 
 const FileDropOverlay: React.FC<FileDropOverlayProps> = ({
@@ -46,16 +50,18 @@ const FileDropOverlay: React.FC<FileDropOverlayProps> = ({
   disabled = false,
   title = 'Add anything',
   subtitle = 'Drop any file here to add it to the conversation',
+  rejectMessage,
 }) => {
   const theme = useTheme();
   const [isDragOverPage, setIsDragOverPage] = useState(false);
 
   // react-dropzone wraps the Modal body so its onDrop callback runs when
   // files are released anywhere over the modal surface.
+  const rejected = !!rejectMessage;
   const dropzoneOptions = {
     onDrop: (accepted: FileWithPath[]) => {
       setIsDragOverPage(false);
-      if (disabled || accepted.length === 0) return;
+      if (disabled || rejected || accepted.length === 0) return;
       onFiles(accepted);
     },
     noClick: true,
@@ -154,7 +160,7 @@ const FileDropOverlay: React.FC<FileDropOverlayProps> = ({
               width: 80,
               height: 80,
               borderRadius: 2,
-              backgroundColor: 'primary.dark',
+              backgroundColor: rejected ? 'error.dark' : 'primary.dark',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -162,15 +168,17 @@ const FileDropOverlay: React.FC<FileDropOverlayProps> = ({
             }}
           >
             <SvgIcon sx={{ fontSize: 34, color: 'common.white' }}>
-              <Upload01Icon />
+              {rejected ? <XCircleIcon /> : <Upload01Icon />}
             </SvgIcon>
           </Box>
           <Typography variant="h5" sx={{ fontWeight: 600, color: 'common.white' }}>
-            {title}
+            {rejected ? rejectMessage : title}
           </Typography>
-          <Typography variant="body1" sx={{ color: 'common.white', textAlign: 'center' }}>
-            {subtitle}
-          </Typography>
+          {!rejected && (
+            <Typography variant="body1" sx={{ color: 'common.white', textAlign: 'center' }}>
+              {subtitle}
+            </Typography>
+          )}
         </Stack>
       </Paper>
     </Modal>

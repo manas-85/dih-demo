@@ -27,12 +27,17 @@ export interface PendingAttachment {
   errorMessage?: string;
 }
 
+export const MAX_ATTACHMENTS = 2;
+export const ATTACH_LIMIT_MESSAGE = `Maximum ${MAX_ATTACHMENTS} files allowed`;
+
 export interface UseOrchestratorUploadsApi {
   attachments: PendingAttachment[];
   /** True while at least one upload is in 'queued' or 'uploading'. */
   pendingCount: number;
   /** Parsed attachments shaped for inclusion in streamChat's `attachments`. */
   parsedAttachments: ChatAttachment[];
+  /** True when the attachment limit has been reached. */
+  atLimit: boolean;
   addFiles: (files: File[]) => void;
   removeAttachment: (id: string) => void;
   clear: () => void;
@@ -98,21 +103,25 @@ export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
   const addFiles = useCallback(
     (files: File[]) => {
       if (files.length === 0) return;
-      const queued: PendingAttachment[] = files.map((file) => ({
-        id: generateId(),
-        filename: file.name,
-        size: file.size,
-        status: 'queued',
-      }));
-      setAttachments((prev) => [...prev, ...queued]);
-      // Kick uploads after state commits — async work doesn't need to block render.
-      for (let i = 0; i < queued.length; i += 1) {
-        const entry = queued[i];
-        const file = files[i];
-        if (entry && file) {
-          void uploadOne(entry.id, file);
+      setAttachments((prev) => {
+        const remaining = MAX_ATTACHMENTS - prev.length;
+        if (remaining <= 0) return prev;
+        const accepted = files.slice(0, remaining);
+        const queued: PendingAttachment[] = accepted.map((file) => ({
+          id: generateId(),
+          filename: file.name,
+          size: file.size,
+          status: 'queued',
+        }));
+        for (let i = 0; i < queued.length; i += 1) {
+          const entry = queued[i];
+          const file = accepted[i];
+          if (entry && file) {
+            void uploadOne(entry.id, file);
+          }
         }
-      }
+        return [...prev, ...queued];
+      });
     },
     [uploadOne],
   );
@@ -145,10 +154,13 @@ export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
       content: att.result.rendered,
     }));
 
+  const atLimit = attachments.length >= MAX_ATTACHMENTS;
+
   return {
     attachments,
     pendingCount,
     parsedAttachments,
+    atLimit,
     addFiles,
     removeAttachment,
     clear,

@@ -5,7 +5,7 @@ import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery, ty
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
-import { useOrchestratorUploads } from '../../hooks/use-orchestrator-uploads';
+import { useOrchestratorUploads, ATTACH_LIMIT_MESSAGE } from '../../hooks/use-orchestrator-uploads';
 import FileDropOverlay from '@/components/file-drop-overlay';
 import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import {
@@ -641,6 +641,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               pendingUploadCount={uploads.pendingCount}
               onAttachFiles={uploads.addFiles}
               onRemoveAttachment={uploads.removeAttachment}
+              attachLimitReached={uploads.atLimit}
             />
           ) : (
             <>
@@ -964,6 +965,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 pendingUploadCount={uploads.pendingCount}
                 onAttachFiles={uploads.addFiles}
                 onRemoveAttachment={uploads.removeAttachment}
+                attachLimitReached={uploads.atLimit}
               />
             </Box>
           </>
@@ -977,6 +979,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         accept={ORCHESTRATOR_ACCEPT}
         title="Add a document"
         subtitle="Drop an .xlsx, .docx, or .csv file to attach it to this chat"
+        rejectMessage={uploads.atLimit ? ATTACH_LIMIT_MESSAGE : undefined}
       />
 
       {/* Orchestrator context panel — generic container. Toggled by the

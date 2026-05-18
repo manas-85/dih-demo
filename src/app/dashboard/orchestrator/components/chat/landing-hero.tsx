@@ -31,7 +31,7 @@ import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconDefinition, IconProp } from '@fortawesome/fontawesome-svg-core';
 import { useCarousel } from 'src/app/dashboard/augment-ai/hooks/use-carousel';
 import type { ExecutionMode } from '../../types/orchestrator';
-import type { PendingAttachment } from '../../hooks/use-orchestrator-uploads';
+import { ATTACH_LIMIT_MESSAGE, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import { FileIcon } from '@/components/file-icon';
 
@@ -72,7 +72,7 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
     attachment.status === 'queued' || attachment.status === 'uploading';
   const isError = attachment.status === 'error';
 
-  return (
+  const card = (
     <Box
       sx={{
         display: 'flex',
@@ -82,7 +82,7 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
         py: 1,
         borderRadius: 2,
         backgroundColor: alpha(theme.palette.text.primary, 0.06),
-        border: `1px solid ${alpha(theme.palette.divider, 0.3)}`,
+        border: `1px solid ${isError ? theme.palette.error.main : alpha(theme.palette.divider, 0.3)}`,
         position: 'relative',
         maxWidth: 280,
       }}
@@ -136,7 +136,7 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
               : theme.palette.text.secondary,
           }}
         >
-          {isError ? (attachment.errorMessage ?? 'Upload failed') : meta.label}
+          {meta.label}
         </Typography>
       </Box>
       <IconButton
@@ -168,6 +168,16 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
       </IconButton>
     </Box>
   );
+
+  if (isError) {
+    return (
+      <Tooltip title={attachment.errorMessage ?? 'Upload failed'}>
+        {card}
+      </Tooltip>
+    );
+  }
+
+  return card;
 };
 
 const CAROUSEL_TEXTS = ['workflows', 'operations', 'command'];
@@ -196,6 +206,7 @@ interface LandingHeroProps {
   pendingUploadCount?: number;
   onAttachFiles?: (files: File[]) => void;
   onRemoveAttachment?: (id: string) => void;
+  attachLimitReached?: boolean;
 }
 
 const LandingHero: React.FC<LandingHeroProps> = ({
@@ -211,6 +222,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
   pendingUploadCount,
   onAttachFiles,
   onRemoveAttachment,
+  attachLimitReached,
 }) => {
   // Mode-driven palette matches PromptInput: pink (primary) for Orchestrate,
   // blue (info) for Copilot. Falls back to primary when no mode is supplied.
@@ -437,9 +449,11 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             bottom bar. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0 }}>
           {onAttachFiles && !isMultiLine && (
-            <Tooltip title="Attach a document (xlsx, docx, csv)">
+            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+              <span>
               <IconButton
                 onClick={handleAttachClick}
+                disabled={attachLimitReached}
                 size="small"
                 sx={{
                   width: 32,
@@ -457,6 +471,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                   style={{ fontSize: 16 }}
                 />
               </IconButton>
+              </span>
             </Tooltip>
           )}
 
@@ -614,9 +629,11 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             }}
           >
             {onAttachFiles ? (
-              <Tooltip title="Attach a document (xlsx, docx, csv)">
+              <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+                <span>
                 <IconButton
                   onClick={handleAttachClick}
+                  disabled={attachLimitReached}
                   size="small"
                   sx={{
                     width: 32,
@@ -633,6 +650,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                     style={{ fontSize: 16 }}
                   />
                 </IconButton>
+                </span>
               </Tooltip>
             ) : (
               <span />
