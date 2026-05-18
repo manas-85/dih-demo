@@ -5,6 +5,9 @@ import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery, ty
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
+import { useOrchestratorUploads } from '../../hooks/use-orchestrator-uploads';
+import FileDropOverlay from '@/components/file-drop-overlay';
+import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import {
   useChatHistoryList,
   useOpenChat,
@@ -279,6 +282,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     onToolResult,
   });
 
+  // ---- Document attachment uploads -----------------------------------------
+  // Parsed contents are inlined into the next chat turn; after that the
+  // LangGraph checkpoint retains them, so we clear local state on send.
+  const uploads = useOrchestratorUploads();
+
   // ---- Expose sendMessage to parent via ref ---------------------------------
   useImperativeHandle(chatRef, () => ({ sendMessage }), [sendMessage]);
 
@@ -511,10 +519,15 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (text: string, actionValue?: string) => {
       userScrolledRef.current = false;
       inputHistoryRef.current.push(text);
-      sendMessage(text);
+      // Snapshot parsed attachments and clear local state. The orchestrator
+      // backend will hydrate them into the HumanMessage; from turn 2 onward
+      // the rendered text is in the LangGraph checkpoint.
+      const parsed = uploads.parsedAttachments;
+      if (parsed.length > 0) uploads.clear();
+      sendMessage(text, parsed.length > 0 ? parsed : undefined);
       onUserInteract?.(actionValue, text);
     },
-    [sendMessage, onUserInteract],
+    [sendMessage, onUserInteract, uploads],
   );
 
   const handleRetry = useCallback(() => handleSubmit('retry'), [handleSubmit]);
@@ -624,6 +637,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 hideExecutionModeToggle ? undefined : setExecutionMode
               }
               executionModeLocked={isStreaming}
+              attachments={uploads.attachments}
+              pendingUploadCount={uploads.pendingCount}
+              onAttachFiles={uploads.addFiles}
+              onRemoveAttachment={uploads.removeAttachment}
             />
           ) : (
             <>
@@ -688,6 +705,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                         content={msg.content}
                         theme={theme}
                         executionMode={executionMode}
+                        attachmentFilenames={msg.attachmentFilenames}
                       />
                     );
                   }
@@ -942,11 +960,24 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 }
                 executionModeLocked={isStreaming}
                 inputHistory={inputHistoryRef}
+                attachments={uploads.attachments}
+                pendingUploadCount={uploads.pendingCount}
+                onAttachFiles={uploads.addFiles}
+                onRemoveAttachment={uploads.removeAttachment}
               />
             </Box>
           </>
         )}
       </Box>
+
+      {/* Page-wide drag-drop overlay — same UX as AI-suites. Drop a file
+          anywhere on the orchestrator surface to attach it to the chat. */}
+      <FileDropOverlay
+        onFiles={uploads.addFiles}
+        accept={ORCHESTRATOR_ACCEPT}
+        title="Add a document"
+        subtitle="Drop an .xlsx, .docx, or .csv file to attach it to this chat"
+      />
 
       {/* Orchestrator context panel — generic container. Toggled by the
           toolbar's sidebar button (or externally via contextPanelOpen prop).
