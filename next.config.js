@@ -46,8 +46,8 @@ const getSecurityHeaders = () => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
   const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
-  // Base CSP for all environments
-  let connectSrc = `'self' ${apiUrl} ${wsUrl}`;
+  // Base CSP for all environments (Google hosts required for reCAPTCHA Enterprise)
+  let connectSrc = `'self' ${apiUrl} ${wsUrl} https://www.google.com https://www.gstatic.com`;
 
   // Add environment-specific domains
   if (env === 'qa') {
@@ -56,7 +56,7 @@ const getSecurityHeaders = () => {
     connectSrc += ' https://*.augmentgroup.ai wss://*.augmentgroup.ai';
   } else {
     // Development
-    connectSrc += ' https://localhost:7064 http://localhost:8000 wss://*.augment.com';
+    connectSrc += ' https://localhost:7064 http://localhost:8000 wss://*.augment.com https://*.augmentgroup.ai wss://*.augmentgroup.ai';
   }
 
   return [
@@ -66,12 +66,13 @@ const getSecurityHeaders = () => {
       // Next/React dev tooling also needs unsafe-eval for source maps and stack reconstruction.
       value: `
         default-src 'self';
-        script-src 'self' 'unsafe-inline' ${isDevRuntime ? "'unsafe-eval'" : ''} https://*.googletagmanager.com;
-        script-src-elem 'self' 'unsafe-inline' https://*.googletagmanager.com;
+        script-src 'self' 'unsafe-inline' ${isDevRuntime ? "'unsafe-eval'" : ''} https://*.googletagmanager.com https://www.google.com https://www.gstatic.com;
+        script-src-elem 'self' 'unsafe-inline' https://*.googletagmanager.com https://www.google.com https://www.gstatic.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
         img-src 'self' data: https:;
         font-src 'self' data: https://fonts.gstatic.com;
         connect-src ${connectSrc};
+        frame-src 'self' https://www.google.com https://www.gstatic.com;
         object-src 'none';
         worker-src 'self' blob:;
         frame-ancestors 'none';
@@ -178,6 +179,7 @@ const nextConfig = {
     // Image sizes for smaller images (thumbnails, icons)
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
   },
+  turbopack: {},
   webpack: (config, { isServer }) => {
     // Exclude test files from build
     config.module.rules.push({

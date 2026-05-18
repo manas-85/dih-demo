@@ -8,7 +8,7 @@
  * reconciled with a three-phase save (update existing, create new, delete removed).
  */
 
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Formik, Form } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -199,6 +199,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   const [initialFormValues, setInitialFormValues] = useState<WorkflowTransitionFormValues>({
     transitions: [],
   });
+  const pendingReconnectRollbackRef = useRef<null | (() => void)>(null);
   const { showSnackbar } = useUI();
   const router = useRouter();
 
@@ -334,6 +335,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   // ── Event Handlers ───────────────────────────────────
 
   const handleOpenDrawer = () => {
+    pendingReconnectRollbackRef.current = null;
     setDrawerOpen(true);
     setEditingFromStatusId(null);
     setEditingVisibleToStatusIds([]);
@@ -345,7 +347,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     });
   };
 
-  const handleCloseDrawer = () => {
+  const handleCloseDrawer = (options?: { skipReconnectRollback?: boolean }) => {
+    if (!options?.skipReconnectRollback && pendingReconnectRollbackRef.current) {
+      pendingReconnectRollbackRef.current();
+    }
+    pendingReconnectRollbackRef.current = null;
     setDrawerOpen(false);
     setEditingFromStatusId(null);
     setEditingVisibleToStatusIds([]);
@@ -477,10 +483,12 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             request: {
               ruleType: RuleType.Transition,
               scope: JSON.stringify({ fromStatusId, toStatusId }),
-              condition: null,
+              // Keep a mirrored condition payload for backward-compatible readers.
+              condition: JSON.stringify({ fromStatusId, toStatusId }),
               action: existingEntry.primaryRule.rule.action || 'allow',
               targetEntityType: existingEntry.primaryRule.rule.targetEntityType || 'transition',
-              targetEntityId: existingEntry.primaryRule.rule.targetEntityId || toStatusId,
+              // Never reuse legacy targetEntityId because it may encode stale/reversed direction.
+              targetEntityId: toStatusId,
               metadata: JSON.stringify({
                 allowedRoleIds,
                 requireMandatoryFormFields: transitionMandatoryFieldsMap[transitionKey] || false,
@@ -494,7 +502,8 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
           createRequests.push({
             ruleType: RuleType.Transition,
             scope: JSON.stringify({ fromStatusId, toStatusId }),
-            condition: null,
+            // Keep a mirrored condition payload for backward-compatible readers.
+            condition: JSON.stringify({ fromStatusId, toStatusId }),
             action: 'allow',
             targetEntityType: 'transition',
             targetEntityId: toStatusId,
@@ -728,7 +737,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         showSnackbar('success', `Added ${transitionForm.toStatuses.length} transition(s) to form. Click Save to apply changes.`);
       }
 
-      handleCloseDrawer();
+      handleCloseDrawer({ skipReconnectRollback: true });
     } catch (error) {
       console.error('Error adding transitions:', error);
       showSnackbar('error', 'Failed to add transitions. Please try again.');
@@ -766,7 +775,11 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
     // In configure mode, keep already-selected destinations available.
     return allStatuses.filter(status => {
       if (status.id === transitionForm.fromStatus) return false;
-      if (editingFromStatusId && (transitionForm.toStatuses.includes(status.id) || editingVisibleToStatusIds.includes(status.id))) {
+      // Always keep currently selected destinations visible (including drag-reconnect flow).
+      if (transitionForm.toStatuses.includes(status.id)) {
+        return true;
+      }
+      if (editingFromStatusId && editingVisibleToStatusIds.includes(status.id)) {
         return true;
       }
       return !existingToStatusSet.has(status.id);
@@ -866,6 +879,15 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
         const moveTransitionEdge = (fromStatusId: string, oldToStatusId: string, newToStatusId: string) => {
           if (oldToStatusId === newToStatusId) return;
+          const previousTransitions = values.transitions.map(transition => ({
+            ...transition,
+            toStatusIds: [...transition.toStatusIds],
+          }));
+          const previousRolesMap: Record<string, string[]> = Object.fromEntries(
+            Object.entries(transitionRolesMap).map(([key, roleIds]) => [key, [...roleIds]])
+          );
+          const previousMandatoryFieldsMap = { ...transitionMandatoryFieldsMap };
+          const previousDeletedTransitions = new Map(deletedTransitions);
 
           const nextTransitions = values.transitions
             .map(transition => {
@@ -883,6 +905,24 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
           const oldKey = getTransitionKey(fromStatusId, oldToStatusId);
           const newKey = getTransitionKey(fromStatusId, newToStatusId);
+          const nextAllowedRoles = [...(transitionRolesMap[newKey] || transitionRolesMap[oldKey] || [])];
+          const nextRequiresMandatory = Boolean(
+            typeof transitionMandatoryFieldsMap[newKey] === 'boolean' ? transitionMandatoryFieldsMap[newKey] : transitionMandatoryFieldsMap[oldKey]
+          );
+          const nextTransitionRolesMap: Record<string, string[]> = {
+            ...transitionRolesMap,
+            [newKey]: [...nextAllowedRoles],
+          };
+          delete nextTransitionRolesMap[oldKey];
+
+          const nextTransitionMandatoryFieldsMap: Record<string, boolean> = {
+            ...transitionMandatoryFieldsMap,
+            [newKey]: nextRequiresMandatory,
+          };
+          delete nextTransitionMandatoryFieldsMap[oldKey];
+
+          const movedTransitionGroup = nextTransitions.find(transition => transition.fromStatusId === fromStatusId);
+          const selectedToStatuses = movedTransitionGroup?.toStatusIds || [];
 
           setTransitionRolesMap(prev => {
             const next = { ...prev };
@@ -907,6 +947,30 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             next.set(oldKey, { fromStatusId, toStatusId: oldToStatusId });
             next.delete(newKey);
             return next;
+          });
+
+          pendingReconnectRollbackRef.current = () => {
+            setFieldValue('transitions', previousTransitions);
+            setTransitionRolesMap(previousRolesMap);
+            setTransitionMandatoryFieldsMap(previousMandatoryFieldsMap);
+            setDeletedTransitions(previousDeletedTransitions);
+          };
+
+          // After drag-reconnect, immediately open transition config so user can review/update roles and conditions.
+          setEditingFromStatusId(fromStatusId);
+          setEditingVisibleToStatusIds(selectedToStatuses);
+          setDrawerOpen(true);
+          setTransitionForm({
+            fromStatus: fromStatusId,
+            toStatuses: selectedToStatuses,
+            transitionConfigByToStatus: selectedToStatuses.reduce<TransitionFormData['transitionConfigByToStatus']>((acc, toStatusId) => {
+              const key = getTransitionKey(fromStatusId, toStatusId);
+              acc[toStatusId] = {
+                allowedRoles: [...(nextTransitionRolesMap[key] || [])],
+                requireMandatoryFormFields: Boolean(nextTransitionMandatoryFieldsMap[key]),
+              };
+              return acc;
+            }, {}),
           });
         };
 
@@ -1545,7 +1609,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                     </Stack>
                   </Scrollbar>
                   <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-                    <Button onClick={handleCloseDrawer} variant='outlined'>
+                    <Button onClick={() => handleCloseDrawer()} variant='outlined'>
                       Cancel
                     </Button>
                     <Button

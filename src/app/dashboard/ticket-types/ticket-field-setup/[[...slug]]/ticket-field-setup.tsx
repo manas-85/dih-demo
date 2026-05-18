@@ -266,7 +266,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
           // form state independently.
           switch (currentTab) {
             case 'access-control':
-              return <TicketRulesPermission key='access-control' ticketTypeId={ticketTypeId} onDirtyChange={handleRulesDirtyChange} />;
+              return <TicketRulesPermission key='access-control' ticketTypeId={ticketTypeId} ticketTypeName={ticketTypeName} onDirtyChange={handleRulesDirtyChange} />;
             case 'field-bank':
               return <FieldBankTabs key='field-bank' ticketTypeId={ticketTypeId} />;
             case 'forms':
@@ -285,7 +285,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
             case 'linkages':
               return <TicketLinkages key='linkages' ticketTypeId={ticketTypeId} />;
             default:
-              return <TicketRulesPermission key='access-control' ticketTypeId={ticketTypeId} onDirtyChange={handleRulesDirtyChange} />;
+              return <TicketRulesPermission key='access-control' ticketTypeId={ticketTypeId} ticketTypeName={ticketTypeName} onDirtyChange={handleRulesDirtyChange} />;
           }
         })()}
       </Stack>

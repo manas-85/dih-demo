@@ -1,7 +1,9 @@
-/**
- * Service for managing refresh token cookies
- * Handles secure storage and retrieval of refresh tokens via httpOnly cookies
- */
+import { safeFetch } from '@/lib/api/safe-fetch';
+
+export interface RefreshSessionResult {
+  accessToken: string;
+  expiresAt?: string;
+}
 
 class RefreshTokenCookieService {
   private getAppBaseUrl(): string {
@@ -20,20 +22,15 @@ class RefreshTokenCookieService {
     return new URL(path, this.getAppBaseUrl()).toString();
   }
 
-  /**
-   * Set refresh token in httpOnly cookie
-   * @param refreshToken - The refresh token to store
-   * @returns Promise<boolean> - Success status
-   */
   async setRefreshToken(refreshToken: string): Promise<boolean> {
     try {
-      const response = await fetch(this.getApiUrl('/api/auth/set-refresh-token'), {
+      const response = await safeFetch(this.getApiUrl('/api/auth/set-refresh-token'), {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {
@@ -42,7 +39,6 @@ class RefreshTokenCookieService {
       }
 
       const result = await response.json();
-      console.log('✅ Refresh token cookie set successfully');
       return result.success;
     } catch (error) {
       console.error('Error setting refresh token cookie:', error);
@@ -50,18 +46,14 @@ class RefreshTokenCookieService {
     }
   }
 
-  /**
-   * Clear refresh token from httpOnly cookie
-   * @returns Promise<boolean> - Success status
-   */
   async clearRefreshToken(): Promise<boolean> {
     try {
-      const response = await fetch(this.getApiUrl('/api/auth/clear-refresh-token'), {
+      const response = await safeFetch(this.getApiUrl('/api/auth/clear-refresh-token'), {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {
@@ -70,7 +62,6 @@ class RefreshTokenCookieService {
       }
 
       const result = await response.json();
-      console.log('✅ Refresh token cookie cleared successfully');
       return result.success;
     } catch (error) {
       console.error('Error clearing refresh token cookie:', error);
@@ -78,44 +69,38 @@ class RefreshTokenCookieService {
     }
   }
 
-  /**
-   * Get refresh token from httpOnly cookie
-   * @returns Promise<string | null> - The refresh token or null if not found
-   */
-  async getRefreshToken(): Promise<string | null> {
+  async refreshSession(tenantId?: string): Promise<RefreshSessionResult | null> {
     try {
-      const response = await fetch(this.getApiUrl('/api/auth/get-refresh-token'), {
-        method: 'GET',
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tenantId) {
+        headers['X-Tenant-Id'] = tenantId;
+      }
+
+      const response = await safeFetch(this.getApiUrl('/api/auth/refresh-session'), {
+        method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
+        skipAuth: true,
+        skipTokenRefresh: true,
       });
 
       if (!response.ok) {
-        if (response.status === 404) {
-          console.log('No refresh token cookie found');
-          return null;
-        }
-        console.error('Failed to get refresh token cookie:', response.statusText);
         return null;
       }
 
       const result = await response.json();
-      return result.refreshToken ?? null;
+      if (!result.success || !result.accessToken) {
+        return null;
+      }
+
+      return {
+        accessToken: result.accessToken,
+        expiresAt: result.expiresAt,
+      };
     } catch (error) {
-      console.error('Error getting refresh token cookie:', error);
+      console.error('Error refreshing session:', error);
       return null;
     }
-  }
-
-  /**
-   * Check if refresh token cookie exists
-   * @returns Promise<boolean> - Whether refresh token cookie exists
-   */
-  async hasRefreshToken(): Promise<boolean> {
-    const token = await this.getRefreshToken();
-    return token !== null;
   }
 }
 

@@ -37,7 +37,8 @@ import { faPlus, faCheckCircle, faTimesCircle, faUsersMedical, faEllipsisStrokeV
 
 // Project
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
-import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from '@/custom-components/reusable-functions/functions';
+import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, formatExportTimestamp } from '@/custom-components/reusable-functions/functions';
+import { createExcelPreProcess, createExcelPostProcess } from '@/lib/utils/excel-export-helpers';
 import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { useLoadingDelay, useFilterPanel } from '@/custom-hooks';
 import { Scrollbar } from '@/components/scrollbar';
@@ -60,6 +61,7 @@ import type { RoleDTO } from '@/types/role';
 /** Input contract for the RBAC tab bound to a specific ticket type. */
 interface TicketRulesPermissionProps {
   ticketTypeId: string;
+  ticketTypeName: string;
   /** Callback fired when local draft state becomes dirty/clean relative to backend */
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -202,8 +204,8 @@ const OwnScopeIcon = <PersonRoundedIcon sx={{ fontSize: 16 }} />;
 
 // Style tokens lifted to module scope for performance and consistency
 const VALUE_STYLES = {
-  allow: { icon: AllowIcon, color: 'success.main', backgroundColor: 'rgba(60,177,121,0.14)', borderColor: 'rgba(60,177,121,0.45)', label: 'Allow' },
-  deny: { icon: DenyIcon, color: 'error.main', backgroundColor: 'rgba(237,75,92,0.14)', borderColor: 'rgba(237,75,92,0.45)', label: 'Deny' },
+  allow: { icon: AllowIcon, color: 'success.main', backgroundColor: 'rgba(60,177,121,0.14)', borderColor: 'rgba(60,177,121,0.45)', label: 'Allowed' },
+  deny: { icon: DenyIcon, color: 'error.main', backgroundColor: 'rgba(237,75,92,0.14)', borderColor: 'rgba(237,75,92,0.45)', label: 'Denied' },
 } as const;
 
 const getValueChipStyles = (value: AccessValue) => VALUE_STYLES[value];
@@ -388,7 +390,7 @@ const normalizeRulesResponse = (response: unknown): TicketTypeRule[] => {
  * Displays and edits RBAC permission rules for a specific ticket type.
  * Supports optimistic local edits with publish-time synchronization to the backend.
  */
-export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRulesPermissionProps) => {
+export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyChange }: TicketRulesPermissionProps) => {
   // ── Local State and UI Context ─────────────────────────────────────────────
   const { showSnackbar } = useUI();
   const router = useRouter();
@@ -426,6 +428,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
   const isDark = theme.palette.mode === 'dark';
   const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
   const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
+  const [roleSearchText, setRoleSearchText] = useState('');
   const componentAbortRef = useRef<AbortController>(new AbortController());
 
   // ── Lifecycle Guard ────────────────────────────────────────────────────────
@@ -676,6 +679,13 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
 
     return rows;
   }, [rules, rolesMap]);
+
+  const filteredGridRows = useMemo(() => {
+    const query = roleSearchText.trim().toLowerCase();
+    if (!query) return gridRows;
+
+    return gridRows.filter(row => row.roleName.toLowerCase().includes(query));
+  }, [gridRows, roleSearchText]);
 
   // ── Interaction Handlers ───────────────────────────────────────────────────
   const closeRoleEditor = () => {
@@ -1098,6 +1108,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         minWidth,
         sortable: false,
         filterable: false,
+        valueFormatter: (value: AccessValue) => (value === 'allow' ? 'Allowed' : 'Denied'),
         renderCell: (params: any) => {
           if (params.row.roleId === '__set_all__') {
             const value = params.row[field] as AccessValue;
@@ -1119,6 +1130,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         flex: 0.9,
         minWidth: 120,
         sortable: false,
+        valueFormatter: (value: string) => (value === 'All' ? 'All Tickets' : 'My Tickets'),
         renderCell: params => {
           if (params.row.roleId === '__set_all__') {
             const scope = params.row.dataScope as 'All' | 'Own';
@@ -1151,6 +1163,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
         field: 'Actions',
         filterable: false,
         hideable: false,
+        disableExport: true,
         headerName: '',
         type: 'string',
         editable: false,
@@ -1214,7 +1227,7 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
               <Card sx={CARD_SX}>
                 <div style={wrapperStyle}>
                   <StyledDataGrid
-                    rows={gridRows}
+                    rows={filteredGridRows}
                     getRowId={(row: any) => row.roleId}
                     columns={ruleColumns}
                     density={density}
@@ -1256,6 +1269,9 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                         onCreateButtonClick: handleOpenAddRolesDrawer,
                         showSearchBar: true,
                         searchPlaceholder: 'Search',
+                        searchValue: roleSearchText,
+                        enableRealTimeFiltering: false,
+                        onSearchSubmit: (value: string) => setRoleSearchText(value),
                         showFilterButton: false,
                         showColumnsButton: true,
                         showDensitySelector: true,
@@ -1263,6 +1279,17 @@ export const TicketRulesPermission = ({ ticketTypeId, onDirtyChange }: TicketRul
                         setColumnsButtonEl,
                         setFilterActive,
                         showCustomFilterButton: false,
+                        showExportButton: true,
+                        csvOptions: {
+                          fileName: `${ticketTypeName} - Access Control - ${formatExportTimestamp()}`,
+                          delimiter: ',',
+                          utf8WithBom: true,
+                        },
+                        excelOptions: {
+                          fileName: `${ticketTypeName} - Access Control - ${formatExportTimestamp()}`,
+                          exceljsPreProcess: createExcelPreProcess('Access Control'),
+                          exceljsPostProcess: createExcelPostProcess(),
+                        },
                         RowSelectionModel: selectedRowIds.length > 0,
                         showTrashButton: selectedRowIds.length > 0,
                         showEllipsisMenuButton: false,

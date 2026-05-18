@@ -25,7 +25,6 @@ import {
 import { Seo } from 'src/components/seo';
 import { paths } from 'src/paths';
 import { usePageView } from 'src/lib/hooks/use-page-view';
-import { useAuth } from 'src/lib/hooks/use-auth';
 import { authApi } from 'src/app/api/auth';
 import { useAuthActions, useAuthStore } from 'src/lib/stores/auth-store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -69,7 +68,6 @@ const Page = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const theme = useTheme();
-  const { signUp } = useAuth();
   const { setAuth } = useAuthActions();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);

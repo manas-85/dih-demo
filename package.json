@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Augment Frontend - Enterprise Web Application",
+  "engines": {
+    "node": ">=20.18 <21"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -25,8 +28,6 @@
     "prepush": "npm run security:check:full && npm run test && npm run build"
   },
   "dependencies": {
-    "@auth0/auth0-spa-js": "2.0.8",
-    "@aws-amplify/auth": "5.5.3",
     "@dagrejs/dagre": "^3.0.0",
     "@devextreme/runtime": "3.0.13",
     "@emotion/cache": "11.11.0",
@@ -78,7 +79,6 @@
     "@vis.gl/react-google-maps": "^1.0.2",
     "@xyflow/react": "^12.10.2",
     "apexcharts": "3.49.2",
-    "aws-amplify": "5.3.3",
     "axios": "^1.12.2",
     "base64-img": "^1.0.4",
     "clsx": "^2.1.0",
@@ -97,7 +97,6 @@
     "eslint-config-react": "^1.1.7",
     "eslint-config-turbo": "^1.10.14",
     "exceljs": "^4.4.0",
-    "firebase": "9.23.0",
     "formik": "2.4.2",
     "gray-matter": "4.0.3",
     "html2canvas": "^1.4.1",

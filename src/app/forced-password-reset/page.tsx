@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'src/lib/hooks/use-router';
-import { useAuthStore } from 'src/lib/stores/auth-store';
-import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuthStore, useAuthActions } from 'src/lib/stores/auth-store';
 import { authApi } from '@/app/api/auth';
 import { VerifyPasswordRequest } from '@/types/auth';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -19,7 +18,7 @@ import toast from 'react-hot-toast';
 const ForcedPasswordResetPage = () => {
   const router = useRouter();
   const { user, token } = useAuthStore();
-  const auth = useAuth();
+  const { clearAuth } = useAuthActions();
   const { showSnackbar } = useUI();
 
   const [newPassword, setNewPassword] = useState('');
@@ -93,7 +92,7 @@ const ForcedPasswordResetPage = () => {
       }
 
       // Unified logout path handled by auth provider/store bridge
-      await auth.signOut();
+      await clearAuth();
 
       // Comprehensive cleanup of all storage mechanisms (simplified)
       if (typeof window !== 'undefined') {
@@ -127,7 +126,7 @@ const ForcedPasswordResetPage = () => {
       // Force redirect even if logout fails
       router.push(paths.index);
     }
-  }, [auth, router]);
+  }, [clearAuth, router]);
 
   const handleSavePassword = async () => {
     if (!validatePasswordForm()) {

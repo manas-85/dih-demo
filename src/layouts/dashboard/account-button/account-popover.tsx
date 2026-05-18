@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import toast from 'react-hot-toast';
 import CreditCard01Icon from '@untitled-ui/icons-react/build/esm/CreditCard01';
 import Settings04Icon from '@untitled-ui/icons-react/build/esm/Settings04';
@@ -15,11 +15,9 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
 import { RouterLink } from 'src/components/router-link';
-import { useAuth } from 'src/lib/hooks/use-auth';
-import { useAuthStore } from 'src/lib/stores/auth-store';
+import { useAuth, useAuthActions, useAuthStore } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
-import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useUI } from 'src/lib/hooks/use-ui';
 import React from 'react';
 import { Stack } from '@mui/system';
@@ -36,9 +34,8 @@ interface AccountPopoverProps {
 export const AccountPopover: FC<AccountPopoverProps> = props => {
   const { anchorEl, onClose, open, ...other } = props;
   const router = useRouter();
-  const auth = useAuth();
-  const authStore = useAuthStore();
-  const { user } = authStore;
+  const { user, role } = useAuth();
+  const { clearAuth, setUser } = useAuthActions();
   const { changeMenu, toggleMenu } = useUI();
   //const [navMenu, setNavMenu] = React.useState<Boolean>(false);
 
@@ -56,57 +53,29 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
         
       } catch (augmentError) { 
       }
-      // Unified logout path handled by auth provider/store bridge
-      await auth.signOut();
+      await clearAuth();
 
-      // Comprehensive cleanup of all storage mechanisms (simplified)
-      if (typeof window !== 'undefined') {
-        // Clear cookies for middleware (server-side auth)
-        document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
-        document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=strict';
-
-        // Session auth data is in-memory/httpOnly cookie only; nothing to clear in sessionStorage.
-
-        // Clear localStorage (simplified - auth store handles most cleanup)
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('tenantId');
-        localStorage.removeItem('user');
-        localStorage.removeItem('Banner');
-        localStorage.removeItem('Switch');
-        localStorage.removeItem('Summary');
-        localStorage.removeItem('changeMenu');
-        localStorage.removeItem('passwordExpiryDismissed');
-
-        // Clear Zustand store persistence
-        localStorage.removeItem('auth-store');
-
-        // Note: Refresh token in httpOnly cookie will be cleared by server
-        // localStorage.removeItem('refreshToken');
-      }
-
-      // Redirect to home page
       router.push(paths.index);
-
-      // Show success message
       toast.success('Logged out successfully');
     } catch (err) {
       console.error('Logout error:', err);
       toast.error('Something went wrong during logout!');
-
-      // Force redirect even if logout fails
       router.push(paths.index);
     }
-  }, [auth, router, onClose]);
+  }, [clearAuth, router, onClose]);
 
   const handleChangeRole = useCallback(() => {
     setTimeout(() => {
       onClose?.();
     }, 0);
-    auth.setRole(auth.role === Roles.MANAGER ? Roles.TECHNICIAN : Roles.MANAGER);
-    if (auth.role === Roles.MANAGER && changeMenu === false) {
+    const newRole = role === 'manager' ? 'technician' : 'manager';
+    if (user) {
+      setUser({ ...user, role: newRole });
+    }
+    if (role === 'manager' && changeMenu === false) {
       setLocalStorage();
     }
-  }, [auth.role]);
+  }, [role, user, setUser, onClose, changeMenu]);
 
   return (
     <Popover
