@@ -13,15 +13,13 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faPencil,
   faTrash,
   faXmark,
   faMagnifyingGlass,
-  faCheck,
 } from '@fortawesome/pro-regular-svg-icons';
 import { faClockRotateLeft } from '@fortawesome/pro-light-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { ChatHistorySessionSummary } from '@/app/api/orchestrator';
+import type { ConversationSummary } from '@/app/api/orchestrator';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -30,15 +28,14 @@ import type { ChatHistorySessionSummary } from '@/app/api/orchestrator';
 interface RecentConversationsPanelProps {
   open: boolean;
   theme: Theme;
-  sessions: ChatHistorySessionSummary[];
+  conversations: ConversationSummary[];
   activeThreadId: string | null;
   isLoading?: boolean;
   isOpeningThreadId?: string | null;
   error?: Error | null;
   onClose: () => void;
-  onDeleteSession: (threadId: string) => void;
-  onRenameSession: (threadId: string, title: string) => Promise<void> | void;
-  onSessionClick: (threadId: string) => void;
+  onDeleteConversation: (threadId: string) => void;
+  onConversationClick: (threadId: string) => void;
 }
 
 const PANEL_WIDTH = 400;
@@ -62,6 +59,24 @@ function relativeAge(iso: string): string {
   return `${Math.floor(d / 365)}y ago`;
 }
 
+function statusLabel(status: ConversationSummary['last_status']): string | null {
+  switch (status) {
+    case 'active': return 'Active';
+    case 'awaiting_confirmation': return 'Awaiting';
+    case 'error': return 'Error';
+    default: return null;
+  }
+}
+
+function statusColor(status: ConversationSummary['last_status'], theme: Theme): string {
+  switch (status) {
+    case 'active': return theme.palette.info.main;
+    case 'awaiting_confirmation': return theme.palette.warning.main;
+    case 'error': return theme.palette.error.main;
+    default: return theme.palette.text.disabled;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -69,54 +84,34 @@ function relativeAge(iso: string): string {
 const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
   open,
   theme,
-  sessions,
+  conversations,
   activeThreadId,
   isLoading = false,
   isOpeningThreadId = null,
   error = null,
   onClose,
-  onDeleteSession,
-  onRenameSession,
-  onSessionClick,
+  onDeleteConversation,
+  onConversationClick,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState('');
-  const [savingId, setSavingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  const filteredSessions = useMemo(() => {
-    if (!searchQuery.trim()) return sessions;
+  const filteredConversations = useMemo(() => {
+    if (!searchQuery.trim()) return conversations;
     const q = searchQuery.toLowerCase();
-    return sessions.filter((s) => (s.title ?? '').toLowerCase().includes(q));
-  }, [searchQuery, sessions]);
+    return conversations.filter((c) => c.display_title.toLowerCase().includes(q));
+  }, [searchQuery, conversations]);
 
-  const startEdit = useCallback((s: ChatHistorySessionSummary) => {
-    setEditingId(s.thread_id);
-    setEditValue(s.title ?? '');
-  }, []);
-
-  const cancelEdit = useCallback(() => {
-    setEditingId(null);
-    setEditValue('');
-  }, []);
-
-  const commitEdit = useCallback(
-    async (threadId: string) => {
-      const title = editValue.trim();
-      if (!title || title.length > 120) {
-        cancelEdit();
-        return;
-      }
-      try {
-        setSavingId(threadId);
-        await onRenameSession(threadId, title);
-        setEditingId(null);
-        setEditValue('');
-      } finally {
-        setSavingId(null);
+  const handleDelete = useCallback(
+    (threadId: string) => {
+      if (confirmDeleteId === threadId) {
+        onDeleteConversation(threadId);
+        setConfirmDeleteId(null);
+      } else {
+        setConfirmDeleteId(threadId);
       }
     },
-    [editValue, onRenameSession, cancelEdit],
+    [confirmDeleteId, onDeleteConversation],
   );
 
   const isDark = theme.palette.mode === 'dark';
@@ -214,7 +209,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
           }}
         >
           <Box sx={{ px: 1.5 }}>
-            {isLoading && sessions.length === 0 ? (
+            {isLoading && conversations.length === 0 ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
                 <CircularProgress size={22} />
               </Box>
@@ -227,7 +222,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                   {error.message}
                 </Typography>
               </Box>
-            ) : filteredSessions.length === 0 ? (
+            ) : filteredConversations.length === 0 ? (
               <Box
                 sx={{
                   display: 'flex',
@@ -250,18 +245,17 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
               </Box>
             ) : (
               <Stack gap={0.25}>
-                {filteredSessions.map((session) => {
-                  const isEditing = editingId === session.thread_id;
-                  const isActive = activeThreadId === session.thread_id;
-                  const isOpening = isOpeningThreadId === session.thread_id;
-                  const displayTitle = session.title ?? 'New conversation';
+                {filteredConversations.map((conversation) => {
+                  const isActive = activeThreadId === conversation.thread_id;
+                  const isOpening = isOpeningThreadId === conversation.thread_id;
+                  const badge = statusLabel(conversation.last_status);
 
                   return (
                     <Box
-                      key={session.thread_id}
+                      key={conversation.thread_id}
                       onClick={() => {
-                        if (isEditing || isOpening) return;
-                        onSessionClick(session.thread_id);
+                        if (isOpening) return;
+                        onConversationClick(conversation.thread_id);
                       }}
                       sx={{
                         display: 'flex',
@@ -270,7 +264,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                         px: 1.5,
                         py: 1.25,
                         borderRadius: 2,
-                        cursor: isEditing ? 'default' : 'pointer',
+                        cursor: 'pointer',
                         background: isActive
                           ? alpha(theme.palette.primary.main, 0.1)
                           : 'transparent',
@@ -284,58 +278,44 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                       }}
                     >
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        {isEditing ? (
-                          <InputBase
-                            fullWidth
-                            autoFocus
-                            value={editValue}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => setEditValue(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                void commitEdit(session.thread_id);
-                              } else if (e.key === 'Escape') {
-                                e.preventDefault();
-                                cancelEdit();
-                              }
-                            }}
-                            inputProps={{ maxLength: 120 }}
-                            sx={{
-                              fontSize: 14,
-                              fontWeight: 500,
-                              px: 1,
-                              py: 0.25,
-                              borderRadius: 1,
-                              border: `1px solid ${theme.palette.primary.main}`,
-                              background: theme.palette.background.paper,
-                            }}
-                          />
-                        ) : (
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              fontSize: 14,
-                              fontWeight: 500,
-                              color: session.title ? 'text.primary' : 'text.disabled',
-                              lineHeight: 1.3,
-                              display: '-webkit-box',
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: 'vertical',
-                              overflow: 'hidden',
-                              fontStyle: session.title ? 'normal' : 'italic',
-                            }}
-                          >
-                            {displayTitle}
-                          </Typography>
-                        )}
                         <Typography
-                          variant="caption"
-                          sx={{ fontSize: 12, color: 'text.disabled', mt: 0.25, display: 'block' }}
+                          variant="body2"
+                          sx={{
+                            fontSize: 14,
+                            fontWeight: 500,
+                            color: 'text.primary',
+                            lineHeight: 1.3,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                          }}
                         >
-                          {relativeAge(session.updated_at)}
-                          {session.turn_count > 0 && ` · ${session.turn_count} turn${session.turn_count === 1 ? '' : 's'}`}
+                          {conversation.display_title}
                         </Typography>
+                        <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.25 }}>
+                          <Typography
+                            variant="caption"
+                            sx={{ fontSize: 12, color: 'text.disabled' }}
+                          >
+                            {relativeAge(conversation.updated_at)}
+                            {conversation.message_count > 0 && ` · ${conversation.message_count} msg${conversation.message_count === 1 ? '' : 's'}`}
+                          </Typography>
+                          {badge && (
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontSize: 10,
+                                fontWeight: 600,
+                                color: statusColor(conversation.last_status, theme),
+                                textTransform: 'uppercase',
+                                letterSpacing: 0.5,
+                              }}
+                            >
+                              {badge}
+                            </Typography>
+                          )}
+                        </Stack>
                       </Box>
 
                       <Stack
@@ -343,7 +323,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                         gap={0.25}
                         className="session-actions"
                         sx={{
-                          opacity: isEditing || isActive ? 1 : 0,
+                          opacity: isActive ? 1 : 0,
                           transition: 'opacity 0.15s',
                           flexShrink: 0,
                           pt: 0.25,
@@ -353,79 +333,24 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
                           <Box sx={{ px: 0.75, pt: 0.5 }}>
                             <CircularProgress size={14} />
                           </Box>
-                        ) : isEditing ? (
-                          <>
-                            <IconButton
-                              size="small"
-                              disabled={savingId === session.thread_id}
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                void commitEdit(session.thread_id);
-                              }}
-                              sx={{
-                                p: 0.5,
-                                color: 'success.main',
-                                '&:hover': { background: alpha(theme.palette.success.main, 0.08) },
-                              }}
-                            >
-                              {savingId === session.thread_id ? (
-                                <CircularProgress size={14} />
-                              ) : (
-                                <FontAwesomeIcon icon={faCheck as IconProp} style={{ fontSize: 14 }} />
-                              )}
-                            </IconButton>
-                            <IconButton
-                              size="small"
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                cancelEdit();
-                              }}
-                              sx={{
-                                p: 0.5,
-                                color: 'text.secondary',
-                                '&:hover': { background: alpha(theme.palette.text.primary, 0.06) },
-                              }}
-                            >
-                              <FontAwesomeIcon icon={faXmark as IconProp} style={{ fontSize: 14 }} />
-                            </IconButton>
-                          </>
                         ) : (
-                          <>
-                            <IconButton
-                              size="small"
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                startEdit(session);
-                              }}
-                              sx={{
-                                p: 0.5,
-                                color: 'text.secondary',
-                                '&:hover': {
-                                  color: 'info.main',
-                                  background: alpha(theme.palette.primary.main, 0.08),
-                                },
-                              }}
-                            >
-                              <FontAwesomeIcon icon={faPencil as IconProp} style={{ fontSize: 14 }} />
-                            </IconButton>
-                            <IconButton
-                              size="small"
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                onDeleteSession(session.thread_id);
-                              }}
-                              sx={{
-                                p: 0.5,
-                                color: 'text.secondary',
-                                '&:hover': {
-                                  color: 'error.main',
-                                  background: alpha(theme.palette.error.main, 0.08),
-                                },
-                              }}
-                            >
-                              <FontAwesomeIcon icon={faTrash as IconProp} style={{ fontSize: 14 }} />
-                            </IconButton>
-                          </>
+                          <IconButton
+                            size="small"
+                            onClick={(e: React.MouseEvent) => {
+                              e.stopPropagation();
+                              handleDelete(conversation.thread_id);
+                            }}
+                            sx={{
+                              p: 0.5,
+                              color: confirmDeleteId === conversation.thread_id ? 'error.main' : 'text.secondary',
+                              '&:hover': {
+                                color: 'error.main',
+                                background: alpha(theme.palette.error.main, 0.08),
+                              },
+                            }}
+                          >
+                            <FontAwesomeIcon icon={faTrash as IconProp} style={{ fontSize: 14 }} />
+                          </IconButton>
                         )}
                       </Stack>
                     </Box>
@@ -446,7 +371,7 @@ const RecentConversationsPanel: React.FC<RecentConversationsPanelProps> = ({
           }}
         >
           <Typography variant="caption" sx={{ fontSize: 12, color: 'text.disabled' }}>
-            {filteredSessions.length} conversation{filteredSessions.length !== 1 ? 's' : ''}
+            {filteredConversations.length} conversation{filteredConversations.length !== 1 ? 's' : ''}
           </Typography>
         </Box>
       </Box>

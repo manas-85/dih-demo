@@ -189,6 +189,12 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     bumpChatResetKey();
   }, []);
 
+  const handleConversationLoad = useCallback(() => {
+    setPlanHistory([]);
+    setPanelOpen(false);
+    setShowFullStepper(false);
+  }, []);
+
   // ========================================================================
   //  Render
   // ========================================================================
@@ -243,6 +249,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       }
       chatRef={chatRef}
       onTodosChange={handleTodosChange}
+      onConversationLoad={handleConversationLoad}
     />
   );
 };

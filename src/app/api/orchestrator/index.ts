@@ -26,37 +26,41 @@ export interface StreamChatParams {
   removeFailedSteps?: boolean;
 }
 
-// ---- Chat History types -----------------------------------------------------
+// ---- Conversation History types ---------------------------------------------
 
-export type ChatHistoryRole = 'user' | 'assistant' | 'assistant_confirmation';
+export type ConversationStatus = 'active' | 'awaiting_confirmation' | 'completed' | 'error';
 
-/** Message contract returned from `GET /chat/history/{thread_id}`. */
-export interface ChatHistoryMessage {
-  id: string;
-  role: ChatHistoryRole;
-  content: string;
-  turn_index: number;
-  created_at: string;
-}
-
-export interface ChatHistorySessionSummary {
+export interface ConversationSummary {
   thread_id: string;
-  /** Nullable because new sessions may not have an auto-generated title yet. */
-  title: string | null;
-  turn_count: number;
+  display_title: string;
+  execution_mode: 'copilot' | 'orchestrate';
+  message_count: number;
+  last_status: ConversationStatus;
   created_at: string;
   updated_at: string;
+  last_message_at: string;
 }
 
-export interface ChatHistoryListResponse {
-  sessions: ChatHistorySessionSummary[];
+export interface ConversationListResponse {
+  conversations: ConversationSummary[];
 }
 
-export interface ChatHistoryDetail extends ChatHistorySessionSummary {
-  /** Indicates whether title was manually edited by a user. */
-  title_manual: boolean;
-  /** Full ordered message list for the thread. */
-  messages: ChatHistoryMessage[];
+export interface HistoryMessageEntry {
+  type: 'user_message' | 'assistant_thinking' | 'assistant_message' | 'tool_call' | 'tool_result' | 'component';
+  content?: string;
+  truncated?: boolean;
+  name?: string;
+  args?: Record<string, unknown>;
+  call_id?: string;
+  block_id?: string;
+  props?: Record<string, unknown>;
+  message_id?: string | null;
+}
+
+export interface OlderMessagesResponse {
+  messages: HistoryMessageEntry[];
+  has_more: boolean;
+  next_before: number | null;
 }
 
 /** RFC 7807 error shape returned by the backend for non-SSE HTTP errors. */
@@ -207,7 +211,7 @@ class OrchestratorApi {
     }
   }
 
-  // ---- Chat history endpoints -------------------------------------------
+  // ---- Conversation history endpoints ------------------------------------
 
   private buildAuthHeaders(accessToken: string): Record<string, string> {
     return {
@@ -226,55 +230,106 @@ class OrchestratorApi {
     return new OrchestratorHttpError(detail ?? `HTTP ${response.status}`, response.status);
   }
 
-  async listChats(
+  async listConversations(
     accessToken: string,
-    limit = 50,
-  ): Promise<ChatHistoryListResponse> {
-    const res = await fetch(`${this.getBaseUrl()}/chat/history?limit=${limit}`, {
-      method: 'GET',
-      headers: this.buildAuthHeaders(accessToken),
-    });
+    limit = 20,
+    offset = 0,
+  ): Promise<ConversationListResponse> {
+    const res = await fetch(
+      `${this.getBaseUrl()}/conversations?limit=${limit}&offset=${offset}`,
+      { method: 'GET', headers: this.buildAuthHeaders(accessToken) },
+    );
     if (!res.ok) throw await this.parseError(res);
-    return (await res.json()) as ChatHistoryListResponse;
+    return (await res.json()) as ConversationListResponse;
   }
 
-  async getChat(
-    threadId: string,
+  async replayConversation(
+    conversationId: string,
     accessToken: string,
-  ): Promise<ChatHistoryDetail> {
-    const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
-      method: 'GET',
-      headers: this.buildAuthHeaders(accessToken),
-    });
-    if (!res.ok) throw await this.parseError(res);
-    return (await res.json()) as ChatHistoryDetail;
+    onEvent: (evt: OrchestratorSSEEvent) => void,
+    signal: AbortSignal,
+    limit = 20,
+  ): Promise<void> {
+    const connectController = new AbortController();
+    const timeoutId = setTimeout(
+      () => connectController.abort(new DOMException('Connection timed out after 30s', 'TimeoutError')),
+      CONNECTION_TIMEOUT_MS,
+    );
+    const onCallerAbort = () => connectController.abort(signal.reason);
+    if (signal.aborted) {
+      connectController.abort(signal.reason);
+    } else {
+      signal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+
+    try {
+      await fetchEventSource(
+        `${this.getBaseUrl()}/conversations/${encodeURIComponent(conversationId)}/history?limit=${limit}`,
+        {
+          method: 'GET',
+          headers: this.buildAuthHeaders(accessToken),
+          signal: connectController.signal,
+          openWhenHidden: true,
+
+          async onopen(response) {
+            clearTimeout(timeoutId);
+            if (response.ok) return;
+            let problem: ProblemDetail = {};
+            try { problem = (await response.json()) as ProblemDetail; } catch { /* ignore */ }
+            const fallback = problem.detail ?? problem.title ?? problem.message;
+            throw new OrchestratorHttpError(fallback ?? `HTTP ${response.status}`, response.status);
+          },
+
+          onmessage(ev) {
+            if (!ev.event || !ev.data) return;
+            try {
+              onEvent({ event: ev.event, data: JSON.parse(ev.data) });
+            } catch {
+              console.warn('[orchestrator] Failed to parse replay SSE event data:', ev.data);
+            }
+          },
+
+          onerror(err) {
+            throw err;
+          },
+        },
+      );
+    } catch (err) {
+      if (connectController.signal.aborted && !signal.aborted) {
+        throw new Error('Connection timed out after 30s');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
+      signal.removeEventListener('abort', onCallerAbort);
+    }
   }
 
-  async renameChat(
-    threadId: string,
-    title: string,
+  async getOlderMessages(
+    conversationId: string,
+    before: number,
     accessToken: string,
-  ): Promise<ChatHistorySessionSummary> {
-    const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
-      method: 'PATCH',
-      headers: {
-        ...this.buildAuthHeaders(accessToken),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ title }),
-    });
+    limit = 20,
+  ): Promise<OlderMessagesResponse> {
+    const res = await fetch(
+      `${this.getBaseUrl()}/conversations/${encodeURIComponent(conversationId)}/messages?before=${before}&limit=${limit}`,
+      { method: 'GET', headers: this.buildAuthHeaders(accessToken) },
+    );
     if (!res.ok) throw await this.parseError(res);
-    return (await res.json()) as ChatHistorySessionSummary;
+    return (await res.json()) as OlderMessagesResponse;
   }
 
-  async deleteChat(
-    threadId: string,
+  async deleteConversation(
+    conversationId: string,
     accessToken: string,
   ): Promise<void> {
-    const res = await fetch(`${this.getBaseUrl()}/chat/history/${encodeURIComponent(threadId)}`, {
-      method: 'DELETE',
-      headers: this.buildAuthHeaders(accessToken),
-    });
+    const res = await fetch(
+      `${this.getBaseUrl()}/conversations/${encodeURIComponent(conversationId)}`,
+      { method: 'DELETE', headers: this.buildAuthHeaders(accessToken) },
+    );
+    if (res.status === 409) {
+      throw new OrchestratorHttpError('Conversation is active — try again in a moment', 409);
+    }
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
   }
 

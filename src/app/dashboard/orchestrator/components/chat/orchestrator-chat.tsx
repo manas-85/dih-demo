@@ -6,14 +6,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
 import {
-  useChatHistoryList,
-  useOpenChat,
-  useRenameChat,
-  useDeleteChat,
-  useInvalidateChatHistory,
+  useConversationList,
+  useDeleteConversation,
+  useInvalidateConversations,
 } from '../../hooks/use-chat-history';
 import type { ChatMessage, ExecutionMode, TodoItem } from '../../types/orchestrator';
-import type { ChatHistoryMessage } from '@/app/api/orchestrator';
 import PromptInput, { type PromptInputHandle } from './prompt-input';
 import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
 import UserBubble from './user-bubble';
@@ -23,18 +20,6 @@ import RecentConversationsPanel from '../panels/recent-conversations-panel';
 import OrchestratorContextPanel from '../panels/orchestrator-context-panel';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
-
-/** Map a backend chat history message to the UI ChatMessage shape. */
-// Map backend history message → UI ChatMessage.
-function historyToChatMessage(m: ChatHistoryMessage): ChatMessage {
-  const role: ChatMessage['role'] = m.role === 'user' ? 'user' : 'assistant';
-  return {
-    id: m.id,
-    role,
-    content: m.content,
-    timestamp: new Date(m.created_at),
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Extracted sub-component — stable reference for AssistantBubble.inlineExtra
@@ -200,6 +185,9 @@ export interface OrchestratorChatProps {
    *  Parents that remount this component should persist the value and pass
    *  it back via `initialExecutionMode` so the mode survives resets. */
   onExecutionModeChange?: (mode: ExecutionMode) => void;
+  /** Called when a conversation is loaded from history. Parent should clear
+   *  any plan-related state (plan history, stepper, context panel). */
+  onConversationLoad?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -242,6 +230,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   onToolResult,
   onTodosChange,
   onExecutionModeChange,
+  onConversationLoad,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -272,6 +261,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     clearQueue,
     selectDisambiguation,
     resetConversation,
+    replayConversation,
     loadChat,
   } = useOrchestratorChat({
     initialExecutionMode,
@@ -383,16 +373,12 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     }
   }, [panelOpen, isPanelControlled, onContextPanelOpenChange]);
 
-  const historyQuery = useChatHistoryList(showHistory);
-  const openChatMutation = useOpenChat();
-  const renameMutation = useRenameChat();
-  const deleteMutation = useDeleteChat();
-  const invalidateHistory = useInvalidateChatHistory();
+  const historyQuery = useConversationList(showHistory);
+  const deleteMutation = useDeleteConversation();
+  const invalidateHistory = useInvalidateConversations();
 
-  const historySessions = historyQuery.data?.sessions ?? [];
+  const historyConversations = historyQuery.data?.conversations ?? [];
 
-  // Refetch history when the active conversation id changes or streaming ends
-  // (the backend saves after the SSE `done` event, fire-and-forget).
   const lastRefetchedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!showHistory) return;
@@ -400,42 +386,28 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     if (!conversationId) return;
     if (lastRefetchedIdRef.current === conversationId && historyQuery.dataUpdatedAt > 0) return;
     lastRefetchedIdRef.current = conversationId;
-    // 800ms debounce: the backend needs time to commit the conversation to the
-    // database after the SSE stream closes. Refetching immediately would return
-    // stale data, so we wait briefly before invalidating the history cache.
     const t = setTimeout(() => invalidateHistory(), 800);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps — `invalidateHistory`
-    // is intentionally excluded: it is a stable callback from React Query's
-    // `useQueryClient` and including it would cause unnecessary re-fires of this
-    // effect on every render cycle without changing behaviour.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, isStreaming, showHistory]);
 
-  const deleteSession = useCallback(
+  const [replayingThreadId, setReplayingThreadId] = useState<string | null>(null);
+
+  const deleteConversation = useCallback(
     (threadId: string) => {
       deleteMutation.mutate(threadId);
     },
     [deleteMutation],
   );
 
-  const renameSession = useCallback(
-    async (threadId: string, title: string) => {
-      await renameMutation.mutateAsync({ threadId, title });
-    },
-    [renameMutation],
-  );
-
-  const handleSessionClick = useCallback(
+  const handleConversationClick = useCallback(
     (threadId: string) => {
-      openChatMutation.mutate(threadId, {
-        onSuccess: (detail) => {
-          const chatMessages = detail.messages.map(historyToChatMessage);
-          loadChat(chatMessages, detail.thread_id);
-          setHistoryOpen(false);
-        },
-      });
+      setReplayingThreadId(threadId);
+      setHistoryOpen(false);
+      onConversationLoad?.();
+      replayConversation(threadId).finally(() => setReplayingThreadId(null));
     },
-    [loadChat, openChatMutation],
+    [replayConversation, onConversationLoad],
   );
 
   // ---- Auto-scroll --------------------------------------------------------
@@ -970,17 +942,14 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         <RecentConversationsPanel
           open={historyOpen}
           theme={theme}
-          sessions={historySessions}
+          conversations={historyConversations}
           activeThreadId={conversationId}
           isLoading={historyQuery.isLoading}
-          isOpeningThreadId={
-            openChatMutation.isPending ? (openChatMutation.variables ?? null) : null
-          }
+          isOpeningThreadId={replayingThreadId}
           error={historyQuery.error as Error | null}
           onClose={toggleHistory}
-          onDeleteSession={deleteSession}
-          onRenameSession={renameSession}
-          onSessionClick={handleSessionClick}
+          onDeleteConversation={deleteConversation}
+          onConversationClick={handleConversationClick}
         />
       )}
     </Box>
