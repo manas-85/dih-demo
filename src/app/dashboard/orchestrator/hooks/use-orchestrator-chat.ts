@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
-import type { OrchestratorSSEEvent } from '@/app/api/orchestrator';
+import type { ChatAttachment, OrchestratorSSEEvent } from '@/app/api/orchestrator';
 import type {
   ChatBlock,
   ChatMessage,
@@ -378,12 +378,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       execMode,
       signal,
       onEvent,
+      attachments,
     }: {
       message: string;
       conversationId: string | null;
       execMode: ExecutionMode;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
+      attachments?: ChatAttachment[];
     }) => {
       const { token } = useAuthStore.getState();
       if (!token) throw new Error('Not authenticated');
@@ -394,6 +396,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           conversationId: convId,
           accessToken: token,
           executionMode: execMode,
+          attachments,
         },
         (raw) => {
           const typed = toSSEEvent(raw);
@@ -458,11 +461,17 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
    * reprompt attempts so the UI can enforce the backend's max-3 limit.
    */
   const sendMessage = useCallback(
-    (text: string) => {
+    (text: string, attachments?: ChatAttachment[]) => {
       // Block sends while the rate-limit countdown is active.
       if (rateLimitRetryAfter > 0) return;
 
       // Queue the message if a response is still streaming (FIFO).
+      // Note: queued messages do NOT carry attachments — by the time the
+      // queue drains the upload state has already been cleared. Attachments
+      // are only meaningful on the *first* turn of a chat session anyway;
+      // subsequent turns rely on the LangGraph checkpoint to retain the
+      // document content. Users who want to attach to a queued message
+      // should wait for the current turn to finish.
       if (isStreamingRef.current) {
         if (queuedMessagesRef.current.length >= MAX_QUEUED_MESSAGES) return;
         queuedMessagesRef.current = [...queuedMessagesRef.current, text];
@@ -475,6 +484,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         role: 'user',
         content: text,
         timestamp: new Date(),
+        ...(attachments && attachments.length > 0
+          ? { attachmentFilenames: attachments.map((a) => a.filename) }
+          : {}),
       };
 
       const assistantId = generateId();
@@ -525,6 +537,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         execMode: executionModeRef.current,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
+        attachments,
       });
     },
     [handleEvent, rateLimitRetryAfter, chatMutation],

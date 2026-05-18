@@ -246,6 +246,8 @@ export interface ChatMessage {
   interrupted?: boolean;
   /** When set, this message is a plan-action hint rendered as italic text on the right side. */
   planAction?: 'confirmed' | 'cancelled';
+  /** Filenames attached to a user message, for display in the chat bubble. */
+  attachmentFilenames?: string[];
 }
 
 // ── SSE Event Discriminated Union ─────────────────────────────────
