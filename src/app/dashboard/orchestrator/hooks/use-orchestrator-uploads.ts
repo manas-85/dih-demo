@@ -30,6 +30,14 @@ export interface PendingAttachment {
 export const MAX_ATTACHMENTS = 2;
 export const ATTACH_LIMIT_MESSAGE = `Maximum ${MAX_ATTACHMENTS} files allowed`;
 
+export const FILE_TYPE_META: Record<string, { color: string; label: string }> = {
+  xlsx: { color: '#4CAF50', label: 'Spreadsheet' },
+  xls: { color: '#4CAF50', label: 'Spreadsheet' },
+  csv: { color: '#4CAF50', label: 'Spreadsheet' },
+  docx: { color: '#2196F3', label: 'Document' },
+  doc: { color: '#2196F3', label: 'Document' },
+};
+
 export interface UseOrchestratorUploadsApi {
   attachments: PendingAttachment[];
   /** True while at least one upload is in 'queued' or 'uploading'. */

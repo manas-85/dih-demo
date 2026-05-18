@@ -3,15 +3,8 @@
 import React from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
 import type { ExecutionMode } from '../../types/orchestrator';
+import { FILE_TYPE_META } from '../../hooks/use-orchestrator-uploads';
 import { FileIcon } from '@/components/file-icon';
-
-const FILE_TYPE_META: Record<string, { color: string; label: string }> = {
-  xlsx: { color: '#4CAF50', label: 'Spreadsheet' },
-  xls: { color: '#4CAF50', label: 'Spreadsheet' },
-  csv: { color: '#4CAF50', label: 'Spreadsheet' },
-  docx: { color: '#2196F3', label: 'Document' },
-  doc: { color: '#2196F3', label: 'Document' },
-};
 
 interface UserBubbleProps {
   content: string;

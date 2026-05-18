@@ -31,7 +31,7 @@ import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconDefinition, IconProp } from '@fortawesome/fontawesome-svg-core';
 import { useCarousel } from 'src/app/dashboard/augment-ai/hooks/use-carousel';
 import type { ExecutionMode } from '../../types/orchestrator';
-import { ATTACH_LIMIT_MESSAGE, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
+import { ATTACH_LIMIT_MESSAGE, FILE_TYPE_META, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import { FileIcon } from '@/components/file-icon';
 
@@ -44,13 +44,6 @@ export interface Suggestion {
   actionValue?: string;
 }
 
-const FILE_TYPE_META: Record<string, { color: string; label: string }> = {
-  xlsx: { color: '#4CAF50', label: 'Spreadsheet' },
-  xls: { color: '#4CAF50', label: 'Spreadsheet' },
-  csv: { color: '#4CAF50', label: 'Spreadsheet' },
-  docx: { color: '#2196F3', label: 'Document' },
-  doc: { color: '#2196F3', label: 'Document' },
-};
 
 interface LandingAttachmentCardProps {
   attachment: PendingAttachment;
