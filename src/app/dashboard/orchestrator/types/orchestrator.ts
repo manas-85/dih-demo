@@ -61,6 +61,9 @@ export interface ConfirmationEventData {
   title?: string;
   fields?: ConfirmationField[];
   tool_calls: ToolCall[];
+  /** Server-computed remaining seconds before this confirmation expires.
+   *  0 = already expired. Absent on older server builds (fall back to 5 min). */
+  expires_in_seconds?: number;
 }
 
 export interface DisambiguationOption {

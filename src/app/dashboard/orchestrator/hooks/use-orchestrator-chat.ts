@@ -269,14 +269,19 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'confirmation': {
-          replayGroupRef.current = { bubbleId: null, messageId: null };
-          const expiresAt = Date.now() + CONFIRMATION_TTL_MS;
+          const conf = evt.data as ConfirmationEventData;
+          const ttlMs = conf.expires_in_seconds !== undefined
+            ? conf.expires_in_seconds * 1000
+            : CONFIRMATION_TTL_MS;
+          const expiresAt = Date.now() + ttlMs;
           unclearAttemptsRef.current = 0;
           updateAssistant((msg) => ({
             ...msg,
-            confirmation: evt.data as ConfirmationEventData,
+            confirmation: conf,
             confirmationExpiresAt: expiresAt,
           }));
+          // Do NOT reset replayGroupRef here — done immediately follows and
+          // needs the same bubble target to apply requiresConfirmation.
           break;
         }
         case 'disambiguation': {
@@ -427,7 +432,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'done': {
-          replayGroupRef.current = { bubbleId: null, messageId: null };
           const done = evt.data as DoneEventData;
           conversationIdRef.current = done.conversation_id;
           setConversationId(done.conversation_id);
@@ -451,6 +455,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             interrupted: wasCancelled ? true : msg.interrupted,
             requiresConfirmation: done.requires_confirmation,
           }));
+          replayGroupRef.current = { bubbleId: null, messageId: null };
           break;
         }
       }
