@@ -1,7 +1,20 @@
 'use client';
 
 import React, { useRef, useEffect, useCallback, useState, useImperativeHandle, useMemo } from 'react';
-import { Box, Typography, Button, IconButton, alpha, useTheme, useMediaQuery, type Theme } from '@mui/material';
+import {
+  Box,
+  Typography,
+  Button,
+  IconButton,
+  Dialog,
+  DialogContent,
+  DialogActions,
+  TextField,
+  alpha,
+  useTheme,
+  useMediaQuery,
+  type Theme,
+} from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
@@ -16,10 +29,12 @@ import LandingHero, { type Suggestion as LandingSuggestion } from './landing-her
 import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
-import RecentConversationsPanel from '../panels/recent-conversations-panel';
-import OrchestratorContextPanel from '../panels/orchestrator-context-panel';
+import OrchestratorContextPanel, { type PanelTab } from '../panels/orchestrator-context-panel';
+import AllChatsView from '../panels/all-chats-view';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
+
+const SIDE_PANEL_WIDTH = 400;
 
 // ---------------------------------------------------------------------------
 // Extracted sub-component — stable reference for AssistantBubble.inlineExtra
@@ -349,29 +364,51 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     [sendMessage, onUserInteract],
   );
 
-  // ---- History state (only when showHistory is true) ----------------------
-
-  const [historyOpen, setHistoryOpen] = useState(false);
-
-  const toggleHistory = useCallback(() => {
-    setHistoryOpen((prev) => !prev);
-  }, []);
-
   // ---- Context panel open state (supports controlled + uncontrolled) ------
 
   const [uncontrolledPanelOpen, setUncontrolledPanelOpen] = useState(defaultContextPanelOpen);
   const isPanelControlled = contextPanelOpen !== undefined;
   const panelOpen = isPanelControlled ? contextPanelOpen! : uncontrolledPanelOpen;
 
-  const toggleContextPanel = useCallback(() => {
-    const next = !panelOpen;
+  const [activeTab, setActiveTab] = useState<PanelTab>('context');
+  const [showAllChats, setShowAllChats] = useState(false);
+
+  const closeContextPanel = useCallback(() => {
     if (isPanelControlled) {
-      onContextPanelOpenChange?.(next);
+      onContextPanelOpenChange?.(false);
     } else {
-      setUncontrolledPanelOpen(next);
-      onContextPanelOpenChange?.(next);
+      setUncontrolledPanelOpen(false);
+      onContextPanelOpenChange?.(false);
     }
-  }, [panelOpen, isPanelControlled, onContextPanelOpenChange]);
+  }, [isPanelControlled, onContextPanelOpenChange]);
+
+  const openContextPanel = useCallback(() => {
+    if (isPanelControlled) {
+      onContextPanelOpenChange?.(true);
+    } else {
+      setUncontrolledPanelOpen(true);
+      onContextPanelOpenChange?.(true);
+    }
+  }, [isPanelControlled, onContextPanelOpenChange]);
+
+  const toggleContextPanel = useCallback(() => {
+    if (panelOpen) {
+      closeContextPanel();
+    } else {
+      if (messages.length === 0) setActiveTab('chat');
+      openContextPanel();
+    }
+  }, [panelOpen, closeContextPanel, openContextPanel, messages.length]);
+
+  // Auto-open panel on context tab when todos first appear
+  const prevTodosLenRef = useRef(0);
+  useEffect(() => {
+    if (prevTodosLenRef.current === 0 && todos.length > 0) {
+      setActiveTab('context');
+      openContextPanel();
+    }
+    prevTodosLenRef.current = todos.length;
+  }, [todos.length, openContextPanel]);
 
   const historyQuery = useConversationList(showHistory);
   const deleteMutation = useDeleteConversation();
@@ -403,12 +440,19 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const handleConversationClick = useCallback(
     (threadId: string) => {
       setReplayingThreadId(threadId);
-      setHistoryOpen(false);
+      setShowAllChats(false);
       onConversationLoad?.();
       replayConversation(threadId).finally(() => setReplayingThreadId(null));
     },
     [replayConversation, onConversationLoad],
   );
+
+  const handleOpenAllChats = useCallback(() => setShowAllChats(true), []);
+
+  const handleNewChatFromAllChats = useCallback(() => {
+    setShowAllChats(false);
+    resetConversation();
+  }, [resetConversation]);
 
   // ---- Auto-scroll --------------------------------------------------------
 
@@ -500,6 +544,37 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   const hasMessages = messages.length > 0;
 
+  const activeConversationTitle = useMemo(() => {
+    if (!conversationId) return null;
+    const match = historyConversations.find((c) => c.thread_id === conversationId);
+    return match?.display_title ?? null;
+  }, [conversationId, historyConversations]);
+
+  // ---- Rename conversation --------------------------------------------------
+  const [renameDialogOpen, setRenameDialogOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+
+  const handleOpenRenameDialog = useCallback(() => {
+    setRenameValue(activeConversationTitle ?? '');
+    setRenameDialogOpen(true);
+  }, [activeConversationTitle]);
+
+  const handleSaveRename = useCallback(() => {
+    // TODO: call rename API when available
+    setRenameDialogOpen(false);
+  }, []);
+
+  const handleInlineRename = useCallback((_newTitle: string) => {
+    // TODO: call rename API when available
+  }, []);
+
+  // ---- Delete from toolbar menu -------------------------------------------
+  const handleDeleteFromToolbar = useCallback(() => {
+    if (!conversationId) return;
+    deleteConversation(conversationId);
+    resetConversation();
+  }, [conversationId, deleteConversation, resetConversation]);
+
   const activeConfirmationId = useMemo(() => {
     if (!requiresConfirmation) return null;
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -556,34 +631,49 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             ChatToolbar. The wizard injects its own toolbar here so the
             drawer (rendered as a sibling below) spans the full parent height
             instead of starting below a full-width toolbar row. */}
-        {toolbarSlot
-          ? toolbarSlot
-          : showToolbar && (
-              <ChatToolbar
-                theme={theme}
-                messagesRemaining={messagesRemaining}
-                quotaColor={quotaColor}
-                onToggleHistory={toggleHistory}
-                isHistoryOpen={historyOpen}
-                hideHistory={!showHistory}
-                hideQuota={hideQuota}
-                executionMode={
-                  executionModeInToolbar ? executionMode : undefined
-                }
-                onExecutionModeChange={
-                  executionModeInToolbar ? setExecutionMode : undefined
-                }
-                executionModeLocked={isStreaming}
-                onClose={onClose}
-                onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
-                isContextPanelOpen={panelOpen}
-                onReset={onReset ? () => onReset(resetConversation) : undefined}
-                resetTooltip={resetTooltip}
-              />
-            )}
+        {!showAllChats && (
+          toolbarSlot
+            ? toolbarSlot
+            : showToolbar && (
+                <ChatToolbar
+                  theme={theme}
+                  messagesRemaining={messagesRemaining}
+                  quotaColor={quotaColor}
+                  hideQuota={hideQuota}
+                  executionMode={
+                    executionModeInToolbar ? executionMode : undefined
+                  }
+                  onExecutionModeChange={
+                    executionModeInToolbar ? setExecutionMode : undefined
+                  }
+                  executionModeLocked={isStreaming}
+                  conversationTitle={activeConversationTitle}
+                  onRenameConversation={handleInlineRename}
+                  onOpenRenameDialog={handleOpenRenameDialog}
+                  onDeleteConversation={handleDeleteFromToolbar}
+                  onClose={onClose}
+                  onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
+                  isContextPanelOpen={panelOpen}
+                  onReset={onReset && hasMessages ? () => onReset(resetConversation) : undefined}
+                  resetTooltip={resetTooltip}
+                />
+              )
+        )}
 
-        {/* Content — landing or chat */}
-        {!hasMessages && !isStreaming ? (
+        {/* Content — All Chats view, landing, or chat */}
+        {showAllChats ? (
+          <AllChatsView
+            theme={theme}
+            conversations={historyConversations}
+            activeThreadId={conversationId}
+            isLoading={historyQuery.isLoading}
+            isOpeningThreadId={replayingThreadId}
+            error={historyQuery.error as Error | null}
+            onNewChat={handleNewChatFromAllChats}
+            onDeleteConversation={deleteConversation}
+            onConversationClick={handleConversationClick}
+          />
+        ) : !hasMessages && !isStreaming ? (
           showLandingHero ? (
             <LandingHero
               onSubmit={handleSubmit}
@@ -920,38 +1010,82 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         )}
       </Box>
 
-      {/* Orchestrator context panel — generic container. Toggled by the
-          toolbar's sidebar button (or externally via contextPanelOpen prop).
-          Callers inject their domain UI via `contextPanelExtra`. */}
+      {/* Unified side panel — Chat (history) and Context (plan) tabs */}
       {showContextPanel && (
         <OrchestratorContextPanel
           open={panelOpen}
           theme={theme}
           todos={todos}
           title={contextPanelTitle}
+          width={SIDE_PANEL_WIDTH}
           extraContent={contextPanelExtra}
           extraContentTitle={contextPanelExtraTitle}
           hideTodoSection={hideContextPanelTodos}
           onClearFailed={hasFailed ? handleClearFailed : undefined}
           isClearingFailed={isClearingFailed}
-        />
-      )}
-
-      {/* Right-side recent conversations panel */}
-      {showHistory && (
-        <RecentConversationsPanel
-          open={historyOpen}
-          theme={theme}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          hideChatTab={!showHistory}
+          disableContextTab={messages.length === 0}
           conversations={historyConversations}
           activeThreadId={conversationId}
-          isLoading={historyQuery.isLoading}
+          isLoadingConversations={historyQuery.isLoading}
           isOpeningThreadId={replayingThreadId}
-          error={historyQuery.error as Error | null}
-          onClose={toggleHistory}
+          conversationsError={historyQuery.error as Error | null}
+          onNewChat={handleNewChatFromAllChats}
+          onAllChats={handleOpenAllChats}
+          isAllChatsActive={showAllChats}
           onDeleteConversation={deleteConversation}
           onConversationClick={handleConversationClick}
         />
       )}
+
+      {/* Rename conversation dialog */}
+      <Dialog
+        open={renameDialogOpen}
+        onClose={() => setRenameDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
+      >
+        <DialogContent sx={{ pb: 1.5 }}>
+          <Typography sx={{ fontSize: 16, fontWeight: 600, mb: 2 }}>
+            Rename chat
+          </Typography>
+          <TextField
+            fullWidth
+            autoFocus
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && renameValue.trim()) handleSaveRename();
+            }}
+            InputProps={{
+              sx: { borderRadius: 2, fontSize: 14 },
+            }}
+            inputProps={{
+              sx: { py: 1.5, px: 1.75 },
+            }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button
+            onClick={() => setRenameDialogOpen(false)}
+            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 14, color: 'text.primary' }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disableElevation
+            disabled={!renameValue.trim()}
+            onClick={handleSaveRename}
+            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 14, borderRadius: 2, px: 3 }}
+          >
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

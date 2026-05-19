@@ -191,7 +191,6 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
 
   const handleConversationLoad = useCallback(() => {
     setPlanHistory([]);
-    setPanelOpen(false);
     setShowFullStepper(false);
   }, []);
 
@@ -208,7 +207,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       hideQuota
       executionModeInToolbar
       onReset={handleReset}
-      resetTooltip="Reset"
+      resetTooltip="New chat"
       showHistory={showHistory}
       showLandingHero
       landingHeadline={landingHeadline}
@@ -217,7 +216,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       background={background}
       contextPanelOpen={!isMobile && panelOpen}
       onContextPanelOpenChange={setPanelOpen}
-      contextPanelTitle="Steps to follow"
+      contextPanelTitle="Work Stream"
       hideContextPanelTodos
       contextPanelConfirmLabel="Execute"
       contextPanelCancelLabel="Cancel"
@@ -233,7 +232,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                 lineHeight: 1.6,
               }}
             >
-              Each step will appear here as the orchestrator works through your request.
+              Steps will stream in as work progresses.
             </Typography>
           </Box>
         ) : (
