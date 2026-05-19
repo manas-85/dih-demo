@@ -8,7 +8,6 @@ import {
   orchestratorApi,
   type ConversationListResponse,
   type ConversationSummary,
-  type OlderMessagesResponse,
 } from '@/app/api/orchestrator';
 
 // ── Query Key & Auth ──────────────────────────────────────
@@ -51,16 +50,6 @@ export function useDeleteConversation() {
           conversations: prev.conversations.filter((c) => c.thread_id !== conversationId),
         };
       });
-    },
-  });
-}
-
-export function useOlderMessages() {
-  return useMutation<OlderMessagesResponse, Error, { conversationId: string; before: number; limit?: number }>({
-    mutationKey: ['orchestrator', 'conversations', 'older-messages'],
-    mutationFn: async ({ conversationId, before, limit }) => {
-      const { token } = await getAuth();
-      return orchestratorApi.getOlderMessages(conversationId, before, token, limit);
     },
   });
 }

@@ -139,12 +139,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   /** Canonical orchestrate todo list — backend replaces wholesale on each todo_update. */
   const [todos, setTodos] = useState<TodoItem[]>([]);
 
-  /** Scroll-up cursor for paginating older messages in replayed conversations. */
-  const [tailStartIndex, setTailStartIndex] = useState<number | null>(null);
-
-  /** Total message count for the current conversation (from replay done event). */
-  const [totalMessageCount, setTotalMessageCount] = useState<number | null>(null);
-
   /** Whether a clear-failed-steps request is in flight. */
   const [isClearingFailed, setIsClearingFailed] = useState(false);
 
@@ -218,12 +212,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       fullReplyRef: { current: string },
       updateAssistant: AssistantUpdater,
     ) => {
-      if (evt.event === 'token') {
-        console.debug('[SSE] token chunk:', evt.data.content);
-      } else {
-        // Logs all non-token SSE events for debugging (tokens are too noisy).
-        // TODO: gate behind process.env.NODE_ENV === 'development' in production.
-        console.log(`[SSE] ${evt.event}`, evt.data);
+      if (process.env.NODE_ENV !== 'production') {
+        if (evt.event === 'token') {
+          console.debug('[SSE] token chunk:', evt.data.content);
+        } else {
+          console.log(`[SSE] ${evt.event}`, evt.data);
+        }
       }
 
       switch (evt.event) {
@@ -445,12 +439,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           if (done.execution_mode) {
             setExecutionMode(done.execution_mode);
             executionModeRef.current = done.execution_mode;
-          }
-          if (done.tail_start_index !== undefined) {
-            setTailStartIndex(done.tail_start_index);
-          }
-          if (done.total_message_count !== undefined) {
-            setTotalMessageCount(done.total_message_count);
           }
 
           const wasCancelled = done.interrupt_type === 'cancelled';
@@ -894,8 +882,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setMessagesRemaining(null);
     setConversationBusy(false);
     setTodos([]);
-    setTailStartIndex(null);
-    setTotalMessageCount(null);
   }, []);
 
   /**
@@ -922,8 +908,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setHasDisambiguation(false);
       setConversationBusy(false);
       setTodos([]);
-      setTailStartIndex(null);
-      setTotalMessageCount(null);
       replayGroupRef.current = { bubbleId: null, messageId: null };
 
       const fullReplyRef = { current: '' };
@@ -1008,8 +992,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setHasDisambiguation(false);
     setConversationBusy(false);
     setTodos([]);
-    setTailStartIndex(null);
-    setTotalMessageCount(null);
   }, []);
 
   // ── Public API ───────────────────────────────────────────
@@ -1026,8 +1008,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     executionMode,
     setExecutionMode,
     todos,
-    tailStartIndex,
-    totalMessageCount,
     queuedMessages,
     clearQueue,
     sendMessage,
