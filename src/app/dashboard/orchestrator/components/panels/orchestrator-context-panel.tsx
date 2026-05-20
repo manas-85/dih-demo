@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import {
   Box,
   Typography,
   Button,
-  IconButton,
-  InputBase,
+  TextField,
+  InputAdornment,
   CircularProgress,
   alpha,
   type Theme,
@@ -24,16 +24,16 @@ import {
   faMagnifyingGlass,
   faPlay,
   faPlus,
-  faTrash,
   faXmark,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
+import { ALL_CHATS_MENU_PROPS, buildConversationMenuItems } from './conversation-menu-utils';
 import type { TodoItem, TodoStatus } from '../../types/orchestrator';
 import type { ConversationSummary } from '@/app/api/orchestrator';
+import { SIDE_PANEL_WIDTH } from '../chat/orchestrator-chat';
 
 /** Module: OrchestratorContextPanel — unified side panel with {Chat | Context} tab toggle. Chat tab shows conversation history; Context tab shows the live orchestrator plan (todo list) and caller-supplied extra content. */
-
-const PANEL_WIDTH = 400;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -46,16 +46,19 @@ function relativeAge(iso: string): string {
   const s = Math.floor(diff / 1000);
   if (s < 60) return 'just now';
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return `${m} minute${m !== 1 ? 's' : ''} ago`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return `${h} hour${h !== 1 ? 's' : ''} ago`;
   const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
+  if (d === 1) return 'yesterday';
+  if (d < 7) return `${d} days ago`;
   const w = Math.floor(d / 7);
-  if (w < 5) return `${w}w ago`;
+  if (w === 1) return 'last week';
+  if (w < 5) return `${w} weeks ago`;
   const mo = Math.floor(d / 30);
-  if (mo < 12) return `${mo}mo ago`;
-  return `${Math.floor(d / 365)}y ago`;
+  if (mo < 12) return `${mo} month${mo !== 1 ? 's' : ''} ago`;
+  const y = Math.floor(d / 365);
+  return `${y} year${y !== 1 ? 's' : ''} ago`;
 }
 
 // ---------------------------------------------------------------------------
@@ -98,6 +101,8 @@ export interface OrchestratorContextPanelProps {
   onAllChats?: () => void;
   isAllChatsActive?: boolean;
   onDeleteConversation?: (threadId: string) => void;
+  onRenameConversation?: (threadId: string) => void;
+  onStarConversation?: (threadId: string) => void;
   onConversationClick?: (threadId: string) => void;
 }
 
@@ -209,7 +214,7 @@ const TodoRow: React.FC<{
       <Box sx={{ flex: 1, minWidth: 0, pb: isLast ? 0 : 1.5 }}>
         <Typography
           sx={{
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: isActive ? 600 : 500,
             lineHeight: 1.4,
             color: isCancelled ? 'text.disabled' : 'text.primary',
@@ -222,7 +227,7 @@ const TodoRow: React.FC<{
         <Typography
           sx={{
             mt: 0.25,
-            fontSize: 11,
+            fontSize: 14,
             fontWeight: 500,
             color,
             textTransform: 'uppercase',
@@ -246,9 +251,7 @@ const EmptyState: React.FC<{ theme: Theme }> = ({ theme }) => (
     sx={{
       display: 'flex',
       flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      textAlign: 'center',
+      alignItems: 'flex-start',
       py: 4,
       px: 2,
       color: theme.palette.text.secondary,
@@ -258,10 +261,10 @@ const EmptyState: React.FC<{ theme: Theme }> = ({ theme }) => (
       icon={faCircleCheck as IconProp}
       style={{ fontSize: 24, opacity: 0.4, marginBottom: 8 }}
     />
-    <Typography sx={{ fontSize: 13, fontWeight: 500 }}>
+    <Typography sx={{ fontSize: 14, fontWeight: 500 }}>
       No plan yet
     </Typography>
-    <Typography sx={{ fontSize: 12, mt: 0.5, opacity: 0.7 }}>
+    <Typography sx={{ fontSize: 14, mt: 0.5, opacity: 0.7 }}>
       Switch to Orchestrate and ask the assistant to plan a task. Steps will appear here.
     </Typography>
   </Box>
@@ -289,12 +292,12 @@ const TabToggle: React.FC<{
     <Box
       sx={{
         display: 'flex',
-        gap: 0.5,
-        p: 0.5,
-        borderRadius: 1.5,
+        gap: 0.375,
+        p: 0.375,
+        borderRadius: 1.25,
         background: theme.palette.mode === 'dark'
-          ? alpha(theme.palette.common.white, 0.06)
-          : alpha(theme.palette.common.black, 0.04),
+          ? alpha(theme.palette.common.white, 0.05)
+          : alpha(theme.palette.common.black, 0.06),
       }}
     >
       {tabs.map((tab) => {
@@ -310,27 +313,27 @@ const TabToggle: React.FC<{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 0.75,
+              gap: 0.625,
               borderRadius: 1,
               cursor: isDisabled ? 'default' : 'pointer',
               fontSize: 14,
               fontWeight: 600,
               transition: 'all 0.15s ease',
               opacity: isDisabled ? 0.4 : 1,
-              color: isSelected && !isDisabled ? theme.palette.primary.main : 'text.disabled',
+              color: isSelected && !isDisabled ? theme.palette.text.primary : 'text.disabled',
               background: isSelected && !isDisabled ? theme.palette.background.paper : 'transparent',
               boxShadow: isSelected && !isDisabled
-                ? `0 1px 3px ${alpha(theme.palette.common.black, 0.08)}`
+                ? `0 1px 2px ${alpha(theme.palette.common.black, 0.06)}`
                 : 'none',
               '&:hover': isSelected || isDisabled
                 ? undefined
                 : {
-                  color: alpha(theme.palette.primary.main, 0.7),
-                  background: alpha(theme.palette.primary.main, 0.05),
+                  color: theme.palette.text.secondary,
+                  background: alpha(theme.palette.common.black, 0.03),
                 },
             }}
           >
-            <FontAwesomeIcon icon={tab.icon} style={{ fontSize: 13 }} />
+            <FontAwesomeIcon icon={tab.icon} style={{ fontSize: 14 }} />
             {tab.label}
           </Box>
         );
@@ -354,6 +357,8 @@ const ChatTabContent: React.FC<{
   onNewChat?: () => void;
   onAllChats?: () => void;
   onDeleteConversation?: (threadId: string) => void;
+  onRenameConversation?: (threadId: string) => void;
+  onStarConversation?: (threadId: string) => void;
   onConversationClick?: (threadId: string) => void;
 }> = React.memo(({
   theme,
@@ -366,39 +371,19 @@ const ChatTabContent: React.FC<{
   onNewChat,
   onAllChats,
   onDeleteConversation,
+  onRenameConversation,
+  onStarConversation,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
   const [searchQuery, setSearchQuery] = useState('');
   const [recentsOpen, setRecentsOpen] = useState(true);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current);
-    if (confirmDeleteId) {
-      confirmTimerRef.current = setTimeout(() => setConfirmDeleteId(null), 3000);
-    }
-    return () => { if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current); };
-  }, [confirmDeleteId]);
 
   const filteredConversations = useMemo(() => {
     if (!searchQuery.trim()) return conversations;
     const q = searchQuery.toLowerCase();
     return conversations.filter((c) => c.display_title.toLowerCase().includes(q));
   }, [searchQuery, conversations]);
-
-  const handleDelete = useCallback(
-    (threadId: string) => {
-      if (confirmDeleteId === threadId) {
-        onDeleteConversation?.(threadId);
-        setConfirmDeleteId(null);
-      } else {
-        setConfirmDeleteId(threadId);
-      }
-    },
-    [confirmDeleteId, onDeleteConversation],
-  );
 
   const scrollbarSx = {
     '&::-webkit-scrollbar': { width: 6 },
@@ -425,7 +410,7 @@ const ChatTabContent: React.FC<{
     <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       {/* New Chat button */}
       {onNewChat && (
-        <Box sx={{ px: 2.5, pt: 0.5, pb: 1 }}>
+        <Box sx={{ px: 2, pb: 1.5 }}>
           <Button
             fullWidth
             size="small"
@@ -437,15 +422,15 @@ const ChatTabContent: React.FC<{
               fontSize: 14,
               fontWeight: 600,
               textTransform: 'none',
-              borderRadius: 1.5,
-              borderColor: theme.palette.divider,
-              color: 'text.secondary',
               justifyContent: 'flex-start',
-              px: 1.5,
+              py: 0.875,
+              borderRadius: 1.5,
+              borderColor: alpha(theme.palette.primary.main, 0.4),
+              color: theme.palette.primary.main,
+              background: alpha(theme.palette.primary.main, isDark ? 0.08 : 0.04),
               '&:hover': {
                 borderColor: theme.palette.primary.main,
-                color: theme.palette.primary.main,
-                background: alpha(theme.palette.primary.main, 0.04),
+                background: alpha(theme.palette.primary.main, isDark ? 0.14 : 0.08),
               },
             }}
           >
@@ -455,46 +440,49 @@ const ChatTabContent: React.FC<{
       )}
 
       {/* Search */}
-      <Box sx={{ px: 2.5, pb: 1.5 }}>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            px: 1.5,
-            py: 0.75,
-            borderRadius: 1.5,
-            border: `1px solid ${theme.palette.divider}`,
-            background: theme.palette.background.paper,
-            '&:focus-within': {
-              borderColor: theme.palette.primary.main,
-              boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.12)}`,
-            },
-            transition: 'border-color 0.2s, box-shadow 0.2s',
+      <Box sx={{ px: 2, pb: 1.5 }}>
+        <TextField
+          fullWidth
+          size="small"
+          placeholder="Search conversations..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <FontAwesomeIcon
+                  icon={faMagnifyingGlass as IconProp}
+                  style={{ fontSize: 14, color: theme.palette.text.disabled }}
+                />
+              </InputAdornment>
+            ),
           }}
-        >
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass as IconProp}
-            style={{ fontSize: 14, color: theme.palette.text.disabled }}
-          />
-          <InputBase
-            fullWidth
-            placeholder="Search conversations..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{ fontSize: 14, '& input::placeholder': { opacity: 0.6 } }}
-          />
-        </Box>
+          sx={{
+            '& .MuiFilledInput-root': {
+              fontSize: 14,
+              alignItems: 'center',
+              borderRadius:1.5,
+              '&:hover': {
+                borderColor: isDark ? alpha(theme.palette.divider, 1) : alpha(theme.palette.primary.main, 0.5),
+              },
+            },
+            '& .MuiInputAdornment-root': {
+              mt: '0 !important',
+            },
+            '& .MuiInputBase-input': { py: 1 },
+            '& input::placeholder': { opacity: 0.55, fontSize:'14px' },
+          }}
+        />
       </Box>
 
       {/* Conversation list */}
       <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', ...scrollbarSx }}>
         {isLoading && conversations.length === 0 ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-            <CircularProgress size={22} />
+            <CircularProgress size={20} />
           </Box>
         ) : error ? (
-          <Box sx={{ py: 6, px: 3, textAlign: 'center' }}>
+          <Box sx={{ py: 6, px: 3 }}>
             <Typography variant="body2" sx={{ color: 'error.main', fontSize: 14, fontWeight: 500 }}>
               Failed to load history
             </Typography>
@@ -503,14 +491,14 @@ const ChatTabContent: React.FC<{
             </Typography>
           </Box>
         ) : (
-          <Box sx={{ pt: 0.5, display: 'flex', flexDirection: 'column', gap: 0.5, '&:hover .view-all-link': { opacity: 1 } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', '&:hover .view-all-link': { opacity: 1 } }}>
             <Box
               sx={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 px: 2.5,
-                pb: 0.5,
+                my: 2,
               }}
             >
               <Box
@@ -523,13 +511,14 @@ const ChatTabContent: React.FC<{
                   userSelect: 'none',
                 }}
               >
-
                 <Typography
                   sx={{
                     fontSize: 14,
-                    fontWeight: 500,
-                    color: 'text.secondary',
+                    fontWeight: 600,
+                    color: 'text.disabled',
                     lineHeight: 1,
+                    textTransform: 'uppercase',
+                    letterSpacing: 0.8,
                   }}
                 >
                   Recents
@@ -539,7 +528,7 @@ const ChatTabContent: React.FC<{
                     icon={faChevronDown as IconProp}
                     style={{
                       fontSize: 10,
-                      color: theme.palette.text.secondary,
+                      color: theme.palette.text.disabled,
                       transition: 'transform 0.2s',
                       transform: recentsOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
                     }}
@@ -566,7 +555,7 @@ const ChatTabContent: React.FC<{
               )}
             </Box>
             {!recentsOpen ? null : filteredConversations.length === 0 ? (
-              <Box sx={{ py: 4, px: 3, textAlign: 'center' }}>
+              <Box sx={{ py: 4, px: 2.5 }}>
                 <Typography
                   variant="body2"
                   sx={{ color: 'text.disabled', fontWeight: 500, fontSize: 14 }}
@@ -584,28 +573,25 @@ const ChatTabContent: React.FC<{
                     key={conversation.thread_id}
                     onClick={() => {
                       if (isOpening) return;
-                      setConfirmDeleteId(null);
                       onConversationClick?.(conversation.thread_id);
                     }}
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 1,
-                      px: 1,
-                      mx: 1.5,
-                      py: 1.25,
-                      borderRadius: 2,
+                      px: 2.5,
+                      py: 0.875,
+                      minHeight: 44,
                       cursor: 'pointer',
                       background: isActive
                         ? isDark
                           ? alpha(theme.palette.common.white, 0.06)
-                          : alpha(theme.palette.common.black, 0.04)
+                          : alpha(theme.palette.common.black, 0.05)
                         : 'transparent',
-                      transition: 'background 0.15s',
+                      transition: 'all 0.15s ease',
                       '&:hover': {
                         background: isDark
                           ? alpha(theme.palette.common.white, 0.08)
-                          : alpha(theme.palette.common.black, 0.06),
+                          : alpha(theme.palette.common.black, 0.05),
                       },
                       '&:hover .session-actions': { opacity: 1 },
                     }}
@@ -614,9 +600,9 @@ const ChatTabContent: React.FC<{
                       <Typography
                         sx={{
                           fontSize: 14,
-                          fontWeight: 500,
+                          fontWeight: isActive ? 600 : 500,
                           color: isActive ? 'text.primary' : 'text.secondary',
-                          lineHeight: 1.4,
+                          lineHeight: 1.3,
                           display: '-webkit-box',
                           WebkitLineClamp: 1,
                           WebkitBoxOrient: 'vertical',
@@ -629,37 +615,27 @@ const ChatTabContent: React.FC<{
 
                     <Box
                       className="session-actions"
+                      onClick={(e) => e.stopPropagation()}
                       sx={{
                         opacity: isOpening ? 1 : 0,
                         transition: 'opacity 0.15s',
                         flexShrink: 0,
-                        width: 28,
-                        height: 28,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
                       {isOpening ? (
-                        <CircularProgress size={14} />
+                        <CircularProgress size={13} />
                       ) : (
-                        <IconButton
-                          size="small"
-                          onClick={(e: React.MouseEvent) => {
-                            e.stopPropagation();
-                            handleDelete(conversation.thread_id);
-                          }}
-                          sx={{
-                            p: 0.5,
-                            color: confirmDeleteId === conversation.thread_id ? 'error.main' : 'text.disabled',
-                            '&:hover': {
-                              color: 'error.main',
-                              background: alpha(theme.palette.error.main, 0.08),
-                            },
-                          }}
-                        >
-                          <FontAwesomeIcon icon={faTrash as IconProp} style={{ fontSize: 14 }} />
-                        </IconButton>
+                        <CustomMenuButton
+                          {...ALL_CHATS_MENU_PROPS}
+                          menuItems={buildConversationMenuItems({
+                            onStar: () => onStarConversation?.(conversation.thread_id),
+                            onRename: () => onRenameConversation?.(conversation.thread_id),
+                            onDelete: () => onDeleteConversation?.(conversation.thread_id),
+                          })}
+                        />
                       )}
                     </Box>
                   </Box>
@@ -673,8 +649,8 @@ const ChatTabContent: React.FC<{
       {/* Footer */}
       <Box
         sx={{
-          px: 2.5,
-          py: 1.25,
+          px: 2,
+          py: 1,
           borderTop: `1px solid ${theme.palette.divider}`,
           flexShrink: 0,
         }}
@@ -715,6 +691,8 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   onAllChats,
   isAllChatsActive = false,
   onDeleteConversation,
+  onRenameConversation,
+  onStarConversation,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -742,7 +720,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
     return { activeTodos: active, historyTodos: history };
   }, [todos]);
 
-  const resolvedWidth = width ?? '22%';
+  const resolvedWidth = width ?? '20%';
   const minWidth = typeof width === 'number' ? width : 280;
 
   return (
@@ -750,7 +728,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
       sx={{
         width: open ? resolvedWidth : 0,
         minWidth: open ? minWidth : 0,
-        maxWidth: PANEL_WIDTH,
+        maxWidth: SIDE_PANEL_WIDTH,
         flexShrink: 0,
         height: '100%',
         overflow: 'hidden',
@@ -761,15 +739,16 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
     >
       <Box
         sx={{
-          width: typeof resolvedWidth === 'number' ? resolvedWidth : PANEL_WIDTH,
+          width: '100%',
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
+          overflow: 'hidden',
           background: theme.palette.background.paper,
         }}
       >
         {/* Header with tab toggle */}
-        <Box sx={{ px: 2.5, pt: 2, pb: 1.5, flexShrink: 0 }}>
+        <Box sx={{ px: 2, pt: 1.5, pb: 1.25, flexShrink: 0 }}>
           <TabToggle
             activeTab={activeTab}
             onTabChange={handleTabChange}
@@ -792,6 +771,8 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             onNewChat={onNewChat}
             onAllChats={onAllChats}
             onDeleteConversation={onDeleteConversation}
+            onRenameConversation={onRenameConversation}
+            onStarConversation={onStarConversation}
             onConversationClick={onConversationClick}
           />
         )}
@@ -849,7 +830,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                   {title}
                 </Typography>
                 {!hideTodoSection && todos.length > 0 && (
-                  <Typography sx={{ fontSize: 11, color: 'text.disabled', fontWeight: 500 }}>
+                  <Typography sx={{ fontSize: 14, color: 'text.disabled', fontWeight: 500 }}>
                     {todos.length} {todos.length === 1 ? 'step' : 'steps'}
                   </Typography>
                 )}
@@ -860,7 +841,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                   {extraContentTitle && (
                     <Typography
                       sx={{
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: 700,
                         color: 'text.secondary',
                         textTransform: 'uppercase',
@@ -884,7 +865,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                       <Box sx={{ mb: historyTodos.length > 0 ? 2 : 0 }}>
                         <Typography
                           sx={{
-                            fontSize: 11,
+                            fontSize: 14,
                             fontWeight: 700,
                             color: 'text.secondary',
                             textTransform: 'uppercase',
@@ -909,7 +890,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                       <Box>
                         <Typography
                           sx={{
-                            fontSize: 11,
+                            fontSize: 14,
                             fontWeight: 700,
                             color: 'text.disabled',
                             textTransform: 'uppercase',
@@ -953,11 +934,11 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
                   disabled={isClearingFailed}
                   onClick={onClearFailed}
                   startIcon={isClearingFailed
-                    ? <CircularProgress size={12} />
-                    : <FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />
+                    ? <CircularProgress size={14} />
+                    : <FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />
                   }
                   sx={{
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: 600,
                     textTransform: 'none',
                     borderRadius: 1.5,
