@@ -18,8 +18,6 @@ import TextField from '@mui/material/TextField';
 
 import { RouterLink } from 'src/components/router-link';
 import { Seo } from 'src/components/seo';
-import type { AuthContextType } from 'src/providers/auth/jwt';
-import { useAuth } from 'src/lib/hooks/use-auth';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -137,7 +135,6 @@ const Page = () => {
   const theme = useTheme();
   const [verifyCode, setVerifyCode] = useState(false);
   const username = searchParams.get('username') || undefined;
-  const { forgotPasswordSubmit } = useAuth<AuthContextType>();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -190,8 +187,6 @@ const Page = () => {
           return;
         }
         setbuttonLoading(true);
-        await forgotPasswordSubmit(values.email, values.code, values.password);
-
         if (isMounted()) {
           const searchParams = new URLSearchParams({ username: values.email }).toString();
           const href = paths.auth.login + `?${searchParams}`;

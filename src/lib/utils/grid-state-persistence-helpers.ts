@@ -195,22 +195,22 @@ export const createFilterChangeHandler = (options: {
         ? true // No filters means "cleared" state is valid
         : newFilterModel.items.every(item => hasAllThreeProperties(item));
 
-      // Check if any filter in the OLD model had all 3 properties
+      // Check if any filter in the OLD model had all 3 properties (i.e. was actually applied)
       const hadCompleteFilters = gridFilterModel.items.length > 0 &&
-        gridFilterModel.items.every(item => hasAllThreeProperties(item));
+        gridFilterModel.items.some(item => hasAllThreeProperties(item));
 
       // Check if filters have actually changed (deep comparison via JSON)
       const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(gridFilterModel);
 
       // Only trigger API call if:
       // 1. Filters changed AND all filters have all 3 properties (field, operator, value) → Apply filters
-      // 2. Filters changed, no filters now, but had complete filters before → Clear filters
+      // 2. Filters changed, no filters now, but had complete or incomplete filters before → Clear filters
       if (hasFiltersChanged) {
         if (allFiltersComplete && newFilterModel.items.length > 0) {
           // Scenario 1: All filters have all 3 properties → Apply filters
           debouncedFilterChange(newFilterModel);
-        } else if (hadCompleteFilters && newFilterModel.items.length === 0) {
-          // Scenario 2: All filters were cleared (no items left) → Clear filters
+        } else if (gridFilterModel.items.length > 0 && newFilterModel.items.length === 0) {
+          // Scenario 2: All filters were removed (Remove All / clear) → Re-fetch unfiltered
           debouncedFilterChange(newFilterModel);
         }
         // If filters changed but:

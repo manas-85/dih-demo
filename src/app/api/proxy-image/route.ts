@@ -1,21 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-/**
- * API proxy route for authenticated image requests
- * This route handles image requests that require JWT bearer token authentication
- *
- * The token and tenant ID are passed as query parameters since <img> tags cannot send custom headers
- *
- * Usage: /api/proxy-image?url=<encoded-image-url>&token=<bearer-token>&tenantId=<tenant-id>
- * Example: /api/proxy-image?url=https%3A%2F%2Fapi.example.com%2Fstorage%2Fimage.png&token=eyJ...
- */
+const ALLOWED_SCHEMES = new Set(['http:', 'https:']);
+
+function isAllowedUpstreamHost(targetUrl: string): boolean {
+  try {
+    const parsed = new URL(targetUrl);
+
+    if (!ALLOWED_SCHEMES.has(parsed.protocol)) {
+      return false;
+    }
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const allowedHost = new URL(apiUrl).hostname;
+    const allowedHosts = new Set([allowedHost, 'localhost']);
+
+    return allowedHosts.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
-    // Get parameters from query string
     const searchParams = request.nextUrl.searchParams;
     const imageUrl = searchParams.get('url');
-    const token = searchParams.get('token');
-    const tenantId = searchParams.get('tenantId');
 
     if (!imageUrl) {
       return NextResponse.json(
@@ -24,27 +32,35 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    if (!isAllowedUpstreamHost(imageUrl)) {
+      return NextResponse.json(
+        { error: 'Upstream host not allowed' },
+        { status: 403 }
+      );
+    }
+
+    // Read auth from httpOnly cookies (set by access-token-cookie-service)
+    const token = request.cookies.get('access-token')?.value;
+    const tenantId = request.cookies.get('x-tenant-id')?.value;
+
     if (!token) {
       return NextResponse.json(
-        { error: 'Unauthorized - Bearer token is required' },
+        { error: 'Unauthorized - no access token cookie' },
         { status: 401 }
       );
     }
 
-    // Prepare headers for the upstream API request
     const headers: HeadersInit = {
       'Authorization': `Bearer ${token}`,
     };
 
-    // Add tenant ID header if available
     if (tenantId) {
       headers['X-Tenant-Id'] = tenantId;
     }
 
-    // Fetch the image from the protected API
     const response = await fetch(imageUrl, {
       headers,
-      cache: 'no-store', // Disable caching to always get fresh images
+      cache: 'no-store',
     });
 
     if (!response.ok) {
@@ -55,13 +71,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Get the image data as a buffer
     const imageBuffer = await response.arrayBuffer();
 
-    // Get the content type from the upstream response
     let contentType = response.headers.get('content-type');
 
-    // If no content-type header or it's generic, try to detect from URL
     if (!contentType || contentType === 'application/octet-stream') {
       const urlLower = imageUrl.toLowerCase();
       const detectedType =
@@ -74,17 +87,15 @@ export async function GET(request: NextRequest) {
         'application/octet-stream';
 
       if (detectedType !== 'application/octet-stream') {
-        console.log(`Content-Type detected from URL: ${detectedType} for ${imageUrl}`);
         contentType = detectedType;
       }
     }
 
-    // Return the image with appropriate headers
     return new NextResponse(imageBuffer, {
       status: 200,
       headers: {
         'Content-Type': contentType ?? 'application/octet-stream',
-        'Cache-Control': 'public, max-age=31536000, immutable', // Cache for 1 year
+        'Cache-Control': 'private, no-store',
       },
     });
   } catch (error) {

@@ -26,6 +26,7 @@ interface AppStore {
   addNotification: (notification: Omit<AppNotification, 'id'>) => void;
   removeNotification: (id: string) => void;
   clearNotifications: () => void;
+  resetUserState: () => void;
 }
 
 interface AppNotification {
@@ -110,6 +111,10 @@ export const useAppStore = create<AppStore>()(
 
         clearNotifications: () => {
           set({ notifications: [] }, false, 'clearNotifications');
+        },
+
+        resetUserState: () => {
+          set({ tenant: null, isOnline: true, notifications: [] }, false, 'resetUserState');
         },
       }),
       {

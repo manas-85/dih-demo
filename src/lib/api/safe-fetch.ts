@@ -1,12 +1,20 @@
 import { useAuthStore } from '@/lib/stores/auth-store';
-import { defaultRateLimiter } from '@/lib/utils/rateLimiter';
+import { unifiedTokenRefreshManager } from '@/lib/services/unified-token-refresh-manager';
 
 export interface SafeFetchOptions extends RequestInit {
   skipAuth?: boolean;
   skipTenant?: boolean;
   skipCorrelationId?: boolean;
   skipRateLimit?: boolean;
+  skipTokenRefresh?: boolean;
+  maxRetries?: number;
+  retryDelay?: number;
+  timeout?: number;
 }
+
+const DEFAULT_MAX_RETRIES = 3;
+const DEFAULT_RETRY_DELAY = 1000;
+const DEFAULT_TIMEOUT = 30000;
 
 function getAuthToken(): string | null {
   try {
@@ -36,6 +44,47 @@ function generateCorrelationId(): string {
   });
 }
 
+function resolveUrl(input: RequestInfo | URL): string {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.href;
+  return (input as Request).url;
+}
+
+function isRetryableMethod(method: string): boolean {
+  return ['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status >= 500 || status === 408 || status === 429;
+}
+
+function buildHeaders(
+  callerHeaders: HeadersInit | undefined,
+  options: { skipAuth: boolean; skipTenant: boolean; skipCorrelationId: boolean },
+): Headers {
+  const headers = new Headers(callerHeaders);
+
+  if (!options.skipAuth) {
+    const token = getAuthToken();
+    if (token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+  }
+
+  if (!options.skipTenant) {
+    const tenantId = getTenantId();
+    if (tenantId && !headers.has('X-Tenant-Id')) {
+      headers.set('X-Tenant-Id', tenantId);
+    }
+  }
+
+  if (!options.skipCorrelationId && !headers.has('X-Correlation-ID')) {
+    headers.set('X-Correlation-ID', generateCorrelationId());
+  }
+
+  return headers;
+}
+
 export async function safeFetch(
   input: RequestInfo | URL,
   init?: SafeFetchOptions,
@@ -45,37 +94,66 @@ export async function safeFetch(
     skipTenant = false,
     skipCorrelationId = false,
     skipRateLimit = false,
+    skipTokenRefresh = false,
+    maxRetries = DEFAULT_MAX_RETRIES,
+    retryDelay = DEFAULT_RETRY_DELAY,
+    timeout = DEFAULT_TIMEOUT,
     headers: callerHeaders,
+    signal: callerSignal,
     ...restInit
   } = init ?? {};
 
-  const headers = new Headers(callerHeaders);
-
-  if (!skipAuth) {
-    const token = getAuthToken();
-    if (token && !headers.has('Authorization')) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
-  }
-
-  if (!skipTenant) {
-    const tenantId = getTenantId();
-    if (tenantId && !headers.has('X-Tenant-Id')) {
-      headers.set('X-Tenant-Id', tenantId);
-    }
-  }
-
-  if (!skipCorrelationId && !headers.has('X-Correlation-ID')) {
-    headers.set('X-Correlation-ID', generateCorrelationId());
-  }
+  const method = restInit.method ?? 'GET';
+  const url = resolveUrl(input);
 
   if (!skipRateLimit) {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+    const { defaultRateLimiter } = await import('@/lib/utils/rateLimiter');
     await defaultRateLimiter.checkRateLimit({
       url,
-      method: restInit.method ?? 'GET',
+      method,
     } as import('axios').AxiosRequestConfig);
   }
 
-  return fetch(input, { ...restInit, headers });
+  const headers = buildHeaders(callerHeaders, { skipAuth, skipTenant, skipCorrelationId });
+
+  const doFetch = (fetchHeaders: Headers, fetchSignal?: AbortSignal | null): Promise<Response> => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeout);
+
+    const combinedSignal = fetchSignal
+      ? AbortSignal.any([fetchSignal, controller.signal])
+      : controller.signal;
+
+    return fetch(input, { ...restInit, headers: fetchHeaders, signal: combinedSignal }).finally(() =>
+      clearTimeout(timeoutId),
+    );
+  };
+
+  let response = await doFetch(headers, callerSignal);
+
+  // 401 token refresh: refresh once then retry the request with the new token
+  if (response.status === 401 && !skipAuth && !skipTokenRefresh) {
+    try {
+      await unifiedTokenRefreshManager.manualRefresh();
+      const refreshedHeaders = buildHeaders(callerHeaders, { skipAuth, skipTenant, skipCorrelationId });
+      response = await doFetch(refreshedHeaders, callerSignal);
+    } catch {
+      return response;
+    }
+  }
+
+  // Retry with exponential backoff for idempotent methods on transient errors
+  if (isRetryableMethod(method) && isRetryableStatus(response.status)) {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      const delay = retryDelay * Math.pow(2, attempt);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+
+      const retryHeaders = buildHeaders(callerHeaders, { skipAuth, skipTenant, skipCorrelationId });
+      response = await doFetch(retryHeaders, callerSignal);
+
+      if (!isRetryableStatus(response.status)) break;
+    }
+  }
+
+  return response;
 }

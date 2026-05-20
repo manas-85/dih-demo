@@ -105,7 +105,7 @@ function OrchestratorContent() {
     >
       <WizardLayout
         theme={theme}
-        showHistory={false}
+        showHistory
       />
     </Box>
   );

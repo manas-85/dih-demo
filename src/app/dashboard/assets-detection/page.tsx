@@ -10,7 +10,7 @@ import { AIModuleSwitcher } from 'src/components/ai-module-switcher';
 import SvgIcon from '@mui/material/SvgIcon';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRadar, faCamera, faTrash, faCheckCircle } from '@fortawesome/pro-light-svg-icons';
-import { getJwtToken } from 'src/lib/utils/api-helpers';
+import { safeFetch } from '@/lib/api/safe-fetch';
 
 /**
  * Module: Assets Detection Page
@@ -63,14 +63,10 @@ const Page = () => {
       formData.append('files', file);
       formData.append('mode', 'vision');
 
-      const jwtToken = getJwtToken();
       const endpoint = '/upload-assets';
 
-      const response = await fetch(endpoint, {
+      const response = await safeFetch(endpoint, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${jwtToken}`,
-        },
         body: formData,
       });
 

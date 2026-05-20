@@ -36,7 +36,7 @@ export function QueryProvider({ children }: QueryProviderProps) {
   const prevTenantRef = useRef(tenantId);
 
   useEffect(() => {
-    if (prevTenantRef.current !== tenantId && prevTenantRef.current !== '') {
+    if (prevTenantRef.current !== tenantId) {
       queryClient.clear();
       setQueryClient(createQueryClient());
     }

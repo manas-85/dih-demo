@@ -18,6 +18,7 @@ interface MailActions {
   getLabels: () => Promise<void>;
   getEmails: (params: { label?: string }) => Promise<void>;
   getEmail: (params: { emailId: string }) => Promise<void>;
+  reset: () => void;
 }
 
 type MailStore = MailState & MailActions;
@@ -75,6 +76,9 @@ export const useMailStore = create<MailStore>()(
           console.error('Failed to get email:', error);
           throw error;
         }
+      },
+      reset: () => {
+        set(() => initialState, false, 'reset');
       },
     })),
     { name: 'mail-store' }

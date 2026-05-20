@@ -6,22 +6,13 @@ import { useAuthStore } from '@/lib/stores/auth-store';
 import { tenantKey } from '@/lib/utils/query-keys';
 import {
   orchestratorApi,
-  type ChatHistoryDetail,
-  type ChatHistoryListResponse,
-  type ChatHistorySessionSummary,
+  type ConversationListResponse,
+  type ConversationSummary,
 } from '@/app/api/orchestrator';
-
-/**
- * Module: Dashboard/Orchestrator/Hooks/UseChatHistory
- * TanStack Query hooks for orchestrator chat history CRUD — list, open,
- * rename, delete, and cache invalidation. All mutations use optimistic
- * cache updates via `setQueriesData` to avoid refetches.
- */
 
 // ── Query Key & Auth ──────────────────────────────────────
 
-/** Tenant-scoped query key for chat history list queries. */
-function listKey() { return [tenantKey(), 'orchestrator', 'chat', 'history'] as const; }
+function listKey() { return [tenantKey(), 'orchestrator', 'conversations'] as const; }
 
 async function getAuth(): Promise<{ token: string }> {
   const { token } = useAuthStore.getState();
@@ -31,85 +22,41 @@ async function getAuth(): Promise<{ token: string }> {
 
 // ── Hooks ─────────────────────────────────────────────────
 
-/**
- * Fetches a paginated list of the current user's chat sessions.
- * Currently disabled (`enabled: false`) — the backend history endpoint is not yet implemented.
- *
- * @param _enabled - Reserved for future use; currently overridden to `false`.
- * @param limit - Max sessions to fetch (default 50).
- */
-export function useChatHistoryList(_enabled = true, limit = 50) {
-  return useQuery<ChatHistoryListResponse>({
+export function useConversationList(enabled = true, limit = 20) {
+  return useQuery<ConversationListResponse>({
     queryKey: [...listKey(), { limit }],
-    enabled: false,
+    enabled,
     staleTime: 10_000,
     queryFn: async () => {
       const { token } = await getAuth();
-      return orchestratorApi.listChats(token, limit);
+      return orchestratorApi.listConversations(token, limit);
     },
   });
 }
 
-/** Mutation to fetch the full detail (messages + metadata) of a single chat session by thread ID. */
-export function useOpenChat() {
-  return useMutation<ChatHistoryDetail, Error, string>({
-    mutationKey: ['orchestrator', 'chat', 'history', 'open'],
-    mutationFn: async (threadId: string) => {
-      const { token } = await getAuth();
-      return orchestratorApi.getChat(threadId, token);
-    },
-  });
-}
-
-/**
- * Renames a chat session's title. On success, optimistically patches the
- * cached history list so the UI updates without a refetch.
- */
-export function useRenameChat() {
+export function useDeleteConversation() {
   const qc = useQueryClient();
-  return useMutation<ChatHistorySessionSummary, Error, { threadId: string; title: string }>({
-    mutationKey: ['orchestrator', 'chat', 'history', 'rename'],
-    mutationFn: async ({ threadId, title }) => {
+  return useMutation<void, Error, string>({
+    mutationKey: ['orchestrator', 'conversations', 'delete'],
+    mutationFn: async (conversationId: string) => {
       const { token } = await getAuth();
-      return orchestratorApi.renameChat(threadId, title, token);
+      await orchestratorApi.deleteConversation(conversationId, token);
     },
-    onSuccess: (updated) => {
-      qc.setQueriesData<ChatHistoryListResponse>({ queryKey: listKey() }, (prev) => {
+    onSuccess: (_void, conversationId) => {
+      qc.setQueriesData<ConversationListResponse>({ queryKey: listKey() }, (prev) => {
         if (!prev) return prev;
         return {
           ...prev,
-          sessions: prev.sessions.map((s) =>
-            s.thread_id === updated.thread_id ? { ...s, ...updated } : s,
-          ),
+          conversations: prev.conversations.filter((c) => c.thread_id !== conversationId),
         };
       });
     },
   });
 }
 
-/**
- * Deletes a chat session by thread ID. On success, optimistically removes
- * the session from the cached history list.
- */
-export function useDeleteChat() {
-  const qc = useQueryClient();
-  return useMutation<void, Error, string>({
-    mutationKey: ['orchestrator', 'chat', 'history', 'delete'],
-    mutationFn: async (threadId: string) => {
-      const { token } = await getAuth();
-      await orchestratorApi.deleteChat(threadId, token);
-    },
-    onSuccess: (_void, threadId) => {
-      qc.setQueriesData<ChatHistoryListResponse>({ queryKey: listKey() }, (prev) => {
-        if (!prev) return prev;
-        return { ...prev, sessions: prev.sessions.filter((s) => s.thread_id !== threadId) };
-      });
-    },
-  });
-}
-
-/** Returns a stable callback that invalidates all chat history queries, triggering a refetch. */
-export function useInvalidateChatHistory() {
+export function useInvalidateConversations() {
   const qc = useQueryClient();
   return useCallback(() => qc.invalidateQueries({ queryKey: listKey() }), [qc]);
 }
+
+export type { ConversationSummary };

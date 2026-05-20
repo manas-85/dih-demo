@@ -29,14 +29,12 @@ import {
     IconButton,
     Tooltip,
 } from '@mui/material';
-import {
-    Add as AddIcon,
-    Delete as DeleteIcon,
-    CheckCircle as CheckCircleIcon,
-    Error as ErrorIcon,
-    Pending as PendingIcon,
-    Refresh as RefreshIcon
-} from '@mui/icons-material';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ErrorIcon from '@mui/icons-material/Error';
+import PendingIcon from '@mui/icons-material/Pending';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import {userApi} from '@/app/api/Users';
 import {CreateUsersQueueRequest} from '@/types/user';
 import {WorkspacesApiInstance} from '@/app/api/workspaces';

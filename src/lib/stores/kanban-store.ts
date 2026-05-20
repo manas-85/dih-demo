@@ -39,6 +39,7 @@ interface KanbanActions {
   addCheckItem: (params: { taskId: string; checklistId: string; checkItem: Omit<CheckItem, 'id'> }) => Promise<void>;
   updateCheckItem: (params: { taskId: string; checklistId: string; checkItem: CheckItem }) => Promise<void>;
   deleteCheckItem: (params: { taskId: string; checklistId: string; checkItemId: string }) => Promise<void>;
+  reset: () => void;
 }
 
 type KanbanStore = KanbanState & KanbanActions;
@@ -262,6 +263,9 @@ export const useKanbanStore = create<KanbanStore>()(
         //   console.error('Failed to delete check item:', error);
         //   throw error;
         // }
+      },
+      reset: () => {
+        set(() => initialState, false, 'reset');
       },
     })),
     { name: 'kanban-store' }

@@ -4,11 +4,6 @@ import {useEffect, useState} from 'react';
 import {useAuth, useAuthStore} from 'src/lib/stores/auth-store';
 import {useRouter} from 'src/lib/hooks/use-router';
 import {paths} from 'src/paths';
-import {Issuer} from 'src/lib/utils/auth';
-
-const loginPaths: Record<Issuer, string> = {
-    [Issuer.JWT]: paths.auth.login,
-};
 
 interface AuthGuardProps {
     children: ReactNode;
