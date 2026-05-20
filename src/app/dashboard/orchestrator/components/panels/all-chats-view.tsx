@@ -6,16 +6,20 @@ import {
   Typography,
   Button,
   Checkbox,
-  InputBase,
+  InputAdornment,
+  TextField,
   Stack,
-  Divider,
   CircularProgress,
   alpha,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
+import {
+  faMagnifyingGlass,
+} from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
+import { ALL_CHATS_MENU_PROPS, buildConversationMenuItems } from './conversation-menu-utils';
 import type { ConversationSummary } from '@/app/api/orchestrator';
 
 // ---------------------------------------------------------------------------
@@ -29,16 +33,19 @@ function relativeAge(iso: string): string {
   const s = Math.floor(diff / 1000);
   if (s < 60) return 'just now';
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return `${m} minute${m !== 1 ? 's' : ''} ago`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return `${h} hour${h !== 1 ? 's' : ''} ago`;
   const d = Math.floor(h / 24);
-  if (d < 7) return `${d}d ago`;
+  if (d === 1) return 'yesterday';
+  if (d < 7) return `${d} days ago`;
   const w = Math.floor(d / 7);
-  if (w < 5) return `${w}w ago`;
+  if (w === 1) return 'last week';
+  if (w < 5) return `${w} weeks ago`;
   const mo = Math.floor(d / 30);
-  if (mo < 12) return `${mo}mo ago`;
-  return `${Math.floor(d / 365)}y ago`;
+  if (mo < 12) return `${mo} month${mo !== 1 ? 's' : ''} ago`;
+  const y = Math.floor(d / 365);
+  return `${y} year${y !== 1 ? 's' : ''} ago`;
 }
 
 // ---------------------------------------------------------------------------
@@ -54,6 +61,8 @@ export interface AllChatsViewProps {
   error: Error | null;
   onNewChat?: () => void;
   onDeleteConversation?: (threadId: string) => void;
+  onRenameConversation?: (threadId: string) => void;
+  onStarConversation?: (threadId: string) => void;
   onConversationClick?: (threadId: string) => void;
 }
 
@@ -70,6 +79,8 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
   error,
   onNewChat,
   onDeleteConversation,
+  onRenameConversation,
+  onStarConversation,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -111,6 +122,14 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
     setSelectedIds(new Set());
   }, []);
 
+  const btnBase = {
+    fontSize: 14,
+    fontWeight: 600,
+    textTransform: 'none' as const,
+    borderRadius: 1.5,
+    px: 2,
+  };
+
   return (
     <Box
       sx={{
@@ -124,46 +143,62 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
       }}
     >
       {/* Header */}
-      <Box sx={{ pt: 4, pb: 1.5, px: 2, flexShrink: 0 }}>
+      <Box sx={{ pt: 4, pb: 2, px: 2, flexShrink: 0 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between">
-          <Stack direction="row" alignItems="center" gap={1}>
-            <Typography sx={{ fontSize: 24, fontWeight: 600, color: 'text.primary' }}>
-              Chats
-            </Typography>
-
-          </Stack>
-          <Stack direction="row" gap={1} alignItems="center">
+          <Typography sx={{ fontSize: 20, fontWeight: 700, color: 'text.primary' }}>
+            Chats
+          </Typography>
+          <Stack direction="row" gap={0.75} alignItems="center" sx={{ minHeight: 36 }}>
             {selectMode ? (
               <>
-                <Typography sx={{ fontSize: 14, color: 'text.disabled', fontWeight: 500,mr:1 }}>
+                <Typography sx={{ fontSize: 14, color: 'text.disabled', fontWeight: 500, mr: 0.5 }}>
                   {selectedIds.size} selected
                 </Typography>
                 <Button
                   size="small"
-                  variant="contained"
+                  variant="outlined"
                   disableElevation
                   onClick={handleSelectAll}
-                  sx={{ fontSize: 14, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}
+                  sx={{
+                    ...btnBase,
+                    borderColor: theme.palette.divider,
+                    color: 'text.secondary',
+                    '&:hover': {
+                      borderColor: theme.palette.text.disabled,
+                      background: alpha(theme.palette.common.black, 0.04),
+                    },
+                  }}
                 >
-                  Select all
+                  {selectedIds.size === filteredConversations.length ? 'Deselect all' : 'Select all'}
                 </Button>
                 <Button
                   size="small"
-                  variant="contained"
+                  variant="outlined"
                   disableElevation
                   disabled={selectedIds.size === 0}
                   onClick={handleBulkDelete}
-                  color="error"
-                  sx={{ fontSize: 14, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}
+                  sx={{
+                    ...btnBase,
+                    borderColor: alpha(theme.palette.error.main, 0.5),
+                    color: theme.palette.error.main,
+                    '&:hover': {
+                      borderColor: theme.palette.error.main,
+                      background: alpha(theme.palette.error.main, 0.06),
+                    },
+                  }}
                 >
                   Delete
                 </Button>
                 <Button
                   size="small"
-                  variant="contained"
+                  variant="text"
                   disableElevation
                   onClick={exitSelectMode}
-                  sx={{ fontSize: 14, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}
+                  sx={{
+                    ...btnBase,
+                    color: 'text.secondary',
+                    '&:hover': { background: alpha(theme.palette.common.black, 0.04) },
+                  }}
                 >
                   Cancel
                 </Button>
@@ -172,12 +207,20 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
               <>
                 <Button
                   size="small"
-                  variant="contained"
+                  variant="outlined"
                   disableElevation
                   onClick={() => setSelectMode(true)}
-                  sx={{ fontSize: 14, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}
+                  sx={{
+                    ...btnBase,
+                    borderColor: theme.palette.divider,
+                    color: 'text.secondary',
+                    '&:hover': {
+                      borderColor: theme.palette.text.disabled,
+                      background: alpha(theme.palette.common.black, 0.04),
+                    },
+                  }}
                 >
-                  Select chats
+                  Select
                 </Button>
                 {onNewChat && (
                   <Button
@@ -185,7 +228,7 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
                     variant="contained"
                     disableElevation
                     onClick={onNewChat}
-                    sx={{ fontSize: 14, fontWeight: 600, textTransform: 'none', borderRadius: 1.5, px: 2 }}
+                    sx={btnBase}
                   >
                     New chat
                   </Button>
@@ -197,36 +240,51 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
       </Box>
 
       {/* Search */}
-      <Box sx={{ pb: 1.5 }}>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            px: 2,
-            py: 1,
-            borderRadius: 2,
-            border: `1px solid ${theme.palette.divider}`,
-            background: theme.palette.background.paper,
-            '&:focus-within': {
-              borderColor: theme.palette.primary.main,
-              boxShadow: `0 0 0 2px ${alpha(theme.palette.primary.main, 0.12)}`,
-            },
-            transition: 'border-color 0.2s, box-shadow 0.2s',
+      <Box sx={{ pb: 2 }}>
+        <TextField
+          autoFocus
+          fullWidth
+          placeholder="Search chats..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <FontAwesomeIcon icon={faMagnifyingGlass as IconProp} style={{ fontSize: 16, opacity: 0.5 }} />
+              </InputAdornment>
+            ),
           }}
-        >
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass as IconProp}
-            style={{ fontSize: 14, color: theme.palette.text.disabled }}
-          />
-          <InputBase
-            fullWidth
-            placeholder="Search chats..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            sx={{ fontSize: 14, '& input::placeholder': { opacity: 0.6 } }}
-          />
-        </Box>
+          sx={{
+            '& .MuiFilledInput-root': {
+              fontSize: 14,
+              alignItems: 'center',
+              '&:hover': {
+                borderColor: isDark ? alpha(theme.palette.divider, 1) : alpha(theme.palette.primary.main, 0.5),
+              },
+            },
+            '& .MuiInputAdornment-root': {
+              mt: '0 !important',
+            },
+            '& .MuiInputBase-input': { py: 1.5 },
+            '& input::placeholder': { opacity: 0.55 },
+          }}
+        />
+      </Box>
+
+      {/* Column header */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          px: 2,
+          py: 1,
+          borderBottom: `1px solid ${isDark ? alpha(theme.palette.divider, 1) : alpha(theme.palette.text.disabled, 0.15)}`,
+        }}
+      >
+        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.disabled', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+          Conversations
+        </Typography>
       </Box>
 
       {/* Conversation list */}
@@ -240,28 +298,28 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
             borderRadius: 3,
             background: isDark
               ? alpha(theme.palette.common.white, 0.25)
-              : alpha(theme.palette.common.black, 0.25),
+              : alpha(theme.palette.common.black, 0.2),
           },
           '&::-webkit-scrollbar-track': {
             background: isDark
               ? alpha(theme.palette.common.white, 0.05)
-              : alpha(theme.palette.common.black, 0.05),
+              : alpha(theme.palette.common.black, 0.03),
             borderRadius: 3,
           },
         }}
       >
         {isLoading && conversations.length === 0 ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-            <CircularProgress size={28} />
+            <CircularProgress size={24} />
           </Box>
         ) : error ? (
-          <Box sx={{ py: 8, textAlign: 'center' }}>
+          <Box sx={{ py: 8, px: 2 }}>
             <Typography sx={{ color: 'error.main', fontSize: 14, fontWeight: 500 }}>
               Failed to load conversations
             </Typography>
           </Box>
         ) : filteredConversations.length === 0 ? (
-          <Box sx={{ py: 8, textAlign: 'center' }}>
+          <Box sx={{ py: 8, px: 2 }}>
             <Typography sx={{ color: 'text.secondary', fontSize: 14, fontWeight: 500 }}>
               {searchQuery.trim() ? 'No matching conversations' : 'No conversations yet'}
             </Typography>
@@ -273,68 +331,69 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
             const isSelected = selectedIds.has(conversation.thread_id);
 
             return (
-              <React.Fragment key={conversation.thread_id}>
-                <Box
-                  onClick={() => {
-                    if (selectMode) {
-                      toggleSelect(conversation.thread_id);
-                      return;
-                    }
-                    if (isOpening) return;
-                    onConversationClick?.(conversation.thread_id);
-                  }}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1.5,
-                    px: 2,
-                    py: 1.5,
-                    cursor: 'pointer',
-                    background: isSelected
+              <Box
+                key={conversation.thread_id}
+                className="conversation-row"
+                onClick={() => {
+                  if (selectMode) {
+                    toggleSelect(conversation.thread_id);
+                    return;
+                  }
+                  if (isOpening) return;
+                  onConversationClick?.(conversation.thread_id);
+                }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  px: 2,
+                  py: 1.25,
+                  minHeight: 51,
+                  cursor: 'pointer',
+                  borderBottom: `1px solid ${isDark ? alpha(theme.palette.divider, 1) : alpha(theme.palette.text.disabled, 0.1)}`,
+                  background: isSelected
+                    ? alpha(theme.palette.primary.main, isDark ? 0.1 : 0.05)
+                    : isActive && !selectMode
                       ? isDark
-                        ? alpha(theme.palette.primary.main, 0.08)
-                        : alpha(theme.palette.primary.main, 0.04)
-                      : isActive && !selectMode
-                        ? isDark
-                          ? alpha(theme.palette.common.white, 0.04)
-                          : alpha(theme.palette.common.black, 0.02)
-                        : 'transparent',
-                    transition: 'background 0.15s',
-                    '&:hover': {
-                      background: isDark
+                        ? alpha(theme.palette.common.white, 0.04)
+                        : alpha(theme.palette.common.black, 0.03)
+                      : 'transparent',
+                  transition: 'background 0.15s',
+                  '&:hover': {
+                    background: isSelected
+                      ? alpha(theme.palette.primary.main, isDark ? 0.14 : 0.07)
+                      : isDark
                         ? alpha(theme.palette.common.white, 0.06)
                         : alpha(theme.palette.common.black, 0.04),
-                    },
-                  }}
-                >
-                  {selectMode && (
-                    <Checkbox
-                      size="small"
-                      checked={isSelected}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={() => toggleSelect(conversation.thread_id)}
-                      sx={{ p: 0 }}
-                    />
-                  )}
-                  {isOpening && (
-                    <CircularProgress size={16} />
-                  )}
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography
-                      sx={{
-                        fontSize: 14,
-                        fontWeight: isActive ? 600 : 500,
-                        color: 'text.primary',
-                        lineHeight: 1.4,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 1,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {conversation.display_title}
-                    </Typography>
-                  </Box>
+                    '& .MuiIconButton-root': { opacity: 1 },
+                  },
+                }}
+              >
+                {selectMode && (
+                  <Checkbox
+                    size="small"
+                    checked={isSelected}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => toggleSelect(conversation.thread_id)}
+                    sx={{ p: 0 }}
+                  />
+                )}
+                {isOpening && (
+                  <CircularProgress size={16} />
+                )}
+                <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography
+                    noWrap
+                    sx={{
+                      fontSize: 14,
+                      fontWeight: isActive ? 600 : 500,
+                      color: 'text.primary',
+                      lineHeight: 1.4,
+                      minWidth: 0,
+                    }}
+                  >
+                    {conversation.display_title}
+                  </Typography>
                   <Typography
                     sx={{
                       fontSize: 14,
@@ -347,11 +406,48 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
                     {relativeAge(conversation.updated_at)}
                   </Typography>
                 </Box>
-                <Divider />
-              </React.Fragment>
+                {!selectMode && (
+                  <Box
+                    onClick={(e) => e.stopPropagation()}
+                    sx={{
+                      opacity: 0,
+                      transition: 'opacity 0.15s',
+                      '.conversation-row:hover &': { opacity: 1 },
+                      flexShrink: 0,
+                    }}
+                  >
+                    <CustomMenuButton
+                      {...ALL_CHATS_MENU_PROPS}
+                      menuItems={buildConversationMenuItems({
+                        onSelect: () => {
+                          setSelectMode(true);
+                          toggleSelect(conversation.thread_id);
+                        },
+                        onStar: () => onStarConversation?.(conversation.thread_id),
+                        onRename: () => onRenameConversation?.(conversation.thread_id),
+                        onDelete: () => onDeleteConversation?.(conversation.thread_id),
+                      })}
+                    />
+                  </Box>
+                )}
+              </Box>
             );
           })
         )}
+      </Box>
+
+      {/* Footer */}
+      <Box
+        sx={{
+          px: 2,
+          py: 1,
+          borderTop: `1px solid ${isDark ? alpha(theme.palette.divider, 1) : alpha(theme.palette.text.disabled, 0.15)}`,
+          flexShrink: 0,
+        }}
+      >
+        <Typography sx={{ fontSize: 14, color: 'text.disabled', fontWeight: 500 }}>
+          {filteredConversations.length} conversation{filteredConversations.length !== 1 ? 's' : ''}
+        </Typography>
       </Box>
     </Box>
   );
