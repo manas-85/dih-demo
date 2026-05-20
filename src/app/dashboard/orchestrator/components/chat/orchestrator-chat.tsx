@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogActions,
   TextField,
+  Skeleton,
   alpha,
   useTheme,
   useMediaQuery,
@@ -281,6 +282,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     resetConversation,
     replayConversation,
     loadChat,
+    hasOlderMessages,
+    isLoadingOlder,
+    fetchOlderMessages,
   } = useOrchestratorChat({
     initialExecutionMode,
     initialAssistantMessage,
@@ -476,15 +480,33 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const scrollBtnRef = useRef<HTMLDivElement>(null);
   const scrollRafRef = useRef<number | null>(null);
   const prevScrolledUpRef = useRef(false);
+  /** Tracks the previous message count so we can preserve scroll position after prepending older messages. */
+  const prevMessageCountRef = useRef(0);
 
   useEffect(() => {
-    if (!userScrolledRef.current) {
-      const el = containerRef.current;
-      if (el) {
-        el.scrollTop = el.scrollHeight;
-      }
+    const el = containerRef.current;
+    if (!el) return;
+    const prevCount = prevMessageCountRef.current;
+    const currentCount = messages.length;
+    prevMessageCountRef.current = currentCount;
+
+    if (currentCount > prevCount && prevCount > 0 && el.scrollTop < 50) {
+      // Older messages were prepended — preserve scroll position.
+      const prevHeight = el.scrollHeight;
+      requestAnimationFrame(() => {
+        el.scrollTop = el.scrollHeight - prevHeight;
+      });
+    } else if (!userScrolledRef.current) {
+      el.scrollTop = el.scrollHeight;
     }
   }, [messages]);
+
+  const fetchOlderRef = useRef(fetchOlderMessages);
+  fetchOlderRef.current = fetchOlderMessages;
+  const hasOlderRef = useRef(hasOlderMessages);
+  hasOlderRef.current = hasOlderMessages;
+  const isLoadingOlderRef = useRef(isLoadingOlder);
+  isLoadingOlderRef.current = isLoadingOlder;
 
   const handleScroll = useCallback(() => {
     if (scrollRafRef.current) return;
@@ -492,6 +514,12 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
       scrollRafRef.current = null;
       const el = containerRef.current;
       if (!el) return;
+
+      // Load older messages when scrolled near the top
+      if (el.scrollTop < 100 && hasOlderRef.current && !isLoadingOlderRef.current) {
+        fetchOlderRef.current();
+      }
+
       const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
       const scrolledUp = gap > 100;
       userScrolledRef.current = scrolledUp;
@@ -735,6 +763,35 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               }}
             >
               <Box sx={{ maxWidth: '80%', mx: 'auto' }}>
+                {/* Older messages skeleton loader */}
+                {isLoadingOlder && (
+                  <Box sx={{ pb: 2 }}>
+                    {/* Assistant bubble skeleton */}
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2.5 }}>
+                      <Box sx={{ maxWidth: '65%', width: '100%' }}>
+                        <Skeleton variant="rounded" height={14} width="90%" sx={{ borderRadius: 1, mb: 1 }} />
+                        <Skeleton variant="rounded" height={14} width="70%" sx={{ borderRadius: 1, mb: 1 }} />
+                        <Skeleton variant="rounded" height={14} width="40%" sx={{ borderRadius: 1 }} />
+                      </Box>
+                    </Box>
+                    {/* User bubble skeleton */}
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2.5 }}>
+                      <Skeleton
+                        variant="rounded"
+                        height={40}
+                        width="45%"
+                        sx={{ borderRadius: '16px 16px 4px 16px' }}
+                      />
+                    </Box>
+                    {/* Assistant bubble skeleton */}
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2.5 }}>
+                      <Box sx={{ maxWidth: '65%', width: '100%' }}>
+                        <Skeleton variant="rounded" height={14} width="80%" sx={{ borderRadius: 1, mb: 1 }} />
+                        <Skeleton variant="rounded" height={14} width="60%" sx={{ borderRadius: 1 }} />
+                      </Box>
+                    </Box>
+                  </Box>
+                )}
                 {messages.map((msg) => {
                   if (msg.role === 'user' && msg.content.startsWith('[LOCATION_SELECT]')) {
                     return null;

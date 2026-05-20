@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
-import type { ChatAttachment, OrchestratorSSEEvent } from '@/app/api/orchestrator';
+import type { ChatAttachment, OrchestratorSSEEvent, HistoryMessageEntry } from '@/app/api/orchestrator';
 import type {
   ChatBlock,
   ChatMessage,
@@ -118,6 +118,117 @@ function appendComponentToBlocks(
   ];
 }
 
+/**
+ * Converts JSON message entries from `GET /conversations/{id}/messages`
+ * into ChatMessage[] for prepending to the message list. Applies the same
+ * message_id grouping as the SSE replay reducer.
+ */
+function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
+  const result: ChatMessage[] = [];
+  let bubble: ChatMessage | null = null;
+  let groupMid: string | null = null;
+
+  const flush = () => {
+    if (bubble) result.push(bubble);
+    bubble = null;
+    groupMid = null;
+  };
+
+  for (const entry of entries) {
+    switch (entry.type) {
+      case 'user_message': {
+        flush();
+        const planAction = entry.source === 'confirm_plan_button' ? 'confirmed' as const
+          : entry.source === 'cancel_plan_button' ? 'cancelled' as const
+          : undefined;
+        result.push({
+          id: generateId(),
+          role: 'user',
+          content: entry.content ?? '',
+          timestamp: new Date(),
+          truncated: entry.truncated,
+          planAction,
+        });
+        break;
+      }
+      case 'assistant_thinking': {
+        const mid = entry.message_id ?? null;
+        if (mid && mid === groupMid && bubble) {
+          bubble.thinking = entry.content ?? '';
+          bubble.truncated = entry.truncated || bubble.truncated;
+        } else {
+          flush();
+          groupMid = mid;
+          bubble = {
+            id: generateId(),
+            role: 'assistant',
+            content: '',
+            thinking: entry.content ?? '',
+            timestamp: new Date(),
+            truncated: entry.truncated,
+          };
+        }
+        break;
+      }
+      case 'assistant_message': {
+        const mid = entry.message_id ?? null;
+        if (mid && mid === groupMid && bubble) {
+          bubble.content = entry.content ?? '';
+          bubble.truncated = entry.truncated || bubble.truncated;
+        } else if (bubble && bubble.role === 'assistant' && !bubble.content && bubble.toolCalls?.length) {
+          groupMid = mid;
+          bubble.content = entry.content ?? '';
+          bubble.truncated = entry.truncated || bubble.truncated;
+        } else {
+          flush();
+          groupMid = mid;
+          bubble = {
+            id: generateId(),
+            role: 'assistant',
+            content: entry.content ?? '',
+            timestamp: new Date(),
+            truncated: entry.truncated,
+          };
+        }
+        break;
+      }
+      case 'tool_call': {
+        const mid = entry.message_id ?? null;
+        const tc: ToolCallEventData = { name: entry.name ?? '', args: entry.args ?? {}, call_id: entry.call_id ?? '', message_id: mid };
+        if (mid && mid === groupMid && bubble) {
+          bubble.toolCalls = [...(bubble.toolCalls || []), tc];
+        } else {
+          if (!bubble || bubble.role !== 'assistant' || groupMid !== mid) {
+            flush();
+          }
+          groupMid = mid;
+          if (!bubble) {
+            bubble = { id: generateId(), role: 'assistant', content: '', timestamp: new Date() };
+          }
+          bubble.toolCalls = [...(bubble.toolCalls || []), tc];
+        }
+        break;
+      }
+      case 'tool_result': {
+        const tr: ToolResultEventData = { name: entry.name ?? '', call_id: entry.call_id ?? '', content: entry.content ?? '' };
+        if (bubble) {
+          bubble.toolResults = [...(bubble.toolResults || []), tr];
+        }
+        break;
+      }
+      case 'component': {
+        if (bubble) {
+          const block: ChatBlock = { type: 'component', id: entry.block_id ?? generateId(), name: entry.name ?? '', props: entry.props ?? {} };
+          bubble.blocks = [...(bubble.blocks || []), block];
+        }
+        break;
+      }
+    }
+  }
+  flush();
+  return result;
+}
+
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
@@ -163,6 +274,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   /** Whether a clear-failed-steps request is in flight. */
   const [isClearingFailed, setIsClearingFailed] = useState(false);
+
+  /** Cursor for loading older messages — from `done.tail_start_index`. null = full conversation loaded. */
+  const [olderMessagesCursor, setOlderMessagesCursor] = useState<number | null>(null);
+  const olderMessagesCursorRef = useRef<number | null>(null);
+  /** Total messages in conversation — from `done.total_message_count`. */
+  const [totalMessageCount, setTotalMessageCount] = useState<number | null>(null);
+  /** True while a `fetchOlderMessages` request is in flight. */
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
@@ -468,6 +587,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           if (done.execution_mode) {
             setExecutionMode(done.execution_mode);
             executionModeRef.current = done.execution_mode;
+          }
+
+          if (done.tail_start_index !== undefined) {
+            olderMessagesCursorRef.current = done.tail_start_index;
+            setOlderMessagesCursor(done.tail_start_index);
+          }
+          if (done.total_message_count !== undefined) {
+            setTotalMessageCount(done.total_message_count);
           }
 
           const wasCancelled = done.interrupt_type === 'cancelled';
@@ -989,6 +1116,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setMessagesRemaining(null);
     setConversationBusy(false);
     setTodos([]);
+    olderMessagesCursorRef.current = null;
+    setOlderMessagesCursor(null);
+    setTotalMessageCount(null);
   }, []);
 
   /**
@@ -1015,6 +1145,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setHasDisambiguation(false);
       setConversationBusy(false);
       setTodos([]);
+      olderMessagesCursorRef.current = null;
+      setOlderMessagesCursor(null);
+      setTotalMessageCount(null);
       replayGroupRef.current = { bubbleId: null, messageId: null };
 
       const fullReplyRef = { current: '' };
@@ -1081,6 +1214,36 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [handleEvent],
   );
 
+  /**
+   * Fetches older messages (scroll-up pagination) from the JSON endpoint
+   * and prepends them to the current message list.
+   */
+  const fetchOlderMessages = useCallback(async () => {
+    const convId = conversationIdRef.current;
+    const cursor = olderMessagesCursorRef.current;
+    if (!convId || cursor === null || isLoadingOlder) return;
+
+    setIsLoadingOlder(true);
+    try {
+      const { token } = useAuthStore.getState();
+      if (!token) return;
+
+      const res = await orchestratorApi.fetchOlderMessages(convId, token, cursor);
+
+      const olderMessages = convertHistoryEntries(res.messages);
+      if (olderMessages.length > 0) {
+        setMessages((prev) => [...olderMessages, ...prev]);
+      }
+
+      olderMessagesCursorRef.current = res.next_before;
+      setOlderMessagesCursor(res.next_before);
+    } catch (err) {
+      console.warn('[orchestrator] failed to fetch older messages:', err);
+    } finally {
+      setIsLoadingOlder(false);
+    }
+  }, [isLoadingOlder]);
+
   /** Hydrates the chat with previously saved messages and thread ID, resetting all transient state. */
   const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {
     cancelRef.current?.abort();
@@ -1104,6 +1267,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setHasDisambiguation(false);
     setConversationBusy(false);
     setTodos([]);
+    olderMessagesCursorRef.current = null;
+    setOlderMessagesCursor(null);
+    setTotalMessageCount(null);
   }, []);
 
   // ── Public API ───────────────────────────────────────────
@@ -1134,5 +1300,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     resetConversation,
     replayConversation,
     loadChat,
+    hasOlderMessages: olderMessagesCursor !== null,
+    isLoadingOlder,
+    totalMessageCount,
+    fetchOlderMessages,
   };
 }

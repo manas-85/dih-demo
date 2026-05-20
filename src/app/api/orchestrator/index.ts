@@ -80,6 +80,26 @@ export interface ConversationListResponse {
   conversations: ConversationSummary[];
 }
 
+/** A single entry in the older-messages JSON page response. */
+export interface HistoryMessageEntry {
+  type: 'user_message' | 'assistant_message' | 'assistant_thinking' | 'tool_call' | 'tool_result' | 'component';
+  content?: string;
+  truncated?: boolean;
+  source?: string | null;
+  message_id?: string | null;
+  name?: string;
+  args?: Record<string, unknown>;
+  call_id?: string;
+  block_id?: string;
+  props?: Record<string, unknown>;
+}
+
+export interface OlderMessagesResponse {
+  messages: HistoryMessageEntry[];
+  has_more: boolean;
+  next_before: number | null;
+}
+
 /** RFC 7807 error shape returned by the backend for non-SSE HTTP errors. */
 interface ProblemDetail {
   type?: string;
@@ -365,6 +385,20 @@ class OrchestratorApi {
       throw new OrchestratorHttpError('Conversation is active — try again in a moment', 409);
     }
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
+  }
+
+  async fetchOlderMessages(
+    conversationId: string,
+    accessToken: string,
+    before: number,
+    limit = 20,
+  ): Promise<OlderMessagesResponse> {
+    const res = await fetch(
+      `${this.getBaseUrl()}/conversations/${encodeURIComponent(conversationId)}/messages?before=${before}&limit=${limit}`,
+      { method: 'GET', headers: this.buildAuthHeaders(accessToken) },
+    );
+    if (!res.ok) throw await this.parseError(res);
+    return (await res.json()) as OlderMessagesResponse;
   }
 
   /**
