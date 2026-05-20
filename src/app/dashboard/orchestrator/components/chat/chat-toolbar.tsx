@@ -51,6 +51,8 @@ interface ChatToolbarProps {
   resetTooltip?: string;
   /** Show the Copilot/Orchestrate execution-mode chip in the left slot. */
   executionMode?: ExecutionMode;
+  /** Current execution mode used for palette styling even when the chip is hidden. */
+  activeExecutionMode?: ExecutionMode;
   /** Switch the execution mode. */
   onExecutionModeChange?: (mode: ExecutionMode) => void;
   /** Disable the execution-mode toggle (e.g. mid-batch). */
@@ -77,6 +79,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onReset,
   resetTooltip = 'New Chat',
   executionMode,
+  activeExecutionMode,
   onExecutionModeChange,
   executionModeLocked,
   conversationTitle,
@@ -84,7 +87,8 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onOpenRenameDialog,
   onDeleteConversation,
 }) => {
-  const isOrchestrate = executionMode === 'orchestrate';
+  const resolvedMode = executionMode ?? activeExecutionMode;
+  const isOrchestrate = resolvedMode === 'orchestrate';
   const showExecutionToggle = !!executionMode && !!onExecutionModeChange;
   const execPalette = isOrchestrate
     ? theme.palette.primary

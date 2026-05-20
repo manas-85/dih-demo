@@ -17,7 +17,7 @@ import {
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowDown, faPenToSquare, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
 import { useOrchestratorUploads, ATTACH_LIMIT_MESSAGE } from '../../hooks/use-orchestrator-uploads';
 import FileDropOverlay from '@/components/file-drop-overlay';
@@ -38,7 +38,7 @@ import AllChatsView from '../panels/all-chats-view';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
 
-const SIDE_PANEL_WIDTH = 400;
+export const SIDE_PANEL_WIDTH = 340;
 
 // ---------------------------------------------------------------------------
 // Extracted sub-component — stable reference for AssistantBubble.inlineExtra
@@ -603,6 +603,12 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     setRenameDialogOpen(true);
   }, [activeConversationTitle]);
 
+  const handleOpenRenameDialogForThread = useCallback((threadId: string) => {
+    const conv = historyConversations.find((c) => c.thread_id === threadId);
+    setRenameValue(conv?.display_title ?? '');
+    setRenameDialogOpen(true);
+  }, [historyConversations]);
+
   const handleSaveRename = useCallback(() => {
     // TODO: call rename API when available
     setRenameDialogOpen(false);
@@ -685,10 +691,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   quotaColor={quotaColor}
                   hideQuota={hideQuota}
                   executionMode={
-                    executionModeInToolbar ? executionMode : undefined
+                    executionModeInToolbar && !hasMessages ? executionMode : undefined
                   }
+                  activeExecutionMode={executionMode}
                   onExecutionModeChange={
-                    executionModeInToolbar ? setExecutionMode : undefined
+                    executionModeInToolbar && !hasMessages ? setExecutionMode : undefined
                   }
                   executionModeLocked={isStreaming}
                   conversationTitle={activeConversationTitle}
@@ -709,12 +716,13 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           <AllChatsView
             theme={theme}
             conversations={historyConversations}
-            activeThreadId={conversationId}
+            activeThreadId={null}
             isLoading={historyQuery.isLoading}
             isOpeningThreadId={replayingThreadId}
             error={historyQuery.error as Error | null}
             onNewChat={handleNewChatFromAllChats}
             onDeleteConversation={deleteConversation}
+            onRenameConversation={handleOpenRenameDialogForThread}
             onConversationClick={handleConversationClick}
           />
         ) : !hasMessages && !isStreaming ? (
@@ -1148,7 +1156,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           hideChatTab={!showHistory}
           disableContextTab={messages.length === 0}
           conversations={historyConversations}
-          activeThreadId={conversationId}
+          activeThreadId={showAllChats ? null : conversationId}
           isLoadingConversations={historyQuery.isLoading}
           isOpeningThreadId={replayingThreadId}
           conversationsError={historyQuery.error as Error | null}
@@ -1166,32 +1174,116 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         onClose={() => setRenameDialogOpen(false)}
         maxWidth="xs"
         fullWidth
-        PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            overflow: 'hidden',
+            boxShadow: `0 20px 60px ${alpha(theme.palette.common.black, 0.15)}`,
+          },
+        }}
       >
-        <DialogContent sx={{ pb: 1.5 }}>
-          <Typography sx={{ fontSize: 16, fontWeight: 600, mb: 2 }}>
-            Rename chat
+        {/* Header */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            px: 3,
+            pt: 2.5,
+            pb: 0,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: 1.5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: alpha(theme.palette.primary.main, 0.08),
+                color: theme.palette.primary.main,
+              }}
+            >
+              <FontAwesomeIcon icon={faPenToSquare} style={{ fontSize: 16 }} />
+            </Box>
+            <Box>
+              <Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3, color: 'text.primary' }}>
+                Rename conversation
+              </Typography>
+              <Typography sx={{ fontSize: 13, color: 'text.disabled', lineHeight: 1.3 }}>
+                Give this conversation a descriptive name
+              </Typography>
+            </Box>
+          </Box>
+          <IconButton
+            size="small"
+            onClick={() => setRenameDialogOpen(false)}
+            sx={{ color: 'text.disabled', '&:hover': { color: 'text.primary' } }}
+          >
+            <FontAwesomeIcon icon={faXmark} style={{ fontSize: 16 }} />
+          </IconButton>
+        </Box>
+
+        <DialogContent sx={{ px: 3, pt: 2.5, pb: 1 }}>
+          <Typography
+            component="label"
+            htmlFor="rename-input"
+            sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary', mb: 0.75, display: 'block' }}
+          >
+            Conversation name
           </Typography>
           <TextField
+            id="rename-input"
             fullWidth
             autoFocus
+            placeholder="Enter a name..."
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && renameValue.trim()) handleSaveRename();
             }}
-            InputProps={{
-              sx: { borderRadius: 2, fontSize: 14 },
-            }}
-            inputProps={{
-              sx: { py: 1.5, px: 1.75 },
+            sx={{
+              '& .MuiFilledInput-root': {
+                fontSize: 14,
+                '&.Mui-focused': {
+                  borderWidth: 2,
+                  borderColor: theme.palette.primary.main,
+                },
+              },
+              '& .MuiInputBase-input': { py: 1.5 },
             }}
           />
+          <Typography sx={{ fontSize: 12, color: 'text.disabled', mt: 0.75 }}>
+            Press Enter to save
+          </Typography>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+
+        <DialogActions
+          sx={{
+            px: 3,
+            py: 2,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            gap: 1,
+          }}
+        >
           <Button
             onClick={() => setRenameDialogOpen(false)}
-            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 14, color: 'text.primary' }}
+            variant="outlined"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: 14,
+              borderRadius: 1.5,
+              px: 2.5,
+              borderColor: theme.palette.divider,
+              color: 'text.primary',
+              '&:hover': {
+                borderColor: theme.palette.text.disabled,
+                background: alpha(theme.palette.common.black, 0.04),
+              },
+            }}
           >
             Cancel
           </Button>
@@ -1200,7 +1292,13 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             disableElevation
             disabled={!renameValue.trim()}
             onClick={handleSaveRename}
-            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 14, borderRadius: 2, px: 3 }}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: 14,
+              borderRadius: 1.5,
+              px: 3,
+            }}
           >
             Save
           </Button>
