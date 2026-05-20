@@ -16,6 +16,7 @@ class UnifiedTokenRefreshManager {
     private readonly REFRESH_BUFFER_MINUTES = 1; // Refresh 1 minute before expiry
     private readonly CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
     private refreshTimer: NodeJS.Timeout | null = null;
+    private isStopped = false;
 
     /**
      * Safely get auth store state with proper error handling
@@ -39,6 +40,8 @@ class UnifiedTokenRefreshManager {
         if (this.refreshTimer) {
             this.stop(); // Stop existing timer if any
         }
+
+        this.isStopped = false;
 
         // Check if store is available and user is authenticated before starting
         try {
@@ -69,6 +72,7 @@ class UnifiedTokenRefreshManager {
      * Stop the background token refresh service
      */
     stop(): void {
+        this.isStopped = true;
         if (this.refreshTimer) {
             clearInterval(this.refreshTimer);
             this.refreshTimer = null;
@@ -80,8 +84,8 @@ class UnifiedTokenRefreshManager {
      * Check if token needs refresh and refresh if necessary (background refresh)
      */
     private async checkAndRefreshToken(incomingFirst = false): Promise<void> {
-        if (this.isRefreshing) {
-            return; // Prevent multiple simultaneous refresh attempts
+        if (this.isStopped || this.isRefreshing) {
+            return;
         }
 
         // Get auth store state safely
@@ -124,6 +128,10 @@ class UnifiedTokenRefreshManager {
      * This method coordinates with the unified refresh system to handle multiple simultaneous 401s
      */
     async refreshTokenForRequest(config: AxiosRequestConfig): Promise<AxiosResponse | void> {
+        if (this.isStopped) {
+            throw new Error('Token refresh service is stopped');
+        }
+
         // If already refreshing, queue the request and wait for refresh to complete
         if (this.isRefreshing && this.refreshPromise) {
             console.log('🔄 Token refresh already in progress, queuing request...');
@@ -224,13 +232,9 @@ class UnifiedTokenRefreshManager {
         } catch (error) {
             console.error('❌ Token refresh failed:', error);
 
-            // Reject all queued requests with the error
             requestQueueManager.rejectAllRequests(error);
+            await this.handleRefreshFailure();
 
-            // Handle refresh failure (logout user)
-            this.handleRefreshFailure();
-
-            // Re-throw the error
             throw error;
         }
     }
@@ -245,25 +249,20 @@ class UnifiedTokenRefreshManager {
     /**
      * Handle refresh failure by clearing auth and redirecting to login
      */
-    private handleRefreshFailure(): void {
+    private async handleRefreshFailure(): Promise<void> {
         console.log('🚪 Refresh failed, logging out user...');
 
+        this.isStopped = true;
+
         try {
-            // Get auth store state safely and clear auth
             const authStore = this.getAuthStoreState();
             if (authStore && typeof authStore.clearAuth === 'function') {
-                authStore.clearAuth();
+                await authStore.clearAuth();
             }
         } catch (error) {
             console.error('Failed to clear auth during refresh failure:', error);
         }
 
-        // Clear cookies (simplified cleanup)
-        if (typeof window !== 'undefined') {
-            // document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
-        }
-
-        // Redirect to login
         if (typeof window !== 'undefined') {
             window.location.href = '/auth/login';
         }
@@ -296,6 +295,7 @@ class UnifiedTokenRefreshManager {
     forceStop(): void {
         this.stop();
         this.isRefreshing = false;
+        this.isStopped = true;
         this.refreshPromise = null;
         requestQueueManager.clearQueue();
         console.log('🛑 Force stopped all refresh operations and cleared request queue');
