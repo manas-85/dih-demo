@@ -60,8 +60,10 @@ const successResponse = (filename: string) => ({
   page_count: 1,
   row_count: 1,
   truncated: false,
-  summary: '1 page · 1 row',
+  summary: '1 page, 1 row',
   rendered: `# ${filename}\nrendered content`,
+  token: 'mock-upload-token',
+  extracted_at: '2026-05-20T00:00:00Z',
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -100,7 +102,11 @@ describe('useOrchestratorUploads', () => {
     });
 
     expect(result.current.parsedAttachments).toEqual([
-      { filename: 'a.csv', content: '# a.csv\nrendered content' },
+      {
+        filename: 'a.csv',
+        content: '# a.csv\nrendered content',
+        token: 'mock-upload-token',
+      },
     ]);
   });
 

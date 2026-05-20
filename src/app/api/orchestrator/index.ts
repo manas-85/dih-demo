@@ -20,6 +20,12 @@ export interface ChatAttachment {
   filename: string;
   /** Markdown rendering of the document, produced by POST /chat/uploads. */
   content: string;
+  /**
+   * HMAC-signed upload token returned by POST /chat/uploads. The chat endpoint
+   * verifies this against `content` + tenant + user + expiry before any
+   * hydration happens. Forged or absent tokens fail with 401.
+   */
+  token: string;
 }
 
 /** Response from `POST /chat/uploads`. */
@@ -33,6 +39,13 @@ export interface UploadResponse {
   summary: string;
   /** Markdown the orchestrator will inject into the next HumanMessage. */
   rendered: string;
+  /**
+   * HMAC-signed token binding `rendered` to this tenant/user and an expiry.
+   * Echo this verbatim in `attachments[].token` on the next /chat request.
+   */
+  token: string;
+  /** Wall-clock UTC moment the document was parsed (ISO-8601). */
+  extracted_at: string;
 }
 
 /** Payload used by `POST /chat` to open an SSE stream. */

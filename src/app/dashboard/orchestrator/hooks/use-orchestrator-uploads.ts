@@ -160,6 +160,10 @@ export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
     .map((att) => ({
       filename: att.result.filename,
       content: att.result.rendered,
+      // The backend signs a token over (tenant, user, content_hash, expiry)
+      // and refuses to hydrate attachments whose token does not verify.
+      // Echo it verbatim from the /chat/uploads response.
+      token: att.result.token,
     }));
 
   const atLimit = attachments.length >= MAX_ATTACHMENTS;
