@@ -306,17 +306,20 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   }, [todos, onTodosChange]);
 
   // ---- Plan-action visibility (orchestrate mode) --------------------------
-  // The plan is awaiting confirmation when at least one todo is `pending`
-  // and none is `in_progress`. Mirrors the rule used by
-  // `OrchestratorContextPanel` (`canConfirmOrCancel`) so the inline action
-  // bar above the input box and the panel's footer flip together.
+  // The plan-action bar (Execute / Cancel) is shown whenever the plan has
+  // ACTIONABLE steps — either freshly queued `pending` items OR `cancelled`
+  // items from a previous Stop that the user can resume. We never show
+  // while a step is `in_progress` (the backend is mid-execution).
+  //
+  // Execute on cancelled items asks the backend to flip them back to pending
+  // and re-confirm the plan; Cancel drops them from the active plan.
   const canConfirmPlan = useMemo(() => {
-    let hasPending = false;
+    let hasActionable = false;
     for (const t of todos) {
       if (t.status === 'in_progress') return false;
-      if (t.status === 'pending') hasPending = true;
+      if (t.status === 'pending' || t.status === 'cancelled') hasActionable = true;
     }
-    return hasPending;
+    return hasActionable;
   }, [todos]);
 
   // ---- Mirror execution mode to parent so it can survive a remount --------
@@ -970,8 +973,16 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                     }}
                   >
                     {(() => {
-                      const n = todos.filter((t) => t.status === 'pending').length;
-                      return `${n} step${n === 1 ? '' : 's'} ready — review and execute`;
+                      const pendingCount = todos.filter((t) => t.status === 'pending').length;
+                      const cancelledCount = todos.filter((t) => t.status === 'cancelled').length;
+                      if (cancelledCount > 0 && pendingCount === 0) {
+                        return `${cancelledCount} cancelled step${cancelledCount === 1 ? '' : 's'} — resume or drop`;
+                      }
+                      if (cancelledCount > 0) {
+                        const total = pendingCount + cancelledCount;
+                        return `${total} step${total === 1 ? '' : 's'} actionable (${cancelledCount} cancelled)`;
+                      }
+                      return `${pendingCount} step${pendingCount === 1 ? '' : 's'} ready — review and execute`;
                     })()}
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 1 }}>
@@ -1004,7 +1015,22 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                         borderRadius: 1.5,
                       }}
                     >
-                      {contextPanelConfirmLabel ?? 'Execute'}
+                      {(() => {
+                        // Label flips to "Resume" when the only actionable
+                        // items are previously-cancelled ones — i.e. the user
+                        // pressed Stop and is now choosing to pick up where
+                        // they left off, not start a fresh plan. We always
+                        // override the customizable confirm label in this
+                        // case so the button copy matches the user's intent
+                        // (the parent layout hardcodes "Execute" for normal
+                        // confirmations, so a `??` fallback would never fire).
+                        const hasPending = todos.some((t) => t.status === 'pending');
+                        const hasCancelled = todos.some((t) => t.status === 'cancelled');
+                        if (hasCancelled && !hasPending) {
+                          return 'Resume';
+                        }
+                        return contextPanelConfirmLabel ?? 'Execute';
+                      })()}
                     </Button>
                   </Box>
                 </Box>

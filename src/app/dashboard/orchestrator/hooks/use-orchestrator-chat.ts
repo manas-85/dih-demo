@@ -49,6 +49,28 @@ function generateId(): string {
 /** 5 minutes in milliseconds — confirmation expiry window per contract. */
 const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
 
+/**
+ * Soft timeout for the cancellation handshake. When the user hits Stop / Esc,
+ * the frontend POSTs `/chat/{conversation_id}/cancel` and waits for the
+ * backend to emit `done(interrupt_type='cancelled')` on the existing SSE
+ * stream.
+ *
+ * The backend's cancellation flow can take 10-20 seconds end-to-end:
+ *  1. Current batch step completes (Augment-API tool call: 2-5s)
+ *  2. ``execute_batch`` flips remaining commands to ``cancelled`` and emits
+ *     a summary AIMessage (instant)
+ *  3. ``call_llm`` runs the batch-summary LLM call to produce the
+ *     user-facing "I've added X, cancelled Y" message (5-10s)
+ *  4. Done event with ``interrupt_type='cancelled'`` arrives
+ *
+ * A 5s window was too aggressive — it force-aborted before the LLM summary
+ * could arrive, leaving the user with just "Response interrupted by user."
+ * and no narrative of what actually executed. 30s gives the backend time
+ * to deliver the full summary on average; in pathological cases the safety
+ * valve still fires.
+ */
+const CANCEL_HANDSHAKE_TIMEOUT_MS = 30000;
+
 const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
 const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
 
@@ -165,6 +187,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     bubbleId: null,
     messageId: null,
   });
+
+  const cancelHandshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isCancellingRef = useRef(false);
 
   // ---- Message queue (FIFO) -------------------------------------------------
   const MAX_QUEUED_MESSAGES = 3;
@@ -446,6 +471,16 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           }
 
           const wasCancelled = done.interrupt_type === 'cancelled';
+          // Cancellation handshake handshake completed within the timeout —
+          // clear the safety-valve force-abort timer and release the
+          // double-press guard.
+          if (wasCancelled) {
+            if (cancelHandshakeTimerRef.current) {
+              clearTimeout(cancelHandshakeTimerRef.current);
+              cancelHandshakeTimerRef.current = null;
+            }
+            isCancellingRef.current = false;
+          }
           updateAssistant((msg) => ({
             ...msg,
             content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
@@ -664,19 +699,48 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ---- Stop streaming -----------------------------------------------------
 
   /**
-   * Cancels the active SSE stream. In orchestrate mode the backend finishes
-   * the in-flight step and sends a summary, so the local stream stays open.
-   * In copilot mode the AbortController kills the connection immediately.
+   * Cancels the active SSE stream via a backend handshake.
+   *
+   * Unified flow for both copilot and orchestrate modes:
+   *   1. Mark the streaming bubble as `interrupted` so transient indicators
+   *      (`status`, `thinking`) clear immediately. UI feels responsive.
+   *   2. POST `/chat/{conversation_id}/cancel` (idempotent on the backend).
+   *      The backend's cancellation watcher cancels the in-flight LLM call,
+   *      patches state (cancels queued steps, builds cancelled ToolMessages
+   *      for any dangling AIMessage tool_calls), and emits a final
+   *      `done(interrupt_type='cancelled')` event on the SSE stream.
+   *   3. Wait up to `CANCEL_HANDSHAKE_TIMEOUT_MS` for `done` to arrive. The
+   *      `done` handler in `handleEvent` clears the timer the moment it
+   *      reads `interrupt_type='cancelled'`.
+   *   4. On timeout, force-abort the local SSE connection. Should be rare.
+   *
+   * Why we no longer abort immediately in copilot mode: aborting the local
+   * stream BEFORE the backend acknowledges means we miss the chance to
+   * receive any cleanup events (cancelled ledger status, final todo_update)
+   * AND it can leave the conversation in a half-baked state (AIMessage with
+   * tool_calls but no matching ToolMessages, which makes the next message
+   * 400 against OpenAI/Anthropic/Gemini).
    */
   const stopStreaming = useCallback(() => {
-    const convId = conversationIdRef.current;
-    const isOrchestrate = executionModeRef.current === 'orchestrate';
+    if (isCancellingRef.current) return;
+    if (!isStreamingRef.current && cancelHandshakeTimerRef.current === null) {
+      // Nothing to cancel.
+      return;
+    }
+    isCancellingRef.current = true;
 
-    // Fire the backend cancel for any active conversation, regardless of
-    // mode. In orchestrate mode this stops the batch gracefully (in-flight
-    // step completes, remaining steps flip to `cancelled`, summary arrives).
-    // In copilot mode it tells the backend the user no longer wants the
-    // current tool call to land if it hasn't already.
+    const convId = conversationIdRef.current;
+
+    // 1. Clear transient UI indicators on the streaming bubble.
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.isStreaming
+          ? { ...m, interrupted: true, status: null, thinking: null }
+          : m,
+      ),
+    );
+
+    // 2. POST cancel — backend takes it from here.
     if (convId) {
       (async () => {
         try {
@@ -689,33 +753,53 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       })();
     }
 
-    // Mark the streaming message as interrupted immediately so the UI clears
-    // any transient "Calling tool…" / "Thinking…" indicators that were live
-    // when the user hit Stop. We do this regardless of mode — orchestrate's
-    // backend `done(interrupt_type=cancelled)` event will arrive shortly and
-    // confirm the same state (idempotent set).
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.isStreaming
-          ? { ...m, interrupted: true, status: null, thinking: null }
-          : m,
-      ),
-    );
+    // 3. Schedule the safety-valve force-abort. If `done(cancelled)` arrives
+    //    first, the done handler in `handleEvent` clears this timer.
+    if (cancelHandshakeTimerRef.current) {
+      clearTimeout(cancelHandshakeTimerRef.current);
+    }
 
-    // Orchestrate keeps the SSE stream open so the frontend still receives
-    // the final `todo_update` + summary after the backend cancels. In
-    // copilot mode (or when there's no conversation yet) we abort the local
-    // SSE stream so the spinner stops immediately.
-    if (!isOrchestrate || !convId) {
+    const forceAbort = () => {
+      cancelHandshakeTimerRef.current = null;
+      isCancellingRef.current = false;
+      console.warn(
+        '[orchestrator] cancel handshake timed out — force-aborting local stream',
+      );
       cancelRef.current?.abort();
       cancelRef.current = null;
       setMessages((prev) =>
         prev.map((m) =>
-          m.isStreaming ? { ...m, isStreaming: false } : m,
+          m.isStreaming
+            ? { ...m, isStreaming: false, interrupted: true, status: null, thinking: null }
+            : m,
         ),
       );
       setIsStreaming(false);
+    };
+
+    // If there's no conversation id yet (very early in the turn before the
+    // backend assigned one), we have nothing to handshake with — fall back
+    // to the legacy immediate-abort behaviour.
+    if (!convId) {
+      forceAbort();
+      return;
     }
+
+    cancelHandshakeTimerRef.current = setTimeout(
+      forceAbort,
+      CANCEL_HANDSHAKE_TIMEOUT_MS,
+    );
+  }, []);
+
+  // Cleanup on unmount — make sure we don't leave a force-abort timer firing
+  // after the component is gone.
+  useEffect(() => {
+    return () => {
+      if (cancelHandshakeTimerRef.current) {
+        clearTimeout(cancelHandshakeTimerRef.current);
+        cancelHandshakeTimerRef.current = null;
+      }
+    };
   }, []);
 
   // ── Orchestrate Plan Helpers ─────────────────────────────
@@ -886,6 +970,11 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const resetConversation = useCallback(() => {
     cancelRef.current?.abort();
     cancelRef.current = null;
+    if (cancelHandshakeTimerRef.current) {
+      clearTimeout(cancelHandshakeTimerRef.current);
+      cancelHandshakeTimerRef.current = null;
+    }
+    isCancellingRef.current = false;
     conversationIdRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
@@ -996,6 +1085,11 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {
     cancelRef.current?.abort();
     cancelRef.current = null;
+    if (cancelHandshakeTimerRef.current) {
+      clearTimeout(cancelHandshakeTimerRef.current);
+      cancelHandshakeTimerRef.current = null;
+    }
+    isCancellingRef.current = false;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;

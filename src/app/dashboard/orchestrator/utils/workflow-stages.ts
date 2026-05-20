@@ -111,23 +111,28 @@ export interface PlanHistoryItem extends TodoItem {
 }
 
 /**
- * Apply the HTML-reference merge rules to a new `todo_update`:
+ * Apply the merge rules to a new `todo_update`:
  *   - empty array -> backend "plan cleared"; keep terminal-state items
- *     (completed + failed) so the user retains a record of what ran.
- *   - non-empty -> merge incoming (minus cancelled), dedup by id. Failed
- *     items are kept so they surface in red in the tracker.
+ *     (completed + failed + cancelled) so the user retains a record of what ran.
+ *   - non-empty -> backend sent a fresh full list; trust it verbatim.
+ *
+ * Cancelled items are PRESERVED (not filtered out) so the user can see them in
+ * the stepper after a Stop press and decide whether to resume (Execute button
+ * flips them back to pending) or drop them (Cancel button). The backend keeps
+ * ``active_plan_tool_call_ids`` populated while cancelled items remain so the
+ * resume/drop flows have a stable identity to act on.
  */
 export function mergePlanHistory(incoming: TodoItem[], prev: PlanHistoryItem[]): PlanHistoryItem[] {
+  const TERMINAL = new Set<TodoStatus>(['completed', 'failed', 'cancelled']);
+
   if (incoming.length === 0) {
-    return prev.filter(t => t.status === 'completed' || t.status === 'failed');
+    return prev.filter(t => TERMINAL.has(t.status as TodoStatus));
   }
 
-  const terminalHistory = prev.filter(t => t.status === 'completed' || t.status === 'failed');
-  const incomingLive = incoming.filter(t => t.status !== 'cancelled');
-  const terminalIds = new Set(terminalHistory.map(c => c.id));
-  const newItems = incomingLive.filter(t => !terminalIds.has(t.id)).map<PlanHistoryItem>(t => ({ ...t, stageId: getStageForItem(t) }));
-
-  return [...terminalHistory, ...newItems];
+  // Backend sends a fresh full list on every todo_update — trust it. Map each
+  // incoming item to a PlanHistoryItem with its resolved stageId. Order is
+  // preserved (backend builds it in insertion order).
+  return incoming.map<PlanHistoryItem>(t => ({ ...t, stageId: getStageForItem(t) }));
 }
 
 /** Resolve a todo's owning stage (parent or child) from its tool / rule_type. */
@@ -161,6 +166,11 @@ export function getStageStatus(stageId: string, children: WorkflowChildStage[] |
   if (allItems.length === 0) return 'pending';
   if (allItems.some((i: TodoItem) => (i.status as TodoStatus) === 'in_progress')) return 'active';
   if (allItems.some((i: TodoItem) => (i.status as TodoStatus) === 'pending')) return 'active';
+  // A stage with cancelled items but no pending/in_progress is still "actionable"
+  // (user can click Execute to resume them) so render it as `active` to draw the
+  // user's eye — but never as `done` if any item is cancelled, since that would
+  // be misleading.
+  if (allItems.some((i: TodoItem) => (i.status as TodoStatus) === 'cancelled')) return 'active';
   if (allItems.every((i: TodoItem) => (i.status as TodoStatus) === 'completed')) return 'done';
   return 'done';
 }
