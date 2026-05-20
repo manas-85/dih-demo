@@ -113,7 +113,7 @@ function deriveItemColor(
   theme: Theme,
   accent: string,
 ): string {
-  if (status === 'failed') return theme.palette.error.main;
+  if (status === 'failed') return theme.palette.warning.main;
   if (status === 'completed') return theme.palette.success.main;
   // "cancelled" is treated as a "paused active" step — not a terminal state.
   // The user pressed Stop mid-execution and can resume from the action bar,
@@ -121,7 +121,7 @@ function deriveItemColor(
   // the strike-through. Once the user drops the step via the Cancel button
   // or confirms a replacement plan, the backend removes it entirely.
   if (status === 'pending' || status === 'in_progress' || status === 'cancelled') {
-    return theme.palette.info.main;
+    return theme.palette.primary.main;
   }
   return theme.palette.text.disabled;
 }
@@ -182,11 +182,11 @@ const PlanItemRow = React.memo<PlanItemRowProps>(
               lineHeight: 1.4,
               fontWeight: isFailed || isActive ? 500 : 400,
               color: isFailed
-                ? theme.palette.error.main
+                ? theme.palette.warning.main
                 : isDone
                   ? theme.palette.success.main
                   : isActive
-                    ? theme.palette.info.main
+                    ? theme.palette.primary.main
                     : theme.palette.text.secondary,
               wordBreak: 'break-word',
             }}
