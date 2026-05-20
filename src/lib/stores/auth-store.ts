@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/shallow';
 import { unifiedTokenRefreshManager } from 'src/lib/services/unified-token-refresh-manager';
-import { refreshTokenCookieService } from 'src/lib/services/refresh-token-cookie-service';
+import {
+  refreshTokenCookieService,
+  SessionRefreshError,
+} from 'src/lib/services/refresh-token-cookie-service';
 import { accessTokenCookieService } from 'src/lib/services/access-token-cookie-service';
 import { AuthUser } from '@/types/user';
 import { useChatStore } from './chat-store';
@@ -98,6 +101,38 @@ const safeLocalRemoveItem = (key: string): void => {
 
 let _initPromise: Promise<void> | null = null;
 const LEGACY_SESSION_MIGRATION_DEADLINE = new Date('2026-06-04T00:00:00.000Z');
+
+const INIT_MAX_RETRIES = 2;
+const INIT_RETRY_DELAY_MS = 3000;
+
+async function refreshWithRetry(
+  tenantId: string | undefined,
+  onSuccess: (result: import('src/lib/services/refresh-token-cookie-service').RefreshSessionResult) => Promise<void>,
+  onFailure: () => Promise<void>,
+): Promise<void> {
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt <= INIT_MAX_RETRIES; attempt++) {
+    try {
+      if (attempt > 0) {
+        await new Promise((r) => setTimeout(r, INIT_RETRY_DELAY_MS * attempt));
+      }
+      const result = await refreshTokenCookieService.refreshSession(tenantId);
+      await onSuccess(result);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (error instanceof SessionRefreshError && error.isTransient) {
+        console.warn(`Transient error on init attempt ${attempt + 1}:`, error.message);
+        continue;
+      }
+      break;
+    }
+  }
+
+  console.error('Session refresh failed after all attempts:', lastError);
+  await onFailure();
+}
 
 export const useAuthStore = create<AuthStore>()(
   devtools(
@@ -280,29 +315,35 @@ export const useAuthStore = create<AuthStore>()(
 
             try {
               if (token && user && isAuthenticated) {
-                // Have an in-memory token — try a server-side refresh to verify the session is still valid
-                const sessionResult = await refreshTokenCookieService.refreshSession(user.tenantId);
-                if (sessionResult) {
-                  unifiedTokenRefreshManager.start();
-                } else {
-                  await get().clearAuth();
-                }
-              } else if (isAuthenticated && user && !token) {
-                // Persisted auth state but no in-memory token — silently re-acquire via httpOnly cookie
+                // Have an in-memory token — verify the session is still valid
                 try {
                   const sessionResult = await refreshTokenCookieService.refreshSession(user.tenantId);
-                  if (sessionResult) {
-                    await get().setAuth({
-                      token: sessionResult.accessToken,
-                      expiresAt: new Date(sessionResult.expiresAt || Date.now() + 15 * 60 * 1000),
-                      user: user,
-                    });
+                  await get().setAuth({
+                    token: sessionResult.accessToken,
+                    expiresAt: new Date(sessionResult.expiresAt || Date.now() + 15 * 60 * 1000),
+                    user: user,
+                  });
+                } catch (error) {
+                  if (error instanceof SessionRefreshError && error.isTransient) {
+                    // Transient error but we still have a valid in-memory token — keep it
+                    // and let the background service retry on its normal cycle
+                    console.warn('Transient error verifying session, keeping current token');
+                    unifiedTokenRefreshManager.start();
                   } else {
                     await get().clearAuth();
                   }
-                } catch {
-                  await get().clearAuth();
                 }
+              } else if (isAuthenticated && user && !token) {
+                // No in-memory token (page refresh) — must re-acquire or fail closed
+                await refreshWithRetry(user.tenantId, async (result) => {
+                  await get().setAuth({
+                    token: result.accessToken,
+                    expiresAt: new Date(result.expiresAt || Date.now() + 15 * 60 * 1000),
+                    user: user,
+                  });
+                }, async () => {
+                  await get().clearAuth();
+                });
               }
             } finally {
               set({ isInitializing: false }, false, 'initializeComplete');

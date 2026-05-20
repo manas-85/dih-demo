@@ -1,5 +1,9 @@
 import { useAuthStore } from 'src/lib/stores/auth-store';
-import { refreshTokenCookieService } from './refresh-token-cookie-service';
+import {
+  refreshTokenCookieService,
+  SessionRefreshError,
+  type RefreshSessionResult,
+} from './refresh-token-cookie-service';
 import { requestQueueManager } from './request-queue-manager';
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 
@@ -12,8 +16,10 @@ import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 class UnifiedTokenRefreshManager {
     private isRefreshing = false;
     private refreshPromise: Promise<AxiosResponse | void> | null = null;
-    private readonly REFRESH_BUFFER_MINUTES = 1; // Refresh 1 minute before expiry
-    private readonly CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
+    private readonly REFRESH_BUFFER_MINUTES = 1;
+    private readonly CHECK_INTERVAL_MS = 30000;
+    private readonly MAX_TRANSIENT_RETRIES = 2;
+    private readonly RETRY_DELAY_MS = 3000;
     private refreshTimer: NodeJS.Timeout | null = null;
     private isStopped = false;
 
@@ -173,9 +179,29 @@ class UnifiedTokenRefreshManager {
         }
     }
 
-    /**
-     * Internal method to perform the actual token refresh
-     */
+    private async refreshWithRetry(tenantId?: string): Promise<RefreshSessionResult> {
+        let lastError: SessionRefreshError | null = null;
+
+        for (let attempt = 0; attempt <= this.MAX_TRANSIENT_RETRIES; attempt++) {
+            try {
+                if (attempt > 0) {
+                    console.log(`🔄 Retry attempt ${attempt}/${this.MAX_TRANSIENT_RETRIES}...`);
+                    await new Promise((r) => setTimeout(r, this.RETRY_DELAY_MS * attempt));
+                }
+                return await refreshTokenCookieService.refreshSession(tenantId);
+            } catch (error) {
+                if (error instanceof SessionRefreshError && error.isTransient) {
+                    lastError = error;
+                    console.warn(`⚠️ Transient error on attempt ${attempt + 1}:`, error.message);
+                    continue;
+                }
+                throw error;
+            }
+        }
+
+        throw lastError!;
+    }
+
     private async _doTokenRefresh(source: 'background' | 'request' | 'manual', config?: AxiosRequestConfig): Promise<AxiosResponse | void> {
         try {
             console.log(`🔄 Performing token refresh (source: ${source})`);
@@ -185,13 +211,7 @@ class UnifiedTokenRefreshManager {
                 throw new Error('Auth store not available');
             }
 
-            const sessionResult = await refreshTokenCookieService.refreshSession(
-                authStore.user?.tenantId
-            );
-
-            if (!sessionResult) {
-                throw new Error('Session refresh failed — no valid response');
-            }
+            const sessionResult = await this.refreshWithRetry(authStore.user?.tenantId);
 
             console.log('✅ Token refresh successful, updating auth store');
 
@@ -219,10 +239,17 @@ class UnifiedTokenRefreshManager {
             console.log('✅ Token refresh completed successfully');
         } catch (error) {
             console.error('❌ Token refresh failed:', error);
-
             requestQueueManager.rejectAllRequests(error);
-            await this.handleRefreshFailure();
 
+            const isTransient =
+                error instanceof SessionRefreshError && error.isTransient;
+
+            if (isTransient) {
+                console.warn('⚠️ All retries exhausted for transient error — will retry on next cycle');
+                throw error;
+            }
+
+            await this.handleRefreshFailure();
             throw error;
         }
     }
