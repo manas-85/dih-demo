@@ -23,7 +23,7 @@ import { faStop } from '@fortawesome/pro-solid-svg-icons';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ExecutionMode } from '../../types/orchestrator';
-import { ATTACH_LIMIT_MESSAGE, FILE_TYPE_META, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
+import { ATTACH_LIMIT_MESSAGE, getFileTypeMeta, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { FileIcon } from '@/components/file-icon';
 
 
@@ -48,10 +48,7 @@ interface AttachmentChipProps {
 
 const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, theme }) => {
   const ext = attachment.filename.split('.').pop()?.toLowerCase() || '';
-  const meta = FILE_TYPE_META[ext] || {
-    color: theme.palette.grey[500],
-    label: ext.toUpperCase() || 'File',
-  };
+  const meta = getFileTypeMeta(ext, theme);
   const isUploading =
     attachment.status === 'queued' || attachment.status === 'uploading';
   const isError = attachment.status === 'error';
@@ -381,7 +378,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
     : theme.palette.info;
   const idleBorder =
     theme.palette.mode === 'dark'
-      ? (modePalette as any).darkest ?? modePalette.dark
+      ? modePalette.darkest ?? modePalette.dark
       : modePalette.light;
 
   const hasAttachments = (attachments?.length ?? 0) > 0;
@@ -618,7 +615,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
                       : modePalette.main,
                   '&.Mui-disabled': {
                     background: theme.palette.mode === 'dark'
-                      ? (modePalette as any).dark
+                      ? modePalette.dark
                       : modePalette.light,
                     color:
                       theme.palette.mode === 'dark'
@@ -799,7 +796,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
                       : modePalette.main,
                   '&.Mui-disabled': {
                     background: theme.palette.mode === 'dark'
-                      ? (modePalette as any).dark
+                      ? modePalette.dark
                       : modePalette.light,
                     color:
                       theme.palette.mode === 'dark'

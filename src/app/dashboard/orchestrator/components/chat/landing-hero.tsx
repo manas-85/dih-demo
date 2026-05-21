@@ -31,7 +31,7 @@ import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconDefinition, IconProp } from '@fortawesome/fontawesome-svg-core';
 import { useCarousel } from 'src/app/dashboard/augment-ai/hooks/use-carousel';
 import type { ExecutionMode } from '../../types/orchestrator';
-import { ATTACH_LIMIT_MESSAGE, FILE_TYPE_META, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
+import { ATTACH_LIMIT_MESSAGE, getFileTypeMeta, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import { FileIcon } from '@/components/file-icon';
 
@@ -57,10 +57,7 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
   theme,
 }) => {
   const ext = attachment.filename.split('.').pop()?.toLowerCase() || '';
-  const meta = FILE_TYPE_META[ext] || {
-    color: theme.palette.grey[500],
-    label: ext.toUpperCase() || 'File',
-  };
+  const meta = getFileTypeMeta(ext, theme);
   const isUploading =
     attachment.status === 'queued' || attachment.status === 'uploading';
   const isError = attachment.status === 'error';

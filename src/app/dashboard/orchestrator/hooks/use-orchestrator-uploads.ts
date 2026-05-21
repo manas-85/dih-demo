@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import type { Theme } from '@mui/material';
 import type { ChatAttachment, UploadResponse } from '@/app/api/orchestrator';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
 import { useAuthStore } from '@/lib/stores/auth-store';
@@ -30,13 +31,19 @@ export interface PendingAttachment {
 export const MAX_ATTACHMENTS = 2;
 export const ATTACH_LIMIT_MESSAGE = `Maximum ${MAX_ATTACHMENTS} files allowed`;
 
-export const FILE_TYPE_META: Record<string, { color: string; label: string }> = {
-  xlsx: { color: '#4CAF50', label: 'Spreadsheet' },
-  xls: { color: '#4CAF50', label: 'Spreadsheet' },
-  csv: { color: '#4CAF50', label: 'Spreadsheet' },
-  docx: { color: '#2196F3', label: 'Document' },
-  doc: { color: '#2196F3', label: 'Document' },
+const FILE_TYPE_LABEL: Record<string, { palette: 'success' | 'info'; label: string }> = {
+  xlsx: { palette: 'success', label: 'Spreadsheet' },
+  xls: { palette: 'success', label: 'Spreadsheet' },
+  csv: { palette: 'success', label: 'Spreadsheet' },
+  docx: { palette: 'info', label: 'Document' },
+  doc: { palette: 'info', label: 'Document' },
 };
+
+export function getFileTypeMeta(ext: string, theme: Theme): { color: string; label: string } {
+  const match = FILE_TYPE_LABEL[ext];
+  if (!match) return { color: theme.palette.grey[500], label: ext.toUpperCase() || 'File' };
+  return { color: theme.palette[match.palette].main, label: match.label };
+}
 
 export interface UseOrchestratorUploadsApi {
   attachments: PendingAttachment[];

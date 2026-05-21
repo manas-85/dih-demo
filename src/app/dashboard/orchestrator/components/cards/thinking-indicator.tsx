@@ -69,7 +69,6 @@ const ThinkingIndicator: React.FC<ThinkingIndicatorProps> = ({
             fontWeight: 500,
             fontStyle: 'italic',
             color: 'text.secondary',
-            // animation: 'blink 2s ease-in-out infinite',
             '& .dots': {
               '@keyframes dotPulse': {
                 '0%': { content: '""' },
