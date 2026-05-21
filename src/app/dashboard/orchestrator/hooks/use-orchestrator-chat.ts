@@ -89,8 +89,9 @@ function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
     'attachment', 'user_message', 'assistant_message', 'assistant_thinking',
   ];
   if (!knownEvents.includes(raw.event)) return null;
-  // The backend contract guarantees the shape matches our SSEEvent union, but
-  // TypeScript cannot verify SSE payloads at compile time — hence the double cast.
+  if (process.env.NODE_ENV !== 'production' && (raw.data == null || typeof raw.data !== 'object')) {
+    console.warn(`[SSE] event "${raw.event}" has invalid data payload:`, raw.data);
+  }
   return raw as unknown as SSEEvent;
 }
 
@@ -309,6 +310,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [totalMessageCount, setTotalMessageCount] = useState<number | null>(null);
   /** True while a `fetchOlderMessages` request is in flight. */
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  /** Error from the most recent `fetchOlderMessages` attempt, or null. */
+  const [paginationError, setPaginationError] = useState<string | null>(null);
 
   /** Rate limit — seconds until retry is allowed. 0 = not limited. */
   const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
@@ -356,11 +359,17 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   const rateLimitTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (rateLimitTimerRef.current) clearInterval(rateLimitTimerRef.current);
-    };
+  const clearRateLimitTimer = useCallback(() => {
+    if (rateLimitTimerRef.current) {
+      clearInterval(rateLimitTimerRef.current);
+      rateLimitTimerRef.current = null;
+    }
+    setRateLimitRetryAfter(0);
   }, []);
+
+  useEffect(() => {
+    return () => { clearRateLimitTimer(); };
+  }, [clearRateLimitTimer]);
 
   const startRateLimitCountdown = useCallback((seconds: number) => {
     if (rateLimitTimerRef.current) clearInterval(rateLimitTimerRef.current);
@@ -374,6 +383,24 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         rateLimitTimerRef.current = null;
       }
     }, 1000);
+  }, []);
+
+  // ---- Recalculate confirmation expiry on tab focus -------------------------
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (!m.confirmationReceivedAt || !m.confirmationTtlMs) return m;
+          const elapsed = Date.now() - m.confirmationReceivedAt;
+          const remaining = m.confirmationTtlMs - elapsed;
+          if (remaining <= 0) return { ...m, confirmationExpiresAt: 0 };
+          return { ...m, confirmationExpiresAt: Date.now() + remaining };
+        }),
+      );
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
   // ---- Shared event handler -----------------------------------------------
@@ -447,12 +474,15 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           const ttlMs = conf.expires_in_seconds !== undefined
             ? conf.expires_in_seconds * 1000
             : CONFIRMATION_TTL_MS;
-          const expiresAt = Date.now() + ttlMs;
+          const receivedAt = Date.now();
+          const expiresAt = receivedAt + ttlMs;
           unclearAttemptsRef.current = 0;
           updateAssistant((msg) => ({
             ...msg,
             confirmation: conf,
             confirmationExpiresAt: expiresAt,
+            confirmationReceivedAt: receivedAt,
+            confirmationTtlMs: ttlMs,
           }));
           // Do NOT reset replayGroupRef here — done immediately follows and
           // needs the same bubble target to apply requiresConfirmation.
@@ -710,6 +740,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setIsStreaming(false);
     },
     onError: (error, variables) => {
+      // Discard any orphaned attachment refs so they don't leak into the next turn.
+      pendingAttachmentsRef.current = [];
+
       // User-initiated abort (Stop / Esc / TCP drop) surfaces here as a
       // DOMException with name "AbortError". Treat it as a graceful interrupt,
       // not a failure — `stopStreaming` already flipped `interrupted: true`,
@@ -722,6 +755,19 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           prev.map((m) =>
             m.isStreaming
               ? { ...m, isStreaming: false, interrupted: true, status: null, thinking: null }
+              : m,
+          ),
+        );
+        return;
+      }
+
+      const isConflict = error instanceof OrchestratorHttpError && error.statusCode === 409;
+      if (isConflict) {
+        setConversationBusy(true);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.isStreaming
+              ? { ...m, isStreaming: false, content: error.message, thinking: null }
               : m,
           ),
         );
@@ -1150,6 +1196,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
     pendingAttachmentsRef.current = [];
+    clearRateLimitTimer();
     queuedMessagesRef.current = [];
     setQueuedMessages([]);
     setMessages([]);
@@ -1163,7 +1210,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     olderMessagesCursorRef.current = null;
     setOlderMessagesCursor(null);
     setTotalMessageCount(null);
-  }, []);
+  }, [clearRateLimitTimer]);
 
   /**
    * Replays a conversation via SSE — resets local state, then streams replay
@@ -1269,6 +1316,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     if (!convId || cursor === null || isLoadingOlder) return;
 
     setIsLoadingOlder(true);
+    setPaginationError(null);
     try {
       const { token } = useAuthStore.getState();
       if (!token) return;
@@ -1284,6 +1332,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setOlderMessagesCursor(res.next_before);
     } catch (err) {
       console.warn('[orchestrator] failed to fetch older messages:', err);
+      setPaginationError(err instanceof Error ? err.message : 'Failed to load older messages');
     } finally {
       setIsLoadingOlder(false);
     }
@@ -1301,6 +1350,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
+    pendingAttachmentsRef.current = [];
+    clearRateLimitTimer();
     queuedMessagesRef.current = [];
     setQueuedMessages([]);
     setMessages(chatMessages);
@@ -1315,7 +1366,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     olderMessagesCursorRef.current = null;
     setOlderMessagesCursor(null);
     setTotalMessageCount(null);
-  }, []);
+  }, [clearRateLimitTimer]);
 
   // ── Public API ───────────────────────────────────────────
 
@@ -1347,6 +1398,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     loadChat,
     hasOlderMessages: olderMessagesCursor !== null,
     isLoadingOlder,
+    paginationError,
     totalMessageCount,
     fetchOlderMessages,
   };

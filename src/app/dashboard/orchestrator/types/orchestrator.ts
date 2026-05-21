@@ -274,6 +274,10 @@ export interface ChatMessage {
   blocks?: ChatBlock[] | null;
   /** Timestamp when a confirmation will expire (5-min window). */
   confirmationExpiresAt?: number | null;
+  /** Timestamp when the confirmation event was received — used to recalculate expiry on tab focus. */
+  confirmationReceivedAt?: number | null;
+  /** Original TTL in ms from the confirmation event. */
+  confirmationTtlMs?: number | null;
   isStreaming?: boolean;
   requiresConfirmation?: boolean;
   /**
