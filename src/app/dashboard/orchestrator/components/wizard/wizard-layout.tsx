@@ -93,7 +93,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         </Typography>
       </Box>
     ),
-    [greetingName, theme],
+    [greetingName, theme.palette.primary.main, theme.palette.text.primary],
   );
 
   // ── Landing Suggestions ──────────────────────────────────────────────
