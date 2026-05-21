@@ -836,7 +836,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                         content={msg.content}
                         theme={theme}
                         executionMode={executionMode}
-                        attachmentFilenames={msg.attachmentFilenames}
+                        attachments={msg.attachments}
                       />
                     );
                   }

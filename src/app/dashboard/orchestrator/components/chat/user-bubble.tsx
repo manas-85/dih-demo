@@ -2,26 +2,35 @@
 
 import React from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
-import type { ExecutionMode } from '../../types/orchestrator';
-import { FILE_TYPE_META } from '../../hooks/use-orchestrator-uploads';
+import type { ChatMessageAttachment, ExecutionMode } from '../../types/orchestrator';
 import { FileIcon } from '@/components/file-icon';
+
+const DOC_TYPE_COLOR: Record<string, string> = {
+  Spreadsheet: '#4CAF50',
+  PDF: '#F44336',
+  Document: '#2196F3',
+  Presentation: '#FF9800',
+  Text: '#78909C',
+  Data: '#7C4DFF',
+  File: '#9E9E9E',
+};
 
 interface UserBubbleProps {
   content: string;
   theme: Theme;
   executionMode?: ExecutionMode;
-  attachmentFilenames?: string[];
+  attachments?: ChatMessageAttachment[];
 }
 
 const UserBubble: React.FC<UserBubbleProps> = ({
   content,
   theme,
   executionMode,
-  attachmentFilenames,
+  attachments,
 }) => {
   const palette =
     executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
-  const hasAttachments = attachmentFilenames && attachmentFilenames.length > 0;
+  const hasAttachments = attachments && attachments.length > 0;
 
   return (
     <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2.5 }}>
@@ -41,15 +50,12 @@ const UserBubble: React.FC<UserBubbleProps> = ({
       >
         {hasAttachments && (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1 }}>
-            {attachmentFilenames.map((filename) => {
-              const ext = filename.split('.').pop()?.toLowerCase() || '';
-              const meta = FILE_TYPE_META[ext] || {
-                color: theme.palette.grey[500],
-                label: ext.toUpperCase() || 'File',
-              };
+            {attachments.map((att) => {
+              const ext = att.filename.split('.').pop()?.toLowerCase() || '';
+              const color = DOC_TYPE_COLOR[att.doc_type] ?? DOC_TYPE_COLOR.File;
               return (
                 <Box
-                  key={filename}
+                  key={att.filename}
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
@@ -66,7 +72,7 @@ const UserBubble: React.FC<UserBubbleProps> = ({
                       width: 32,
                       height: 32,
                       borderRadius: 1,
-                      backgroundColor: meta.color,
+                      backgroundColor: color,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -92,7 +98,7 @@ const UserBubble: React.FC<UserBubbleProps> = ({
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {filename}
+                      {att.filename}
                     </Typography>
                     <Typography
                       variant="caption"
@@ -101,7 +107,7 @@ const UserBubble: React.FC<UserBubbleProps> = ({
                         color: alpha(palette.contrastText, 0.7),
                       }}
                     >
-                      {meta.label}
+                      {att.doc_type}
                     </Typography>
                   </Box>
                 </Box>

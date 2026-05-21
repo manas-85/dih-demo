@@ -82,7 +82,7 @@ export interface ConversationListResponse {
 
 /** A single entry in the older-messages JSON page response. */
 export interface HistoryMessageEntry {
-  type: 'user_message' | 'assistant_message' | 'assistant_thinking' | 'tool_call' | 'tool_result' | 'component';
+  type: 'attachment' | 'user_message' | 'assistant_message' | 'assistant_thinking' | 'tool_call' | 'tool_result' | 'component';
   content?: string;
   truncated?: boolean;
   source?: string | null;
@@ -92,6 +92,10 @@ export interface HistoryMessageEntry {
   call_id?: string;
   block_id?: string;
   props?: Record<string, unknown>;
+  /** Server-derived doc category (attachment entries only). */
+  doc_type?: string;
+  /** Original filename (attachment entries only). */
+  filename?: string;
 }
 
 export interface OlderMessagesResponse {

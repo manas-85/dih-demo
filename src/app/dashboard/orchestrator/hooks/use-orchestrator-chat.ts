@@ -6,8 +6,10 @@ import { useAuthStore } from '@/lib/stores/auth-store';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
 import type { ChatAttachment, OrchestratorSSEEvent, HistoryMessageEntry } from '@/app/api/orchestrator';
 import type {
+  AttachmentEventData,
   ChatBlock,
   ChatMessage,
+  ChatMessageAttachment,
   ComponentEventData,
   ConfirmationEventData,
   DisambiguationEventData,
@@ -84,7 +86,7 @@ function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
     'confirmation', 'disambiguation', 'progress', 'result_card',
     'form_data', 'field_info', 'error', 'token_refresh',
     'metadata', 'todo_update', 'done',
-    'user_message', 'assistant_message', 'assistant_thinking',
+    'attachment', 'user_message', 'assistant_message', 'assistant_thinking',
   ];
   if (!knownEvents.includes(raw.event)) return null;
   // The backend contract guarantees the shape matches our SSEEvent union, but
@@ -104,6 +106,20 @@ function appendTokenToBlocks(blocks: ChatBlock[] | null | undefined, text: strin
     return [...current.slice(0, -1), updated];
   }
   return [...current, { type: 'markdown', id: generateId(), text }];
+}
+
+const EXTENSION_TO_DOC_TYPE: Record<string, string> = {
+  xlsx: 'Spreadsheet', xls: 'Spreadsheet', csv: 'Spreadsheet', tsv: 'Spreadsheet', ods: 'Spreadsheet',
+  pdf: 'PDF',
+  docx: 'Document', doc: 'Document', odt: 'Document', rtf: 'Document',
+  pptx: 'Presentation', ppt: 'Presentation', odp: 'Presentation',
+  txt: 'Text', md: 'Text',
+  json: 'Data', xml: 'Data', yaml: 'Data', yml: 'Data', html: 'Data', htm: 'Data',
+};
+
+function docTypeFromFilename(filename: string): string {
+  const ext = filename.split('.').pop()?.toLowerCase() ?? '';
+  return EXTENSION_TO_DOC_TYPE[ext] ?? 'File';
 }
 
 /** Append a component block keyed by the server-generated `block_id`. */
@@ -127,6 +143,7 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
   const result: ChatMessage[] = [];
   let bubble: ChatMessage | null = null;
   let groupMid: string | null = null;
+  let pendingAttachments: ChatMessageAttachment[] = [];
 
   const flush = () => {
     if (bubble) result.push(bubble);
@@ -136,11 +153,20 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
 
   for (const entry of entries) {
     switch (entry.type) {
+      case 'attachment': {
+        pendingAttachments.push({
+          filename: entry.filename ?? '',
+          doc_type: entry.doc_type ?? 'File',
+        });
+        break;
+      }
       case 'user_message': {
         flush();
         const planAction = entry.source === 'confirm_plan_button' ? 'confirmed' as const
           : entry.source === 'cancel_plan_button' ? 'cancelled' as const
           : undefined;
+        const attachments = pendingAttachments.length > 0 ? pendingAttachments : undefined;
+        pendingAttachments = [];
         result.push({
           id: generateId(),
           role: 'user',
@@ -148,6 +174,7 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
           timestamp: new Date(),
           truncated: entry.truncated,
           planAction,
+          attachments,
         });
         break;
       }
@@ -306,6 +333,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     bubbleId: null,
     messageId: null,
   });
+
+  /** Buffers `attachment` SSE events until the next `user_message` consumes them. */
+  const pendingAttachmentsRef = useRef<ChatMessageAttachment[]>([]);
 
   const cancelHandshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isCancellingRef = useRef(false);
@@ -498,12 +528,24 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           }
           break;
         }
+        case 'attachment': {
+          const data = evt.data as AttachmentEventData;
+          pendingAttachmentsRef.current = [
+            ...pendingAttachmentsRef.current,
+            { filename: data.filename, doc_type: data.doc_type },
+          ];
+          break;
+        }
         case 'user_message': {
           const data = evt.data as UserMessageEventData;
           replayGroupRef.current = { bubbleId: null, messageId: null };
           const planAction = data.source === 'confirm_plan_button' ? 'confirmed' as const
             : data.source === 'cancel_plan_button' ? 'cancelled' as const
             : undefined;
+          const attachments = pendingAttachmentsRef.current.length > 0
+            ? pendingAttachmentsRef.current
+            : undefined;
+          pendingAttachmentsRef.current = [];
           setMessages((prev) => [...prev, {
             id: generateId(),
             role: 'user' as const,
@@ -511,6 +553,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             timestamp: new Date(),
             truncated: data.truncated,
             planAction,
+            attachments,
           }]);
           break;
         }
@@ -743,7 +786,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         content: text,
         timestamp: new Date(),
         ...(attachments && attachments.length > 0
-          ? { attachmentFilenames: attachments.map((a) => a.filename) }
+          ? { attachments: attachments.map((a) => ({ filename: a.filename, doc_type: docTypeFromFilename(a.filename) })) }
           : {}),
       };
 
@@ -1106,6 +1149,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
+    pendingAttachmentsRef.current = [];
     queuedMessagesRef.current = [];
     setQueuedMessages([]);
     setMessages([]);
@@ -1149,6 +1193,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setOlderMessagesCursor(null);
       setTotalMessageCount(null);
       replayGroupRef.current = { bubbleId: null, messageId: null };
+      pendingAttachmentsRef.current = [];
 
       const fullReplyRef = { current: '' };
       const controller = new AbortController();
