@@ -216,7 +216,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       background={background}
       contextPanelOpen={!isMobile && panelOpen}
       onContextPanelOpenChange={setPanelOpen}
-      contextPanelTitle="Work Stream"
+      contextPanelTitle="Workstream"
       hideContextPanelTodos
       contextPanelConfirmLabel="Execute"
       contextPanelCancelLabel="Cancel"
