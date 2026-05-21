@@ -27,6 +27,7 @@ import {
   useDeleteConversation,
   useInvalidateConversations,
 } from '../../hooks/use-chat-history';
+import { useStarredConversations } from '../../hooks/use-starred-conversations';
 import type { ChatMessage, ExecutionMode, TodoItem } from '../../types/orchestrator';
 import PromptInput, { type PromptInputHandle } from './prompt-input';
 import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
@@ -428,6 +429,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const historyQuery = useConversationList(showHistory);
   const deleteMutation = useDeleteConversation();
   const invalidateHistory = useInvalidateConversations();
+  const { starredIds, toggleStar, isStarred } = useStarredConversations();
 
   const historyConversations = historyQuery.data?.conversations ?? [];
 
@@ -702,6 +704,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   onRenameConversation={handleInlineRename}
                   onOpenRenameDialog={handleOpenRenameDialog}
                   onDeleteConversation={handleDeleteFromToolbar}
+                  onStarConversation={conversationId ? () => toggleStar(conversationId) : undefined}
+                  isStarred={conversationId ? isStarred(conversationId) : false}
                   onClose={onClose}
                   onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
                   isContextPanelOpen={panelOpen}
@@ -723,6 +727,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             onNewChat={handleNewChatFromAllChats}
             onDeleteConversation={deleteConversation}
             onRenameConversation={handleOpenRenameDialogForThread}
+            onStarConversation={toggleStar}
+            starredIds={starredIds}
             onConversationClick={handleConversationClick}
           />
         ) : !hasMessages && !isStreaming ? (
@@ -1041,7 +1047,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                       const pendingCount = todos.filter((t) => t.status === 'pending').length;
                       const cancelledCount = todos.filter((t) => t.status === 'cancelled').length;
                       if (cancelledCount > 0 && pendingCount === 0) {
-                        return `${cancelledCount} cancelled step${cancelledCount === 1 ? '' : 's'} — resume or drop`;
+                        return `${cancelledCount} remaining step${cancelledCount === 1 ? '' : 's'} — resume or drop`;
                       }
                       if (cancelledCount > 0) {
                         const total = pendingCount + cancelledCount;
@@ -1164,6 +1170,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           onAllChats={handleOpenAllChats}
           isAllChatsActive={showAllChats}
           onDeleteConversation={deleteConversation}
+          onRenameConversation={handleOpenRenameDialogForThread}
+          onStarConversation={toggleStar}
+          starredIds={starredIds}
           onConversationClick={handleConversationClick}
         />
       )}

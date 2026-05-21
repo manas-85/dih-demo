@@ -103,6 +103,7 @@ export interface OrchestratorContextPanelProps {
   onDeleteConversation?: (threadId: string) => void;
   onRenameConversation?: (threadId: string) => void;
   onStarConversation?: (threadId: string) => void;
+  starredIds?: Set<string>;
   onConversationClick?: (threadId: string) => void;
 }
 
@@ -359,6 +360,7 @@ const ChatTabContent: React.FC<{
   onDeleteConversation?: (threadId: string) => void;
   onRenameConversation?: (threadId: string) => void;
   onStarConversation?: (threadId: string) => void;
+  starredIds?: Set<string>;
   onConversationClick?: (threadId: string) => void;
 }> = React.memo(({
   theme,
@@ -373,17 +375,30 @@ const ChatTabContent: React.FC<{
   onDeleteConversation,
   onRenameConversation,
   onStarConversation,
+  starredIds,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
   const [searchQuery, setSearchQuery] = useState('');
   const [recentsOpen, setRecentsOpen] = useState(true);
+  const [starredOpen, setStarredOpen] = useState(true);
 
   const filteredConversations = useMemo(() => {
     if (!searchQuery.trim()) return conversations;
     const q = searchQuery.toLowerCase();
     return conversations.filter((c) => c.display_title.toLowerCase().includes(q));
   }, [searchQuery, conversations]);
+
+  const { starred, recent } = useMemo(() => {
+    if (!starredIds || starredIds.size === 0) return { starred: [], recent: filteredConversations };
+    const s: ConversationSummary[] = [];
+    const r: ConversationSummary[] = [];
+    for (const c of filteredConversations) {
+      if (starredIds.has(c.thread_id)) s.push(c);
+      else r.push(c);
+    }
+    return { starred: s, recent: r };
+  }, [filteredConversations, starredIds]);
 
   const scrollbarSx = {
     '&::-webkit-scrollbar': { width: 6 },
@@ -492,13 +507,144 @@ const ChatTabContent: React.FC<{
           </Box>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', '&:hover .view-all-link': { opacity: 1 } }}>
+            {/* ── Starred section ── */}
+            {starred.length > 0 && (
+              <>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    px: 2.5,
+                    mt: 2,
+                    mb: 1,
+                  }}
+                >
+                  <Box
+                    onClick={() => setStarredOpen((v) => !v)}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.5,
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                    }}
+                  >
+                    <Typography
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: 'text.disabled',
+                        lineHeight: 1,
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.8,
+                      }}
+                    >
+                      Starred
+                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <FontAwesomeIcon
+                        icon={faChevronDown as IconProp}
+                        style={{
+                          fontSize: 10,
+                          color: theme.palette.text.disabled,
+                          transition: 'transform 0.2s',
+                          transform: starredOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
+                        }}
+                      />
+                    </Box>
+                  </Box>
+                </Box>
+                {starredOpen && starred.map((conversation) => {
+                  const isActive = activeThreadId === conversation.thread_id;
+                  const isOpening = isOpeningThreadId === conversation.thread_id;
+
+                  return (
+                    <Box
+                      key={conversation.thread_id}
+                      onClick={() => {
+                        if (isOpening) return;
+                        onConversationClick?.(conversation.thread_id);
+                      }}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        px: 2.5,
+                        py: 0.875,
+                        minHeight: 44,
+                        cursor: 'pointer',
+                        background: isActive
+                          ? isDark
+                            ? alpha(theme.palette.common.white, 0.06)
+                            : alpha(theme.palette.common.black, 0.05)
+                          : 'transparent',
+                        transition: 'all 0.15s ease',
+                        '&:hover': {
+                          background: isDark
+                            ? alpha(theme.palette.common.white, 0.08)
+                            : alpha(theme.palette.common.black, 0.05),
+                        },
+                        '&:hover .session-actions': { opacity: 1 },
+                      }}
+                    >
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography
+                          sx={{
+                            fontSize: 14,
+                            fontWeight: isActive ? 600 : 500,
+                            color: isActive ? 'text.primary' : 'text.secondary',
+                            lineHeight: 1.3,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 1,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          {conversation.display_title}
+                        </Typography>
+                      </Box>
+
+                      <Box
+                        className="session-actions"
+                        onClick={(e) => e.stopPropagation()}
+                        sx={{
+                          opacity: isOpening ? 1 : 0,
+                          transition: 'opacity 0.15s',
+                          flexShrink: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {isOpening ? (
+                          <CircularProgress size={13} />
+                        ) : (
+                          <CustomMenuButton
+                            {...ALL_CHATS_MENU_PROPS}
+                            menuItems={buildConversationMenuItems({
+                              isStarred: true,
+                              onStar: () => onStarConversation?.(conversation.thread_id),
+                              onRename: () => onRenameConversation?.(conversation.thread_id),
+                              onDelete: () => onDeleteConversation?.(conversation.thread_id),
+                            })}
+                          />
+                        )}
+                      </Box>
+                    </Box>
+                  );
+                })}
+              </>
+            )}
+
+            {/* ── Recents section ── */}
             <Box
               sx={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 px: 2.5,
-                my: 2,
+                mt: 2,
+                mb: 1,
               }}
             >
               <Box
@@ -554,7 +700,7 @@ const ChatTabContent: React.FC<{
                 </Typography>
               )}
             </Box>
-            {!recentsOpen ? null : filteredConversations.length === 0 ? (
+            {!recentsOpen ? null : recent.length === 0 ? (
               <Box sx={{ py: 4, px: 2.5 }}>
                 <Typography
                   variant="body2"
@@ -564,7 +710,7 @@ const ChatTabContent: React.FC<{
                 </Typography>
               </Box>
             ) : (
-              filteredConversations.map((conversation) => {
+              recent.map((conversation) => {
                 const isActive = activeThreadId === conversation.thread_id;
                 const isOpening = isOpeningThreadId === conversation.thread_id;
 
@@ -693,6 +839,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   onDeleteConversation,
   onRenameConversation,
   onStarConversation,
+  starredIds,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -773,6 +920,7 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             onDeleteConversation={onDeleteConversation}
             onRenameConversation={onRenameConversation}
             onStarConversation={onStarConversation}
+            starredIds={starredIds}
             onConversationClick={onConversationClick}
           />
         )}

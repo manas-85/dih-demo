@@ -16,6 +16,7 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faMagnifyingGlass,
+  faStar,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
@@ -63,6 +64,7 @@ export interface AllChatsViewProps {
   onDeleteConversation?: (threadId: string) => void;
   onRenameConversation?: (threadId: string) => void;
   onStarConversation?: (threadId: string) => void;
+  starredIds?: Set<string>;
   onConversationClick?: (threadId: string) => void;
 }
 
@@ -81,6 +83,7 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
   onDeleteConversation,
   onRenameConversation,
   onStarConversation,
+  starredIds,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -329,6 +332,7 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
             const isActive = activeThreadId === conversation.thread_id;
             const isOpening = isOpeningThreadId === conversation.thread_id;
             const isSelected = selectedIds.has(conversation.thread_id);
+            const conversationStarred = starredIds?.has(conversation.thread_id) ?? false;
 
             return (
               <Box
@@ -410,24 +414,41 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
                   <Box
                     onClick={(e) => e.stopPropagation()}
                     sx={{
-                      opacity: 0,
-                      transition: 'opacity 0.15s',
-                      '.conversation-row:hover &': { opacity: 1 },
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.5,
                       flexShrink: 0,
                     }}
                   >
-                    <CustomMenuButton
-                      {...ALL_CHATS_MENU_PROPS}
-                      menuItems={buildConversationMenuItems({
-                        onSelect: () => {
-                          setSelectMode(true);
-                          toggleSelect(conversation.thread_id);
-                        },
-                        onStar: () => onStarConversation?.(conversation.thread_id),
-                        onRename: () => onRenameConversation?.(conversation.thread_id),
-                        onDelete: () => onDeleteConversation?.(conversation.thread_id),
-                      })}
-                    />
+                    {conversationStarred && (
+                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                        <FontAwesomeIcon
+                          icon={faStar as IconProp}
+                          style={{ fontSize: 14, color: theme.palette.warning.main }}
+                        />
+                      </Box>
+                    )}
+                    <Box
+                      sx={{
+                        opacity: conversationStarred ? 1 : 0,
+                        transition: 'opacity 0.15s',
+                        '.conversation-row:hover &': { opacity: 1 },
+                      }}
+                    >
+                      <CustomMenuButton
+                        {...ALL_CHATS_MENU_PROPS}
+                        menuItems={buildConversationMenuItems({
+                          isStarred: conversationStarred,
+                          onSelect: () => {
+                            setSelectMode(true);
+                            toggleSelect(conversation.thread_id);
+                          },
+                          onStar: () => onStarConversation?.(conversation.thread_id),
+                          onRename: () => onRenameConversation?.(conversation.thread_id),
+                          onDelete: () => onDeleteConversation?.(conversation.thread_id),
+                        })}
+                      />
+                    </Box>
                   </Box>
                 )}
               </Box>

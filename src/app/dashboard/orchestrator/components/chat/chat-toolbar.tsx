@@ -8,8 +8,6 @@ import {
   Tooltip,
   Typography,
   InputBase,
-  MenuItem,
-  SvgIcon,
   Stack,
   alpha,
   type Theme,
@@ -25,10 +23,9 @@ import {
   faRobot,
   faChevronDown,
   faStar,
-  faPenToSquare,
-  faTrash,
 } from '@fortawesome/pro-regular-svg-icons';
 import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
+import { buildConversationMenuItems } from '../panels/conversation-menu-utils';
 import type { ExecutionMode } from '../../types/orchestrator';
 
 /** Module: ChatToolbar — top toolbar for the orchestrator chat with quota display, execution-mode toggle, history, context panel, and reset controls. */
@@ -65,6 +62,10 @@ interface ChatToolbarProps {
   onOpenRenameDialog?: () => void;
   /** Called when user selects "Delete" from the conversation menu. */
   onDeleteConversation?: () => void;
+  /** Called when user toggles star from the conversation menu. */
+  onStarConversation?: () => void;
+  /** Whether the current conversation is starred. */
+  isStarred?: boolean;
 }
 
 /** Toolbar rendered above the chat message area. Displays quota chip, execution-mode toggle (Copilot/Orchestrate), and action buttons (history, context panel, reset, close). Memoized via React.memo. */
@@ -86,6 +87,8 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onRenameConversation,
   onOpenRenameDialog,
   onDeleteConversation,
+  onStarConversation,
+  isStarred,
 }) => {
   const resolvedMode = executionMode ?? activeExecutionMode;
   const isOrchestrate = resolvedMode === 'orchestrate';
@@ -263,39 +266,29 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
               buttonIconSizeLG={12}
               menuIconSizeXS={12}
               menuIconSizeLG={16}
-              menuItems={[
-                {
-                  title: 'Star',
-                  icon: faStar as IconProp,
-                  onClick: () => {},
-                },
-                {
-                  title: 'Rename',
-                  icon: faPenToSquare as IconProp,
-                  onClick: () => onOpenRenameDialog?.(),
-                },
-                { title: 'divider', onClick: () => {} },
-                {
-                  title: 'custom',
-                  onClick: () => {},
-                  content: (
-                    <MenuItem
-                      onClick={() => onDeleteConversation?.()}
-                      sx={{ minWidth: 210, color: 'error.main' }}
-                    >
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <SvgIcon sx={{ fontSize: 16, color: 'error.main' }}>
-                          <FontAwesomeIcon icon={faTrash as IconProp} />
-                        </SvgIcon>
-                        <Typography sx={{ fontWeight: 500, fontSize: 14 }}>
-                          Delete
-                        </Typography>
-                      </Stack>
-                    </MenuItem>
-                  ),
-                },
-              ]}
+              menuMinWidth={160}
+              menuPaddingY={0}
+              menuItems={buildConversationMenuItems({
+                isStarred,
+                onStar: () => onStarConversation?.(),
+                onRename: () => onOpenRenameDialog?.(),
+                onDelete: () => onDeleteConversation?.(),
+              })}
             />
+            {isStarred && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  ml: 0.25,
+                }}
+              >
+                <FontAwesomeIcon
+                  icon={faStar as IconProp}
+                  style={{ fontSize: 14, color: theme.palette.warning.main }}
+                />
+              </Box>
+            )}
           </Stack>
         )}
         {!hideQuota && messagesRemaining !== null && (

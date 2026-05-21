@@ -37,12 +37,14 @@ export function buildConversationMenuItems({
   onRename,
   onAddToProject,
   onDelete,
+  isStarred = false,
 }: {
   onSelect?: () => void;
   onStar?: () => void;
   onRename?: () => void;
   onAddToProject?: () => void;
   onDelete?: () => void;
+  isStarred?: boolean;
 }) {
   return [
     ...(onSelect
@@ -50,7 +52,7 @@ export function buildConversationMenuItems({
       : []),
     { title: 'divider', onClick: () => { } },
     {
-      title: 'Star',
+      title: isStarred ? 'Unstar' : 'Star',
       icon: faStar as IconProp,
       onClick: () => onStar?.(),
     },
