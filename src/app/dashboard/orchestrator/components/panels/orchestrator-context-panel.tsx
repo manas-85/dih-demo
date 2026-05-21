@@ -103,7 +103,6 @@ export interface OrchestratorContextPanelProps {
   onDeleteConversation?: (threadId: string) => void;
   onRenameConversation?: (threadId: string) => void;
   onStarConversation?: (threadId: string) => void;
-  starredIds?: Set<string>;
   onConversationClick?: (threadId: string) => void;
 }
 
@@ -360,7 +359,6 @@ const ChatTabContent: React.FC<{
   onDeleteConversation?: (threadId: string) => void;
   onRenameConversation?: (threadId: string) => void;
   onStarConversation?: (threadId: string) => void;
-  starredIds?: Set<string>;
   onConversationClick?: (threadId: string) => void;
 }> = React.memo(({
   theme,
@@ -375,7 +373,6 @@ const ChatTabContent: React.FC<{
   onDeleteConversation,
   onRenameConversation,
   onStarConversation,
-  starredIds,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -390,15 +387,14 @@ const ChatTabContent: React.FC<{
   }, [searchQuery, conversations]);
 
   const { starred, recent } = useMemo(() => {
-    if (!starredIds || starredIds.size === 0) return { starred: [], recent: filteredConversations };
     const s: ConversationSummary[] = [];
     const r: ConversationSummary[] = [];
     for (const c of filteredConversations) {
-      if (starredIds.has(c.thread_id)) s.push(c);
+      if (c.is_favorite) s.push(c);
       else r.push(c);
     }
     return { starred: s, recent: r };
-  }, [filteredConversations, starredIds]);
+  }, [filteredConversations]);
 
   const scrollbarSx = {
     '&::-webkit-scrollbar': { width: 6 },
@@ -839,7 +835,6 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   onDeleteConversation,
   onRenameConversation,
   onStarConversation,
-  starredIds,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -920,7 +915,6 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
             onDeleteConversation={onDeleteConversation}
             onRenameConversation={onRenameConversation}
             onStarConversation={onStarConversation}
-            starredIds={starredIds}
             onConversationClick={onConversationClick}
           />
         )}

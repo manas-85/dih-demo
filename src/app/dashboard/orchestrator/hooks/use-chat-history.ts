@@ -8,6 +8,7 @@ import {
   orchestratorApi,
   type ConversationListResponse,
   type ConversationSummary,
+  type PatchConversationBody,
 } from '@/app/api/orchestrator';
 
 // ── Query Key & Auth ──────────────────────────────────────
@@ -50,6 +51,55 @@ export function useDeleteConversation() {
           conversations: prev.conversations.filter((c) => c.thread_id !== conversationId),
         };
       });
+    },
+  });
+}
+
+interface PatchConversationVars {
+  conversationId: string;
+  title?: string;
+  is_favorite?: boolean;
+}
+
+export function usePatchConversation() {
+  const qc = useQueryClient();
+  return useMutation<void, Error, PatchConversationVars, { prev: [unknown, ConversationListResponse | undefined][] }>({
+    mutationFn: async ({ conversationId, title, is_favorite }) => {
+      const { token } = await getAuth();
+      const body: PatchConversationBody = {};
+      if (title !== undefined) body.title = title;
+      if (is_favorite !== undefined) body.is_favorite = is_favorite;
+      await orchestratorApi.patchConversation(conversationId, token, body);
+    },
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: listKey() });
+      const prev = qc.getQueriesData<ConversationListResponse>({ queryKey: listKey() });
+      qc.setQueriesData<ConversationListResponse>({ queryKey: listKey() }, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          conversations: old.conversations.map((c) =>
+            c.thread_id === vars.conversationId
+              ? {
+                  ...c,
+                  ...(vars.title !== undefined ? { display_title: vars.title } : {}),
+                  ...(vars.is_favorite !== undefined ? { is_favorite: vars.is_favorite } : {}),
+                }
+              : c
+          ),
+        };
+      });
+      return { prev };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.prev) {
+        for (const [key, data] of context.prev) {
+          qc.setQueryData(key as readonly unknown[], data);
+        }
+      }
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: listKey() });
     },
   });
 }

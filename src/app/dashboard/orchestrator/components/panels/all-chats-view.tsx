@@ -64,7 +64,6 @@ export interface AllChatsViewProps {
   onDeleteConversation?: (threadId: string) => void;
   onRenameConversation?: (threadId: string) => void;
   onStarConversation?: (threadId: string) => void;
-  starredIds?: Set<string>;
   onConversationClick?: (threadId: string) => void;
 }
 
@@ -83,7 +82,6 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
   onDeleteConversation,
   onRenameConversation,
   onStarConversation,
-  starredIds,
   onConversationClick,
 }) => {
   const isDark = theme.palette.mode === 'dark';
@@ -332,7 +330,7 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
             const isActive = activeThreadId === conversation.thread_id;
             const isOpening = isOpeningThreadId === conversation.thread_id;
             const isSelected = selectedIds.has(conversation.thread_id);
-            const conversationStarred = starredIds?.has(conversation.thread_id) ?? false;
+            const conversationStarred = conversation.is_favorite;
 
             return (
               <Box

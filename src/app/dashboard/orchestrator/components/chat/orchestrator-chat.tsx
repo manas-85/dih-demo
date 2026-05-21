@@ -26,8 +26,8 @@ import {
   useConversationList,
   useDeleteConversation,
   useInvalidateConversations,
+  usePatchConversation,
 } from '../../hooks/use-chat-history';
-import { useStarredConversations } from '../../hooks/use-starred-conversations';
 import type { ChatMessage, ExecutionMode, TodoItem } from '../../types/orchestrator';
 import PromptInput, { type PromptInputHandle } from './prompt-input';
 import LandingHero, { type Suggestion as LandingSuggestion } from './landing-hero';
@@ -429,7 +429,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const historyQuery = useConversationList(showHistory);
   const deleteMutation = useDeleteConversation();
   const invalidateHistory = useInvalidateConversations();
-  const { starredIds, toggleStar, isStarred } = useStarredConversations();
+  const patchMutation = usePatchConversation();
 
   const historyConversations = historyQuery.data?.conversations ?? [];
 
@@ -596,29 +596,44 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     return match?.display_title ?? null;
   }, [conversationId, historyConversations]);
 
+  // ---- Star conversation (server-side) ----------------------------------------
+  const handleStarConversation = useCallback((threadId: string) => {
+    const conv = historyConversations.find((c) => c.thread_id === threadId);
+    if (!conv) return;
+    patchMutation.mutate({ conversationId: threadId, is_favorite: !conv.is_favorite });
+  }, [historyConversations, patchMutation]);
+
   // ---- Rename conversation --------------------------------------------------
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
+  const [renameTargetThreadId, setRenameTargetThreadId] = useState<string | null>(null);
 
   const handleOpenRenameDialog = useCallback(() => {
+    if (!conversationId) return;
+    setRenameTargetThreadId(conversationId);
     setRenameValue(activeConversationTitle ?? '');
     setRenameDialogOpen(true);
-  }, [activeConversationTitle]);
+  }, [conversationId, activeConversationTitle]);
 
   const handleOpenRenameDialogForThread = useCallback((threadId: string) => {
+    setRenameTargetThreadId(threadId);
     const conv = historyConversations.find((c) => c.thread_id === threadId);
     setRenameValue(conv?.display_title ?? '');
     setRenameDialogOpen(true);
   }, [historyConversations]);
 
   const handleSaveRename = useCallback(() => {
-    // TODO: call rename API when available
+    const trimmed = renameValue.trim();
+    if (trimmed && renameTargetThreadId) {
+      patchMutation.mutate({ conversationId: renameTargetThreadId, title: trimmed });
+    }
     setRenameDialogOpen(false);
-  }, []);
+  }, [renameValue, renameTargetThreadId, patchMutation]);
 
-  const handleInlineRename = useCallback((_newTitle: string) => {
-    // TODO: call rename API when available
-  }, []);
+  const handleInlineRename = useCallback((newTitle: string) => {
+    if (!conversationId || !newTitle.trim()) return;
+    patchMutation.mutate({ conversationId, title: newTitle.trim() });
+  }, [conversationId, patchMutation]);
 
   // ---- Delete from toolbar menu -------------------------------------------
   const handleDeleteFromToolbar = useCallback(() => {
@@ -704,8 +719,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   onRenameConversation={handleInlineRename}
                   onOpenRenameDialog={handleOpenRenameDialog}
                   onDeleteConversation={handleDeleteFromToolbar}
-                  onStarConversation={conversationId ? () => toggleStar(conversationId) : undefined}
-                  isStarred={conversationId ? isStarred(conversationId) : false}
+                  onStarConversation={conversationId ? () => handleStarConversation(conversationId) : undefined}
+                  isStarred={historyConversations.find((c) => c.thread_id === conversationId)?.is_favorite ?? false}
                   onClose={onClose}
                   onToggleContextPanel={showContextPanel ? toggleContextPanel : undefined}
                   isContextPanelOpen={panelOpen}
@@ -727,8 +742,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             onNewChat={handleNewChatFromAllChats}
             onDeleteConversation={deleteConversation}
             onRenameConversation={handleOpenRenameDialogForThread}
-            onStarConversation={toggleStar}
-            starredIds={starredIds}
+            onStarConversation={handleStarConversation}
             onConversationClick={handleConversationClick}
           />
         ) : !hasMessages && !isStreaming ? (
@@ -1171,8 +1185,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           isAllChatsActive={showAllChats}
           onDeleteConversation={deleteConversation}
           onRenameConversation={handleOpenRenameDialogForThread}
-          onStarConversation={toggleStar}
-          starredIds={starredIds}
+          onStarConversation={handleStarConversation}
           onConversationClick={handleConversationClick}
         />
       )}

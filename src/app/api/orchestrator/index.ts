@@ -71,9 +71,15 @@ export interface ConversationSummary {
   execution_mode: 'copilot' | 'orchestrate';
   message_count: number;
   last_status: ConversationStatus;
+  is_favorite: boolean;
   created_at: string;
   updated_at: string;
   last_message_at: string;
+}
+
+export interface PatchConversationBody {
+  title?: string;
+  is_favorite?: boolean;
 }
 
 export interface ConversationListResponse {
@@ -388,6 +394,25 @@ class OrchestratorApi {
     if (res.status === 409) {
       throw new OrchestratorHttpError('Conversation is active — try again in a moment', 409);
     }
+    if (!res.ok && res.status !== 204) throw await this.parseError(res);
+  }
+
+  async patchConversation(
+    conversationId: string,
+    accessToken: string,
+    body: PatchConversationBody,
+  ): Promise<void> {
+    const res = await fetch(
+      `${this.getBaseUrl()}/conversations/${encodeURIComponent(conversationId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          ...this.buildAuthHeaders(accessToken),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      },
+    );
     if (!res.ok && res.status !== 204) throw await this.parseError(res);
   }
 
