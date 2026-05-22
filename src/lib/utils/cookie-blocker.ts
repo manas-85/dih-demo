@@ -34,6 +34,11 @@ export function canSetCookie(cookieName: string, category?: CookieCategory): boo
     return true;
   }
 
+  // Allow Next.js internal cookies (HMR, dev tooling)
+  if (cookieName.startsWith('__next_')) {
+    return true;
+  }
+
   // If no category specified, default to requiring marketing consent (most restrictive)
   const cookieCategory = category || 'marketing';
 
@@ -79,6 +84,14 @@ export function initializeCookieBlocker(): void {
 
       // Always allow essential cookies (necessary for app functionality)
       if (isEssential) {
+        if (originalDescriptor.set) {
+          originalDescriptor.set.call(this, value);
+        }
+        return;
+      }
+
+      // Allow Next.js internal cookies (HMR, dev tooling)
+      if (cookieName.startsWith('__next_')) {
         if (originalDescriptor.set) {
           originalDescriptor.set.call(this, value);
         }

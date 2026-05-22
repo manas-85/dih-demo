@@ -109,6 +109,10 @@ class ApiClientImpl {
         const config = error.config as AxiosRequestConfig | undefined;
 
         if (error.response?.status === 401 && config && !config.skipTokenRefresh) {
+          const hadAuthHeader = config.headers?.Authorization || config.headers?.authorization;
+          if (!hadAuthHeader) {
+            return Promise.reject(error);
+          }
           try {
             return await unifiedTokenRefreshManager.refreshTokenForRequest(config);
           } catch (refreshError) {

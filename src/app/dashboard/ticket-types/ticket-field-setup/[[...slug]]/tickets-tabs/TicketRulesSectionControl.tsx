@@ -496,6 +496,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
   const [expandedRoles, setExpandedRoles] = useState<Set<string>>(new Set());
   /** Roles where the progress bar is toggled to show text counts instead. */
   const [showCountsRoles, setShowCountsRoles] = useState<Set<string>>(new Set());
+  const [searchValue, setSearchValue] = useState('');
 
   useEffect(() => {
     if (!fetchError) return;
@@ -546,10 +547,9 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
 
         const roles: RoleOption[] = rolesData.map(r => ({ id: r.id, name: r.name }));
         let globalOrder = 0;
-        const statuses: StatusOption[] = (statusesData.categories ?? [])
-          .flatMap((c: { statuses?: TicketStatus[] }) =>
-            (c.statuses ?? []).map((s: TicketStatus) => ({ id: s.id, name: s.statusName, sortOrder: globalOrder++ }))
-          );
+        const statuses: StatusOption[] = (statusesData.categories ?? []).flatMap((c: { statuses?: TicketStatus[] }) =>
+          (c.statuses ?? []).map((s: TicketStatus) => ({ id: s.id, name: s.statusName, sortOrder: globalOrder++ }))
+        );
 
         // Build form options — use sections from list response if available, otherwise leave empty for lazy fetching
         const forms: FormOption[] = [];
@@ -557,9 +557,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
 
         for (const form of formsList) {
           const secs = hasPopulatedSections
-            ? (form.sections ?? [])
-                .filter((sec: any) => sec.id && !sec.isDeleted)
-                .map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }))
+            ? (form.sections ?? []).filter((sec: any) => sec.id && !sec.isDeleted).map((sec: any) => ({ id: sec.id, name: sec.displayName || sec.sectionName }))
             : [];
           forms.push({ id: form.id, name: form.formName, sections: secs });
         }
@@ -775,7 +773,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
 
   const wrapperStyle = useMemo(
     () => ({
-      height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 240px)',
+      height: tabletSize ? 'calc(100vh - 400px)' : 'calc(100vh - 305px)',
       width: '100%' as const,
     }),
     [tabletSize]
@@ -965,6 +963,34 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
     }
     return rows;
   }, [rules, expandedRoles, sectionNames, statusMeta]);
+
+  const filteredGridRows = useMemo<SectionGridRow[]>(() => {
+    const query = searchValue.trim().toLowerCase();
+    if (!query) return gridRows;
+
+    const rows: SectionGridRow[] = [];
+    for (const rule of rules) {
+      const roleMatches = rule.role.toLowerCase().includes(query);
+      const matchingSectionNames = sectionNames.filter(sectionName => sectionName.toLowerCase().includes(query));
+
+      if (!roleMatches && matchingSectionNames.length === 0) {
+        continue;
+      }
+
+      rows.push({ id: `group__${rule.id}`, displayName: rule.role, kind: 'group', roleId: rule.id });
+
+      const visibleSectionNames = roleMatches ? sectionNames : matchingSectionNames;
+      for (const sectionName of visibleSectionNames) {
+        const childRow: SectionGridRow = { id: `${rule.id}__${sectionName}`, displayName: sectionName, kind: 'child', roleId: rule.id };
+        statusMeta.forEach(s => {
+          childRow[s.key] = rule.statusSections[s.key]?.[sectionName] ?? 'readOnly';
+        });
+        rows.push(childRow);
+      }
+    }
+
+    return rows;
+  }, [gridRows, rules, searchValue, sectionNames, statusMeta]);
 
   // ── Columns ────────────────────────────────────────────────────────
 
@@ -1394,6 +1420,9 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
       loadingState: loading,
       showSearchBar: true,
       searchPlaceholder: 'Search sections',
+      searchValue,
+      enableRealTimeFiltering: false,
+      onSearchSubmit: setSearchValue,
       showFilterButton: true,
       showColumnsButton: true,
       showDensitySelector: true,
@@ -1406,7 +1435,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
       showCustomIconButtons: true,
       customIconButtons: expandCollapseButton,
     }),
-    [loading, setColumnsButtonEl, setFilterActive, setFilterButtonEl, formFilterSelect, expandCollapseButton]
+    [loading, searchValue, setColumnsButtonEl, setFilterActive, setFilterButtonEl, formFilterSelect, expandCollapseButton]
   );
   const dataGridSlotProps = useMemo(() => ({ panel: panelSlotProps, toolbar: toolbarSlotProps }), [panelSlotProps, toolbarSlotProps]);
   const dataGridInitialState = useMemo(
@@ -1452,7 +1481,7 @@ export const TicketRulesSectionControl = ({ ticketTypeId, selectedFormId: extern
           <Card sx={{ mt: 2 }}>
             <div style={wrapperStyle}>
               <StyledDataGrid
-                rows={gridRows}
+                rows={filteredGridRows}
                 getRowId={(row: SectionGridRow) => row.id}
                 columns={columns}
                 density={density}

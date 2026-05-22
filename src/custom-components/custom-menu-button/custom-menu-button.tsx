@@ -58,6 +58,8 @@ export interface CustomMenuButtonProps {
   menuIconSizeXS?: number;
   menuIconSizeLG?: number;
   customMenuOpen?: boolean;
+  menuMinWidth?: number | string;
+  menuPaddingY?: number | string;
 }
 
 const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
@@ -78,6 +80,8 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
   menuIconSizeXS = 20,
   menuIconSizeLG = 24,
   customMenuOpen,
+  menuMinWidth,
+  menuPaddingY,
 }) => {
   const [openMenu, setOpenMenu] = useState(false);
   const anchorMenu = useRef<HTMLButtonElement | null>(null);
@@ -151,6 +155,19 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
         onClose={() => {
           setOpenMenu(false);
         }}
+        slotProps={{
+          paper: {
+            sx: {
+              ...(menuMinWidth !== undefined && { minWidth: `${menuMinWidth}px !important` }),
+              ...(menuPaddingY !== undefined && {
+                '& .MuiList-root': {
+                  paddingTop: `${menuPaddingY}px !important`,
+                  paddingBottom: `${menuPaddingY}px !important`,
+                },
+              }),
+            },
+          },
+        }}
         sx={{
           '& .MuiList-root': {
             py: 0,
@@ -170,7 +187,7 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
                 }}
                 disabled={item.disabled}
                 sx={{
-                  minWidth: '210px',
+                  ...(menuMinWidth === undefined && { minWidth: '210px' }),
                   color: item.disabled ? 'gray' : 'primary',
                   cursor: item.disabled ? 'not-allowed' : 'pointer',
                 }}

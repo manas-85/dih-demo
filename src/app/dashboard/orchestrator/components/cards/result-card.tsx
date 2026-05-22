@@ -17,13 +17,15 @@ import {
 } from '@fortawesome/pro-regular-svg-icons';
 import type { ResultCardEventData } from '../../types/orchestrator';
 
-const PRIORITY_COLOR: Record<string, string> = {
+type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
+
+const PRIORITY_COLOR: Record<string, ChipColor> = {
   high: 'error',
   medium: 'warning',
   low: 'info',
 };
 
-const STATUS_COLOR: Record<string, string> = {
+const STATUS_COLOR: Record<string, ChipColor> = {
   'in progress': 'secondary',
   'to do': 'default',
   open: 'success',
@@ -132,7 +134,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                   <Chip
                     size="small"
                     label={t.priority_name}
-                    color={priorityPalette as any}
+                    color={priorityPalette}
                     variant="outlined"
                     sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
                   />
@@ -140,7 +142,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                 <Chip
                   size="small"
                   label={t.current_status_name}
-                  color={statusPalette as any}
+                  color={statusPalette}
                   variant="outlined"
                   sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
                 />

@@ -173,7 +173,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       {/* Fields table */}
       {hasFields && (
         <Box sx={{ py: 1 }}>
-          {confirmation.fields!.map((f, i) => (
+          {confirmation.fields?.map((f, i) => (
             <Box
               key={i}
               sx={{

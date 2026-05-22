@@ -1,29 +1,19 @@
 import type { FC } from 'react';
 import type { DropzoneOptions, FileWithPath } from 'react-dropzone';
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useDropzone } from 'react-dropzone';
-import Upload01Icon from '@untitled-ui/icons-react/build/esm/Upload01';
-import XIcon from '@untitled-ui/icons-react/build/esm/X';
-import Avatar from '@mui/material/Avatar';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
-import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import Modal from '@mui/material/Modal';
-import Paper from '@mui/material/Paper';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { FileIcon } from 'src/components/file-icon';
-// import { bytesToSize } from 'src/utils/bytes-to-size';
-import { common } from '@mui/material/colors';
+import FileDropOverlay from 'src/components/file-drop-overlay';
 import { alpha } from '@mui/system/colorManipulator';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -63,8 +53,6 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
   } = props;
   const theme = useTheme();
   const { getRootProps, getInputProps, isDragActive } = useDropzone(other);
-  const [isRightPanelOpen, setRightPanelOpen] = React.useState<boolean>(false);
-  const [isDragOverPage, setIsDragOverPage] = React.useState<boolean>(false);
 
   const hasAnyFiles = files.length > 0;
 
@@ -130,130 +118,23 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
     setErrorFile(isError);
   }, [files]);
 
-  // Track drag events globally on the page
-  useEffect(() => {
-    let dragCounter = 0;
-
-    const handleDragEnter = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dragCounter++;
-      if (e.dataTransfer?.types.includes('Files')) {
-        setIsDragOverPage(true);
-      }
-    };
-
-    const handleDragLeave = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dragCounter--;
-      if (dragCounter === 0) {
-        setIsDragOverPage(false);
-      }
-    };
-
-    const handleDragOver = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer?.types.includes('Files')) {
-        setIsDragOverPage(true);
-      }
-    };
-
-    const handleDrop = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dragCounter = 0;
-      setIsDragOverPage(false);
-    };
-
-    // Add event listeners to document
-    document.addEventListener('dragenter', handleDragEnter);
-    document.addEventListener('dragleave', handleDragLeave);
-    document.addEventListener('dragover', handleDragOver);
-    document.addEventListener('drop', handleDrop);
-
-    return () => {
-      document.removeEventListener('dragenter', handleDragEnter);
-      document.removeEventListener('dragleave', handleDragLeave);
-      document.removeEventListener('dragover', handleDragOver);
-      document.removeEventListener('drop', handleDrop);
-    };
-  }, []);
+  // Forward overlay drops to the same onDrop the inline dropzone uses. The
+  // overlay is rendered unconditionally so files can be dropped anywhere
+  // on the page — even after the inline dropzone is hidden by `hasAnyFiles`.
+  // react-dropzone's onDrop signature includes a DropEvent for native event
+  // access; consumers in this app only inspect the accepted-files arg, so a
+  // synthetic Event is sufficient.
+  const overlayOnFiles = (accepted: FileWithPath[]) => {
+    other.onDrop?.(accepted, [], new Event('drop'));
+  };
 
   return (
     <div style={{ margin: 0, padding: 0 }}>
-      {/* Drag and Drop Overlay Modal */}
-      <Modal
-        open={isDragActive || isDragOverPage}
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-        }}
-        disableAutoFocus
-        disableEnforceFocus
-        BackdropProps={{
-          sx: {
-            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.5)',
-          },
-        }}
-      >
-        <Paper
-          elevation={0}
-          sx={{
-            position: 'relative',
-            width: '90%',
-            p: 4,
-            backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'transparent',
-            outline: 'none',
-            boxShadow: 'none',
-          }}
-        >
-          <Stack spacing={3} alignItems='center' justifyContent='center'>
-            <Box
-              sx={{
-                width: 80,
-                height: 80,
-                borderRadius: 2,
-                backgroundColor: 'primary.dark',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: `2px dashed ${theme.palette.common.white}`,
-              }}
-            >
-              <SvgIcon
-                sx={{
-                  fontSize: 34,
-                  color: 'common.white',
-                }}
-              >
-                <Upload01Icon />
-              </SvgIcon>
-            </Box>
-            <Typography
-              variant='h5'
-              sx={{
-                fontWeight: 600,
-                color: 'common.white',
-              }}
-            >
-              Add anything
-            </Typography>
-            <Typography
-              variant='body1'
-              sx={{
-                color: 'common.white',
-                textAlign: 'center',
-              }}
-            >
-              Drop any file here to add it to the conversation
-            </Typography>
-          </Stack>
-        </Paper>
-      </Modal>
+      <FileDropOverlay
+        onFiles={overlayOnFiles}
+        accept={other.accept}
+        maxFiles={maxFiles}
+      />
 
       {/* Only show dropzone when there are no files */}
       {!hasAnyFiles && (
@@ -598,72 +479,6 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
                       </Alert>
                     </>
                   )}
-                  {/* {!isErrorFile ? (
-                    <ListItem
-                      key={file.path}
-                      sx={{
-                        border: 1,
-                        borderColor: 'divider',
-                        borderRadius: 1,
-                        '& + &': {
-                          mt: 1,
-                        },
-                      }}
-                    >
-                      <ListItemIcon>
-                        {extension !== 'jpg' &&
-                        extension !== 'png' &&
-                        extension !== 'gif' &&
-                        extension !== 'svg' ? (
-                          <FileIcon extension={extension} />
-                        ) : (
-                          <img
-                            src={fileURL}
-                            style={{
-                              objectFit: 'fill',
-                              width: '50px',
-                              height: '50px',
-                              borderRadius: '8px',
-                              border: '1px solid #E5E7EB',
-                            }}
-                          />
-                        )}
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={file.name}
-                        primaryTypographyProps={{ variant: 'subtitle2' }}
-                        secondary={bytesToSize(file.size)}
-                      />
-                      <Tooltip title="Remove">
-                        <IconButton
-                          edge="end"
-                          onClick={() => onRemove?.(file)}
-                        >
-                          {uploadDone ? (
-                            <SvgIcon
-                              color="error"
-                              sx={{ fontSize: '20px' }}
-                            >
-                              <FontAwesomeIcon icon={faTrash} />
-                            </SvgIcon>
-                          ) : (
-                            <SvgIcon>
-                              <XIcon />
-                            </SvgIcon>
-                          )}
-                        </IconButton>
-                      </Tooltip>
-                    </ListItem>
-                  ) : (
-                    <>
-                      <Alert
-                        severity="error"
-                        sx={{ flexGrow: 1 }}
-                      >
-                        File upload failed. Ensure the file is in the correct format and try again
-                      </Alert>
-                    </>
-                  )} */}
                 </React.Fragment>
               );
             })}
