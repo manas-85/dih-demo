@@ -5,6 +5,17 @@ export interface RefreshSessionResult {
   expiresAt?: string;
 }
 
+export class SessionRefreshError extends Error {
+  constructor(
+    message: string,
+    public readonly isTransient: boolean,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'SessionRefreshError';
+  }
+}
+
 class RefreshTokenCookieService {
   private getAppBaseUrl(): string {
     if (typeof window !== 'undefined' && window.location?.origin) {
@@ -69,38 +80,52 @@ class RefreshTokenCookieService {
     }
   }
 
-  async refreshSession(tenantId?: string): Promise<RefreshSessionResult | null> {
-    try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (tenantId) {
-        headers['X-Tenant-Id'] = tenantId;
-      }
+  async refreshSession(tenantId?: string): Promise<RefreshSessionResult> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (tenantId) {
+      headers['X-Tenant-Id'] = tenantId;
+    }
 
-      const response = await safeFetch(this.getApiUrl('/api/auth/refresh-session'), {
+    let response: Response;
+    try {
+      response = await safeFetch(this.getApiUrl('/api/auth/refresh-session'), {
         method: 'POST',
         credentials: 'include',
         headers,
         skipAuth: true,
         skipTokenRefresh: true,
       });
-
-      if (!response.ok) {
-        return null;
-      }
-
-      const result = await response.json();
-      if (!result.success || !result.accessToken) {
-        return null;
-      }
-
-      return {
-        accessToken: result.accessToken,
-        expiresAt: result.expiresAt,
-      };
     } catch (error) {
-      console.error('Error refreshing session:', error);
-      return null;
+      const isTimeout =
+        error instanceof DOMException && error.name === 'TimeoutError';
+      const isNetwork = error instanceof TypeError;
+      throw new SessionRefreshError(
+        isTimeout ? 'Request timed out' : `Network error: ${(error as Error).message}`,
+        isTimeout || isNetwork,
+      );
     }
+
+    if (!response.ok) {
+      const isTransient =
+        response.status >= 500 ||
+        response.status === 408 ||
+        response.status === 429;
+      throw new SessionRefreshError(
+        `Server returned ${response.status}`,
+        isTransient,
+        response.status,
+      );
+    }
+
+    const result = await response.json();
+    if (!result.success || !result.accessToken) {
+      throw new SessionRefreshError('No access token in response', false);
+    }
+
+    return {
+      accessToken: result.accessToken,
+      expiresAt: result.expiresAt,
+    };
   }
 }
 

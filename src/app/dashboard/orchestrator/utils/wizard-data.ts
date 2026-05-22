@@ -124,32 +124,6 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Form behaviour', content: 'conditions' },
     subSteps: [
-            {
-        label: 'Sections & Fields',
-        chat: [
-          {
-            type: 'assistant',
-            text: 'Conditions control which fields appear based on other field values. I’ve auto-detected some patterns from your field names:\n\n• When Equipment type is "Antenna", show antenna diagnostic fields\n• When Equipment type is "Electrical", show wiring fields instead\n• When Priority is "Critical", require SLA tier to be filled\n\nWant to enable these or add your own?',
-          },
-          {
-            type: 'user',
-            text: 'Enable all three. Also hide GPS coordinates when equipment type is Electrical.',
-          },
-          { type: 'tool_call', text: 'Called add_condition — 4 show/hide rules created' },
-          {
-            type: 'confirmation',
-            title: 'Add 4 conditional rules',
-            detail:
-              '<b>1.</b> When Equipment type = Antenna → Show antenna diagnostics<br/><b>2.</b> When Equipment type = Electrical → Show wiring fields<br/><b>3.</b> When Priority = Critical → Require SLA tier<br/><b>4.</b> When Equipment type = Electrical → Hide GPS coordinates',
-            confirmed: true,
-          },
-          {
-            type: 'assistant',
-            text: 'All 4 conditions are active. The form will dynamically adapt as field workers fill it in — no server round-trip needed.',
-          },
-        ],
-        panel: { title: 'Conditions (4)', content: 'conditions' },
-      },
       // ---- 3a: Conditions ----
       {
         label: 'Conditions',
@@ -203,23 +177,6 @@ export const WIZARD_STEPS: WizardStep[] = [
           },
         ],
         panel: { title: 'Validations (5)', content: 'validations' },
-      },
-      // ---- 3c: Publish Form ----
-      {
-        label: 'Publish Form',
-        chat: [
-          {
-            type: 'assistant',
-            text: 'Your form is ready to publish. This will make it available for use in new tickets. Want me to publish it now?',
-          },
-          { type: 'user', text: 'Yes, publish it.' },
-          { type: 'tool_call', text: 'Called admin_publish_ticket_form — form published' },
-          {
-            type: 'assistant',
-            text: 'Form published successfully. It is now live and available for ticket creation.',
-          },
-        ],
-        panel: { title: 'Publish Form', content: 'publish_form' },
       },
     ],
   },

@@ -10,6 +10,7 @@ import {
   type GridColDef,
   type GridGroupingColDefOverride,
   type GridRenderCellParams,
+  type GridValidRowModel,
 } from '@mui/x-data-grid-premium';
 import { useGridRootProps } from '@mui/x-data-grid-pro/hooks/utils/useGridRootProps';
 import { useChatAction } from '../shared/chat-action-context';
@@ -132,9 +133,7 @@ function GroupingCell(params: GridRenderCellParams) {
 
   if (rowNode.type !== 'group') return null;
 
-  // Cast required — MUI's public GridRowNode union doesn't expose `childrenExpanded`
-  // or `groupingKey` directly; only the internal GridGroupNode has them.
-  const node = rowNode as any;
+  const node = rowNode as { childrenExpanded: boolean; groupingKey: string | null; depth: number };
   const lookup = useGridSelector(apiRef, gridFilteredDescendantCountLookupSelector);
   const count = lookup[id] ?? 0;
 
@@ -267,7 +266,7 @@ const TreeDataGrid: React.FC<TreeDataGridProps> = ({
   const uniqueHierarchies = useMemo(() => buildUniqueHierarchies(rows), [rows]);
 
   const getTreeDataPath = useCallback(
-    (row: TreeRow) => uniqueHierarchies.get(row.id) ?? row.hierarchy ?? [],
+    (row: GridValidRowModel): string[] => uniqueHierarchies.get(row.id) ?? row.hierarchy ?? [],
     [uniqueHierarchies],
   );
 
@@ -334,7 +333,7 @@ const TreeDataGrid: React.FC<TreeDataGridProps> = ({
           treeData
           rows={rows}
           columns={gridColumns}
-          getTreeDataPath={getTreeDataPath as any}
+          getTreeDataPath={getTreeDataPath}
           groupingColDef={groupingColDef}
           defaultGroupingExpansionDepth={defaultExpandedDepth}
           hideFooter

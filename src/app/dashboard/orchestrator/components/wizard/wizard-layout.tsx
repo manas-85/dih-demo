@@ -93,7 +93,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
         </Typography>
       </Box>
     ),
-    [greetingName, theme],
+    [greetingName, theme.palette.primary.main, theme.palette.text.primary],
   );
 
   // ── Landing Suggestions ──────────────────────────────────────────────
@@ -189,6 +189,11 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     bumpChatResetKey();
   }, []);
 
+  const handleConversationLoad = useCallback(() => {
+    setPlanHistory([]);
+    setShowFullStepper(false);
+  }, []);
+
   // ========================================================================
   //  Render
   // ========================================================================
@@ -202,7 +207,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       hideQuota
       executionModeInToolbar
       onReset={handleReset}
-      resetTooltip="Reset"
+      resetTooltip="New chat"
       showHistory={showHistory}
       showLandingHero
       landingHeadline={landingHeadline}
@@ -211,7 +216,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       background={background}
       contextPanelOpen={!isMobile && panelOpen}
       onContextPanelOpenChange={setPanelOpen}
-      contextPanelTitle="Steps to follow"
+      contextPanelTitle="Workstream"
       hideContextPanelTodos
       contextPanelConfirmLabel="Execute"
       contextPanelCancelLabel="Cancel"
@@ -227,7 +232,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
                 lineHeight: 1.6,
               }}
             >
-              Each step will appear here as the orchestrator works through your request.
+              Steps will stream in as work progresses.
             </Typography>
           </Box>
         ) : (
@@ -243,6 +248,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       }
       chatRef={chatRef}
       onTodosChange={handleTodosChange}
+      onConversationLoad={handleConversationLoad}
     />
   );
 };

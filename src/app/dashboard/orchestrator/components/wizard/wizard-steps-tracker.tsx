@@ -113,16 +113,29 @@ function deriveItemColor(
   theme: Theme,
   accent: string,
 ): string {
-  if (status === 'failed') return theme.palette.error.main;
+  if (status === 'failed') return theme.palette.warning.main;
   if (status === 'completed') return theme.palette.success.main;
-  if (status === 'pending' || status === 'in_progress') return accent;
+  // "cancelled" is treated as a "paused active" step — not a terminal state.
+  // The user pressed Stop mid-execution and can resume from the action bar,
+  // so we render it in the same info color as pending/in_progress and DROP
+  // the strike-through. Once the user drops the step via the Cancel button
+  // or confirms a replacement plan, the backend removes it entirely.
+  if (status === 'pending' || status === 'in_progress' || status === 'cancelled') {
+    return theme.palette.primary.main;
+  }
   return theme.palette.text.disabled;
 }
 
 const PlanItemRow = React.memo<PlanItemRowProps>(
   ({ item, theme, accent, showBottomLine, isLastItem, size = 'normal' }) => {
     const color = deriveItemColor(item.status, theme, accent);
-    const isActive = item.status === 'pending' || item.status === 'in_progress';
+    // Treat cancelled as another "active" sub-state so it renders identically
+    // to pending — the user perceives it as "paused, waiting for me to
+    // decide", not as a terminal failure-style entry.
+    const isActive =
+      item.status === 'pending'
+      || item.status === 'in_progress'
+      || item.status === 'cancelled';
     const isFailed = item.status === 'failed';
     const isDone = item.status === 'completed';
     const dotSize = size === 'small' ? 6 : 8;
@@ -169,11 +182,11 @@ const PlanItemRow = React.memo<PlanItemRowProps>(
               lineHeight: 1.4,
               fontWeight: isFailed || isActive ? 500 : 400,
               color: isFailed
-                ? theme.palette.error.main
+                ? theme.palette.warning.main
                 : isDone
                   ? theme.palette.success.main
                   : isActive
-                    ? accent
+                    ? theme.palette.primary.main
                     : theme.palette.text.secondary,
               wordBreak: 'break-word',
             }}

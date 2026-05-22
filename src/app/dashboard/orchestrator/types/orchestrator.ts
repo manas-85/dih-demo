@@ -61,6 +61,9 @@ export interface ConfirmationEventData {
   title?: string;
   fields?: ConfirmationField[];
   tool_calls: ToolCall[];
+  /** Server-computed remaining seconds before this confirmation expires.
+   *  0 = already expired. Absent on older server builds (fall back to 5 min). */
+  expires_in_seconds?: number;
 }
 
 export interface DisambiguationOption {
@@ -157,6 +160,7 @@ export interface ToolCallEventData {
   name: string;
   args: Record<string, unknown>;
   call_id: string;
+  message_id?: string | null;
 }
 
 export interface ToolResultEventData {
@@ -204,6 +208,42 @@ export interface DoneEventData {
   messages_remaining: number;
   reply?: string | null;
   interrupt_type?: InterruptType;
+  execution_mode?: ExecutionMode | null;
+  tail_start_index?: number | null;
+  total_message_count?: number | null;
+  evicted_conversation_id?: string | null;
+}
+
+// ── Replay-only SSE Events ──────────────────────────────────────
+
+export interface AttachmentEventData {
+  filename: string;
+  /** Server-derived category for icon mapping. */
+  doc_type: 'Spreadsheet' | 'PDF' | 'Document' | 'Presentation' | 'Text' | 'Data' | 'File';
+}
+
+export interface UserMessageEventData {
+  content: string;
+  truncated?: boolean;
+  source?: string | null;
+}
+
+export interface AssistantMessageEventData {
+  content: string;
+  truncated?: boolean;
+  message_id?: string | null;
+}
+
+export interface AssistantThinkingEventData {
+  content: string;
+  truncated?: boolean;
+  message_id?: string | null;
+}
+
+/** Display-only attachment metadata for a user bubble (live or replay). */
+export interface ChatMessageAttachment {
+  filename: string;
+  doc_type: string;
 }
 
 // ── Chat Message ──────────────────────────────────────────────────
@@ -234,6 +274,10 @@ export interface ChatMessage {
   blocks?: ChatBlock[] | null;
   /** Timestamp when a confirmation will expire (5-min window). */
   confirmationExpiresAt?: number | null;
+  /** Timestamp when the confirmation event was received — used to recalculate expiry on tab focus. */
+  confirmationReceivedAt?: number | null;
+  /** Original TTL in ms from the confirmation event. */
+  confirmationTtlMs?: number | null;
   isStreaming?: boolean;
   requiresConfirmation?: boolean;
   /**
@@ -246,6 +290,10 @@ export interface ChatMessage {
   interrupted?: boolean;
   /** When set, this message is a plan-action hint rendered as italic text on the right side. */
   planAction?: 'confirmed' | 'cancelled';
+  /** Attachments on a user message — from local upload state (live) or replay `attachment` events. */
+  attachments?: ChatMessageAttachment[];
+  /** True when the message content was truncated server-side (>256 KB). */
+  truncated?: boolean;
 }
 
 // ── SSE Event Discriminated Union ─────────────────────────────────
@@ -268,7 +316,11 @@ export type SSEEventType =
   | 'token_refresh'
   | 'metadata'
   | 'todo_update'
-  | 'done';
+  | 'done'
+  | 'attachment'
+  | 'user_message'
+  | 'assistant_message'
+  | 'assistant_thinking';
 
 /** Discriminated union of all SSE events — use `evt.event` to narrow to a specific payload type. */
 export type SSEEvent =
@@ -288,4 +340,8 @@ export type SSEEvent =
   | { event: 'token_refresh'; data: TokenRefreshEventData }
   | { event: 'metadata'; data: MetadataEventData }
   | { event: 'todo_update'; data: TodoUpdateEventData }
-  | { event: 'done'; data: DoneEventData };
+  | { event: 'done'; data: DoneEventData }
+  | { event: 'attachment'; data: AttachmentEventData }
+  | { event: 'user_message'; data: UserMessageEventData }
+  | { event: 'assistant_message'; data: AssistantMessageEventData }
+  | { event: 'assistant_thinking'; data: AssistantThinkingEventData };

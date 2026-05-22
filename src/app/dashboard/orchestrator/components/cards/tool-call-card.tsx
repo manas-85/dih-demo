@@ -24,6 +24,8 @@ interface ToolCallCardProps {
   theme: Theme;
   /** Drives the tool-name chip color — pink for orchestrate, blue for copilot. */
   executionMode?: ExecutionMode;
+  /** When true the parent message is still streaming — hides the border. */
+  isStreaming?: boolean;
 }
 
 const ToolCallCard: React.FC<ToolCallCardProps> = ({
@@ -31,6 +33,7 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
   toolResults,
   theme,
   executionMode,
+  isStreaming,
 }) => {
   if (toolResults.length === 0) return null;
 
@@ -50,16 +53,20 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
     return acc;
   }, []);
 
+  const statusColor = allDone ? theme.palette.success.main : accent;
+
   return (
     <Box
       sx={{
         px: 2,
-        py: 1,
-        borderTop: `1px solid ${alpha(theme.palette.text.secondary, 0.2)}`,
+        py: 1.5,
+        borderTop: isStreaming ? 'none' : `1px solid ${alpha(theme.palette.text.secondary,0.2)}`,
+        background: 'transparent',
         display: 'flex',
         alignItems: 'center',
         gap: 1.5,
         flexWrap: 'wrap',
+        transition: 'all 0.3s ease',
       }}
     >
       {/* Icon + count */}
@@ -67,11 +74,11 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
         <FontAwesomeIcon
           icon={(allDone ? faCircleCheck : faGear) as IconProp}
           style={{
-            fontSize: 13,
-            color: allDone ? theme.palette.success.main : theme.palette.text.secondary,
+            fontSize: 16,
+            color: statusColor,
           }}
         />
-        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary' }}>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, color: statusColor }}>
           {toolResults.length} tool result{toolResults.length !== 1 ? 's' : ''}
         </Typography>
       </Stack>
@@ -81,14 +88,17 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
         <Chip
           key={g.name}
           size="small"
-          label={g.count > 1 ? `${g.name} - ${g.count}` : g.name}
+          label={g.count > 1 ? `${g.name} × ${g.count}` : g.name}
           sx={{
             height: 22,
             fontSize: 12,
             fontWeight: 600,
             background: alpha(accent, 0.1),
             color: accent,
-            transition: 'background 0.2s ease, color 0.2s ease',
+            border: `1px solid ${alpha(accent, 0.2)}`,
+            borderRadius: '6px',
+            '& .MuiChip-label': { px: 1 },
+            transition: 'all 0.2s ease',
           }}
         />
       ))}

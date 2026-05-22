@@ -30,24 +30,39 @@ const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, theme, execut
     : theme.palette.primary
   ).main;
 
+  const text = `${label}${status.tool ? `: ${status.tool}` : ''}`;
+
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 0.75 }}>
-      <CircularProgress
-        size={14}
-        thickness={5}
-        sx={{ color: accent }}
-      />
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1.5, py: 1.5 }}>
+      <CircularProgress size={14} thickness={5} sx={{ color: accent }} />
       <Typography
         variant="body2"
         sx={{
           fontSize: 14,
-          color: theme.palette.text.secondary,
+          fontWeight: 500,
           fontStyle: 'italic',
+          color: theme.palette.text.secondary,
         }}
       >
-        {label}
-        {status.tool ? `: ${status.tool}` : ''}
-        &hellip;
+        {text}
+        <Box
+          component="span"
+          sx={{
+            '&::after': {
+              content: '"..."',
+              display: 'inline-block',
+              width: '1.5em',
+              textAlign: 'left',
+              '@keyframes dots': {
+                '0%': { content: '""' },
+                '25%': { content: '"."' },
+                '50%': { content: '".."' },
+                '75%, 100%': { content: '"..."' },
+              },
+              animation: 'dots 1.2s steps(1) infinite',
+            },
+          }}
+        />
       </Typography>
     </Box>
   );

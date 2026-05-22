@@ -1,11 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Box,
   IconButton,
   Chip,
   Tooltip,
+  Typography,
+  InputBase,
   Stack,
   alpha,
   type Theme,
@@ -14,13 +16,16 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import {
-  faClock,
   faXmark,
   faSidebar,
   faSidebarFlip,
-  faRotateLeft,
+  faPlus,
   faRobot,
+  faChevronDown,
+  faStar,
 } from '@fortawesome/pro-regular-svg-icons';
+import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
+import { buildConversationMenuItems } from '../panels/conversation-menu-utils';
 import type { ExecutionMode } from '../../types/orchestrator';
 
 /** Module: ChatToolbar — top toolbar for the orchestrator chat with quota display, execution-mode toggle, history, context panel, and reset controls. */
@@ -30,10 +35,6 @@ interface ChatToolbarProps {
   theme: Theme;
   messagesRemaining: number | null;
   quotaColor: string;
-  onToggleHistory: () => void;
-  isHistoryOpen: boolean;
-  /** Hide the conversation history button. */
-  hideHistory?: boolean;
   /** Hide the "Requests : N left" quota chip on the toolbar's left side. */
   hideQuota?: boolean;
   /** Render a close (X) button — used when embedded in another page. */
@@ -47,10 +48,24 @@ interface ChatToolbarProps {
   resetTooltip?: string;
   /** Show the Copilot/Orchestrate execution-mode chip in the left slot. */
   executionMode?: ExecutionMode;
+  /** Current execution mode used for palette styling even when the chip is hidden. */
+  activeExecutionMode?: ExecutionMode;
   /** Switch the execution mode. */
   onExecutionModeChange?: (mode: ExecutionMode) => void;
   /** Disable the execution-mode toggle (e.g. mid-batch). */
   executionModeLocked?: boolean;
+  /** Active conversation title shown next to the execution-mode chip. */
+  conversationTitle?: string | null;
+  /** Called when user submits a new title via inline edit. */
+  onRenameConversation?: (newTitle: string) => void;
+  /** Called when user clicks "Rename" in the menu — opens a dialog. */
+  onOpenRenameDialog?: () => void;
+  /** Called when user selects "Delete" from the conversation menu. */
+  onDeleteConversation?: () => void;
+  /** Called when user toggles star from the conversation menu. */
+  onStarConversation?: () => void;
+  /** Whether the current conversation is starred. */
+  isStarred?: boolean;
 }
 
 /** Toolbar rendered above the chat message area. Displays quota chip, execution-mode toggle (Copilot/Orchestrate), and action buttons (history, context panel, reset, close). Memoized via React.memo. */
@@ -58,20 +73,25 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   theme,
   messagesRemaining,
   quotaColor,
-  onToggleHistory,
-  isHistoryOpen,
-  hideHistory,
   hideQuota,
   onClose,
   onToggleContextPanel,
   isContextPanelOpen,
   onReset,
-  resetTooltip = 'Reset',
+  resetTooltip = 'New Chat',
   executionMode,
+  activeExecutionMode,
   onExecutionModeChange,
   executionModeLocked,
+  conversationTitle,
+  onRenameConversation,
+  onOpenRenameDialog,
+  onDeleteConversation,
+  onStarConversation,
+  isStarred,
 }) => {
-  const isOrchestrate = executionMode === 'orchestrate';
+  const resolvedMode = executionMode ?? activeExecutionMode;
+  const isOrchestrate = resolvedMode === 'orchestrate';
   const showExecutionToggle = !!executionMode && !!onExecutionModeChange;
   const execPalette = isOrchestrate
     ? theme.palette.primary
@@ -83,6 +103,39 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
       background: alpha(execPalette.main, 0.08),
     },
   };
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editValue, setEditValue] = useState('');
+  const [titleWidth, setTitleWidth] = useState<number | undefined>(undefined);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [isEditing]);
+
+  const startEditing = useCallback(() => {
+    if (titleRef.current) {
+      setTitleWidth(titleRef.current.offsetWidth);
+    }
+    setEditValue(conversationTitle ?? '');
+    setIsEditing(true);
+  }, [conversationTitle]);
+
+  const commitEdit = useCallback(() => {
+    setIsEditing(false);
+    const trimmed = editValue.trim();
+    if (trimmed && trimmed !== conversationTitle) {
+      onRenameConversation?.(trimmed);
+    }
+  }, [editValue, conversationTitle, onRenameConversation]);
+
+  const cancelEdit = useCallback(() => {
+    setIsEditing(false);
+  }, []);
 
   return (
     <Box
@@ -157,6 +210,87 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
             />
           </Tooltip>
         )}
+        {conversationTitle && (
+          <Stack direction="row" alignItems="center" gap={0.25}>
+            {isEditing ? (
+              <InputBase
+                inputRef={inputRef}
+                value={editValue}
+                onChange={(e) => setEditValue(e.target.value)}
+                onBlur={commitEdit}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitEdit();
+                  if (e.key === 'Escape') cancelEdit();
+                }}
+                sx={{
+                  fontSize: 14,
+                  fontWeight: 600,
+                  color: 'text.primary',
+                  width: titleWidth ?? 'auto',
+                  minWidth: 60,
+                  maxWidth: 280,
+                  '& input': {
+                    p: 0,
+                    height: 'auto',
+                    lineHeight: 1.5,
+                  },
+                }}
+              />
+            ) : (
+              <Typography
+                ref={titleRef}
+                onClick={startEditing}
+                sx={{
+                  fontSize: 14,
+                  fontWeight: 600,
+                  color: 'text.primary',
+                  maxWidth: 280,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  cursor: 'text',
+                  borderRadius: 0.5,
+                  '&:hover': {
+                    background: alpha(theme.palette.common.black, 0.04),
+                  },
+                }}
+              >
+                {conversationTitle}
+              </Typography>
+            )}
+            <CustomMenuButton
+              isIconButton
+              buttonIcon={faChevronDown as IconProp}
+              iconButtonColor="text.secondary"
+              buttonIconSizeXS={12}
+              buttonIconSizeLG={12}
+              menuIconSizeXS={12}
+              menuIconSizeLG={16}
+              menuMinWidth={160}
+              menuPaddingY={0}
+              menuItems={buildConversationMenuItems({
+                isStarred,
+                onStar: () => onStarConversation?.(),
+                onRename: () => onOpenRenameDialog?.(),
+                onDelete: () => onDeleteConversation?.(),
+              })}
+            />
+            {isStarred && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  ml: 0.25,
+                }}
+              >
+                <FontAwesomeIcon
+                  icon={faStar as IconProp}
+                  style={{ fontSize: 14, color: theme.palette.warning.main }}
+                />
+              </Box>
+            )}
+          </Stack>
+        )}
         {!hideQuota && messagesRemaining !== null && (
           <Chip
             size="small"
@@ -179,17 +313,9 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
           <Tooltip title={resetTooltip}>
             <IconButton size="small" onClick={onReset} sx={iconButtonSx}>
               <FontAwesomeIcon
-                icon={faRotateLeft as IconProp}
+                icon={faPlus as IconProp}
                 style={{ fontSize: 18 }}
               />
-            </IconButton>
-          </Tooltip>
-        )}
-
-        {!hideHistory && (
-          <Tooltip title={isHistoryOpen ? 'Close history' : 'Conversation history'}>
-            <IconButton onClick={onToggleHistory} size="small" sx={iconButtonSx}>
-              <FontAwesomeIcon icon={faClock} style={{ fontSize: 18 }} />
             </IconButton>
           </Tooltip>
         )}
@@ -199,7 +325,9 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
             <IconButton
               onClick={onToggleContextPanel}
               size="small"
-              sx={iconButtonSx}
+              sx={isContextPanelOpen
+                ? { color: execPalette.main, background: alpha(execPalette.main, 0.08), '&:hover': { background: alpha(execPalette.main, 0.14) } }
+                : iconButtonSx}
             >
               <FontAwesomeIcon
                 icon={(isContextPanelOpen ? faSidebarFlip : faSidebar) as IconProp}
