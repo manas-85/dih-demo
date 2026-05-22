@@ -33,7 +33,7 @@ import type { TodoItem, TodoStatus } from '../../types/orchestrator';
 import type { ConversationSummary } from '@/app/api/orchestrator';
 import { SIDE_PANEL_WIDTH } from '../chat/orchestrator-chat';
 
-/** Module: OrchestratorContextPanel — unified side panel with {Chat | Context} tab toggle. Chat tab shows conversation history; Context tab shows the live orchestrator plan (todo list) and caller-supplied extra content. */
+/** Module: OrchestratorSidePanel — unified side panel with {Chat | Context} tab toggle. Chat tab shows conversation history; Context tab shows the live orchestrator plan (todo list) and caller-supplied extra content. */
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -71,7 +71,7 @@ export type PanelTab = 'chat' | 'context';
 // Props
 // ---------------------------------------------------------------------------
 
-export interface OrchestratorContextPanelProps {
+export interface OrchestratorSidePanelProps {
   open: boolean;
   theme: Theme;
   todos: TodoItem[];
@@ -809,7 +809,7 @@ const ChatTabContent: React.FC<{
 // Main component
 // ---------------------------------------------------------------------------
 
-const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
+const OrchestratorSidePanel: React.FC<OrchestratorSidePanelProps> = ({
   open,
   theme,
   todos,
@@ -1103,4 +1103,4 @@ const OrchestratorContextPanel: React.FC<OrchestratorContextPanelProps> = ({
   );
 };
 
-export default React.memo(OrchestratorContextPanel);
+export default React.memo(OrchestratorSidePanel);

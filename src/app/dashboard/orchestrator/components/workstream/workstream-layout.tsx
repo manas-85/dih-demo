@@ -1,42 +1,31 @@
 'use client';
 
-import React, { useRef, useCallback, useState, useEffect, useReducer, useMemo } from 'react';
+import React, { type MutableRefObject, useRef, useCallback, useState, useEffect, useReducer, useMemo } from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
-import {
-  faPlus,
-  faPenToSquare,
-  faRectangleList,
-  faListCheck,
-  faBell,
-  faShieldCheck,
-} from '@fortawesome/pro-regular-svg-icons';
-import { WIZARD_STEPS } from '../../utils/wizard-data';
 import {
   deriveStageStatuses,
   mergePlanHistory,
+  itemMatchesStages,
   type PlanHistoryItem,
 } from '../../utils/workflow-stages';
-import WizardStepsTracker from './wizard-steps-tracker';
+import type { WorkflowDefinition } from '../../domains/types';
+import WorkflowTracker from './workflow-tracker';
 import OrchestratorChat, { type OrchestratorChatHandle } from '../chat/orchestrator-chat';
-import type { Suggestion as LandingSuggestion } from '../chat/landing-hero';
+import type { Suggestion as LandingSuggestion } from '../chat/chat-landing';
 import type { ExecutionMode, TodoItem } from '../../types/orchestrator';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import { useDomainConfig } from '../../domains/context';
 
-/**
- * Module: WizardLayout — reusable wrapper that pairs OrchestratorChat with a
- * WizardStepsTracker context panel. Progress is driven entirely by `todo_update`
- * SSE events — there is no manual step navigation.
- */
+/** Module: WorkstreamLayout — reusable wrapper that pairs OrchestratorChat with a WorkflowTracker context panel. Progress is driven entirely by `todo_update` SSE events. */
 
 // ── Props ──────────────────────────────────────────────────────────
 
-/** Configuration for the wizard layout shell. */
-interface WizardLayoutProps {
+interface WorkstreamLayoutProps {
   theme: Theme;
   isMobile?: boolean;
   onClose?: () => void;
   background?: string;
-  /** Override the default ticket-type suggestion pills. */
+  /** Override the default suggestion pills. */
   suggestions?: LandingSuggestion[];
   /** Show the history sidebar panel. Default: false. */
   showHistory?: boolean;
@@ -44,8 +33,7 @@ interface WizardLayoutProps {
 
 // ── Component ──────────────────────────────────────────────────────
 
-/** Composes OrchestratorChat + WizardStepsTracker into a full-page wizard experience. Manages plan history, reset, and context panel open/close state. Memoized via React.memo. */
-const WizardLayout: React.FC<WizardLayoutProps> = ({
+const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
   theme,
   isMobile = false,
   onClose,
@@ -53,6 +41,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   suggestions: externalSuggestions,
   showHistory = false,
 }) => {
+  const { landing, workflows } = useDomainConfig();
   const [panelOpen, setPanelOpen] = useState(false);
 
   const [showFullStepper, setShowFullStepper] = useState(false);
@@ -96,52 +85,36 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     [greetingName, theme.palette.primary.main, theme.palette.text.primary],
   );
 
-  // ── Landing Suggestions ──────────────────────────────────────────────
-  const landingSuggestions = useMemo<LandingSuggestion[]>(
-    () => [
-      {
-        label: 'Create ticket type',
-        icon: faPlus,
-        query: 'Create a new ticket type with fields, statuses, and role permissions',
-        actionValue: 'create',
-      },
-      {
-        label: 'Edit ticket type',
-        icon: faPenToSquare,
-        query: 'I need to make some changes to a ticket type I already have',
-        actionValue: 'edit',
-      },
-      {
-        label: 'Build forms',
-        icon: faRectangleList,
-        query: 'Create a form by defining its sections, fields, and validations',
-      },
-      {
-        label: 'Configure statuses',
-        icon: faListCheck,
-        query: 'Configure statuses and their transitions for a ticket type',
-      },
-      {
-        label: 'Manage notifications',
-        icon: faBell,
-        query: 'Configure notification rules by defining triggers, recipients, and channels',
-      },
-      {
-        label: 'Manage permissions',
-        icon: faShieldCheck,
-        query: 'Configure permissions by assigning role-based access at the field, section, and status level',
-      },
-    ],
-    [theme.palette.primary.main],
-  );
+  const landingSuggestions = landing.workstreamSuggestions;
+
+  // ── Active Workflow Detection ────────────────────────────────────────
+  // Auto-detect which workflow is active from the first matching tool.
+  const [activeWorkflow, setActiveWorkflow] = useState<WorkflowDefinition | null>(null);
+  const activeWorkflowRef: MutableRefObject<WorkflowDefinition | null> = useRef(activeWorkflow);
+  activeWorkflowRef.current = activeWorkflow;
 
   // ── Plan History & SSE ───────────────────────────────────────────────
-  // Running plan history fed by orchestrator SSE `todo_update` events.
   const [planHistory, setPlanHistory] = useState<PlanHistoryItem[]>([]);
 
+  const activeStages = activeWorkflow?.stages ?? [];
+
   const handleTodosChange = useCallback((todos: TodoItem[]) => {
-    setPlanHistory((prev) => mergePlanHistory(todos, prev));
-  }, []);
+    if (!activeWorkflowRef.current && todos.length > 0) {
+      const matched = workflows.find((wf) =>
+        todos.some((t) => itemMatchesStages(t, wf.stages)),
+      );
+      if (matched) {
+        setActiveWorkflow(matched);
+        activeWorkflowRef.current = matched;
+      }
+    }
+    setPlanHistory((prev) => {
+      const stages = activeWorkflowRef.current?.stages
+        ?? workflows.find((wf) => todos.some((t) => itemMatchesStages(t, wf.stages)))?.stages
+        ?? [];
+      return mergePlanHistory(todos, prev, stages);
+    });
+  }, [workflows]);
 
   const handleClearFailed = useCallback(() => {
     setPlanHistory((prev) => prev.filter((t) => t.status !== 'failed'));
@@ -156,28 +129,30 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     }
   }, [stepperHasContent, isMobile]);
 
-  // Expand the stepper to show all stages once the first stage (type_basics)
-  // appears in history — signals the orchestrator is executing a full plan.
+  // Expand the stepper to show all stages once the first stage from the
+  // active workflow appears — signals the orchestrator is executing a plan.
   useEffect(() => {
-    if (showFullStepper) return;
-    if (planHistory.some((t) => t.stageId === 'type_basics')) {
+    if (showFullStepper || !activeWorkflow) return;
+    const firstStageId = activeWorkflow.stages[0]?.id;
+    if (firstStageId && planHistory.some((t) => t.stageId === firstStageId)) {
       setShowFullStepper(true);
     }
-  }, [planHistory, showFullStepper]);
+  }, [planHistory, showFullStepper, activeWorkflow]);
 
   // ── Derived State ────────────────────────────────────────────────────
 
-  const totalSteps = WIZARD_STEPS.length;
+  const activeSteps = activeWorkflow?.steps ?? [];
+  const totalSteps = activeSteps.length;
 
   const currentStep = useMemo(() => {
-    if (planHistory.length === 0) return 0;
-    const statuses = deriveStageStatuses(planHistory);
+    if (planHistory.length === 0 || activeStages.length === 0) return 0;
+    const statuses = deriveStageStatuses(planHistory, activeStages);
     const firstActive = statuses.findIndex(
       (s) => s === 'active' || s === 'pending',
     );
     if (firstActive >= 0) return firstActive;
     return totalSteps - 1;
-  }, [planHistory, totalSteps]);
+  }, [planHistory, totalSteps, activeStages]);
 
   const [chatResetKey, bumpChatResetKey] = useReducer((c: number) => c + 1, 0);
 
@@ -186,6 +161,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
     setPlanHistory([]);
     setPanelOpen(false);
     setShowFullStepper(false);
+    setActiveWorkflow(null);
     bumpChatResetKey();
   }, []);
 
@@ -209,7 +185,7 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
       onReset={handleReset}
       resetTooltip="New chat"
       showHistory={showHistory}
-      showLandingHero
+      showChatLanding
       landingHeadline={landingHeadline}
       landingSuggestions={externalSuggestions ?? landingSuggestions}
       onClose={onClose}
@@ -236,9 +212,10 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
             </Typography>
           </Box>
         ) : (
-          <WizardStepsTracker
+          <WorkflowTracker
             theme={theme}
-            steps={WIZARD_STEPS}
+            steps={activeSteps}
+            workflowStages={activeStages}
             currentStep={currentStep}
             planHistory={planHistory}
             executionMode={executionMode}
@@ -253,4 +230,4 @@ const WizardLayout: React.FC<WizardLayoutProps> = ({
   );
 };
 
-export default React.memo(WizardLayout);
+export default React.memo(WorkstreamLayout);

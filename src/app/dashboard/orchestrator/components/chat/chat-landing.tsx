@@ -17,12 +17,6 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
-  faBolt,
-  faCube,
-  faLocationDot,
-  faWrench,
-  faLightbulb,
-  faClipboardList,
   faRobot,
   faPlus,
   faXmark,
@@ -34,15 +28,10 @@ import type { ExecutionMode } from '../../types/orchestrator';
 import { ATTACH_LIMIT_MESSAGE, getFileTypeMeta, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import { FileIcon } from '@/components/file-icon';
+import { useDomainConfig } from '../../domains/context';
+import type { Suggestion } from '../../domains/types';
 
-export interface Suggestion {
-  label: string;
-  icon?: IconDefinition;
-  query: string;
-  /** Optional discriminator forwarded to onSubmit so the host can react
-   *  differently to specific chips (e.g. wizard create/edit entry points). */
-  actionValue?: string;
-}
+export type { Suggestion };
 
 
 interface LandingAttachmentCardProps {
@@ -170,20 +159,10 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
   return card;
 };
 
-const CAROUSEL_TEXTS = ['workflows', 'operations', 'command'];
 const CAROUSEL_ITEM_HEIGHT_SM = 30;
 const CAROUSEL_ITEM_HEIGHT_LG = 48;
 
-const SUGGESTIONS: Suggestion[] = [
-  { label: 'Show emergency tickets', icon: faBolt, query: 'Show me open emergency tickets at Anaheim' },
-  { label: 'Create a digital media asset', icon: faCube, query: 'Create a digital media asset called Test Router at Anaheim' },
-  { label: 'Browse Anaheim locations', icon: faLocationDot, query: 'Show me all Anaheim locations' },
-  { label: 'Overdue maintenance', icon: faWrench, query: 'Show overdue maintenance tasks' },
-  { label: 'Schema Aware Form', icon: faClipboardList, query: 'I need to create a new digital media asset schema aware form' },
-  { label: 'Mock Up', icon: faLightbulb, query: 'Mock Ups' },
-];
-
-interface LandingHeroProps {
+interface ChatLandingProps {
   onSubmit: (text: string, actionValue?: string) => void;
   theme: Theme;
   isMobile: boolean;
@@ -199,7 +178,7 @@ interface LandingHeroProps {
   attachLimitReached?: boolean;
 }
 
-const LandingHero: React.FC<LandingHeroProps> = ({
+const ChatLanding: React.FC<ChatLandingProps> = ({
   onSubmit,
   theme,
   isMobile,
@@ -214,8 +193,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
   onRemoveAttachment,
   attachLimitReached,
 }) => {
-  // Mode-driven palette matches PromptInput: pink (primary) for Orchestrate,
-  // blue (info) for Copilot. Falls back to primary when no mode is supplied.
+  const { landing } = useDomainConfig();
   const isOrchestrate = executionMode !== 'copilot';
   const modePalette =
     executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
@@ -265,7 +243,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
   }, [value, isMultiLine]);
 
   const itemHeight = isMobile ? CAROUSEL_ITEM_HEIGHT_SM : CAROUSEL_ITEM_HEIGHT_LG;
-  const { trackRef } = useCarousel(CAROUSEL_TEXTS, 3000, itemHeight);
+  const { trackRef } = useCarousel(landing.carouselTexts, 3000, itemHeight);
 
   const acceptAttribute = Object.values(ORCHESTRATOR_ACCEPT).flat().join(',');
   const handleAttachClick = useCallback(() => {
@@ -347,7 +325,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                 transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
             >
-              {[...CAROUSEL_TEXTS, ...CAROUSEL_TEXTS].map((text, index) => (
+              {[...landing.carouselTexts, ...landing.carouselTexts].map((text, index) => (
                 <Box
                   key={index}
                   sx={{
@@ -764,7 +742,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
           maxWidth: 720,
         }}
       >
-        {(suggestions ?? SUGGESTIONS).map((s) => (
+        {(suggestions ?? landing.chatSuggestions).map((s) => (
           <Box
             key={s.label}
             onClick={() => onSubmit(s.query, s.actionValue)}
@@ -811,4 +789,4 @@ const LandingHero: React.FC<LandingHeroProps> = ({
   );
 };
 
-export default React.memo(LandingHero);
+export default React.memo(ChatLanding);

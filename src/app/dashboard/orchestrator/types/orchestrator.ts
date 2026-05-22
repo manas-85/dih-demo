@@ -66,13 +66,7 @@ export interface ConfirmationEventData {
   expires_in_seconds?: number;
 }
 
-export interface DisambiguationOption {
-  code: string;
-  name: string;
-  city: string;
-  state: string;
-  type: string;
-}
+export type DisambiguationOption = Record<string, string>;
 
 /** Payload for a `disambiguation` SSE event — presents multiple matching entities for the user to choose from. */
 export interface DisambiguationEventData {
@@ -93,21 +87,12 @@ export interface ProgressEventData {
   active_step: number;
 }
 
-export interface ResultCardTicket {
-  id: string;
-  ticket_id: string;
-  summary: string;
-  current_status_name: string;
-  priority_name?: string;
-  ticket_type_name?: string;
-  created_by_user_name?: string;
-  updated_at: string;
-}
+export type ResultCardEntity = { id: string; [k: string]: unknown };
 
 export interface ResultCardEventData {
   label: string;
   total: number;
-  tickets: ResultCardTicket[];
+  entities: ResultCardEntity[];
 }
 
 export interface TableColumn {
@@ -183,7 +168,7 @@ export interface MetadataEventData {
   total_tokens: number;
 }
 
-export type FieldInfoModule = 'tickets' | 'assets' | 'locations';
+export type FieldInfoModule = string;
 
 export interface FieldInfoEventData {
   module: FieldInfoModule;

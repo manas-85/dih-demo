@@ -1,37 +1,24 @@
 'use client';
 
+import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import { useDomainConfig } from '../domains/context';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
 import type { ChatAttachment, OrchestratorSSEEvent, HistoryMessageEntry } from '@/app/api/orchestrator';
 import type {
-  AttachmentEventData,
   ChatBlock,
   ChatMessage,
   ChatMessageAttachment,
   ComponentEventData,
-  ConfirmationEventData,
-  DisambiguationEventData,
   DisambiguationOption,
-  DoneEventData,
-  ErrorEventData,
   ExecutionMode,
-  FieldInfoEventData,
-  FormEventData,
-  MetadataEventData,
   SSEEvent,
-  ProgressEventData,
   ResultCardEventData,
-  StatusEventData,
   TodoItem,
-  TodoUpdateEventData,
   ToolCallEventData,
   ToolResultEventData,
-  TokenRefreshEventData,
-  UserMessageEventData,
-  AssistantMessageEventData,
-  AssistantThinkingEventData,
 } from '../types/orchestrator';
 
 /** Module: useOrchestratorChat — manages SSE streaming, message state, confirmation flow, disambiguation, rate limiting, and plan actions for the orchestrator chat. */
@@ -39,6 +26,19 @@ import type {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * Combines useState + useRef into a single declaration. The ref is kept in
+ * sync on every render so closures always see the latest value without
+ * depending on the state variable (avoids stale captures & unnecessary
+ * callback re-creation).
+ */
+function useRefState<T>(initialValue: T): [T, Dispatch<SetStateAction<T>>, MutableRefObject<T>] {
+  const [state, setState] = useState(initialValue);
+  const ref = useRef(state);
+  ref.current = state;
+  return [state, setState, ref];
+}
 
 /** Generates a unique ID, preferring `crypto.randomUUID` with a timestamp+random fallback for environments without Web Crypto. */
 function generateId(): string {
@@ -50,6 +50,10 @@ function generateId(): string {
 
 /** 5 minutes in milliseconds — confirmation expiry window per contract. */
 const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
+
+/** Reusable role literals — avoids repeating `as const` at every call-site. */
+const ASSISTANT_ROLE = 'assistant' as const;
+const USER_ROLE = 'user' as const;
 
 /**
  * Soft timeout for the cancellation handshake. When the user hits Stop / Esc,
@@ -89,8 +93,11 @@ function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
     'attachment', 'user_message', 'assistant_message', 'assistant_thinking',
   ];
   if (!knownEvents.includes(raw.event)) return null;
-  if (process.env.NODE_ENV !== 'production' && (raw.data == null || typeof raw.data !== 'object')) {
-    console.warn(`[SSE] event "${raw.event}" has invalid data payload:`, raw.data);
+  if (raw.data == null || typeof raw.data !== 'object') {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn(`[SSE] event "${raw.event}" has invalid data payload:`, raw.data);
+    }
+    return null;
   }
   return raw as unknown as SSEEvent;
 }
@@ -272,11 +279,12 @@ export interface UseOrchestratorChatOptions {
 
 /** Core chat hook — connects to the orchestrator SSE endpoint, manages message lifecycle (streaming tokens, confirmations, disambiguation, plan actions), and exposes state + callbacks for the chat UI. */
 export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
+  const { disambiguation: disambigConfig } = useDomainConfig();
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     if (options?.initialAssistantMessage) {
       return [{
         id: generateId(),
-        role: 'assistant' as const,
+        role: ASSISTANT_ROLE,
         content: options.initialAssistantMessage,
         timestamp: new Date(),
       }];
@@ -284,11 +292,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     return [];
   });
   // ── State & Refs ──────────────────────────────────────────
+  // useRefState keeps a ref in sync with state on every render, eliminating
+  // the manual `ref.current = value` bookkeeping and preventing stale
+  // closures inside async callbacks.
 
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [requiresConfirmation, setRequiresConfirmation] = useState(false);
-  const [hasDisambiguation, setHasDisambiguation] = useState(false);
+  const [conversationId, setConversationId, conversationIdRef] = useRefState<string | null>(null);
+  const [isStreaming, setIsStreaming, isStreamingRef] = useRefState(false);
+  const [requiresConfirmation, setRequiresConfirmation, requiresConfirmationRef] = useRefState(false);
+  const [hasDisambiguation, setHasDisambiguation, hasDisambiguationRef] = useRefState(false);
   /** Backend-reported message quota remaining for the current session (null = unknown). */
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
 
@@ -302,6 +313,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   /** Whether a clear-failed-steps request is in flight. */
   const [isClearingFailed, setIsClearingFailed] = useState(false);
+  const isClearingFailedRef = useRef(false);
 
   /** Cursor for loading older messages — from `done.tail_start_index`. null = full conversation loaded. */
   const [olderMessagesCursor, setOlderMessagesCursor] = useState<number | null>(null);
@@ -310,6 +322,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [totalMessageCount, setTotalMessageCount] = useState<number | null>(null);
   /** True while a `fetchOlderMessages` request is in flight. */
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const isLoadingOlderRef = useRef(false);
   /** Error from the most recent `fetchOlderMessages` attempt, or null. */
   const [paginationError, setPaginationError] = useState<string | null>(null);
 
@@ -322,11 +335,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   /** Track unclear confirmation attempts (max 3 per contract). */
   const unclearAttemptsRef = useRef(0);
 
-  // Refs mirror their corresponding state to allow access inside async
-  // callbacks (closures) without stale captures.
-  const conversationIdRef = useRef<string | null>(null);
-  const requiresConfirmationRef = useRef(false);
-  const hasDisambiguationRef = useRef(false);
   const cancelRef = useRef<AbortController | null>(null);
   const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'orchestrate');
 
@@ -345,15 +353,11 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   // ---- Message queue (FIFO) -------------------------------------------------
   const MAX_QUEUED_MESSAGES = 3;
-  const isStreamingRef = useRef(false);
   const queuedMessagesRef = useRef<string[]>([]);
   const [queuedMessages, setQueuedMessages] = useState<string[]>([]);
   executionModeRef.current = executionMode;
   const onToolResultRef = useRef(options?.onToolResult);
   onToolResultRef.current = options?.onToolResult;
-
-  // Keep isStreamingRef in sync for stable closure access.
-  useEffect(() => { isStreamingRef.current = isStreaming; }, [isStreaming]);
 
   // ---- Rate-limit countdown timer ----------------------------------------
 
@@ -434,10 +438,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'component': {
-          const data = evt.data as ComponentEventData;
           updateAssistant((msg) => ({
             ...msg,
-            blocks: appendComponentToBlocks(msg.blocks, data),
+            blocks: appendComponentToBlocks(msg.blocks, evt.data),
           }));
           break;
         }
@@ -446,40 +449,37 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'tool_call': {
-          const tc = evt.data as ToolCallEventData;
           updateAssistant((msg) => ({
             ...msg,
-            toolCalls: [...(msg.toolCalls || []), tc],
+            toolCalls: [...(msg.toolCalls || []), evt.data],
           }));
           break;
         }
         case 'tool_result': {
-          const tr = evt.data as ToolResultEventData;
           updateAssistant((msg) => ({
             ...msg,
-            toolResults: [...(msg.toolResults || []), tr],
+            toolResults: [...(msg.toolResults || []), evt.data],
           }));
-          onToolResultRef.current?.(tr.name, tr.content);
+          onToolResultRef.current?.(evt.data.name, evt.data.content);
           // No shape-sniffing — every list/query result that should render as a
           // table reaches the UI via the AI's render_component call, which
           // arrives as a 'component' SSE event handled below.
           break;
         }
         case 'status': {
-          updateAssistant((msg) => ({ ...msg, status: evt.data as StatusEventData }));
+          updateAssistant((msg) => ({ ...msg, status: evt.data }));
           break;
         }
         case 'confirmation': {
-          const conf = evt.data as ConfirmationEventData;
-          const ttlMs = conf.expires_in_seconds !== undefined
-            ? conf.expires_in_seconds * 1000
+          const ttlMs = evt.data.expires_in_seconds !== undefined
+            ? evt.data.expires_in_seconds * 1000
             : CONFIRMATION_TTL_MS;
           const receivedAt = Date.now();
           const expiresAt = receivedAt + ttlMs;
           unclearAttemptsRef.current = 0;
           updateAssistant((msg) => ({
             ...msg,
-            confirmation: conf,
+            confirmation: evt.data,
             confirmationExpiresAt: expiresAt,
             confirmationReceivedAt: receivedAt,
             confirmationTtlMs: ttlMs,
@@ -491,27 +491,32 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         case 'disambiguation': {
           hasDisambiguationRef.current = true;
           setHasDisambiguation(true);
-          updateAssistant((msg) => ({ ...msg, disambiguation: evt.data as DisambiguationEventData }));
+          updateAssistant((msg) => ({ ...msg, disambiguation: evt.data }));
           break;
         }
         case 'progress': {
-          updateAssistant((msg) => ({ ...msg, progress: evt.data as ProgressEventData }));
+          updateAssistant((msg) => ({ ...msg, progress: evt.data }));
           break;
         }
         case 'result_card': {
-          updateAssistant((msg) => ({ ...msg, resultCard: evt.data as ResultCardEventData }));
+          const raw = evt.data as unknown as Record<string, unknown>;
+          const entities = ((raw.entities ?? raw.tickets ?? []) as ResultCardEventData['entities']);
+          updateAssistant((msg) => ({
+            ...msg,
+            resultCard: { label: raw.label as string, total: raw.total as number, entities },
+          }));
           break;
         }
         case 'form_data': {
-          updateAssistant((msg) => ({ ...msg, formData: evt.data as FormEventData }));
+          updateAssistant((msg) => ({ ...msg, formData: evt.data }));
           break;
         }
         case 'field_info': {
-          updateAssistant((msg) => ({ ...msg, fieldInfo: evt.data as FieldInfoEventData }));
+          updateAssistant((msg) => ({ ...msg, fieldInfo: evt.data }));
           break;
         }
         case 'error': {
-          const errorData = evt.data as ErrorEventData;
+          const errorData = evt.data;
           const isRateLimit = (errorData.retry_after_seconds ?? 0) > 0;
           if (isRateLimit) {
             // Rate limit → render as regular assistant bubble, not error card
@@ -533,24 +538,21 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'metadata': {
-          const meta = evt.data as MetadataEventData;
-          updateAssistant((msg) => ({ ...msg, metadata: meta }));
+          updateAssistant((msg) => ({ ...msg, metadata: evt.data }));
           break;
         }
         case 'todo_update': {
           // Full-list replacement — do not merge.
-          const update = evt.data as TodoUpdateEventData;
-          setTodos(update.todos ?? []);
+          setTodos(evt.data.todos ?? []);
           break;
         }
         case 'token_refresh': {
-          const refresh = evt.data as TokenRefreshEventData;
-          if (refresh.accessToken) {
+          if (evt.data.accessToken) {
             const authState = useAuthStore.getState();
             if (authState.user && authState.sessionExpiry) {
               void authState.setAuth({
-                token: refresh.accessToken,
-                refreshToken: refresh.refreshToken ?? (authState.refreshToken ?? ''),
+                token: evt.data.accessToken,
+                refreshToken: evt.data.refreshToken ?? (authState.refreshToken ?? ''),
                 expiresAt: authState.sessionExpiry,
                 user: authState.user,
               });
@@ -559,18 +561,16 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'attachment': {
-          const data = evt.data as AttachmentEventData;
           pendingAttachmentsRef.current = [
             ...pendingAttachmentsRef.current,
-            { filename: data.filename, doc_type: data.doc_type },
+            { filename: evt.data.filename, doc_type: evt.data.doc_type },
           ];
           break;
         }
         case 'user_message': {
-          const data = evt.data as UserMessageEventData;
           replayGroupRef.current = { bubbleId: null, messageId: null };
-          const planAction = data.source === 'confirm_plan_button' ? 'confirmed' as const
-            : data.source === 'cancel_plan_button' ? 'cancelled' as const
+          const planAction = evt.data.source === 'confirm_plan_button' ? 'confirmed' as const
+            : evt.data.source === 'cancel_plan_button' ? 'cancelled' as const
             : undefined;
           const attachments = pendingAttachmentsRef.current.length > 0
             ? pendingAttachmentsRef.current
@@ -578,24 +578,23 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           pendingAttachmentsRef.current = [];
           setMessages((prev) => [...prev, {
             id: generateId(),
-            role: 'user' as const,
-            content: data.content,
+            role: USER_ROLE,
+            content: evt.data.content,
             timestamp: new Date(),
-            truncated: data.truncated,
+            truncated: evt.data.truncated,
             planAction,
             attachments,
           }]);
           break;
         }
         case 'assistant_message': {
-          const data = evt.data as AssistantMessageEventData;
-          const mid = data.message_id ?? null;
+          const mid = evt.data.message_id ?? null;
           const group = replayGroupRef.current;
 
           if (mid && group.messageId === mid && group.bubbleId) {
             const targetId = group.bubbleId;
             setMessages((prev) => prev.map((m) =>
-              m.id === targetId ? { ...m, content: data.content, truncated: data.truncated || m.truncated } : m,
+              m.id === targetId ? { ...m, content: evt.data.content, truncated: evt.data.truncated || m.truncated } : m,
             ));
           } else {
             setMessages((prev) => {
@@ -607,7 +606,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
                 replayGroupRef.current = { bubbleId: lastMsg.id, messageId: mid };
                 return prev.map((m) =>
                   m.id === lastMsg.id
-                    ? { ...m, content: data.content, truncated: data.truncated || m.truncated }
+                    ? { ...m, content: evt.data.content, truncated: evt.data.truncated || m.truncated }
                     : m,
                 );
               }
@@ -615,62 +614,60 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
               replayGroupRef.current = { bubbleId: id, messageId: mid };
               return [...prev, {
                 id,
-                role: 'assistant' as const,
-                content: data.content,
+                role: ASSISTANT_ROLE,
+                content: evt.data.content,
                 timestamp: new Date(),
-                truncated: data.truncated,
+                truncated: evt.data.truncated,
               }];
             });
           }
           break;
         }
         case 'assistant_thinking': {
-          const data = evt.data as AssistantThinkingEventData;
-          const mid = data.message_id ?? null;
+          const mid = evt.data.message_id ?? null;
           const group = replayGroupRef.current;
 
           if (mid && group.messageId === mid && group.bubbleId) {
             const targetId = group.bubbleId;
             setMessages((prev) => prev.map((m) =>
-              m.id === targetId ? { ...m, thinking: data.content, truncated: data.truncated || m.truncated } : m,
+              m.id === targetId ? { ...m, thinking: evt.data.content, truncated: evt.data.truncated || m.truncated } : m,
             ));
           } else {
             const id = generateId();
             replayGroupRef.current = { bubbleId: id, messageId: mid };
             setMessages((prev) => [...prev, {
               id,
-              role: 'assistant' as const,
+              role: ASSISTANT_ROLE,
               content: '',
-              thinking: data.content,
+              thinking: evt.data.content,
               timestamp: new Date(),
-              truncated: data.truncated,
+              truncated: evt.data.truncated,
             }]);
           }
           break;
         }
         case 'done': {
-          const done = evt.data as DoneEventData;
-          conversationIdRef.current = done.conversation_id;
-          setConversationId(done.conversation_id);
-          requiresConfirmationRef.current = done.requires_confirmation;
-          setRequiresConfirmation(done.requires_confirmation);
-          setMessagesRemaining(done.messages_remaining);
+          conversationIdRef.current = evt.data.conversation_id;
+          setConversationId(evt.data.conversation_id);
+          requiresConfirmationRef.current = evt.data.requires_confirmation;
+          setRequiresConfirmation(evt.data.requires_confirmation);
+          setMessagesRemaining(evt.data.messages_remaining);
           setConversationBusy(false);
 
-          if (done.execution_mode) {
-            setExecutionMode(done.execution_mode);
-            executionModeRef.current = done.execution_mode;
+          if (evt.data.execution_mode) {
+            setExecutionMode(evt.data.execution_mode);
+            executionModeRef.current = evt.data.execution_mode;
           }
 
-          if (done.tail_start_index !== undefined) {
-            olderMessagesCursorRef.current = done.tail_start_index;
-            setOlderMessagesCursor(done.tail_start_index);
+          if (evt.data.tail_start_index !== undefined) {
+            olderMessagesCursorRef.current = evt.data.tail_start_index;
+            setOlderMessagesCursor(evt.data.tail_start_index);
           }
-          if (done.total_message_count !== undefined) {
-            setTotalMessageCount(done.total_message_count);
+          if (evt.data.total_message_count !== undefined) {
+            setTotalMessageCount(evt.data.total_message_count);
           }
 
-          const wasCancelled = done.interrupt_type === 'cancelled';
+          const wasCancelled = evt.data.interrupt_type === 'cancelled';
           // Cancellation handshake handshake completed within the timeout —
           // clear the safety-valve force-abort timer and release the
           // double-press guard.
@@ -683,12 +680,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           }
           updateAssistant((msg) => ({
             ...msg,
-            content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
+            content: evt.data.reply && !evt.data.requires_confirmation ? evt.data.reply : msg.content,
             isStreaming: false,
             status: null,
             thinking: wasCancelled ? null : msg.thinking,
             interrupted: wasCancelled ? true : msg.interrupted,
-            requiresConfirmation: done.requires_confirmation,
+            requiresConfirmation: evt.data.requires_confirmation,
           }));
           replayGroupRef.current = { bubbleId: null, messageId: null };
           break;
@@ -828,7 +825,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
       const userMsg: ChatMessage = {
         id: generateId(),
-        role: 'user',
+        role: USER_ROLE,
         content: text,
         timestamp: new Date(),
         ...(attachments && attachments.length > 0
@@ -839,7 +836,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       const assistantId = generateId();
       const assistantMsg: ChatMessage = {
         id: assistantId,
-        role: 'assistant',
+        role: ASSISTANT_ROLE,
         content: '',
         timestamp: new Date(),
         isStreaming: true,
@@ -875,6 +872,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         );
       };
 
+      cancelRef.current?.abort();
       const abortController = new AbortController();
       cancelRef.current = abortController;
 
@@ -1046,14 +1044,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         ...prev,
         {
           id: hintId,
-          role: 'user' as const,
+          role: USER_ROLE,
           content: hintText,
           timestamp: new Date(),
           planAction: hintAction,
         },
         {
           id: assistantId,
-          role: 'assistant' as const,
+          role: ASSISTANT_ROLE,
           content: '',
           timestamp: new Date(),
           isStreaming: true,
@@ -1070,6 +1068,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         );
       };
 
+      cancelRef.current?.abort();
       const controller = new AbortController();
       cancelRef.current = controller;
 
@@ -1118,8 +1117,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const clearFailedSteps = useCallback(async () => {
     const convId = conversationIdRef.current;
     if (!convId) return;
-    if (isClearingFailed) return;
+    if (isClearingFailedRef.current) return;
 
+    isClearingFailedRef.current = true;
     setIsClearingFailed(true);
     try {
       const { token } = useAuthStore.getState();
@@ -1138,13 +1138,11 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           const typed = toSSEEvent(raw);
           if (!typed) return;
           if (typed.event === 'todo_update') {
-            const update = typed.data as TodoUpdateEventData;
-            setTodos(update.todos ?? []);
+            setTodos(typed.data.todos ?? []);
           }
           if (typed.event === 'done') {
-            const done = typed.data as DoneEventData;
-            conversationIdRef.current = done.conversation_id;
-            setConversationId(done.conversation_id);
+            conversationIdRef.current = typed.data.conversation_id;
+            setConversationId(typed.data.conversation_id);
           }
         },
         controller.signal,
@@ -1152,9 +1150,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     } catch (err) {
       console.warn('[orchestrator] clear failed steps request failed:', err);
     } finally {
+      isClearingFailedRef.current = false;
       setIsClearingFailed(false);
     }
-  }, [isClearingFailed]);
+  }, []);
 
   // ── Confirmation Helpers ─────────────────────────────────
 
@@ -1172,12 +1171,15 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   // ── Disambiguation ──────────────────────────────────────
 
-  /** Resolves a disambiguation prompt by sending the selected location in the backend's expected format. */
   const selectDisambiguation = useCallback(
     (option: DisambiguationOption) => {
-      sendMessage(`[LOCATION_SELECT] ${option.name} (${option.code})`);
+      const msg = disambigConfig.selectMessageFormat.replace(
+        /\{(\w+)\}/g,
+        (_, key) => option[key] ?? '',
+      );
+      sendMessage(msg);
     },
-    [sendMessage],
+    [sendMessage, disambigConfig.selectMessageFormat],
   );
 
   // ── Lifecycle ────────────────────────────────────────────
@@ -1266,7 +1268,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             // Shared events with message_id need grouping during replay.
             // Ensure the correct bubble exists before the handler appends to it.
             if (typed.event === 'tool_call') {
-              const mid = (typed.data as ToolCallEventData).message_id ?? null;
+              const mid = typed.data.message_id ?? null;
               const group = replayGroupRef.current;
               const needNewBubble = mid
                 ? group.messageId !== mid || !group.bubbleId
@@ -1276,7 +1278,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
                 replayGroupRef.current = { bubbleId: id, messageId: mid };
                 setMessages((prev) => [...prev, {
                   id,
-                  role: 'assistant' as const,
+                  role: ASSISTANT_ROLE,
                   content: '',
                   timestamp: new Date(),
                 }]);
@@ -1295,7 +1297,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           const message = err instanceof Error ? err.message : 'Failed to load conversation';
           setMessages((prev) => [
             ...prev,
-            { id: generateId(), role: 'assistant' as const, content: '', timestamp: new Date(), error: { message } },
+            { id: generateId(), role: ASSISTANT_ROLE, content: '', timestamp: new Date(), error: { message } },
           ]);
         }
       } finally {
@@ -1313,8 +1315,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const fetchOlderMessages = useCallback(async () => {
     const convId = conversationIdRef.current;
     const cursor = olderMessagesCursorRef.current;
-    if (!convId || cursor === null || isLoadingOlder) return;
+    if (!convId || cursor === null || isLoadingOlderRef.current) return;
 
+    isLoadingOlderRef.current = true;
     setIsLoadingOlder(true);
     setPaginationError(null);
     try {
@@ -1334,9 +1337,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       console.warn('[orchestrator] failed to fetch older messages:', err);
       setPaginationError(err instanceof Error ? err.message : 'Failed to load older messages');
     } finally {
+      isLoadingOlderRef.current = false;
       setIsLoadingOlder(false);
     }
-  }, [isLoadingOlder]);
+  }, []);
 
   /** Hydrates the chat with previously saved messages and thread ID, resetting all transient state. */
   const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {

@@ -16,22 +16,7 @@ import {
   faClock,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { ResultCardEventData } from '../../types/orchestrator';
-
-type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
-
-const PRIORITY_COLOR: Record<string, ChipColor> = {
-  high: 'error',
-  medium: 'warning',
-  low: 'info',
-};
-
-const STATUS_COLOR: Record<string, ChipColor> = {
-  'in progress': 'secondary',
-  'to do': 'default',
-  open: 'success',
-  closed: 'default',
-  done: 'success',
-};
+import { useDomainConfig } from '../../domains/context';
 
 interface ResultCardProps {
   resultCard: ResultCardEventData;
@@ -39,7 +24,9 @@ interface ResultCardProps {
 }
 
 const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
-  const { label, total, tickets } = resultCard;
+  const { label, total, entities } = resultCard;
+  const { resultCard: config } = useDomainConfig();
+  const { fieldMapping, priorityColors, statusColors } = config;
 
   return (
     <Box
@@ -75,24 +62,30 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         </Typography>
       </Box>
 
-      {/* Ticket rows */}
-      {tickets.map((t, i) => {
-        const priorityPalette = PRIORITY_COLOR[t.priority_name?.toLowerCase() ?? ''] || 'default';
-        const statusPalette = STATUS_COLOR[t.current_status_name?.toLowerCase() ?? ''] || 'default';
+      {entities.map((entity, i) => {
+        const entityId = String(entity[fieldMapping.idKey] ?? entity[fieldMapping.fallbackIdKey] ?? entity.id);
+        const title = String(entity[fieldMapping.titleKey] ?? '');
+        const priority = fieldMapping.priorityKey ? String(entity[fieldMapping.priorityKey] ?? '') : '';
+        const status = String(entity[fieldMapping.statusKey] ?? '');
+        const typeName = fieldMapping.typeKey ? String(entity[fieldMapping.typeKey] ?? '') : '';
+        const creator = fieldMapping.creatorKey ? String(entity[fieldMapping.creatorKey] ?? '') : '';
+        const timestamp = String(entity[fieldMapping.timestampKey] ?? '');
+
+        const priorityPalette = priorityColors[priority.toLowerCase()] || 'default';
+        const statusPalette = statusColors[status.toLowerCase()] || 'default';
 
         return (
           <Box
-            key={t.ticket_id || t.id}
+            key={entityId}
             sx={{
               px: 2,
               py: 1.5,
               borderBottom:
-                i < tickets.length - 1
+                i < entities.length - 1
                   ? `1px solid ${theme.palette.divider}`
                   : 'none',
             }}
           >
-            {/* Top row — ticket_id, summary, badges */}
             <Box
               sx={{
                 display: 'flex',
@@ -113,7 +106,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                     flexShrink: 0,
                   }}
                 >
-                  {t.ticket_id}
+                  {entityId}
                 </Typography>
                 <Typography
                   variant="body2"
@@ -126,30 +119,31 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {t.summary}
+                  {title}
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', gap: 0.75, flexShrink: 0 }}>
-                {t.priority_name && (
+                {priority && (
                   <Chip
                     size="small"
-                    label={t.priority_name}
+                    label={priority}
                     color={priorityPalette}
                     variant="outlined"
                     sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
                   />
                 )}
-                <Chip
-                  size="small"
-                  label={t.current_status_name}
-                  color={statusPalette}
-                  variant="outlined"
-                  sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
-                />
+                {status && (
+                  <Chip
+                    size="small"
+                    label={status}
+                    color={statusPalette}
+                    variant="outlined"
+                    sx={{ height: 22, fontSize: 12, fontWeight: 600 }}
+                  />
+                )}
               </Box>
             </Box>
 
-            {/* Bottom row — metadata */}
             <Box
               sx={{
                 display: 'flex',
@@ -159,22 +153,24 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                 flexWrap: 'wrap',
               }}
             >
-              {t.ticket_type_name && (
+              {typeName && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <FontAwesomeIcon icon={faTag} style={{ fontSize: 10 }} />
-                  {t.ticket_type_name}
+                  {typeName}
                 </Box>
               )}
-              {t.created_by_user_name && (
+              {creator && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <FontAwesomeIcon icon={faUser} style={{ fontSize: 10 }} />
-                  {t.created_by_user_name}
+                  {creator}
                 </Box>
               )}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <FontAwesomeIcon icon={faClock} style={{ fontSize: 10 }} />
-                {t.updated_at}
-              </Box>
+              {timestamp && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <FontAwesomeIcon icon={faClock} style={{ fontSize: 10 }} />
+                  {timestamp}
+                </Box>
+              )}
             </Box>
           </Box>
         );
@@ -193,6 +189,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         <Button
           size="small"
           variant="outlined"
+          disabled
           sx={{
             textTransform: 'none',
             fontSize: 14,
@@ -209,6 +206,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         <Button
           size="small"
           variant="outlined"
+          disabled
           sx={{
             textTransform: 'none',
             fontSize: 14,

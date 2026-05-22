@@ -6,7 +6,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import MarkdownBody from '../shared/markdown-body';
 import MarkdownDataGrid from '../data-grid/markdown-data-grid';
-import { ChatActionProvider } from '../shared/chat-action-context';
+import { ChatActionProvider } from './chat-action-context';
 import ThinkingIndicator from '../cards/thinking-indicator';
 import ConfirmationCard from '../cards/confirmation-card';
 import DisambiguationCard from '../cards/disambiguation-card';

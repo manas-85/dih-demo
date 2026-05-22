@@ -16,6 +16,7 @@ import type {
   DisambiguationOption,
   ExecutionMode,
 } from '../../types/orchestrator';
+import { useDomainConfig } from '../../domains/context';
 import { cardWrapperSx } from '../shared/shared-styles';
 
 interface DisambiguationCardProps {
@@ -34,6 +35,8 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
   theme,
   executionMode,
 }) => {
+  const { disambiguation: disambigConfig } = useDomainConfig();
+  const { fieldMapping } = disambigConfig;
   const accent = (executionMode === 'copilot'
     ? theme.palette.info
     : theme.palette.primary
@@ -104,10 +107,14 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
           const isSelected = selectedIdx === i;
           const isDimmed =
             (submitted || selectedIdx !== null) && !isSelected;
+          const subtitle = fieldMapping.subtitleTemplate.replace(
+            /\{(\w+)\}/g,
+            (_, key) => opt[key] ?? '',
+          );
 
           return (
             <Box
-              key={opt.code}
+              key={opt[fieldMapping.keyField] ?? i}
               onClick={() => handleRowClick(i)}
               sx={{
                 px: 2,
@@ -162,7 +169,6 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                 )}
               </Box>
 
-              {/* Name + code */}
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography
                   variant="body2"
@@ -172,7 +178,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                     color: theme.palette.text.primary,
                   }}
                 >
-                  {opt.name}
+                  {opt[fieldMapping.nameKey]}
                 </Typography>
                 <Typography
                   variant="caption"
@@ -183,14 +189,13 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
                     display: 'block',
                   }}
                 >
-                  {opt.code} &middot; {opt.city}, {opt.state}
+                  {subtitle}
                 </Typography>
               </Box>
 
-              {/* Type badge */}
               <Chip
                 size="small"
-                label={opt.type}
+                label={opt[fieldMapping.typeKey]}
                 sx={{
                   height: 22,
                   fontSize: 12,
@@ -270,7 +275,7 @@ const DisambiguationCard: React.FC<DisambiguationCardProps> = ({
             variant="caption"
             sx={{ color: theme.palette.success.main, fontSize: 14 }}
           >
-            Selected: {resolvedOption.name} ({resolvedOption.code})
+            Selected: {resolvedOption[fieldMapping.nameKey]} ({resolvedOption[fieldMapping.keyField]})
           </Typography>
         </Box>
       )}
