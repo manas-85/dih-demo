@@ -3,18 +3,19 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'orchestrator-starred-conversations';
+const EMPTY_SET = new Set<string>();
 
 function getSnapshot(): Set<string> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return new Set();
+    if (!raw) return EMPTY_SET;
     return new Set(JSON.parse(raw) as string[]);
   } catch {
-    return new Set();
+    return EMPTY_SET;
   }
 }
 
-let cached = typeof window !== 'undefined' ? getSnapshot() : new Set<string>();
+let cached = typeof window !== 'undefined' ? getSnapshot() : EMPTY_SET;
 const listeners = new Set<() => void>();
 
 function subscribe(cb: () => void) {
@@ -24,16 +25,20 @@ function subscribe(cb: () => void) {
 
 function emitChange() {
   cached = getSnapshot();
-  listeners.forEach((cb) => cb());
+  for (const cb of listeners) {
+    try { cb(); } catch { /* prevent one listener from blocking others */ }
+  }
 }
 
 function persist(ids: Set<string>) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
+  } catch { /* quota exceeded — operate in-memory only */ }
   emitChange();
 }
 
 export function useStarredConversations() {
-  const starredIds = useSyncExternalStore(subscribe, () => cached, () => new Set<string>());
+  const starredIds = useSyncExternalStore(subscribe, () => cached, () => EMPTY_SET);
 
   const toggleStar = useCallback((threadId: string) => {
     const next = new Set(getSnapshot());

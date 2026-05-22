@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { Box, Typography, alpha, useTheme } from '@mui/material';
+import { Box, Typography, alpha, useTheme, type SxProps, type Theme } from '@mui/material';
 import {
   DataGridPremium,
   type GridColDef,
 } from '@mui/x-data-grid-premium';
-import { useChatAction } from '../shared/chat-action-context';
+import { useChatAction } from '../chat/chat-action-context';
 import { SearchToolbar, estimateColumnWidth } from './grid-shared';
 
 // ---------------------------------------------------------------------------
@@ -82,6 +82,41 @@ function extractTableData(children: React.ReactNode): {
 }
 
 // ---------------------------------------------------------------------------
+// Clickable cell — extracted to module scope so renderCell references are
+// stable across useMemo recomputations.
+// ---------------------------------------------------------------------------
+
+interface ClickableCellProps {
+  value: string;
+  textColor: string;
+  onSetInputValue: (v: string) => void;
+}
+
+const clickableCellSx: SxProps<Theme> = {
+  cursor: 'pointer',
+  '&:hover': { textDecoration: 'underline' },
+};
+
+const ClickableCell = React.memo(function ClickableCell({
+  value,
+  textColor,
+  onSetInputValue,
+}: ClickableCellProps) {
+  return (
+    <Box
+      component="span"
+      onClick={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        onSetInputValue(String(value));
+      }}
+      sx={{ ...clickableCellSx, color: textColor }}
+    >
+      {String(value)}
+    </Box>
+  );
+});
+
+// ---------------------------------------------------------------------------
 // Component — dual-mode: accepts React children OR structured props
 // ---------------------------------------------------------------------------
 
@@ -134,6 +169,8 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
     [headers, dataRows],
   );
 
+  const textColor = theme.palette.text.primary;
+
   const gridColumns = useMemo<GridColDef[]>(
     () =>
       headers.map((header, idx) => {
@@ -146,28 +183,19 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
           sortable: true,
         };
         if (onSetInputValue) {
+          const setInput = onSetInputValue;
+          const color = textColor;
           col.renderCell = (params) => (
-            <Box
-              component="span"
-              onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                onSetInputValue(String(params.value));
-              }}
-              sx={{
-                color: theme.palette.text.primary,
-                cursor: 'pointer',
-                '&:hover': {
-                  textDecoration: 'underline',
-                },
-              }}
-            >
-              {String(params.value)}
-            </Box>
+            <ClickableCell
+              value={String(params.value)}
+              textColor={color}
+              onSetInputValue={setInput}
+            />
           );
         }
         return col;
       }),
-    [headers, colWidths, onSetInputValue, theme.palette.text.primary],
+    [headers, colWidths, onSetInputValue, textColor],
   );
 
   const gridRows = useMemo(

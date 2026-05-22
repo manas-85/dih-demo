@@ -59,10 +59,9 @@ export interface UseOrchestratorUploadsApi {
 }
 
 let _nextId = 0;
-const generateId = (): string => {
-  _nextId += 1;
-  return `att-${Date.now()}-${_nextId}`;
-};
+function generateId(): string {
+  return `att-${Date.now()}-${++_nextId}`;
+}
 
 export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
