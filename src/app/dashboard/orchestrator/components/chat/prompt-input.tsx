@@ -435,7 +435,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
       )}
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        {onAttachFiles && !expanded && (
+        {/* {onAttachFiles && !expanded && (
           <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
             <span>
               <IconButton
@@ -460,7 +460,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
               </IconButton>
             </span>
           </Tooltip>
-        )}
+        )} */}
 
         <InputBase
           autoFocus

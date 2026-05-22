@@ -438,7 +438,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             Multi-line: input takes full width, buttons drop to an absolute
             bottom bar. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-          {onAttachFiles && !isMultiLine && (
+          {/* {onAttachFiles && !isMultiLine && (
             <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
               <span>
               <IconButton
@@ -463,7 +463,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
               </IconButton>
               </span>
             </Tooltip>
-          )}
+          )} */}
 
           <InputBase
             autoFocus
