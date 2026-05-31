@@ -137,6 +137,24 @@ function appendComponentToBlocks(
   ];
 }
 
+function hasVisibleReplayedAssistantSurface(message: ChatMessage): boolean {
+  if (message.role !== 'assistant') return true;
+  const hasPairedToolResults = !!message.toolCalls?.length && !!message.toolResults?.length;
+  return Boolean(
+    message.content
+    || message.blocks?.length
+    || hasPairedToolResults
+    || message.progress
+    || message.resultCard
+    || message.formData
+    || message.fieldInfo
+    || message.error
+    || message.confirmation
+    || message.disambiguation
+    || message.status,
+  );
+}
+
 /**
  * Converts JSON message entries from `GET /conversations/{id}/messages`
  * into ChatMessage[] for prepending to the message list. Applies the same
@@ -146,12 +164,31 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
   const result: ChatMessage[] = [];
   let bubble: ChatMessage | null = null;
   let groupMid: string | null = null;
+  const toolCallBubbleIds = new Map<string, string>();
+  let lastToolResultBubbleId: string | null = null;
   let pendingAttachments: ChatMessageAttachment[] = [];
 
   const flush = () => {
-    if (bubble) result.push(bubble);
+    if (bubble && hasVisibleReplayedAssistantSurface(bubble)) result.push(bubble);
     bubble = null;
     groupMid = null;
+  };
+  const findAssistantBubble = (id: string | null): ChatMessage | null => {
+    if (!id) return null;
+    if (bubble?.id === id && bubble.role === 'assistant') return bubble;
+    return result.find((m) => m.id === id && m.role === 'assistant') ?? null;
+  };
+  const ensureAssistantBubble = () => {
+    if (!bubble) {
+      bubble = {
+        id: generateId(),
+        role: 'assistant',
+        content: '',
+        timestamp: new Date(),
+      };
+      groupMid = null;
+    }
+    return bubble;
   };
 
   for (const entry of entries) {
@@ -179,12 +216,13 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
           planAction,
           attachments,
         });
+        lastToolResultBubbleId = null;
         break;
       }
       case 'assistant_thinking': {
         const mid = entry.message_id ?? null;
         if (mid && mid === groupMid && bubble) {
-          bubble.thinking = entry.content ?? '';
+          bubble.thinking = `${bubble.thinking ?? ''}${entry.content ?? ''}`;
           bubble.truncated = entry.truncated || bubble.truncated;
         } else {
           flush();
@@ -197,6 +235,7 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
             timestamp: new Date(),
             truncated: entry.truncated,
           };
+          lastToolResultBubbleId = null;
         }
         break;
       }
@@ -225,6 +264,7 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
             truncated: entry.truncated,
             ...(stopped && { interrupted: true }),
           };
+          lastToolResultBubbleId = null;
         }
         break;
       }
@@ -243,20 +283,21 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
           }
           bubble.toolCalls = [...(bubble.toolCalls || []), tc];
         }
+        if (tc.call_id && bubble) toolCallBubbleIds.set(tc.call_id, bubble.id);
         break;
       }
       case 'tool_result': {
         const tr: ToolResultEventData = { name: entry.name ?? '', call_id: entry.call_id ?? '', content: entry.content ?? '' };
-        if (bubble) {
-          bubble.toolResults = [...(bubble.toolResults || []), tr];
-        }
+        const target = findAssistantBubble(toolCallBubbleIds.get(tr.call_id) ?? null);
+        if (!target) break;
+        target.toolResults = [...(target.toolResults || []), tr];
+        lastToolResultBubbleId = target.id;
         break;
       }
       case 'component': {
-        if (bubble) {
-          const block: ChatBlock = { type: 'component', id: entry.block_id ?? generateId(), name: entry.name ?? '', props: entry.props ?? {} };
-          bubble.blocks = [...(bubble.blocks || []), block];
-        }
+        const target = findAssistantBubble(lastToolResultBubbleId) ?? ensureAssistantBubble();
+        const block: ChatBlock = { type: 'component', id: entry.block_id ?? generateId(), name: entry.name ?? '', props: entry.props ?? {} };
+        target.blocks = [...(target.blocks || []), block];
         break;
       }
     }
@@ -344,6 +385,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     bubbleId: null,
     messageId: null,
   });
+  const replayToolCallBubbleIdsRef = useRef<Record<string, string>>({});
+  const replayBubbleMessageIdsRef = useRef<Record<string, string | null>>({});
+  const replayLastToolResultBubbleIdRef = useRef<string | null>(null);
 
   /** Buffers `attachment` SSE events until the next `user_message` consumes them. */
   const pendingAttachmentsRef = useRef<ChatMessageAttachment[]>([]);
@@ -422,6 +466,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       evt: SSEEvent,
       fullReplyRef: { current: string },
       updateAssistant: AssistantUpdater,
+      options?: { replay?: boolean },
     ) => {
       if (process.env.NODE_ENV !== 'production') {
         if (evt.event === 'token') {
@@ -463,7 +508,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'thinking': {
-          updateAssistant((msg) => ({ ...msg, thinking: evt.data.content }));
+          updateAssistant((msg) => ({
+            ...msg,
+            thinking: `${msg.thinking ?? ''}${evt.data.content}`,
+          }));
           break;
         }
         case 'tool_call': {
@@ -591,6 +639,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         case 'user_message': {
           const data = evt.data as UserMessageEventData;
           replayGroupRef.current = { bubbleId: null, messageId: null };
+          replayToolCallBubbleIdsRef.current = {};
+          replayBubbleMessageIdsRef.current = {};
+          replayLastToolResultBubbleIdRef.current = null;
           const planAction = data.source === 'confirm_plan_button' ? 'confirmed' as const
             : data.source === 'cancel_plan_button' ? 'cancelled' as const
             : undefined;
@@ -654,7 +705,13 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           if (mid && group.messageId === mid && group.bubbleId) {
             const targetId = group.bubbleId;
             setMessages((prev) => prev.map((m) =>
-              m.id === targetId ? { ...m, thinking: data.content, truncated: data.truncated || m.truncated } : m,
+              m.id === targetId
+                ? {
+                    ...m,
+                    thinking: `${m.thinking ?? ''}${data.content}`,
+                    truncated: data.truncated || m.truncated,
+                  }
+                : m,
             ));
           } else {
             const id = generateId();
@@ -707,7 +764,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           }
           updateAssistant((msg) => ({
             ...msg,
-            content: done.reply && !done.requires_confirmation ? done.reply : msg.content,
+            content: (
+              !options?.replay
+              && done.reply
+              && !done.requires_confirmation
+              && !msg.content
+            )
+              ? done.reply
+              : msg.content,
             isStreaming: false,
             status: null,
             thinking: wasCancelled ? null : msg.thinking,
@@ -1225,6 +1289,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
     pendingAttachmentsRef.current = [];
+    replayGroupRef.current = { bubbleId: null, messageId: null };
+    replayToolCallBubbleIdsRef.current = {};
+    replayBubbleMessageIdsRef.current = {};
+    replayLastToolResultBubbleIdRef.current = null;
     clearRateLimitTimer();
     queuedMessagesRef.current = [];
     setQueuedMessages([]);
@@ -1269,6 +1337,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setOlderMessagesCursor(null);
       setTotalMessageCount(null);
       replayGroupRef.current = { bubbleId: null, messageId: null };
+      replayToolCallBubbleIdsRef.current = {};
+      replayBubbleMessageIdsRef.current = {};
+      replayLastToolResultBubbleIdRef.current = null;
       pendingAttachmentsRef.current = [];
 
       const fullReplyRef = { current: '' };
@@ -1279,6 +1350,29 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         const targetId = replayGroupRef.current.bubbleId;
         if (!targetId) return;
         setMessages((prev) => prev.map((m) => (m.id === targetId ? updater(m) : m)));
+      };
+      const focusReplayBubble = (bubbleId: string) => {
+        replayGroupRef.current = {
+          bubbleId,
+          messageId: replayBubbleMessageIdsRef.current[bubbleId] ?? null,
+        };
+      };
+      const ensureReplayBubble = (messageId: string | null): string => {
+        const group = replayGroupRef.current;
+        const needNewBubble = messageId
+          ? group.messageId !== messageId || !group.bubbleId
+          : !group.bubbleId;
+        if (!needNewBubble && group.bubbleId) return group.bubbleId;
+        const id = generateId();
+        replayGroupRef.current = { bubbleId: id, messageId };
+        replayBubbleMessageIdsRef.current[id] = messageId;
+        setMessages((prev) => [...prev, {
+          id,
+          role: 'assistant' as const,
+          content: '',
+          timestamp: new Date(),
+        }]);
+        return id;
       };
 
       try {
@@ -1295,24 +1389,29 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             // Shared events with message_id need grouping during replay.
             // Ensure the correct bubble exists before the handler appends to it.
             if (typed.event === 'tool_call') {
-              const mid = (typed.data as ToolCallEventData).message_id ?? null;
-              const group = replayGroupRef.current;
-              const needNewBubble = mid
-                ? group.messageId !== mid || !group.bubbleId
-                : !group.bubbleId;
-              if (needNewBubble) {
-                const id = generateId();
-                replayGroupRef.current = { bubbleId: id, messageId: mid };
-                setMessages((prev) => [...prev, {
-                  id,
-                  role: 'assistant' as const,
-                  content: '',
-                  timestamp: new Date(),
-                }]);
+              const data = typed.data as ToolCallEventData;
+              const mid = data.message_id ?? null;
+              const bubbleId = ensureReplayBubble(mid);
+              replayBubbleMessageIdsRef.current[bubbleId] = mid;
+              if (data.call_id) {
+                replayToolCallBubbleIdsRef.current[data.call_id] = bubbleId;
+              }
+            } else if (typed.event === 'tool_result') {
+              const data = typed.data as ToolResultEventData;
+              const bubbleId = replayToolCallBubbleIdsRef.current[data.call_id];
+              if (!bubbleId) return;
+              focusReplayBubble(bubbleId);
+              replayLastToolResultBubbleIdRef.current = bubbleId;
+            } else if (typed.event === 'component') {
+              const bubbleId = replayLastToolResultBubbleIdRef.current;
+              if (bubbleId) {
+                focusReplayBubble(bubbleId);
+              } else {
+                ensureReplayBubble(replayGroupRef.current.messageId);
               }
             }
 
-            handleEvent(typed, fullReplyRef, replayUpdater);
+            handleEvent(typed, fullReplyRef, replayUpdater, { replay: true });
           },
           controller.signal,
         );
@@ -1328,8 +1427,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           ]);
         }
       } finally {
+        setMessages((prev) => prev.filter(hasVisibleReplayedAssistantSurface));
         setIsStreaming(false);
         replayGroupRef.current = { bubbleId: null, messageId: null };
+        replayToolCallBubbleIdsRef.current = {};
+        replayBubbleMessageIdsRef.current = {};
+        replayLastToolResultBubbleIdRef.current = null;
       }
     },
     [handleEvent],
@@ -1382,6 +1485,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
     pendingAttachmentsRef.current = [];
+    replayGroupRef.current = { bubbleId: null, messageId: null };
+    replayToolCallBubbleIdsRef.current = {};
+    replayBubbleMessageIdsRef.current = {};
+    replayLastToolResultBubbleIdRef.current = null;
     clearRateLimitTimer();
     queuedMessagesRef.current = [];
     setQueuedMessages([]);
