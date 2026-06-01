@@ -120,14 +120,14 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
     setPlanHistory((prev) => prev.filter((t) => t.status !== 'failed'));
   }, []);
 
-  // Auto-open the context panel on desktop when the stepper has content,
-  // so the user sees plan progress without manually toggling.
-  const stepperHasContent = planHistory.length > 0 || showFullStepper;
+  // Auto-open the context panel on desktop whenever a new step appears,
+  // even if the user previously closed the panel.
+  const planStepCount = planHistory.length;
   useEffect(() => {
-    if (!isMobile && stepperHasContent && !panelOpen) {
+    if (!isMobile && planStepCount > 0) {
       setPanelOpen(true);
     }
-  }, [stepperHasContent, isMobile]);
+  }, [planStepCount, isMobile]);
 
   // Expand the stepper to show all stages once the first stage from the
   // active workflow appears — signals the orchestrator is executing a plan.
