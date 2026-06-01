@@ -52,8 +52,11 @@ export interface DynamicComponentEntry {
   schema: ZodType;
 }
 
-const LazySmartDataTable = lazy(() => import('../data-grid/smart-data-table'));
-const LazyMarkdownDataGrid = lazy(() => import('../data-grid/markdown-data-grid'));
+const smartDataTableImport = () => import('../data-grid/smart-data-table');
+const markdownDataGridImport = () => import('../data-grid/markdown-data-grid');
+
+const LazySmartDataTable = lazy(smartDataTableImport);
+const LazyMarkdownDataGrid = lazy(markdownDataGridImport);
 
 export const DYNAMIC_COMPONENTS: Record<DynamicComponentName, DynamicComponentEntry> = {
   DataTableCard: {
@@ -69,4 +72,12 @@ export const DYNAMIC_COMPONENTS: Record<DynamicComponentName, DynamicComponentEn
 /** Looks up a component entry by backend name. Returns `null` for unknown names. */
 export function getDynamicComponent(name: string): DynamicComponentEntry | null {
   return DYNAMIC_COMPONENTS[name as DynamicComponentName] ?? null;
+}
+
+let _preloaded = false;
+/** Eagerly load all dynamic component chunks. Resolves once every chunk is cached. */
+export function preloadDynamicComponents(): Promise<void> {
+  if (_preloaded) return Promise.resolve();
+  _preloaded = true;
+  return Promise.all([smartDataTableImport(), markdownDataGridImport()]).then(() => {});
 }

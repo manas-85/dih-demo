@@ -40,6 +40,7 @@ import { useAutoScroll } from '../../hooks/use-auto-scroll';
 import AllChatsView from '../panels/all-chats-view';
 import { ExecutionModeProvider } from './execution-mode-context';
 import { SIDE_PANEL_WIDTH, HISTORY_INVALIDATION_DELAY_MS } from '../../constants';
+import { preloadDynamicComponents } from '../dynamic/registry';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
 
@@ -512,16 +513,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     [deleteMutation],
   );
 
-  const handleConversationClick = useCallback(
-    (threadId: string) => {
-      setReplayingThreadId(threadId);
-      setShowAllChats(false);
-      onConversationLoad?.();
-      replayConversation(threadId).finally(() => setReplayingThreadId(null));
-    },
-    [replayConversation, onConversationLoad],
-  );
-
   const handleOpenAllChats = useCallback(() => setShowAllChats(true), []);
 
   const handleNewChatFromAllChats = useCallback(() => {
@@ -542,6 +533,26 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     scrollToBottom,
     resetUserScrolled,
   } = useAutoScroll(messages, fetchOlderMessages, hasOlderMessages, isLoadingOlder);
+
+  const handleConversationClick = useCallback(
+    async (threadId: string) => {
+      setReplayingThreadId(threadId);
+      setShowAllChats(false);
+      onConversationLoad?.();
+      await preloadDynamicComponents();
+      try {
+        await replayConversation(threadId);
+      } finally {
+        setReplayingThreadId(null);
+        resetUserScrolled();
+        requestAnimationFrame(() => {
+          const el = containerRef.current;
+          if (el) el.scrollTop = el.scrollHeight;
+        });
+      }
+    },
+    [replayConversation, onConversationLoad, resetUserScrolled, containerRef],
+  );
 
   const handleSubmit = useCallback(
     (text: string, actionValue?: string) => {
