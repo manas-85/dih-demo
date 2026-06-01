@@ -89,7 +89,7 @@ describe('useCancelHandshake', () => {
       await Promise.resolve();
     });
 
-    expect(mockedCancelBatch).toHaveBeenCalledWith('conv-1', 'test-token');
+    expect(mockedCancelBatch).toHaveBeenCalledWith('conv-1', 'test-token', undefined);
   });
 
   it('does not call cancelBatch when conversation id is null', async () => {
