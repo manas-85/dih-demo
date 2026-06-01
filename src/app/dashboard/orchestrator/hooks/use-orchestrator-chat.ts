@@ -1,314 +1,161 @@
 'use client';
 
-import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useDomainConfig } from '../domains/context';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
-import type { ChatAttachment, OrchestratorSSEEvent, HistoryMessageEntry } from '@/app/api/orchestrator';
+import type { ChatAttachment } from '@/app/api/orchestrator';
 import type {
-  ChatBlock,
   ChatMessage,
   ChatMessageAttachment,
-  ComponentEventData,
   DisambiguationOption,
   ExecutionMode,
-  SSEEvent,
   ResultCardEventData,
+  SSEEvent,
   TodoItem,
   ToolCallEventData,
   ToolResultEventData,
 } from '../types/orchestrator';
-
-/** Module: useOrchestratorChat — manages SSE streaming, message state, confirmation flow, disambiguation, rate limiting, and plan actions for the orchestrator chat. */
+import {
+  toSSEEvent,
+  generateId,
+  docTypeFromFilename,
+  appendTokenToBlocks,
+  appendComponentToBlocks,
+  hasVisibleReplayedAssistantSurface,
+  planActionFromSource,
+  buildAttachmentList,
+  CONFIRMATION_TTL_MS,
+  ASSISTANT_ROLE,
+  USER_ROLE,
+  YES_WORDS,
+  NO_WORDS,
+} from '../utils/sse-helpers';
+import { convertHistoryEntries } from '../utils/message-grouper';
+import { useRateLimitCountdown } from './use-rate-limit-countdown';
+import { useMessageQueue } from './use-message-queue';
+import { useCancelHandshake } from './use-cancel-handshake';
+import {
+  RATE_LIMIT_FALLBACK_MESSAGE,
+  CONNECTION_FAILED_MESSAGE,
+  FAILED_LOAD_CONVERSATION_MESSAGE,
+  FAILED_LOAD_OLDER_MESSAGES,
+  CLEAR_FAILED_STEPS_MESSAGE,
+  STOPPED_CONTENT_MARKER,
+} from '../constants';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Combines useState + useRef into a single declaration. The ref is kept in
- * sync on every render so closures always see the latest value without
- * depending on the state variable (avoids stale captures & unnecessary
- * callback re-creation).
- */
-function useRefState<T>(initialValue: T): [T, Dispatch<SetStateAction<T>>, MutableRefObject<T>] {
+function useRefState<T>(initialValue: T): [T, Dispatch<SetStateAction<T>>, RefObject<T>] {
   const [state, setState] = useState(initialValue);
   const ref = useRef(state);
   ref.current = state;
   return [state, setState, ref];
 }
 
-/** Generates a unique ID, preferring `crypto.randomUUID` with a timestamp+random fallback for environments without Web Crypto. */
-function generateId(): string {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-}
+type AssistantUpdater = (updater: (msg: ChatMessage) => ChatMessage) => void;
 
-/** 5 minutes in milliseconds — confirmation expiry window per contract. */
-const CONFIRMATION_TTL_MS = 5 * 60 * 1000;
-
-/** Reusable role literals — avoids repeating `as const` at every call-site. */
-const ASSISTANT_ROLE = 'assistant' as const;
-const USER_ROLE = 'user' as const;
-
-/**
- * Soft timeout for the cancellation handshake. When the user hits Stop / Esc,
- * the frontend POSTs `/chat/{conversation_id}/cancel` and waits for the
- * backend to emit `done(interrupt_type='cancelled')` on the existing SSE
- * stream.
- *
- * The backend's cancellation flow can take 10-20 seconds end-to-end:
- *  1. Current batch step completes (Augment-API tool call: 2-5s)
- *  2. ``execute_batch`` flips remaining commands to ``cancelled`` and emits
- *     a summary AIMessage (instant)
- *  3. ``call_llm`` runs the batch-summary LLM call to produce the
- *     user-facing "I've added X, cancelled Y" message (5-10s)
- *  4. Done event with ``interrupt_type='cancelled'`` arrives
- *
- * A 5s window was too aggressive — it force-aborted before the LLM summary
- * could arrive, leaving the user with just "Response interrupted by user."
- * and no narrative of what actually executed. 30s gives the backend time
- * to deliver the full summary on average; in pathological cases the safety
- * valve still fires.
- */
-const CANCEL_HANDSHAKE_TIMEOUT_MS = 30000;
-
-const YES_WORDS = ['yes', 'y', 'confirm', 'ok', 'sure', 'go ahead', 'proceed', 'do it'];
-const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mind'];
-
-/**
- * Cast a raw OrchestratorSSEEvent (event: string, data: unknown) to the
- * typed SSEEvent discriminated union. Unknown event names are dropped.
- */
-function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
-  const knownEvents = [
-    'token', 'thinking', 'tool_call', 'tool_result', 'component', 'status',
-    'confirmation', 'disambiguation', 'progress', 'result_card',
-    'form_data', 'field_info', 'error', 'token_refresh',
-    'metadata', 'todo_update', 'done',
-    'attachment', 'user_message', 'assistant_message', 'assistant_thinking',
-  ];
-  if (!knownEvents.includes(raw.event)) return null;
-  if (raw.data == null || typeof raw.data !== 'object') {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[SSE] event "${raw.event}" has invalid data payload:`, raw.data);
-    }
-    return null;
-  }
-  return raw as unknown as SSEEvent;
-}
-
-/**
- * Append text to the current markdown block in `blocks`, opening a new
- * markdown block if `blocks` is empty or the last block is a component.
- */
-function appendTokenToBlocks(blocks: ChatBlock[] | null | undefined, text: string): ChatBlock[] {
-  const current = blocks ?? [];
-  const last = current[current.length - 1];
-  if (last && last.type === 'markdown') {
-    const updated: ChatBlock = { ...last, text: last.text + text };
-    return [...current.slice(0, -1), updated];
-  }
-  return [...current, { type: 'markdown', id: generateId(), text }];
-}
-
-const EXTENSION_TO_DOC_TYPE: Record<string, string> = {
-  xlsx: 'Spreadsheet', xls: 'Spreadsheet', csv: 'Spreadsheet', tsv: 'Spreadsheet', ods: 'Spreadsheet',
-  pdf: 'PDF',
-  docx: 'Document', doc: 'Document', odt: 'Document', rtf: 'Document',
-  pptx: 'Presentation', ppt: 'Presentation', odp: 'Presentation',
-  txt: 'Text', md: 'Text',
-  json: 'Data', xml: 'Data', yaml: 'Data', yml: 'Data', html: 'Data', htm: 'Data',
-};
-
-function docTypeFromFilename(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase() ?? '';
-  return EXTENSION_TO_DOC_TYPE[ext] ?? 'File';
-}
-
-/** Append a component block keyed by the server-generated `block_id`. */
-function appendComponentToBlocks(
-  blocks: ChatBlock[] | null | undefined,
-  data: ComponentEventData,
-): ChatBlock[] {
-  const current = blocks ?? [];
-  return [
-    ...current,
-    { type: 'component', id: data.block_id, name: data.name, props: data.props },
-  ];
-}
-
-function hasVisibleReplayedAssistantSurface(message: ChatMessage): boolean {
-  if (message.role !== 'assistant') return true;
-  const hasPairedToolResults = !!message.toolCalls?.length && !!message.toolResults?.length;
-  return Boolean(
-    message.content
-    || message.blocks?.length
-    || hasPairedToolResults
-    || message.progress
-    || message.resultCard
-    || message.formData
-    || message.fieldInfo
-    || message.error
-    || message.confirmation
-    || message.disambiguation
-    || message.status,
-  );
-}
-
-/**
- * Converts JSON message entries from `GET /conversations/{id}/messages`
- * into ChatMessage[] for prepending to the message list. Applies the same
- * message_id grouping as the SSE replay reducer.
- */
-function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
-  const result: ChatMessage[] = [];
-  let bubble: ChatMessage | null = null;
-  let groupMid: string | null = null;
-  const toolCallBubbleIds = new Map<string, string>();
-  let lastToolResultBubbleId: string | null = null;
-  let pendingAttachments: ChatMessageAttachment[] = [];
-
-  const flush = () => {
-    if (bubble && hasVisibleReplayedAssistantSurface(bubble)) result.push(bubble);
-    bubble = null;
-    groupMid = null;
+/** Creates a scoped updater that targets a single assistant bubble by id. */
+function makeAssistantUpdater(
+  assistantId: string,
+  setMessages: Dispatch<SetStateAction<ChatMessage[]>>,
+): AssistantUpdater {
+  return (updater) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === assistantId ? updater(m) : m)),
+    );
   };
-  const findAssistantBubble = (id: string | null): ChatMessage | null => {
-    if (!id) return null;
-    if (bubble?.id === id && bubble.role === 'assistant') return bubble;
-    return result.find((m) => m.id === id && m.role === 'assistant') ?? null;
-  };
-  const ensureAssistantBubble = () => {
-    if (!bubble) {
-      bubble = {
-        id: generateId(),
-        role: 'assistant',
-        content: '',
-        timestamp: new Date(),
-      };
-      groupMid = null;
-    }
-    return bubble;
-  };
+}
 
-  for (const entry of entries) {
-    switch (entry.type) {
-      case 'attachment': {
-        pendingAttachments.push({
-          filename: entry.filename ?? '',
-          doc_type: entry.doc_type ?? 'File',
-        });
-        break;
-      }
-      case 'user_message': {
-        flush();
-        const planAction = entry.source === 'confirm_plan_button' ? 'confirmed' as const
-          : entry.source === 'cancel_plan_button' ? 'cancelled' as const
-          : undefined;
-        const attachments = pendingAttachments.length > 0 ? pendingAttachments : undefined;
-        pendingAttachments = [];
-        result.push({
-          id: generateId(),
-          role: 'user',
-          content: entry.content ?? '',
-          timestamp: new Date(),
-          truncated: entry.truncated,
-          planAction,
-          attachments,
-        });
-        lastToolResultBubbleId = null;
-        break;
-      }
-      case 'assistant_thinking': {
-        const mid = entry.message_id ?? null;
-        if (mid && mid === groupMid && bubble) {
-          bubble.thinking = `${bubble.thinking ?? ''}${entry.content ?? ''}`;
-          bubble.truncated = entry.truncated || bubble.truncated;
-        } else {
-          flush();
-          groupMid = mid;
-          bubble = {
-            id: generateId(),
-            role: 'assistant',
-            content: '',
-            thinking: entry.content ?? '',
-            timestamp: new Date(),
-            truncated: entry.truncated,
-          };
-          lastToolResultBubbleId = null;
-        }
-        break;
-      }
-      case 'assistant_message': {
-        const mid = entry.message_id ?? null;
-        const rawContent = entry.content ?? '';
-        const stopped = rawContent === '[Stopped]';
-        const content = stopped ? '' : rawContent;
-        if (mid && mid === groupMid && bubble) {
-          bubble.content = content;
-          bubble.truncated = entry.truncated || bubble.truncated;
-          if (stopped) bubble.interrupted = true;
-        } else if (bubble && bubble.role === 'assistant' && !bubble.content && bubble.toolCalls?.length) {
-          groupMid = mid;
-          bubble.content = content;
-          bubble.truncated = entry.truncated || bubble.truncated;
-          if (stopped) bubble.interrupted = true;
-        } else {
-          flush();
-          groupMid = mid;
-          bubble = {
-            id: generateId(),
-            role: 'assistant',
-            content,
-            timestamp: new Date(),
-            truncated: entry.truncated,
-            ...(stopped && { interrupted: true }),
-          };
-          lastToolResultBubbleId = null;
-        }
-        break;
-      }
-      case 'tool_call': {
-        const mid = entry.message_id ?? null;
-        const tc: ToolCallEventData = { name: entry.name ?? '', args: entry.args ?? {}, call_id: entry.call_id ?? '', message_id: mid };
-        if (mid && mid === groupMid && bubble) {
-          bubble.toolCalls = [...(bubble.toolCalls || []), tc];
-        } else {
-          if (!bubble || bubble.role !== 'assistant' || groupMid !== mid) {
-            flush();
-          }
-          groupMid = mid;
-          if (!bubble) {
-            bubble = { id: generateId(), role: 'assistant', content: '', timestamp: new Date() };
-          }
-          bubble.toolCalls = [...(bubble.toolCalls || []), tc];
-        }
-        if (tc.call_id && bubble) toolCallBubbleIds.set(tc.call_id, bubble.id);
-        break;
-      }
-      case 'tool_result': {
-        const tr: ToolResultEventData = { name: entry.name ?? '', call_id: entry.call_id ?? '', content: entry.content ?? '' };
-        const target = findAssistantBubble(toolCallBubbleIds.get(tr.call_id) ?? null);
-        if (!target) break;
-        target.toolResults = [...(target.toolResults || []), tr];
-        lastToolResultBubbleId = target.id;
-        break;
-      }
-      case 'component': {
-        const target = findAssistantBubble(lastToolResultBubbleId) ?? ensureAssistantBubble();
-        const block: ChatBlock = { type: 'component', id: entry.block_id ?? generateId(), name: entry.name ?? '', props: entry.props ?? {} };
-        target.blocks = [...(target.blocks || []), block];
-        break;
-      }
-    }
-  }
-  flush();
-  return result;
+// ---------------------------------------------------------------------------
+// Replay grouping refs — encapsulated as a single object
+// ---------------------------------------------------------------------------
+
+interface ReplayGroupRefs {
+  group: RefObject<{ bubbleId: string | null; messageId: string | null }>;
+  toolCallBubbleIds: RefObject<Record<string, string>>;
+  bubbleMessageIds: RefObject<Record<string, string | null>>;
+  lastToolResultBubbleId: RefObject<string | null>;
+  pendingAttachments: RefObject<ChatMessageAttachment[]>;
+}
+
+function useReplayGroupRefs(): ReplayGroupRefs {
+  return {
+    group: useRef({ bubbleId: null, messageId: null }),
+    toolCallBubbleIds: useRef({}),
+    bubbleMessageIds: useRef({}),
+    lastToolResultBubbleId: useRef(null),
+    pendingAttachments: useRef([]),
+  };
+}
+
+function resetReplayRefs(refs: ReplayGroupRefs): void {
+  refs.group.current = { bubbleId: null, messageId: null };
+  refs.toolCallBubbleIds.current = {};
+  refs.bubbleMessageIds.current = {};
+  refs.lastToolResultBubbleId.current = null;
+  refs.pendingAttachments.current = [];
+}
+
+// ---------------------------------------------------------------------------
+// Shared reset — eliminates duplication across reset/load/replay
+// ---------------------------------------------------------------------------
+
+interface TransientState {
+  conversationIdRef: RefObject<string | null>;
+  requiresConfirmationRef: RefObject<boolean>;
+  hasDisambiguationRef: RefObject<boolean>;
+  unclearAttemptsRef: RefObject<number>;
+  olderMessagesCursorRef: RefObject<number | null>;
+  isLoadingOlderRef: RefObject<boolean>;
+  replayRefs: ReplayGroupRefs;
+}
+
+interface TransientSetters {
+  setConversationId: Dispatch<SetStateAction<string | null>>;
+  setIsStreaming: Dispatch<SetStateAction<boolean>>;
+  setRequiresConfirmation: Dispatch<SetStateAction<boolean>>;
+  setHasDisambiguation: Dispatch<SetStateAction<boolean>>;
+  setMessagesRemaining: Dispatch<SetStateAction<number | null>>;
+  setConversationBusy: Dispatch<SetStateAction<boolean>>;
+  setTodos: Dispatch<SetStateAction<TodoItem[]>>;
+  setOlderMessagesCursor: Dispatch<SetStateAction<number | null>>;
+  setTotalMessageCount: Dispatch<SetStateAction<number | null>>;
+}
+
+function resetTransientState(
+  state: TransientState,
+  setters: TransientSetters,
+  clearRateLimitTimer: () => void,
+  clearQueue: () => void,
+  clearCancelState: () => void,
+  cancelRef: RefObject<AbortController | null>,
+): void {
+  cancelRef.current?.abort();
+  cancelRef.current = null;
+  clearCancelState();
+  state.conversationIdRef.current = null;
+  state.requiresConfirmationRef.current = false;
+  state.hasDisambiguationRef.current = false;
+  state.unclearAttemptsRef.current = 0;
+  state.olderMessagesCursorRef.current = null;
+  state.isLoadingOlderRef.current = false;
+  resetReplayRefs(state.replayRefs);
+  clearRateLimitTimer();
+  clearQueue();
+  setters.setConversationId(null);
+  setters.setIsStreaming(false);
+  setters.setRequiresConfirmation(false);
+  setters.setHasDisambiguation(false);
+  setters.setMessagesRemaining(null);
+  setters.setConversationBusy(false);
+  setters.setTodos([]);
+  setters.setOlderMessagesCursor(null);
+  setters.setTotalMessageCount(null);
 }
 
 // ---------------------------------------------------------------------------
@@ -316,15 +163,11 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
 // ---------------------------------------------------------------------------
 
 export interface UseOrchestratorChatOptions {
-  /** Initial execution mode — defaults to 'copilot'. */
   initialExecutionMode?: ExecutionMode;
-  /** Seed an assistant greeting that appears immediately on mount. */
   initialAssistantMessage?: string;
-  /** Called when a tool_result SSE event arrives. */
   onToolResult?: (toolName: string, content: string) => void;
 }
 
-/** Core chat hook — connects to the orchestrator SSE endpoint, manages message lifecycle (streaming tokens, confirmations, disambiguation, plan actions), and exposes state + callbacks for the chat UI. */
 export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const { disambiguation: disambigConfig } = useDomainConfig();
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
@@ -338,109 +181,79 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
     return [];
   });
-  // ── State & Refs ──────────────────────────────────────────
-  // useRefState keeps a ref in sync with state on every render, eliminating
-  // the manual `ref.current = value` bookkeeping and preventing stale
-  // closures inside async callbacks.
 
+  // ── Core state ──────────────────────────────────────────
   const [conversationId, setConversationId, conversationIdRef] = useRefState<string | null>(null);
   const [isStreaming, setIsStreaming, isStreamingRef] = useRefState(false);
   const [requiresConfirmation, setRequiresConfirmation, requiresConfirmationRef] = useRefState(false);
   const [hasDisambiguation, setHasDisambiguation, hasDisambiguationRef] = useRefState(false);
-  /** Backend-reported message quota remaining for the current session (null = unknown). */
   const [messagesRemaining, setMessagesRemaining] = useState<number | null>(null);
-
-  /** Execution mode — "orchestrate" (default) or "copilot". */
   const [executionMode, setExecutionMode] = useState<ExecutionMode>(
     options?.initialExecutionMode ?? 'orchestrate',
   );
-
-  /** Canonical orchestrate todo list — backend replaces wholesale on each todo_update. */
   const [todos, setTodos] = useState<TodoItem[]>([]);
-
-  /** Whether a clear-failed-steps request is in flight. */
+  const [conversationBusy, setConversationBusy] = useState(false);
   const [isClearingFailed, setIsClearingFailed] = useState(false);
   const isClearingFailedRef = useRef(false);
 
-  /** Cursor for loading older messages — from `done.tail_start_index`. null = full conversation loaded. */
+  // ── Pagination state ────────────────────────────────────
   const [olderMessagesCursor, setOlderMessagesCursor] = useState<number | null>(null);
   const olderMessagesCursorRef = useRef<number | null>(null);
-  /** Total messages in conversation — from `done.total_message_count`. */
   const [totalMessageCount, setTotalMessageCount] = useState<number | null>(null);
-  /** True while a `fetchOlderMessages` request is in flight. */
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const isLoadingOlderRef = useRef(false);
-  /** Error from the most recent `fetchOlderMessages` attempt, or null. */
   const [paginationError, setPaginationError] = useState<string | null>(null);
 
-  /** Rate limit — seconds until retry is allowed. 0 = not limited. */
-  const [rateLimitRetryAfter, setRateLimitRetryAfter] = useState(0);
-
-  /** Conversation busy flag — another tab has this conversation locked. */
-  const [conversationBusy, setConversationBusy] = useState(false);
-
-  /** Track unclear confirmation attempts (max 3 per contract). */
-  const unclearAttemptsRef = useRef(0);
-
-  const cancelRef = useRef<AbortController | null>(null);
+  // ── Refs ────────────────────────────────────────────────
   const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'orchestrate');
-
-  /** Tracks the current replay bubble for message_id grouping.
-   *  Events with the same non-null message_id merge into one bubble. */
-  const replayGroupRef = useRef<{ bubbleId: string | null; messageId: string | null }>({
-    bubbleId: null,
-    messageId: null,
-  });
-  const replayToolCallBubbleIdsRef = useRef<Record<string, string>>({});
-  const replayBubbleMessageIdsRef = useRef<Record<string, string | null>>({});
-  const replayLastToolResultBubbleIdRef = useRef<string | null>(null);
-
-  /** Buffers `attachment` SSE events until the next `user_message` consumes them. */
-  const pendingAttachmentsRef = useRef<ChatMessageAttachment[]>([]);
-
-  const cancelHandshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isCancellingRef = useRef(false);
-  const [isCancelling, setIsCancelling] = useState(false);
-
-  // ---- Message queue (FIFO) -------------------------------------------------
-  const MAX_QUEUED_MESSAGES = 3;
-  const queuedMessagesRef = useRef<string[]>([]);
-  const [queuedMessages, setQueuedMessages] = useState<string[]>([]);
   executionModeRef.current = executionMode;
+  const unclearAttemptsRef = useRef(0);
   const onToolResultRef = useRef(options?.onToolResult);
   onToolResultRef.current = options?.onToolResult;
+  const replayRefs = useReplayGroupRefs();
 
-  // ---- Rate-limit countdown timer ----------------------------------------
+  // ── Composed hooks ──────────────────────────────────────
+  const {
+    rateLimitRetryAfter,
+    startRateLimitCountdown,
+    clearRateLimitTimer,
+  } = useRateLimitCountdown();
 
-  const rateLimitTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const clearRateLimitTimer = useCallback(() => {
-    if (rateLimitTimerRef.current) {
-      clearInterval(rateLimitTimerRef.current);
-      rateLimitTimerRef.current = null;
-    }
-    setRateLimitRetryAfter(0);
+  const onInterruptBubble = useCallback(() => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.isStreaming
+          ? { ...m, interrupted: true, status: null, thinking: null }
+          : m,
+      ),
+    );
   }, []);
 
-  useEffect(() => {
-    return () => { clearRateLimitTimer(); };
-  }, [clearRateLimitTimer]);
-
-  const startRateLimitCountdown = useCallback((seconds: number) => {
-    if (rateLimitTimerRef.current) clearInterval(rateLimitTimerRef.current);
-    setRateLimitRetryAfter(seconds);
-    let remaining = seconds;
-    rateLimitTimerRef.current = setInterval(() => {
-      remaining -= 1;
-      setRateLimitRetryAfter(remaining);
-      if (remaining <= 0) {
-        clearInterval(rateLimitTimerRef.current!);
-        rateLimitTimerRef.current = null;
-      }
-    }, 1000);
+  const onForceAbort = useCallback(() => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.isStreaming
+          ? { ...m, isStreaming: false, interrupted: true, status: null, thinking: null }
+          : m,
+      ),
+    );
   }, []);
 
-  // ---- Recalculate confirmation expiry on tab focus -------------------------
+  const {
+    isCancelling,
+    cancelRef,
+    stopStreaming,
+    clearCancelState,
+    onDoneCancelled,
+  } = useCancelHandshake(
+    conversationIdRef,
+    isStreamingRef,
+    setIsStreaming,
+    onInterruptBubble,
+    onForceAbort,
+  );
+
+  // ── Confirmation expiry recalculation on tab focus ──────
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.visibilityState !== 'visible') return;
@@ -458,16 +271,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  // ---- Shared event handler -----------------------------------------------
-
-  type AssistantUpdater = (updater: (msg: ChatMessage) => ChatMessage) => void;
+  // ── Shared SSE event handler ────────────────────────────
 
   const handleEvent = useCallback(
     (
       evt: SSEEvent,
       fullReplyRef: { current: string },
       updateAssistant: AssistantUpdater,
-      options?: { replay?: boolean },
+      opts?: { replay?: boolean },
     ) => {
       if (process.env.NODE_ENV !== 'production') {
         if (evt.event === 'token') {
@@ -516,9 +327,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             toolResults: [...(msg.toolResults || []), evt.data],
           }));
           onToolResultRef.current?.(evt.data.name, evt.data.content);
-          // No shape-sniffing — every list/query result that should render as a
-          // table reaches the UI via the AI's render_component call, which
-          // arrives as a 'component' SSE event handled below.
           break;
         }
         case 'status': {
@@ -539,8 +347,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             confirmationReceivedAt: receivedAt,
             confirmationTtlMs: ttlMs,
           }));
-          // Do NOT reset replayGroupRef here — done immediately follows and
-          // needs the same bubble target to apply requiresConfirmation.
           break;
         }
         case 'disambiguation': {
@@ -574,8 +380,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           const errorData = evt.data;
           const isRateLimit = (errorData.retry_after_seconds ?? 0) > 0;
           if (isRateLimit) {
-            // Rate limit → render as regular assistant bubble, not error card
-            const fallback = 'Please contact your administrator or try again in a few minutes.';
+            const fallback = RATE_LIMIT_FALLBACK_MESSAGE;
             updateAssistant((msg) => ({
               ...msg,
               content: `**Access Denied**\n\n${errorData.message || fallback}`,
@@ -584,7 +389,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             }));
             startRateLimitCountdown(errorData.retry_after_seconds!);
           } else {
-            // All other SSE errors → keep as error card
             updateAssistant((msg) => ({ ...msg, error: errorData, isStreaming: false, thinking: null }));
           }
           if (errorData.messages_remaining != null) {
@@ -597,7 +401,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'todo_update': {
-          // Full-list replacement — do not merge.
           setTodos(evt.data.todos ?? []);
           break;
         }
@@ -616,24 +419,17 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'attachment': {
-          pendingAttachmentsRef.current = [
-            ...pendingAttachmentsRef.current,
+          replayRefs.pendingAttachments.current = [
+            ...replayRefs.pendingAttachments.current,
             { filename: evt.data.filename, doc_type: evt.data.doc_type },
           ];
           break;
         }
         case 'user_message': {
-          replayGroupRef.current = { bubbleId: null, messageId: null };
-          replayToolCallBubbleIdsRef.current = {};
-          replayBubbleMessageIdsRef.current = {};
-          replayLastToolResultBubbleIdRef.current = null;
-          const planAction = evt.data.source === 'confirm_plan_button' ? 'confirmed' as const
-            : evt.data.source === 'cancel_plan_button' ? 'cancelled' as const
-            : undefined;
-          const attachments = pendingAttachmentsRef.current.length > 0
-            ? pendingAttachmentsRef.current
-            : undefined;
-          pendingAttachmentsRef.current = [];
+          resetReplayRefs(replayRefs);
+          const planAction = planActionFromSource(evt.data.source);
+          const attachments = buildAttachmentList(replayRefs.pendingAttachments.current);
+          replayRefs.pendingAttachments.current = [];
           setMessages((prev) => [...prev, {
             id: generateId(),
             role: USER_ROLE,
@@ -647,8 +443,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
         case 'assistant_message': {
           const mid = evt.data.message_id ?? null;
-          const group = replayGroupRef.current;
-          const stopped = evt.data.content === '[Stopped]';
+          const group = replayRefs.group.current;
+          const stopped = evt.data.content === STOPPED_CONTENT_MARKER;
           const content = stopped ? '' : evt.data.content;
 
           if (mid && group.messageId === mid && group.bubbleId) {
@@ -660,7 +456,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             setMessages((prev) => {
               const lastMsg = prev[prev.length - 1];
               if (lastMsg?.role === 'assistant' && !lastMsg.content && lastMsg.toolCalls?.length) {
-                replayGroupRef.current = { bubbleId: lastMsg.id, messageId: mid };
+                replayRefs.group.current = { bubbleId: lastMsg.id, messageId: mid };
                 return prev.map((m) =>
                   m.id === lastMsg.id
                     ? { ...m, content, truncated: evt.data.truncated || m.truncated, ...(stopped && { interrupted: true }) }
@@ -668,7 +464,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
                 );
               }
               const id = generateId();
-              replayGroupRef.current = { bubbleId: id, messageId: mid };
+              replayRefs.group.current = { bubbleId: id, messageId: mid };
               return [...prev, {
                 id,
                 role: 'assistant' as const,
@@ -683,7 +479,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
         case 'assistant_thinking': {
           const mid = evt.data.message_id ?? null;
-          const group = replayGroupRef.current;
+          const group = replayRefs.group.current;
 
           if (mid && group.messageId === mid && group.bubbleId) {
             const targetId = group.bubbleId;
@@ -698,7 +494,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             ));
           } else {
             const id = generateId();
-            replayGroupRef.current = { bubbleId: id, messageId: mid };
+            replayRefs.group.current = { bubbleId: id, messageId: mid };
             setMessages((prev) => [...prev, {
               id,
               role: ASSISTANT_ROLE,
@@ -732,21 +528,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           }
 
           const wasCancelled = evt.data.interrupt_type === 'cancelled';
-          // Cancellation handshake handshake completed within the timeout —
-          // clear the safety-valve force-abort timer and release the
-          // double-press guard.
-          if (wasCancelled) {
-            if (cancelHandshakeTimerRef.current) {
-              clearTimeout(cancelHandshakeTimerRef.current);
-              cancelHandshakeTimerRef.current = null;
-            }
-            isCancellingRef.current = false;
-            setIsCancelling(false);
-          }
+          if (wasCancelled) onDoneCancelled();
+
           updateAssistant((msg) => ({
             ...msg,
             content: (
-              !options?.replay
+              !opts?.replay
               && evt.data.reply
               && !evt.data.requires_confirmation
               && !msg.content
@@ -759,17 +546,16 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             interrupted: wasCancelled ? true : msg.interrupted,
             requiresConfirmation: evt.data.requires_confirmation,
           }));
-          replayGroupRef.current = { bubbleId: null, messageId: null };
+          replayRefs.group.current = { bubbleId: null, messageId: null };
           break;
         }
       }
     },
-    [startRateLimitCountdown],
+    [startRateLimitCountdown, onDoneCancelled, replayRefs],
   );
 
-  // ── TanStack Query Mutation ───────────────────────────────
+  // ── TanStack Query Mutation ─────────────────────────────
 
-  /** Primary chat mutation — streams an SSE response from the orchestrator backend and routes each event to `handleEvent`. */
   const chatMutation = useMutation({
     mutationKey: ['orchestrator', 'chat'],
     mutationFn: async ({
@@ -808,14 +594,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     onSettled: () => {
       setIsStreaming(false);
     },
-    onError: (error, variables) => {
-      // Discard any orphaned attachment refs so they don't leak into the next turn.
-      pendingAttachmentsRef.current = [];
+    onError: (error) => {
+      replayRefs.pendingAttachments.current = [];
 
-      // User-initiated abort (Stop / Esc / TCP drop) surfaces here as a
-      // DOMException with name "AbortError". Treat it as a graceful interrupt,
-      // not a failure — `stopStreaming` already flipped `interrupted: true`,
-      // so we just need to make sure no error card slips through.
       const isAbort =
         (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'AbortError')
         || (error instanceof Error && error.name === 'AbortError');
@@ -845,8 +626,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
       const isRateLimit = error instanceof OrchestratorHttpError && error.statusCode === 429;
       if (isRateLimit) {
-        // Rate limit (429) → render as regular assistant bubble, not error card
-        const fallback = 'Please contact your administrator or try again in a few minutes.';
+        const fallback = RATE_LIMIT_FALLBACK_MESSAGE;
         const content = `**Access Denied**\n\n${error.message || fallback}`;
         setMessages((prev) =>
           prev.map((m) =>
@@ -856,8 +636,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           ),
         );
       } else {
-        // All other errors → keep as error card
-        const message = error instanceof Error ? error.message : 'Connection failed';
+        const message = error instanceof Error ? error.message : CONNECTION_FAILED_MESSAGE;
         setMessages((prev) =>
           prev.map((m) =>
             m.isStreaming
@@ -869,31 +648,11 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     },
   });
 
-  // ── Send Message ─────────────────────────────────────────
+  // ── Send Message ────────────────────────────────────────
 
-  /**
-   * Sends a user message and opens an SSE stream for the assistant reply.
-   * Silently no-ops while rate-limited. Also tracks unclear confirmation
-   * reprompt attempts so the UI can enforce the backend's max-3 limit.
-   */
-  const sendMessage = useCallback(
+  const sendMessageCore = useCallback(
     (text: string, attachments?: ChatAttachment[]) => {
-      // Block sends while the rate-limit countdown is active.
       if (rateLimitRetryAfter > 0) return;
-
-      // Queue the message if a response is still streaming (FIFO).
-      // Note: queued messages do NOT carry attachments — by the time the
-      // queue drains the upload state has already been cleared. Attachments
-      // are only meaningful on the *first* turn of a chat session anyway;
-      // subsequent turns rely on the LangGraph checkpoint to retain the
-      // document content. Users who want to attach to a queued message
-      // should wait for the current turn to finish.
-      if (isStreamingRef.current) {
-        if (queuedMessagesRef.current.length >= MAX_QUEUED_MESSAGES) return;
-        queuedMessagesRef.current = [...queuedMessagesRef.current, text];
-        setQueuedMessages([...queuedMessagesRef.current]);
-        return;
-      }
 
       const userMsg: ChatMessage = {
         id: generateId(),
@@ -918,7 +677,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setIsStreaming(true);
       setConversationBusy(false);
 
-      // Track unclear reprompt attempts client-side (backend enforces max 3)
       if (requiresConfirmationRef.current) {
         const lower = text.trim().toLowerCase();
         const isYes = YES_WORDS.includes(lower);
@@ -930,19 +688,13 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
       }
 
-      // Reset flags for the new response
       setRequiresConfirmation(false);
       requiresConfirmationRef.current = false;
       setHasDisambiguation(false);
       hasDisambiguationRef.current = false;
 
       const fullReplyRef = { current: '' };
-
-      const updateAssistant: AssistantUpdater = (updater) => {
-        setMessages((prev) =>
-          prev.map((m) => (m.id === assistantId ? updater(m) : m)),
-        );
-      };
+      const updateAssistant = makeAssistantUpdater(assistantId, setMessages);
 
       cancelRef.current?.abort();
       const abortController = new AbortController();
@@ -957,155 +709,31 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         attachments,
       });
     },
-    [handleEvent, rateLimitRetryAfter, chatMutation],
+    [handleEvent, rateLimitRetryAfter, chatMutation, cancelRef],
   );
 
-  // ---- Auto-drain queued messages when streaming ends ---------------------
-
-  // Ref keeps a stable pointer so the drain effect doesn't re-run (and
-  // cancel its own timeout) when `sendMessage` identity changes mid-render.
-  const sendMessageRef = useRef(sendMessage);
-  sendMessageRef.current = sendMessage;
-
-  useEffect(() => {
-    if (isStreaming) return;
-    if (queuedMessagesRef.current.length === 0) return;
-    const [next, ...rest] = queuedMessagesRef.current;
-    queuedMessagesRef.current = rest;
-    setQueuedMessages(rest);
-    const t = setTimeout(() => sendMessageRef.current(next), 50);
-    return () => clearTimeout(t);
-  }, [isStreaming]);
-
-  const clearQueue = useCallback(() => {
-    queuedMessagesRef.current = [];
-    setQueuedMessages([]);
-  }, []);
-
-  // ---- Stop streaming -----------------------------------------------------
-
-  /**
-   * Cancels the active SSE stream via a backend handshake.
-   *
-   * Unified flow for both copilot and orchestrate modes:
-   *   1. Mark the streaming bubble as `interrupted` so transient indicators
-   *      (`status`, `thinking`) clear immediately. UI feels responsive.
-   *   2. POST `/chat/{conversation_id}/cancel` (idempotent on the backend).
-   *      The backend's cancellation watcher cancels the in-flight LLM call,
-   *      patches state (cancels queued steps, builds cancelled ToolMessages
-   *      for any dangling AIMessage tool_calls), and emits a final
-   *      `done(interrupt_type='cancelled')` event on the SSE stream.
-   *   3. Wait up to `CANCEL_HANDSHAKE_TIMEOUT_MS` for `done` to arrive. The
-   *      `done` handler in `handleEvent` clears the timer the moment it
-   *      reads `interrupt_type='cancelled'`.
-   *   4. On timeout, force-abort the local SSE connection. Should be rare.
-   *
-   * Why we no longer abort immediately in copilot mode: aborting the local
-   * stream BEFORE the backend acknowledges means we miss the chance to
-   * receive any cleanup events (cancelled ledger status, final todo_update)
-   * AND it can leave the conversation in a half-baked state (AIMessage with
-   * tool_calls but no matching ToolMessages, which makes the next message
-   * 400 against OpenAI/Anthropic/Gemini).
-   */
-  const stopStreaming = useCallback(() => {
-    if (isCancellingRef.current) return;
-    if (!isStreamingRef.current && cancelHandshakeTimerRef.current === null) {
-      // Nothing to cancel.
-      return;
-    }
-    isCancellingRef.current = true;
-    setIsCancelling(true);
-
-    const convId = conversationIdRef.current;
-
-    // 1. Clear transient UI indicators on the streaming bubble.
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.isStreaming
-          ? { ...m, interrupted: true, status: null, thinking: null }
-          : m,
-      ),
-    );
-
-    // 2. POST cancel — backend takes it from here.
-    if (convId) {
-      (async () => {
-        try {
-          const { token } = useAuthStore.getState();
-          if (!token) return;
-          await orchestratorApi.cancelBatch(convId, token);
-        } catch (err) {
-          console.warn('[orchestrator] cancel request failed:', err);
-        }
-      })();
-    }
-
-    // 3. Schedule the safety-valve force-abort. If `done(cancelled)` arrives
-    //    first, the done handler in `handleEvent` clears this timer.
-    if (cancelHandshakeTimerRef.current) {
-      clearTimeout(cancelHandshakeTimerRef.current);
-    }
-
-    const forceAbort = () => {
-      cancelHandshakeTimerRef.current = null;
-      isCancellingRef.current = false;
-      setIsCancelling(false);
-      console.warn(
-        '[orchestrator] cancel handshake timed out — force-aborting local stream',
-      );
-      cancelRef.current?.abort();
-      cancelRef.current = null;
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.isStreaming
-            ? { ...m, isStreaming: false, interrupted: true, status: null, thinking: null }
-            : m,
-        ),
-      );
-      setIsStreaming(false);
-    };
-
-    // If there's no conversation id yet (very early in the turn before the
-    // backend assigned one), we have nothing to handshake with — fall back
-    // to the legacy immediate-abort behaviour.
-    if (!convId) {
-      forceAbort();
-      return;
-    }
-
-    cancelHandshakeTimerRef.current = setTimeout(
-      forceAbort,
-      CANCEL_HANDSHAKE_TIMEOUT_MS,
-    );
-  }, []);
-
-  // Cleanup on unmount — make sure we don't leave a force-abort timer firing
-  // after the component is gone.
-  useEffect(() => {
-    return () => {
-      if (cancelHandshakeTimerRef.current) {
-        clearTimeout(cancelHandshakeTimerRef.current);
-        cancelHandshakeTimerRef.current = null;
+  // Wrap sendMessageCore to support the message queue
+  const sendMessage = useCallback(
+    (text: string, attachments?: ChatAttachment[]) => {
+      if (isStreamingRef.current) {
+        messageQueue.enqueue(text);
+        return;
       }
-    };
-  }, []);
+      sendMessageCore(text, attachments);
+    },
+    [sendMessageCore, isStreamingRef],
+  );
 
-  // ── Orchestrate Plan Helpers ─────────────────────────────
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- called unconditionally
+  const messageQueue = useMessageQueue(isStreaming, sendMessageCore);
 
-  /**
-   * Fire a plan action (confirm / cancel) without injecting a user message.
-   * Creates an assistant bubble for the streaming response and routes all SSE
-   * events through `handleEvent`.
-   */
-  // Bypasses useMutation intentionally — plan confirm/cancel needs direct
-  // streaming to receive real-time SSE events for plan execution progress,
-  // unlike simple CRUD mutations that return a single response.
+  // ── Plan Actions ────────────────────────────────────────
+
   const firePlanAction = useCallback(
     async (flags: { confirmPlan?: boolean; cancelPlan?: boolean }) => {
       const convId = conversationIdRef.current;
       if (!convId || isStreaming) return;
 
-      const hintId = generateId();
       const hintText = flags.confirmPlan
         ? 'User has confirmed the plan'
         : 'User has cancelled the plan';
@@ -1117,7 +745,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setMessages((prev) => [
         ...prev,
         {
-          id: hintId,
+          id: generateId(),
           role: USER_ROLE,
           content: hintText,
           timestamp: new Date(),
@@ -1136,11 +764,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       requiresConfirmationRef.current = false;
 
       const fullReplyRef = { current: '' };
-      const updateAssistant: AssistantUpdater = (updater) => {
-        setMessages((prev) =>
-          prev.map((m) => (m.id === assistantId ? updater(m) : m)),
-        );
-      };
+      const updateAssistant = makeAssistantUpdater(assistantId, setMessages);
 
       cancelRef.current?.abort();
       const controller = new AbortController();
@@ -1165,13 +789,13 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           controller.signal,
         );
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Connection failed';
+        const message = err instanceof Error ? err.message : CONNECTION_FAILED_MESSAGE;
         updateAssistant((msg) => ({ ...msg, isStreaming: false, error: { message } }));
       } finally {
         setIsStreaming(false);
       }
     },
-    [isStreaming, handleEvent],
+    [isStreaming, handleEvent, cancelRef],
   );
 
   const confirmPlan = useCallback(() => {
@@ -1182,16 +806,11 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     firePlanAction({ cancelPlan: true });
   }, [firePlanAction]);
 
-  // ── Clear Failed Steps ───────────────────────────────────
+  // ── Clear Failed Steps ──────────────────────────────────
 
-  /**
-   * Sends a `removeFailedSteps` SSE request to strip errored plan steps from
-   * the backend's todo list. Only listens for `todo_update` and `done` events.
-   */
   const clearFailedSteps = useCallback(async () => {
     const convId = conversationIdRef.current;
-    if (!convId) return;
-    if (isClearingFailedRef.current) return;
+    if (!convId || isClearingFailedRef.current) return;
 
     isClearingFailedRef.current = true;
     setIsClearingFailed(true);
@@ -1202,7 +821,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       const controller = new AbortController();
       await orchestratorApi.streamChat(
         {
-          message: 'Clear failed steps',
+          message: CLEAR_FAILED_STEPS_MESSAGE,
           conversationId: convId,
           accessToken: token,
           executionMode: 'orchestrate',
@@ -1229,21 +848,17 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
   }, []);
 
-  // ── Confirmation Helpers ─────────────────────────────────
+  // ── Confirmation & Disambiguation ───────────────────────
 
-  /** Confirms the pending action by sending "yes" and resetting the unclear-attempt counter. */
   const confirmAction = useCallback(() => {
     unclearAttemptsRef.current = 0;
     sendMessage('yes');
   }, [sendMessage]);
 
-  /** Declines the pending action by sending "no" and resetting the unclear-attempt counter. */
   const declineAction = useCallback(() => {
     unclearAttemptsRef.current = 0;
     sendMessage('no');
   }, [sendMessage]);
-
-  // ── Disambiguation ──────────────────────────────────────
 
   const selectDisambiguation = useCallback(
     (option: DisambiguationOption) => {
@@ -1256,100 +871,73 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     [sendMessage, disambigConfig.selectMessageFormat],
   );
 
-  // ── Lifecycle ────────────────────────────────────────────
+  // ── Lifecycle ───────────────────────────────────────────
 
-  /** Fully resets the chat — aborts any in-flight stream, clears all messages, refs, and session state. */
+  const transientState: TransientState = {
+    conversationIdRef,
+    requiresConfirmationRef,
+    hasDisambiguationRef,
+    unclearAttemptsRef,
+    olderMessagesCursorRef,
+    isLoadingOlderRef,
+    replayRefs,
+  };
+
+  const transientSetters: TransientSetters = {
+    setConversationId,
+    setIsStreaming,
+    setRequiresConfirmation,
+    setHasDisambiguation,
+    setMessagesRemaining,
+    setConversationBusy,
+    setTodos,
+    setOlderMessagesCursor,
+    setTotalMessageCount,
+  };
+
   const resetConversation = useCallback(() => {
-    cancelRef.current?.abort();
-    cancelRef.current = null;
-    if (cancelHandshakeTimerRef.current) {
-      clearTimeout(cancelHandshakeTimerRef.current);
-      cancelHandshakeTimerRef.current = null;
-    }
-    isCancellingRef.current = false;
-    setIsCancelling(false);
-    conversationIdRef.current = null;
-    requiresConfirmationRef.current = false;
-    hasDisambiguationRef.current = false;
-    unclearAttemptsRef.current = 0;
-    pendingAttachmentsRef.current = [];
-    replayGroupRef.current = { bubbleId: null, messageId: null };
-    replayToolCallBubbleIdsRef.current = {};
-    replayBubbleMessageIdsRef.current = {};
-    replayLastToolResultBubbleIdRef.current = null;
-    clearRateLimitTimer();
-    queuedMessagesRef.current = [];
-    setQueuedMessages([]);
+    resetTransientState(
+      transientState, transientSetters,
+      clearRateLimitTimer, messageQueue.clearQueue, clearCancelState, cancelRef,
+    );
     setMessages([]);
-    setConversationId(null);
-    setIsStreaming(false);
-    setRequiresConfirmation(false);
-    setHasDisambiguation(false);
-    setMessagesRemaining(null);
-    setConversationBusy(false);
-    setTodos([]);
-    olderMessagesCursorRef.current = null;
-    setOlderMessagesCursor(null);
-    setTotalMessageCount(null);
-  }, [clearRateLimitTimer]);
+  }, [clearRateLimitTimer, messageQueue.clearQueue, clearCancelState, cancelRef]);
 
-  /**
-   * Replays a conversation via SSE — resets local state, then streams replay
-   * events through the same `handleEvent` reducer used for live chat. The
-   * replay-only events (`user_message`, `assistant_message`, `assistant_thinking`)
-   * push complete bubbles; shared events (tool_call, component, etc.) render
-   * identically to live.
-   */
   const replayConversation = useCallback(
     async (threadId: string) => {
-      cancelRef.current?.abort();
-      cancelRef.current = null;
-      requiresConfirmationRef.current = false;
-      hasDisambiguationRef.current = false;
-      unclearAttemptsRef.current = 0;
-      queuedMessagesRef.current = [];
-      setQueuedMessages([]);
+      resetTransientState(
+        transientState, transientSetters,
+        clearRateLimitTimer, messageQueue.clearQueue, clearCancelState, cancelRef,
+      );
       setMessages([]);
       conversationIdRef.current = threadId;
       setConversationId(threadId);
       setIsStreaming(true);
-      setRequiresConfirmation(false);
-      setHasDisambiguation(false);
-      setConversationBusy(false);
-      setTodos([]);
-      olderMessagesCursorRef.current = null;
-      setOlderMessagesCursor(null);
-      setTotalMessageCount(null);
-      replayGroupRef.current = { bubbleId: null, messageId: null };
-      replayToolCallBubbleIdsRef.current = {};
-      replayBubbleMessageIdsRef.current = {};
-      replayLastToolResultBubbleIdRef.current = null;
-      pendingAttachmentsRef.current = [];
 
       const fullReplyRef = { current: '' };
       const controller = new AbortController();
       cancelRef.current = controller;
 
       const replayUpdater: AssistantUpdater = (updater) => {
-        const targetId = replayGroupRef.current.bubbleId;
+        const targetId = replayRefs.group.current.bubbleId;
         if (!targetId) return;
         setMessages((prev) => prev.map((m) => (m.id === targetId ? updater(m) : m)));
       };
       const focusReplayBubble = (bubbleId: string) => {
-        replayGroupRef.current = {
+        replayRefs.group.current = {
           bubbleId,
-          messageId: replayBubbleMessageIdsRef.current[bubbleId] ?? null,
+          messageId: replayRefs.bubbleMessageIds.current[bubbleId] ?? null,
         };
       };
       const ensureReplayBubble = (messageId: string | null): string => {
-        const group = replayGroupRef.current;
+        const group = replayRefs.group.current;
         const needNewBubble = messageId
           ? group.messageId !== messageId || !group.bubbleId
           : !group.bubbleId;
         if (!needNewBubble && group.bubbleId) return group.bubbleId;
         const id = generateId();
-        replayGroupRef.current = { bubbleId: id, messageId };
-        replayBubbleMessageIdsRef.current[id] = messageId;
+        replayRefs.group.current = { bubbleId: id, messageId };
+        replayRefs.bubbleMessageIds.current[id] = messageId;
         setMessages((prev) => [...prev, {
           id,
           role: 'assistant' as const,
@@ -1370,28 +958,26 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             const typed = toSSEEvent(raw);
             if (!typed) return;
 
-            // Shared events with message_id need grouping during replay.
-            // Ensure the correct bubble exists before the handler appends to it.
             if (typed.event === 'tool_call') {
               const data = typed.data as ToolCallEventData;
               const mid = data.message_id ?? null;
               const bubbleId = ensureReplayBubble(mid);
-              replayBubbleMessageIdsRef.current[bubbleId] = mid;
+              replayRefs.bubbleMessageIds.current[bubbleId] = mid;
               if (data.call_id) {
-                replayToolCallBubbleIdsRef.current[data.call_id] = bubbleId;
+                replayRefs.toolCallBubbleIds.current[data.call_id] = bubbleId;
               }
             } else if (typed.event === 'tool_result') {
               const data = typed.data as ToolResultEventData;
-              const bubbleId = replayToolCallBubbleIdsRef.current[data.call_id];
+              const bubbleId = replayRefs.toolCallBubbleIds.current[data.call_id];
               if (!bubbleId) return;
               focusReplayBubble(bubbleId);
-              replayLastToolResultBubbleIdRef.current = bubbleId;
+              replayRefs.lastToolResultBubbleId.current = bubbleId;
             } else if (typed.event === 'component') {
-              const bubbleId = replayLastToolResultBubbleIdRef.current;
+              const bubbleId = replayRefs.lastToolResultBubbleId.current;
               if (bubbleId) {
                 focusReplayBubble(bubbleId);
               } else {
-                ensureReplayBubble(replayGroupRef.current.messageId);
+                ensureReplayBubble(replayRefs.group.current.messageId);
               }
             }
 
@@ -1404,7 +990,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           (typeof DOMException !== 'undefined' && err instanceof DOMException && err.name === 'AbortError')
           || (err instanceof Error && err.name === 'AbortError');
         if (!isAbort) {
-          const message = err instanceof Error ? err.message : 'Failed to load conversation';
+          const message = err instanceof Error ? err.message : FAILED_LOAD_CONVERSATION_MESSAGE;
           setMessages((prev) => [
             ...prev,
             { id: generateId(), role: ASSISTANT_ROLE, content: '', timestamp: new Date(), error: { message } },
@@ -1413,19 +999,12 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       } finally {
         setMessages((prev) => prev.filter(hasVisibleReplayedAssistantSurface));
         setIsStreaming(false);
-        replayGroupRef.current = { bubbleId: null, messageId: null };
-        replayToolCallBubbleIdsRef.current = {};
-        replayBubbleMessageIdsRef.current = {};
-        replayLastToolResultBubbleIdRef.current = null;
+        resetReplayRefs(replayRefs);
       }
     },
-    [handleEvent],
+    [handleEvent, clearRateLimitTimer, messageQueue.clearQueue, clearCancelState, cancelRef, replayRefs],
   );
 
-  /**
-   * Fetches older messages (scroll-up pagination) from the JSON endpoint
-   * and prepends them to the current message list.
-   */
   const fetchOlderMessages = useCallback(async () => {
     const convId = conversationIdRef.current;
     const cursor = olderMessagesCursorRef.current;
@@ -1439,7 +1018,6 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       if (!token) return;
 
       const res = await orchestratorApi.fetchOlderMessages(convId, token, cursor);
-
       const olderMessages = convertHistoryEntries(res.messages);
       if (olderMessages.length > 0) {
         setMessages((prev) => [...olderMessages, ...prev]);
@@ -1449,49 +1027,25 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setOlderMessagesCursor(res.next_before);
     } catch (err) {
       console.warn('[orchestrator] failed to fetch older messages:', err);
-      setPaginationError(err instanceof Error ? err.message : 'Failed to load older messages');
+      setPaginationError(err instanceof Error ? err.message : FAILED_LOAD_OLDER_MESSAGES);
     } finally {
       isLoadingOlderRef.current = false;
       setIsLoadingOlder(false);
     }
   }, []);
 
-  /** Hydrates the chat with previously saved messages and thread ID, resetting all transient state. */
   const loadChat = useCallback((chatMessages: ChatMessage[], threadId?: string | null) => {
-    cancelRef.current?.abort();
-    cancelRef.current = null;
-    if (cancelHandshakeTimerRef.current) {
-      clearTimeout(cancelHandshakeTimerRef.current);
-      cancelHandshakeTimerRef.current = null;
-    }
-    isCancellingRef.current = false;
-    setIsCancelling(false);
-    requiresConfirmationRef.current = false;
-    hasDisambiguationRef.current = false;
-    unclearAttemptsRef.current = 0;
-    pendingAttachmentsRef.current = [];
-    replayGroupRef.current = { bubbleId: null, messageId: null };
-    replayToolCallBubbleIdsRef.current = {};
-    replayBubbleMessageIdsRef.current = {};
-    replayLastToolResultBubbleIdRef.current = null;
-    clearRateLimitTimer();
-    queuedMessagesRef.current = [];
-    setQueuedMessages([]);
+    resetTransientState(
+      transientState, transientSetters,
+      clearRateLimitTimer, messageQueue.clearQueue, clearCancelState, cancelRef,
+    );
     setMessages(chatMessages);
     const nextId = threadId ?? null;
     conversationIdRef.current = nextId;
     setConversationId(nextId);
-    setIsStreaming(false);
-    setRequiresConfirmation(false);
-    setHasDisambiguation(false);
-    setConversationBusy(false);
-    setTodos([]);
-    olderMessagesCursorRef.current = null;
-    setOlderMessagesCursor(null);
-    setTotalMessageCount(null);
-  }, [clearRateLimitTimer]);
+  }, [clearRateLimitTimer, messageQueue.clearQueue, clearCancelState, cancelRef]);
 
-  // ── Public API ───────────────────────────────────────────
+  // ── Public API ──────────────────────────────────────────
 
   return {
     messages,
@@ -1505,8 +1059,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     executionMode,
     setExecutionMode,
     todos,
-    queuedMessages,
-    clearQueue,
+    queuedMessages: messageQueue.queuedMessages,
+    clearQueue: messageQueue.clearQueue,
     sendMessage,
     stopStreaming,
     isCancelling,

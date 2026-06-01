@@ -117,6 +117,7 @@ export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
   const addFiles = useCallback(
     (files: File[]) => {
       if (files.length === 0) return;
+      const toUpload: { id: string; file: File }[] = [];
       setAttachments((prev) => {
         const remaining = MAX_ATTACHMENTS - prev.length;
         if (remaining <= 0) return prev;
@@ -131,11 +132,14 @@ export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
           const entry = queued[i];
           const file = accepted[i];
           if (entry && file) {
-            void uploadOne(entry.id, file);
+            toUpload.push({ id: entry.id, file });
           }
         }
         return [...prev, ...queued];
       });
+      for (const { id, file } of toUpload) {
+        void uploadOne(id, file);
+      }
     },
     [uploadOne],
   );
