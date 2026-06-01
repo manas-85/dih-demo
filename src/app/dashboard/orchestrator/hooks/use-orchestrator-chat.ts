@@ -13,6 +13,7 @@ import type {
   DisambiguationOption,
   ExecutionMode,
   ResultCardEventData,
+  RunStartedEventData,
   SSEEvent,
   TodoItem,
   ToolCallEventData,
@@ -107,6 +108,7 @@ function resetReplayRefs(refs: ReplayGroupRefs): void {
 
 interface TransientState {
   conversationIdRef: RefObject<string | null>;
+  activeRunIdRef: RefObject<string | null>;
   requiresConfirmationRef: RefObject<boolean>;
   hasDisambiguationRef: RefObject<boolean>;
   unclearAttemptsRef: RefObject<number>;
@@ -139,6 +141,7 @@ function resetTransientState(
   cancelRef.current = null;
   clearCancelState();
   state.conversationIdRef.current = null;
+  state.activeRunIdRef.current = null;
   state.requiresConfirmationRef.current = false;
   state.hasDisambiguationRef.current = false;
   state.unclearAttemptsRef.current = 0;
@@ -205,6 +208,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [paginationError, setPaginationError] = useState<string | null>(null);
 
   // ── Refs ────────────────────────────────────────────────
+  const activeRunIdRef = useRef<string | null>(null);
   const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'orchestrate');
   executionModeRef.current = executionMode;
   const unclearAttemptsRef = useRef(0);
@@ -251,6 +255,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setIsStreaming,
     onInterruptBubble,
     onForceAbort,
+    activeRunIdRef,
   );
 
   // ── Confirmation expiry recalculation on tab focus ──────
@@ -289,6 +294,17 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       }
 
       switch (evt.event) {
+        case 'run_started': {
+          const rs = evt.data as RunStartedEventData;
+          conversationIdRef.current = rs.conversation_id;
+          setConversationId(rs.conversation_id);
+          activeRunIdRef.current = rs.run_id;
+          if (rs.execution_mode) {
+            setExecutionMode(rs.execution_mode);
+            executionModeRef.current = rs.execution_mode;
+          }
+          break;
+        }
         case 'token': {
           fullReplyRef.current += evt.data.content;
           const snapshot = fullReplyRef.current;
@@ -377,6 +393,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'error': {
+          activeRunIdRef.current = null;
           const errorData = evt.data;
           const isRateLimit = (errorData.retry_after_seconds ?? 0) > 0;
           if (isRateLimit) {
@@ -507,6 +524,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'done': {
+          activeRunIdRef.current = null;
           conversationIdRef.current = evt.data.conversation_id;
           setConversationId(evt.data.conversation_id);
           requiresConfirmationRef.current = evt.data.requires_confirmation;
@@ -875,6 +893,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   const transientState: TransientState = {
     conversationIdRef,
+    activeRunIdRef,
     requiresConfirmationRef,
     hasDisambiguationRef,
     unclearAttemptsRef,
