@@ -188,16 +188,16 @@ describe('useOrchestratorUploads', () => {
       result.current.addFiles([makeFile('a.csv'), makeFile('b.csv')]);
     });
 
-    // b.csv resolves quickly; a.csv is still uploading
+    // b.csv resolves quickly; a.csv is still pending (queued or uploading).
     await waitFor(() => {
       const statuses = result.current.attachments.map((a) => a.status);
       expect(statuses).toContain('parsed');
-      expect(statuses).toContain('uploading');
+      expect(statuses.some((s) => s === 'queued' || s === 'uploading')).toBe(true);
     });
     expect(result.current.pendingCount).toBe(1);
 
     // Resolve a.csv — pendingCount goes to 0.
-    act(() => {
+    await act(async () => {
       resolveFirst?.(successResponse('a.csv'));
     });
     await waitFor(() => expect(result.current.pendingCount).toBe(0));
@@ -219,14 +219,13 @@ describe('useOrchestratorUploads', () => {
     mockedAuth.mockReturnValue({ token: null } as ReturnType<typeof useAuthStore.getState>);
     const { result } = renderHook(() => useOrchestratorUploads());
 
-    act(() => {
+    await act(async () => {
       result.current.addFiles([makeFile('a.csv')]);
     });
     await waitFor(() => {
       expect(result.current.attachments[0].status).toBe('error');
     });
     expect(result.current.attachments[0].errorMessage).toMatch(/authenticated/i);
-    // Should not have attempted the upload.
     expect(mockedUpload).not.toHaveBeenCalled();
   });
 });
