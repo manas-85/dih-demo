@@ -23,6 +23,7 @@ import type {
   SSEEvent,
   ProgressEventData,
   ResultCardEventData,
+  RunStartedEventData,
   StatusEventData,
   TodoItem,
   TodoUpdateEventData,
@@ -82,6 +83,7 @@ const NO_WORDS = ['no', 'n', 'cancel', 'decline', 'stop', 'nevermind', 'never mi
  */
 function toSSEEvent(raw: OrchestratorSSEEvent): SSEEvent | null {
   const knownEvents = [
+    'run_started',
     'token', 'thinking', 'tool_call', 'tool_result', 'component', 'status',
     'confirmation', 'disambiguation', 'progress', 'result_card',
     'form_data', 'field_info', 'error', 'token_refresh',
@@ -201,7 +203,7 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
       case 'assistant_message': {
         const mid = entry.message_id ?? null;
         const rawContent = entry.content ?? '';
-        const stopped = rawContent === '[Stopped]';
+        const stopped = rawContent === 'Stopped.';
         const content = stopped ? '' : rawContent;
         if (mid && mid === groupMid && bubble) {
           bubble.content = content;
@@ -349,6 +351,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const cancelHandshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isCancellingRef = useRef(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const activeRunIdRef = useRef<string | null>(null);
 
   // ---- Message queue (FIFO) -------------------------------------------------
   const MAX_QUEUED_MESSAGES = 3;
@@ -429,6 +432,17 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       }
 
       switch (evt.event) {
+        case 'run_started': {
+          const rs = evt.data as RunStartedEventData;
+          conversationIdRef.current = rs.conversation_id;
+          setConversationId(rs.conversation_id);
+          activeRunIdRef.current = rs.run_id;
+          if (rs.execution_mode) {
+            setExecutionMode(rs.execution_mode);
+            executionModeRef.current = rs.execution_mode;
+          }
+          break;
+        }
         case 'token': {
           fullReplyRef.current += evt.data.content;
           const snapshot = fullReplyRef.current;
@@ -518,6 +532,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'error': {
+          activeRunIdRef.current = null;
           const errorData = evt.data as ErrorEventData;
           const isRateLimit = (errorData.retry_after_seconds ?? 0) > 0;
           if (isRateLimit) {
@@ -598,7 +613,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           const data = evt.data as AssistantMessageEventData;
           const mid = data.message_id ?? null;
           const group = replayGroupRef.current;
-          const stopped = data.content === '[Stopped]';
+          const stopped = data.content === 'Stopped.';
           const content = stopped ? '' : data.content;
 
           if (mid && group.messageId === mid && group.bubbleId) {
@@ -657,6 +672,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
         case 'done': {
           const done = evt.data as DoneEventData;
+          activeRunIdRef.current = null;
           conversationIdRef.current = done.conversation_id;
           setConversationId(done.conversation_id);
           requiresConfirmationRef.current = done.requires_confirmation;
@@ -955,6 +971,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setIsCancelling(true);
 
     const convId = conversationIdRef.current;
+    const runId = activeRunIdRef.current;
 
     // 1. Clear transient UI indicators on the streaming bubble.
     setMessages((prev) =>
@@ -965,13 +982,13 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       ),
     );
 
-    // 2. POST cancel — backend takes it from here.
-    if (convId) {
+    // 2. POST cancel with run_id — backend takes it from here.
+    if (convId && runId) {
       (async () => {
         try {
           const { token } = useAuthStore.getState();
           if (!token) return;
-          await orchestratorApi.cancelBatch(convId, token);
+          await orchestratorApi.cancelBatch(convId, token, runId);
         } catch (err) {
           console.warn('[orchestrator] cancel request failed:', err);
         }
@@ -988,6 +1005,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       cancelHandshakeTimerRef.current = null;
       isCancellingRef.current = false;
       setIsCancelling(false);
+      activeRunIdRef.current = null;
       console.warn(
         '[orchestrator] cancel handshake timed out — force-aborting local stream',
       );
@@ -1003,10 +1021,9 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       setIsStreaming(false);
     };
 
-    // If there's no conversation id yet (very early in the turn before the
-    // backend assigned one), we have nothing to handshake with — fall back
-    // to the legacy immediate-abort behaviour.
-    if (!convId) {
+    // If we don't have both conversation_id and run_id (before run_started
+    // arrived), fall back to immediate local abort.
+    if (!convId || !runId) {
       forceAbort();
       return;
     }
@@ -1202,6 +1219,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
     isCancellingRef.current = false;
     setIsCancelling(false);
+    activeRunIdRef.current = null;
     conversationIdRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
@@ -1359,6 +1377,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     }
     isCancellingRef.current = false;
     setIsCancelling(false);
+    activeRunIdRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
