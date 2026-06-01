@@ -432,18 +432,24 @@ class OrchestratorApi {
 
   /**
    * POST /chat/{conversation_id}/cancel — fire-and-forget cancel of a running
-   * orchestrate batch. Returns 204. The in-flight step completes; remaining
-   * queued steps are marked `cancelled`.
+   * turn. Sends `run_id` so the backend cancels only the matching run.
+   * Returns 204. The in-flight step completes; remaining queued steps are
+   * marked `cancelled`.
    */
   async cancelBatch(
     conversationId: string,
     accessToken: string,
+    runId?: string | null,
   ): Promise<void> {
     const res = await fetch(
       `${this.getBaseUrl()}/chat/${encodeURIComponent(conversationId)}/cancel`,
       {
         method: 'POST',
-        headers: this.buildAuthHeaders(accessToken),
+        headers: {
+          ...this.buildAuthHeaders(accessToken),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(runId ? { run_id: runId } : {}),
       },
     );
     if (!res.ok && res.status !== 204) throw await this.parseError(res);

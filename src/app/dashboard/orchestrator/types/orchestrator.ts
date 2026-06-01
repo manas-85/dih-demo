@@ -170,7 +170,7 @@ export interface ToolResultEventData {
   content: string;
 }
 
-export type StatusState = 'calling_tool' | 'executing_tool' | 'awaiting_confirmation' | 'executing_command';
+export type StatusState = 'calling_tool' | 'executing_tool' | 'awaiting_confirmation' | 'executing_command' | 'cancelling';
 
 export interface StatusEventData {
   state: StatusState;
@@ -198,6 +198,12 @@ export interface ErrorEventData {
 export interface TokenRefreshEventData {
   accessToken?: string | null;
   refreshToken?: string | null;
+}
+
+export interface RunStartedEventData {
+  conversation_id: string;
+  run_id: string;
+  execution_mode?: ExecutionMode | null;
 }
 
 export type InterruptType = 'confirmation' | 'cancelled' | 'step_complete' | null;
@@ -300,6 +306,7 @@ export interface ChatMessage {
 
 /** All possible SSE event type strings emitted by the orchestrator backend. */
 export type SSEEventType =
+  | 'run_started'
   | 'token'
   | 'thinking'
   | 'tool_call'
@@ -324,6 +331,7 @@ export type SSEEventType =
 
 /** Discriminated union of all SSE events — use `evt.event` to narrow to a specific payload type. */
 export type SSEEvent =
+  | { event: 'run_started'; data: RunStartedEventData }
   | { event: 'token'; data: TokenEventData }
   | { event: 'thinking'; data: ThinkingEventData }
   | { event: 'tool_call'; data: ToolCallEventData }

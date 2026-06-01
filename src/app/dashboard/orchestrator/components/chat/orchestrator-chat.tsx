@@ -271,6 +271,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     todos,
     sendMessage,
     stopStreaming,
+    isCancelling,
     confirmAction,
     declineAction,
     confirmPlan,
@@ -1126,6 +1127,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 onSubmit={handleSubmit}
                 onStop={stopStreaming}
                 isStreaming={isStreaming}
+                isCancelling={isCancelling}
                 disabled={rateLimitRetryAfter > 0 || queuedMessages.length >= 3}
                 theme={theme}
                 executionMode={hideExecutionModeToggle ? undefined : executionMode}
