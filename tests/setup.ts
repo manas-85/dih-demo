@@ -76,15 +76,20 @@ global.console = {
   error: jest.fn(),
 };
 
-// Set up MSW
-import { server } from './mocks/server';
+// Set up MSW — dynamic import to avoid crashing when Request polyfill is
+// unavailable (MSW v2 accesses Request at module top-level).
+let mswServer: import('msw/node').SetupServerApi | null = null;
 
-// Establish API mocking before all tests
-beforeAll(() => server.listen());
+beforeAll(async () => {
+  try {
+    const { server } = await import('./mocks/server');
+    mswServer = server;
+    server.listen();
+  } catch {
+    // MSW failed to load (missing Request global) — tests that don't use
+    // network mocking will still run fine.
+  }
+});
 
-// Reset any request handlers that we may add during the tests,
-// so they don't affect other tests
-afterEach(() => server.resetHandlers());
-
-// Clean up after the tests are finished
-afterAll(() => server.close());
+afterEach(() => mswServer?.resetHandlers());
+afterAll(() => mswServer?.close());

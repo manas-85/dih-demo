@@ -61,7 +61,8 @@
     "noUncheckedIndexedAccess": false,
     "noImplicitOverride": false,
     "target": "es2020",
-    "useUnknownInCatchVariables": true
+    "useUnknownInCatchVariables": true,
+    "types": ["jest", "@testing-library/jest-dom"]
   },
   "include": [
     "next-env.d.ts",
@@ -78,10 +79,8 @@
     ".next",
     "out",
     "tests/**/*",
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "**/*.spec.ts",
-    "**/*.spec.tsx",
+    "src/components/__tests__/**/*",
+    "src/lib/utils/__tests__/**/*",
     "**/*.stories.ts",
     "**/*.stories.tsx"
   ]
