@@ -1,3 +1,18 @@
+/**
+ * Module adapters for Field Force — locations, tickets, and assets.
+ *
+ * Each module provides three async adapters consumed by the orchestrator UI:
+ *  - `fetchTypes` — lists available entity types (e.g. location types, ticket types).
+ *  - `fetchFormFields` — returns the normalized field schema for a given type,
+ *    used by the schema-aware form card.
+ *  - `fetchFieldInfoRows` — returns a summary table of fields for the
+ *    field-info card (first available type is sampled).
+ *
+ * Field normalization converts each domain's API-specific field shapes
+ * (ConfiguredField, LocationField, etc.) into a uniform NormalizedField[]
+ * so downstream components don't need domain awareness.
+ */
+
 import { faLocationDot, faTicket, faCube } from '@fortawesome/pro-regular-svg-icons';
 import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { assetsCreationAPI } from '@/app/api/assets/creation-editing';

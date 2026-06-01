@@ -1,3 +1,20 @@
+/**
+ * Ticket Type Configuration workflow — a 7-step guided workflow that
+ * walks admins through creating or editing a ticket type end-to-end:
+ *
+ *  1. Type basics — create vs. edit selection
+ *  2. Field Bank — add/remove/reorder fields
+ *  3. Forms — conditional visibility + validation rules (sub-steps)
+ *  4. Workflow — statuses + transition rules (sub-steps)
+ *  5. Permissions — access control, field visibility, section control (sub-steps)
+ *  6. Notifications — trigger-based notification rules
+ *  7. Linking — final review and publish
+ *
+ * Each step defines demo `chat` messages (shown in the workflow preview)
+ * and a `panel` descriptor for the side-panel content. Sub-steps break
+ * complex stages into focusable chunks (e.g. Forms → Conditions + Validations).
+ */
+
 import type { WorkflowStep } from '../../utils/workflow-types';
 import type { WorkflowDefinition } from '../types';
 import { fieldforceWorkflowStages } from './workflow-stages';

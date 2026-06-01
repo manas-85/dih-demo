@@ -1,3 +1,12 @@
+/**
+ * Landing page config for Field Force — defines the suggestion chips
+ * and carousel texts shown on the orchestrator's empty-state landing.
+ *
+ * - `chatSuggestions`: quick-start prompts for copilot mode (single-turn queries).
+ * - `workstreamSuggestions`: orchestrate-mode prompts that kick off multi-step workflows.
+ * - `carouselTexts`: rotating words in the hero headline ("AI-powered {word}").
+ */
+
 import {
   faBolt,
   faCube,

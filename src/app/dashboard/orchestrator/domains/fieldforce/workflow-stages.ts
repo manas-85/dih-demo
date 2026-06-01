@@ -1,3 +1,15 @@
+/**
+ * Workflow stage definitions for the Ticket Type Configuration workflow.
+ *
+ * Stages map backend tool names and rule types to stepper positions so
+ * the UI can auto-advance the active step as SSE `todo_update` events
+ * arrive. Each stage may have `children` for nested sub-steps.
+ *
+ * - `tools` — tool names whose execution marks this stage as active.
+ * - `ruleType` — rule-engine rule_type matched against todo items.
+ * - `children` — nested sub-stages for composite steps (e.g. Forms → Conditions + Validations).
+ */
+
 import type { WorkflowStage } from '../../utils/workflow-stages';
 
 export const fieldforceWorkflowStages: WorkflowStage[] = [

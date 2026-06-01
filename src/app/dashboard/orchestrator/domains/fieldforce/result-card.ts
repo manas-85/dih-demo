@@ -1,3 +1,14 @@
+/**
+ * Result card config for Field Force — controls how ticket entities
+ * returned by `result_card` SSE events render in the chat.
+ *
+ * `fieldMapping` maps backend entity keys (e.g. `ticket_id`, `summary`)
+ * to card display slots (id, title, status, priority, etc.).
+ *
+ * `priorityColors` and `statusColors` map lowercase string values to
+ * MUI Chip `color` variants so each badge gets a semantic color.
+ */
+
 import type { ResultCardConfig } from '../types';
 
 export const fieldforceResultCard: ResultCardConfig = {
