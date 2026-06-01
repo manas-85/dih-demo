@@ -8,6 +8,14 @@ import {
 } from '@mui/x-data-grid-premium';
 import { useChatAction } from '../chat/chat-action-context';
 import { SearchToolbar, estimateColumnWidth } from './grid-shared';
+import {
+  GRID_ROW_HEIGHT,
+  GRID_TOOLBAR_HEIGHT,
+  GRID_HEADER_HEIGHT,
+  GRID_MAX_HEIGHT,
+  ROW_REVEAL_MIN_FRAME_MS,
+  ROW_REVEAL_BUDGET_MS,
+} from '../../constants';
 
 // ---------------------------------------------------------------------------
 // React-element extraction (used when rendered as a markdown table override)
@@ -222,7 +230,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
     }
     const total = gridRows.length;
     if (total === 0) return;
-    const ms = Math.max(30, Math.floor(800 / total));
+    const ms = Math.max(ROW_REVEAL_MIN_FRAME_MS, Math.floor(ROW_REVEAL_BUDGET_MS / total));
     const timer = setInterval(() => {
       setVisibleRowCount((prev) => {
         if (prev + 1 >= total) {
@@ -237,14 +245,9 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
 
   const displayedRows = gridRows.slice(0, visibleRowCount);
 
-  const ROW_HEIGHT = 52;
-  const TOOLBAR_HEIGHT = 56;
-  const HEADER_HEIGHT = 56;
-  const MAX_GRID_HEIGHT = 500;
-
   const gridHeight = Math.min(
-    TOOLBAR_HEIGHT + HEADER_HEIGHT + displayedRows.length * ROW_HEIGHT + 16,
-    MAX_GRID_HEIGHT,
+    GRID_TOOLBAR_HEIGHT + GRID_HEADER_HEIGHT + displayedRows.length * GRID_ROW_HEIGHT + 16,
+    GRID_MAX_HEIGHT,
   );
 
   if (headers.length === 0 || gridRows.length === 0) return null;

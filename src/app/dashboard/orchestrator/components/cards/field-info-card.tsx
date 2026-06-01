@@ -23,13 +23,17 @@ import type { FieldInfoModule } from '../../types/orchestrator';
 import type { FieldInfoRow } from '../../domains/types';
 import { useDomainConfig } from '../../domains/context';
 import { cardWrapperSx, tableHeaderCellSx } from '../shared/shared-styles';
+import { MODULE_FALLBACK_COLOR } from '../../constants';
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
+/** Props for the field metadata card showing data types, requirements, and options for a domain module. */
 interface FieldInfoCardProps {
+  /** Module identifier used to look up the adapter in domain config. */
   module: FieldInfoModule;
+  /** MUI theme instance for palette access. */
   theme: Theme;
 }
 
@@ -41,7 +45,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
   const [typeName, setTypeName] = useState('');
 
   const moduleConfig = domainModules.find((m) => m.meta.key === module);
-  const meta = moduleConfig?.meta ?? { label: module, color: '#888', icon: null as never };
+  const meta = moduleConfig?.meta ?? { label: module, color: MODULE_FALLBACK_COLOR, icon: null as never };
 
   useEffect(() => {
     if (!moduleConfig) return;

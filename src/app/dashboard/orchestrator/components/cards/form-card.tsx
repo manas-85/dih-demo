@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useReducer, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -32,10 +32,80 @@ type Step = 'module' | 'type' | 'form';
 // Props
 // ---------------------------------------------------------------------------
 
+/** Props for the multi-step form wizard that walks users through module → type → field entry. */
 interface FormCardProps {
+  /** Form definition from the SSE `form_data` event (title, fields, submit label). */
   formData: FormEventData;
+  /** MUI theme instance for palette access. */
   theme: Theme;
+  /** Callback fired with the assembled form submission text when the user clicks Submit. */
   onSubmit: (text: string) => void;
+}
+
+// ---------------------------------------------------------------------------
+// Reducer — replaces 11 individual useState calls for the multi-step wizard
+// ---------------------------------------------------------------------------
+
+interface FormState {
+  step: Step;
+  selectedModuleIdx: number | null;
+  types: { id: string; name: string }[];
+  typesLoading: boolean;
+  typesError: string | null;
+  selectedTypeId: string | null;
+  selectedTypeName: string;
+  fields: NormalizedField[];
+  fieldsLoading: boolean;
+  fieldsError: string | null;
+  values: Record<string, string>;
+}
+
+const INITIAL_STATE: FormState = {
+  step: 'module',
+  selectedModuleIdx: null,
+  types: [],
+  typesLoading: false,
+  typesError: null,
+  selectedTypeId: null,
+  selectedTypeName: '',
+  fields: [],
+  fieldsLoading: false,
+  fieldsError: null,
+  values: {},
+};
+
+type FormAction =
+  | { type: 'SELECT_MODULE'; idx: number }
+  | { type: 'TYPES_LOADED'; types: { id: string; name: string }[] }
+  | { type: 'TYPES_ERROR'; error: string }
+  | { type: 'SELECT_TYPE'; typeId: string; typeName: string }
+  | { type: 'FIELDS_LOADED'; fields: NormalizedField[] }
+  | { type: 'FIELDS_ERROR'; error: string }
+  | { type: 'SET_VALUE'; fieldId: string; value: string }
+  | { type: 'BACK_TO_TYPES' }
+  | { type: 'BACK_TO_MODULES' };
+
+function formReducer(state: FormState, action: FormAction): FormState {
+  switch (action.type) {
+    case 'SELECT_MODULE':
+      return { ...state, step: 'type', selectedModuleIdx: action.idx, typesLoading: true, typesError: null, types: [] };
+    case 'TYPES_LOADED':
+      return { ...state, typesLoading: false, types: action.types };
+    case 'TYPES_ERROR':
+      return { ...state, typesLoading: false, typesError: action.error };
+    case 'SELECT_TYPE':
+      return { ...state, step: 'form', selectedTypeId: action.typeId, selectedTypeName: action.typeName, fieldsLoading: true, fieldsError: null, fields: [], values: {} };
+    case 'FIELDS_LOADED':
+      return { ...state, fieldsLoading: false, fields: action.fields };
+    case 'FIELDS_ERROR':
+      return { ...state, fieldsLoading: false, fieldsError: action.error };
+    case 'SET_VALUE':
+      return { ...state, values: { ...state.values, [action.fieldId]: action.value } };
+    case 'BACK_TO_TYPES':
+      return { ...state, step: 'type', fields: [], values: {}, fieldsError: null };
+    case 'BACK_TO_MODULES':
+      return { ...state, step: 'module', selectedModuleIdx: null, types: [], typesError: null };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -44,21 +114,8 @@ interface FormCardProps {
 
 const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
   const { modules } = useDomainConfig();
-  const [step, setStep] = useState<Step>('module');
-  const [selectedModuleIdx, setSelectedModuleIdx] = useState<number | null>(null);
-
-  // Type selection
-  const [types, setTypes] = useState<{ id: string; name: string }[]>([]);
-  const [typesLoading, setTypesLoading] = useState(false);
-  const [typesError, setTypesError] = useState<string | null>(null);
-  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
-  const [selectedTypeName, setSelectedTypeName] = useState('');
-
-  // Form fields
-  const [fields, setFields] = useState<NormalizedField[]>([]);
-  const [fieldsLoading, setFieldsLoading] = useState(false);
-  const [fieldsError, setFieldsError] = useState<string | null>(null);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [state, dispatch] = useReducer(formReducer, INITIAL_STATE);
+  const { step, selectedModuleIdx, types, typesLoading, typesError, selectedTypeId, selectedTypeName, fields, fieldsLoading, fieldsError, values } = state;
 
   const isDark = theme.palette.mode === 'dark';
 
@@ -67,19 +124,12 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
   // ---- Step 1: Module selection → fetch types ----------------------------
 
   const handleModuleSelect = useCallback(async (idx: number) => {
-    setSelectedModuleIdx(idx);
-    setStep('type');
-    setTypesLoading(true);
-    setTypesError(null);
-    setTypes([]);
-
+    dispatch({ type: 'SELECT_MODULE', idx });
     try {
       const fetched = await modules[idx].adapter.fetchTypes();
-      setTypes(fetched);
+      dispatch({ type: 'TYPES_LOADED', types: fetched });
     } catch (err: unknown) {
-      setTypesError(err instanceof Error ? err.message : 'Failed to load types');
-    } finally {
-      setTypesLoading(false);
+      dispatch({ type: 'TYPES_ERROR', error: err instanceof Error ? err.message : 'Failed to load types' });
     }
   }, [modules]);
 
@@ -88,21 +138,12 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
   const handleTypeSelect = useCallback(
     async (typeId: string, typeName: string) => {
       if (!selectedModule) return;
-      setSelectedTypeId(typeId);
-      setSelectedTypeName(typeName);
-      setStep('form');
-      setFieldsLoading(true);
-      setFieldsError(null);
-      setFields([]);
-      setValues({});
-
+      dispatch({ type: 'SELECT_TYPE', typeId, typeName });
       try {
         const normalized = await selectedModule.adapter.fetchFormFields(typeId);
-        setFields(normalized);
+        dispatch({ type: 'FIELDS_LOADED', fields: normalized });
       } catch (err: unknown) {
-        setFieldsError(err instanceof Error ? err.message : 'Failed to load form configuration');
-      } finally {
-        setFieldsLoading(false);
+        dispatch({ type: 'FIELDS_ERROR', error: err instanceof Error ? err.message : 'Failed to load form configuration' });
       }
     },
     [selectedModule],
@@ -111,23 +152,14 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
   // ---- Navigation --------------------------------------------------------
 
   const handleBack = useCallback(() => {
-    if (step === 'form') {
-      setStep('type');
-      setFields([]);
-      setValues({});
-      setFieldsError(null);
-    } else if (step === 'type') {
-      setStep('module');
-      setSelectedModuleIdx(null);
-      setTypes([]);
-      setTypesError(null);
-    }
+    if (step === 'form') dispatch({ type: 'BACK_TO_TYPES' });
+    else if (step === 'type') dispatch({ type: 'BACK_TO_MODULES' });
   }, [step]);
 
   // ---- Field value handling ----------------------------------------------
 
   const handleChange = useCallback((fieldId: string, value: string) => {
-    setValues((prev) => ({ ...prev, [fieldId]: value }));
+    dispatch({ type: 'SET_VALUE', fieldId, value });
   }, []);
 
   const requiredFields = fields.filter((f) => f.isRequired);

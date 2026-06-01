@@ -14,6 +14,7 @@ import { faCheck } from '@fortawesome/pro-regular-svg-icons';
 import { faSpinner } from '@fortawesome/pro-regular-svg-icons';
 import type { ExecutionMode, ProgressEventData } from '../../types/orchestrator';
 
+/** Props for the step-progress card showing the current execution pipeline. */
 interface ProgressCardProps {
   progress: ProgressEventData;
   theme: Theme;

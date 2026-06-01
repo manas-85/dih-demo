@@ -4,21 +4,17 @@ import React from 'react';
 import { Box, Typography, alpha, type Theme } from '@mui/material';
 import type { ChatMessageAttachment, ExecutionMode } from '../../types/orchestrator';
 import { FileIcon } from '@/components/file-icon';
+import { DOC_TYPE_COLORS } from '../../constants';
 
-const DOC_TYPE_COLOR: Record<string, string> = {
-  Spreadsheet: '#4CAF50',
-  PDF: '#F44336',
-  Document: '#2196F3',
-  Presentation: '#FF9800',
-  Text: '#78909C',
-  Data: '#7C4DFF',
-  File: '#9E9E9E',
-};
-
+/** Props for the right-aligned user message bubble, with optional file attachment chips. */
 interface UserBubbleProps {
+  /** Message text content. */
   content: string;
+  /** MUI theme instance for palette access. */
   theme: Theme;
+  /** Current execution mode — drives the bubble accent color. */
   executionMode?: ExecutionMode;
+  /** File attachments displayed as chips above the message text. */
   attachments?: ChatMessageAttachment[];
 }
 
@@ -52,7 +48,7 @@ const UserBubble: React.FC<UserBubbleProps> = ({
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1 }}>
             {attachments.map((att) => {
               const ext = att.filename.split('.').pop()?.toLowerCase() || '';
-              const color = DOC_TYPE_COLOR[att.doc_type] ?? DOC_TYPE_COLOR.File;
+              const color = DOC_TYPE_COLORS[att.doc_type] ?? DOC_TYPE_COLORS.File;
               return (
                 <Box
                   key={att.filename}

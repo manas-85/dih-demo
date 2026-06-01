@@ -21,6 +21,7 @@ const KNOWN_STATUSES = [
   'Processing...',
 ];
 
+/** Props for the thinking indicator showing markdown reasoning content with an expandable toggle. */
 interface ThinkingIndicatorProps {
   content: string;
   theme: Theme;

@@ -30,6 +30,12 @@ import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import { FileIcon } from '@/components/file-icon';
 import { useDomainConfig } from '../../domains/context';
 import type { Suggestion } from '../../domains/types';
+import {
+  MODE_LABEL_VISIBILITY_MS,
+  CAROUSEL_ROTATION_MS,
+  CAROUSEL_ITEM_HEIGHT_SM,
+  CAROUSEL_ITEM_HEIGHT_LG,
+} from '../../constants';
 
 export type { Suggestion };
 
@@ -159,9 +165,6 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
   return card;
 };
 
-const CAROUSEL_ITEM_HEIGHT_SM = 30;
-const CAROUSEL_ITEM_HEIGHT_LG = 48;
-
 interface ChatLandingProps {
   onSubmit: (text: string, actionValue?: string) => void;
   theme: Theme;
@@ -213,7 +216,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
     onExecutionModeChange(isOrchestrate ? 'copilot' : 'orchestrate');
     setShowModeLabel(true);
     if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
-    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), 3000);
+    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), MODE_LABEL_VISIBILITY_MS);
   }, [executionModeLocked, isOrchestrate, onExecutionModeChange]);
 
   const [value, setValue] = useState('');
@@ -243,7 +246,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
   }, [value, isMultiLine]);
 
   const itemHeight = isMobile ? CAROUSEL_ITEM_HEIGHT_SM : CAROUSEL_ITEM_HEIGHT_LG;
-  const { trackRef } = useCarousel(landing.carouselTexts, 3000, itemHeight);
+  const { trackRef } = useCarousel(landing.carouselTexts, CAROUSEL_ROTATION_MS, itemHeight);
 
   const acceptAttribute = Object.values(ORCHESTRATOR_ACCEPT).flat().join(',');
   const handleAttachClick = useCallback(() => {

@@ -31,7 +31,7 @@ import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu
 import { ALL_CHATS_MENU_PROPS, buildConversationMenuItems } from './conversation-menu-utils';
 import type { TodoItem, TodoStatus } from '../../types/orchestrator';
 import type { ConversationSummary } from '@/app/api/orchestrator';
-import { SIDE_PANEL_WIDTH } from '../chat/orchestrator-chat';
+import { SIDE_PANEL_WIDTH } from '../../constants';
 
 /** Module: OrchestratorSidePanel — unified side panel with {Chat | Context} tab toggle. Chat tab shows conversation history; Context tab shows the live orchestrator plan (todo list) and caller-supplied extra content. */
 

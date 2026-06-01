@@ -18,8 +18,11 @@ import {
 import type { ResultCardEventData } from '../../types/orchestrator';
 import { useDomainConfig } from '../../domains/context';
 
+/** Props for the entity result card showing a list of matched records (tickets, assets, etc.). */
 interface ResultCardProps {
+  /** Payload from the SSE `result_card` event containing entities and metadata. */
   resultCard: ResultCardEventData;
+  /** MUI theme instance for palette access. */
   theme: Theme;
 }
 

@@ -19,6 +19,7 @@ import type {
 import { useDomainConfig } from '../../domains/context';
 import { cardWrapperSx } from '../shared/shared-styles';
 
+/** Props for the disambiguation card presenting multiple matching entities for user selection. */
 interface DisambiguationCardProps {
   disambiguation: DisambiguationEventData;
   onSelect: (option: DisambiguationOption) => void;

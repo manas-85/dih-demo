@@ -19,15 +19,34 @@ import { faCheck, faXmark, faClock, faChevronDown } from '@fortawesome/pro-regul
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ConfirmationEventData, ExecutionMode } from '../../types/orchestrator';
 import { cardWrapperSx } from '../shared/shared-styles';
+import {
+  COUNTDOWN_INTERVAL_MS,
+  TIMER_CRITICAL_SECONDS,
+  TIMER_WARNING_SECONDS,
+  CONFIRMATION_TTL_SECONDS,
+} from '../../constants';
 
+function deriveTimerColor(secondsLeft: number | null, theme: Theme): string {
+  if (secondsLeft != null && secondsLeft <= TIMER_CRITICAL_SECONDS) return theme.palette.error.main;
+  if (secondsLeft != null && secondsLeft <= TIMER_WARNING_SECONDS) return theme.palette.warning.main;
+  return theme.palette.success.main;
+}
+
+/** Props for the confirmation card displayed when the orchestrator requests user approval before executing tool calls. */
 interface ConfirmationCardProps {
+  /** The confirmation payload from the SSE `confirmation` event. */
   confirmation: ConfirmationEventData;
+  /** Callback fired when the user approves the pending action. */
   onConfirm: () => void;
+  /** Callback fired when the user declines the pending action. */
   onDecline: () => void;
+  /** Whether this confirmation is the currently actionable one (not yet confirmed/declined). */
   isActive: boolean;
+  /** MUI theme instance for palette access. */
   theme: Theme;
   /** Epoch ms when this confirmation expires. */
   expiresAt?: number | null;
+  /** Override flag — true when the TTL has already elapsed server-side. */
   isExpired?: boolean;
   /** Drives the Confirm button accent — pink for orchestrate, blue for copilot. */
   executionMode?: ExecutionMode;
@@ -57,29 +76,15 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       setSecondsLeft(remaining);
     };
     tick();
-    const timer = setInterval(tick, 1000);
+    const timer = setInterval(tick, COUNTDOWN_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [expiresAt, isActive]);
 
-  const timerColor = secondsLeft != null && secondsLeft <= 30
-    ? theme.palette.error.main
-    : secondsLeft != null && secondsLeft <= 120
-      ? theme.palette.warning.main
-      : theme.palette.success.main;
+  const timerColor = deriveTimerColor(secondsLeft, theme);
+  const badgeColor = isExpired ? theme.palette.error.main : isActive ? timerColor : theme.palette.success.main;
+  const badgeLabel = isExpired ? 'expired' : isActive ? 'awaiting confirmation' : 'confirmed';
 
-  const badgeColor = isExpired
-    ? theme.palette.error.main
-    : isActive
-      ? timerColor
-      : theme.palette.success.main;
-
-  const badgeLabel = isExpired
-    ? 'expired'
-    : isActive
-      ? 'awaiting confirmation'
-      : 'confirmed';
-
-  const totalSeconds = expiresAt ? 300 : 0; // 5 min
+  const totalSeconds = expiresAt ? CONFIRMATION_TTL_SECONDS : 0;
   const progressPct = secondsLeft != null && totalSeconds > 0
     ? (secondsLeft / totalSeconds) * 100
     : 100;

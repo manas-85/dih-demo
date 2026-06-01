@@ -18,6 +18,7 @@ import type {
   ToolResultEventData,
 } from '../../types/orchestrator';
 
+/** Props for the tool execution card displaying tool names, arguments, and JSON results. */
 interface ToolCallCardProps {
   toolCalls: ToolCallEventData[];
   toolResults: ToolResultEventData[];

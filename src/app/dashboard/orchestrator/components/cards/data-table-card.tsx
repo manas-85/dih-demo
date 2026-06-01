@@ -17,6 +17,7 @@ import {
 import type { TableColumn } from '../../types/orchestrator';
 import { cardWrapperSx, tableHeaderCellSx } from '../shared/shared-styles';
 
+/** Props for the flat data table card rendered from SSE `table` events or legacy API responses. */
 interface DataTableCardProps {
   title: string;
   columns: TableColumn[];

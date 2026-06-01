@@ -25,6 +25,7 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ExecutionMode } from '../../types/orchestrator';
 import { ATTACH_LIMIT_MESSAGE, getFileTypeMeta, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { FileIcon } from '@/components/file-icon';
+import { MODE_LABEL_VISIBILITY_MS } from '../../constants';
 
 
 /** MIME types the orchestrator accepts in Phase 1. */
@@ -288,7 +289,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
     onExecutionModeChange(executionMode === 'orchestrate' ? 'copilot' : 'orchestrate');
     setShowModeLabel(true);
     if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
-    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), 3000);
+    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), MODE_LABEL_VISIBILITY_MS);
   }, [executionMode, executionModeLocked, onExecutionModeChange]);
 
   const submitBlockedByUploads = (pendingUploadCount ?? 0) > 0;
