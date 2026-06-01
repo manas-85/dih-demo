@@ -416,7 +416,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             Multi-line: input takes full width, buttons drop to an absolute
             bottom bar. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-          {onAttachFiles && !isMultiLine && (
+          {/* {onAttachFiles && !isMultiLine && (
             <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
               <span>
               <IconButton
@@ -441,7 +441,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
               </IconButton>
               </span>
             </Tooltip>
-          )}
+          )} */}
 
           <InputBase
             autoFocus
