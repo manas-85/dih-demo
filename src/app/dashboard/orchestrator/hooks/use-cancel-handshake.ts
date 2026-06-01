@@ -41,6 +41,7 @@ export function useCancelHandshake(
   setIsStreaming: (v: boolean) => void,
   onInterruptBubble: () => void,
   onForceAbort: () => void,
+  activeRunIdRef?: React.RefObject<string | null>,
 ): UseCancelHandshakeReturn {
   const [isCancelling, setIsCancelling] = useState(false);
   const isCancellingRef = useRef(false);
@@ -81,7 +82,7 @@ export function useCancelHandshake(
         try {
           const { token } = useAuthStore.getState();
           if (!token) return;
-          await orchestratorApi.cancelBatch(convId, token);
+          await orchestratorApi.cancelBatch(convId, token, activeRunIdRef?.current);
         } catch (err) {
           console.warn('[orchestrator] cancel request failed:', err);
         }

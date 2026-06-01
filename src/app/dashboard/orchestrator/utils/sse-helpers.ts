@@ -22,6 +22,7 @@ import type {
 
 /** All valid SSE event type strings, derived from the SSEEventType union. */
 export const SSE_EVENT_TYPES = [
+  'run_started',
   'token', 'thinking', 'tool_call', 'tool_result', 'component', 'status',
   'confirmation', 'disambiguation', 'progress', 'result_card',
   'form_data', 'field_info', 'error', 'token_refresh',
