@@ -130,6 +130,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
   const hasError = !!message.error;
   const hasToolCalls = !!message.toolCalls && message.toolCalls.length > 0;
   const hasToolResults = !!message.toolResults && message.toolResults.length > 0;
+  const hasPairedToolResults = hasToolCalls && hasToolResults;
   const hasStatus = message.isStreaming && !isInterrupted && !!message.status;
   // The streaming cursor (blinking caret in the markdown body) is purely
   // cosmetic; freeze it on interrupt so the partial text reads as "final".
@@ -152,6 +153,32 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
     () => ({ sendQuery: onFormSubmit, setInputValue: onSetInputValue, executionMode }),
     [onFormSubmit, onSetInputValue, executionMode],
   );
+  const hasThinkingSurface =
+    hasThinking && (message.isStreaming || hasContent || hasBlocks || hasPairedToolResults);
+  const hasResponseBubble = hasContent || hasBlocks || hasThinkingSurface || hasPairedToolResults;
+  const hasInitialLoading =
+    !hasContent
+    && !hasBlocks
+    && !hasThinking
+    && !hasStatus
+    && !hasProgress
+    && !hasToolCalls
+    && message.isStreaming
+    && !isInterrupted;
+  const hasVisibleSurface =
+    hasResponseBubble
+    || hasProgress
+    || hasFieldInfo
+    || hasFormData
+    || hasStatus
+    || hasInitialLoading
+    || (isInterrupted && !hasError)
+    || hasError
+    || hasConfirmation
+    || hasResultCard
+    || hasDisambiguation;
+
+  if (!hasVisibleSurface) return null;
 
   return (
     <ChatActionProvider value={chatActionValue}>
@@ -202,7 +229,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
         )}
 
         {/* Response bubble — thinking + text + tool calls all inside */}
-        {(hasContent || hasBlocks || hasToolResults || hasThinking) && (
+        {hasResponseBubble && (
           <Box
             sx={{
               mt: hasProgress ? 1.5 : 0,
@@ -251,7 +278,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             {inlineExtra}
 
             {/* Thinking (collapsible, under text) — tool results nested inside */}
-            {hasThinking && (
+            {hasThinkingSurface && (
               <ThinkingIndicator
                 content={message.thinking!}
                 theme={theme}
@@ -259,7 +286,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
                 executionMode={executionMode}
                 isStreaming={message.isStreaming}
               >
-                {hasToolCalls && !isThinkingLive && (
+                {hasPairedToolResults && !isThinkingLive && (
                   <ToolCallCard
                     toolCalls={message.toolCalls!}
                     toolResults={message.toolResults || []}
@@ -272,7 +299,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             )}
 
             {/* Tool calls without thinking — standalone fallback */}
-            {hasToolCalls && !hasThinking && !isThinkingLive && (
+            {hasPairedToolResults && !hasThinking && !isThinkingLive && (
               <ToolCallCard
                 toolCalls={message.toolCalls!}
                 toolResults={message.toolResults || []}
@@ -305,7 +332,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
 
         {/* Initial loading state — suppressed once interrupted so the user
             doesn't see "Processing..." linger after they hit Stop. */}
-        {!hasContent && !hasBlocks && !hasThinking && !hasStatus && !hasProgress && !hasToolCalls && message.isStreaming && !isInterrupted && (
+        {hasInitialLoading && (
           <ThinkingIndicator
             content="Processing..."
             theme={theme}
