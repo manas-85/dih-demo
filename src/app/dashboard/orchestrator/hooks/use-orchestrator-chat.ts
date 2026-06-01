@@ -200,22 +200,28 @@ function convertHistoryEntries(entries: HistoryMessageEntry[]): ChatMessage[] {
       }
       case 'assistant_message': {
         const mid = entry.message_id ?? null;
+        const rawContent = entry.content ?? '';
+        const stopped = rawContent === '[Stopped]';
+        const content = stopped ? '' : rawContent;
         if (mid && mid === groupMid && bubble) {
-          bubble.content = entry.content ?? '';
+          bubble.content = content;
           bubble.truncated = entry.truncated || bubble.truncated;
+          if (stopped) bubble.interrupted = true;
         } else if (bubble && bubble.role === 'assistant' && !bubble.content && bubble.toolCalls?.length) {
           groupMid = mid;
-          bubble.content = entry.content ?? '';
+          bubble.content = content;
           bubble.truncated = entry.truncated || bubble.truncated;
+          if (stopped) bubble.interrupted = true;
         } else {
           flush();
           groupMid = mid;
           bubble = {
             id: generateId(),
             role: 'assistant',
-            content: entry.content ?? '',
+            content,
             timestamp: new Date(),
             truncated: entry.truncated,
+            ...(stopped && { interrupted: true }),
           };
         }
         break;
@@ -342,6 +348,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   const cancelHandshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isCancellingRef = useRef(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   // ---- Message queue (FIFO) -------------------------------------------------
   const MAX_QUEUED_MESSAGES = 3;
@@ -591,23 +598,22 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           const data = evt.data as AssistantMessageEventData;
           const mid = data.message_id ?? null;
           const group = replayGroupRef.current;
+          const stopped = data.content === '[Stopped]';
+          const content = stopped ? '' : data.content;
 
           if (mid && group.messageId === mid && group.bubbleId) {
             const targetId = group.bubbleId;
             setMessages((prev) => prev.map((m) =>
-              m.id === targetId ? { ...m, content: data.content, truncated: data.truncated || m.truncated } : m,
+              m.id === targetId ? { ...m, content, truncated: data.truncated || m.truncated, ...(stopped && { interrupted: true }) } : m,
             ));
           } else {
             setMessages((prev) => {
               const lastMsg = prev[prev.length - 1];
-              // If the previous bubble is a tool-only assistant bubble (has
-              // tool calls but no text), merge the text into it so the visual
-              // matches live chat where everything streams into one bubble.
               if (lastMsg?.role === 'assistant' && !lastMsg.content && lastMsg.toolCalls?.length) {
                 replayGroupRef.current = { bubbleId: lastMsg.id, messageId: mid };
                 return prev.map((m) =>
                   m.id === lastMsg.id
-                    ? { ...m, content: data.content, truncated: data.truncated || m.truncated }
+                    ? { ...m, content, truncated: data.truncated || m.truncated, ...(stopped && { interrupted: true }) }
                     : m,
                 );
               }
@@ -616,9 +622,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
               return [...prev, {
                 id,
                 role: 'assistant' as const,
-                content: data.content,
+                content,
                 timestamp: new Date(),
                 truncated: data.truncated,
+                ...(stopped && { interrupted: true }),
               }];
             });
           }
@@ -680,6 +687,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
               cancelHandshakeTimerRef.current = null;
             }
             isCancellingRef.current = false;
+            setIsCancelling(false);
           }
           updateAssistant((msg) => ({
             ...msg,
@@ -944,6 +952,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       return;
     }
     isCancellingRef.current = true;
+    setIsCancelling(true);
 
     const convId = conversationIdRef.current;
 
@@ -978,6 +987,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     const forceAbort = () => {
       cancelHandshakeTimerRef.current = null;
       isCancellingRef.current = false;
+      setIsCancelling(false);
       console.warn(
         '[orchestrator] cancel handshake timed out — force-aborting local stream',
       );
@@ -1191,6 +1201,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       cancelHandshakeTimerRef.current = null;
     }
     isCancellingRef.current = false;
+    setIsCancelling(false);
     conversationIdRef.current = null;
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
@@ -1347,6 +1358,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       cancelHandshakeTimerRef.current = null;
     }
     isCancellingRef.current = false;
+    setIsCancelling(false);
     requiresConfirmationRef.current = false;
     hasDisambiguationRef.current = false;
     unclearAttemptsRef.current = 0;
@@ -1386,6 +1398,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     clearQueue,
     sendMessage,
     stopStreaming,
+    isCancelling,
     confirmAction,
     declineAction,
     confirmPlan,

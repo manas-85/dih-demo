@@ -167,6 +167,8 @@ interface PromptInputProps {
   onSubmit: (text: string) => void;
   onStop: () => void;
   isStreaming: boolean;
+  /** True while waiting for the backend cancel handshake to complete. */
+  isCancelling?: boolean;
   disabled?: boolean;
   theme: Theme;
   /** Current execution mode — hides the toggle if omitted. */
@@ -193,6 +195,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
   onSubmit,
   onStop,
   isStreaming,
+  isCancelling,
   disabled,
   theme,
   executionMode,
@@ -570,29 +573,38 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
             )}
 
             {isStreaming && !value.trim() ? (
-              <IconButton
-                onClick={onStop}
-                size="small"
-                sx={{
-                  width: 36,
-                  height: 36,
-                  p: 0,
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 2,
-                  background: modePalette.main,
-                  color: '#fff',
-                  '&:hover': { background: modePalette.dark },
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <FontAwesomeIcon
-                  icon={faStop as IconProp}
-                  style={{ fontSize: 18, lineHeight: 1, display: 'block' }}
-                />
-              </IconButton>
+              <Tooltip title={isCancelling ? 'Stopping…' : 'Stop'} placement="top">
+                <span>
+                  <IconButton
+                    onClick={onStop}
+                    disabled={isCancelling}
+                    size="small"
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      p: 0,
+                      flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 2,
+                      background: isCancelling ? alpha(modePalette.main, 0.5) : modePalette.main,
+                      color: '#fff',
+                      '&:hover': { background: isCancelling ? undefined : modePalette.dark },
+                      transition: 'all 0.2s ease',
+                    }}
+                  >
+                    {isCancelling ? (
+                      <CircularProgress size={16} thickness={5} sx={{ color: '#fff' }} />
+                    ) : (
+                      <FontAwesomeIcon
+                        icon={faStop as IconProp}
+                        style={{ fontSize: 18, lineHeight: 1, display: 'block' }}
+                      />
+                    )}
+                  </IconButton>
+                </span>
+              </Tooltip>
             ) : (
               <IconButton
                 onClick={handleSubmit}
@@ -753,28 +765,37 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
             )}
 
             {isStreaming && !value.trim() ? (
-              <IconButton
-                onClick={onStop}
-                size="small"
-                sx={{
-                  width: 36,
-                  height: 36,
-                  p: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 2,
-                  background: modePalette.main,
-                  color: '#fff',
-                  '&:hover': { background: modePalette.dark },
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <FontAwesomeIcon
-                  icon={faStop as IconProp}
-                  style={{ fontSize: 18, lineHeight: 1, display: 'block' }}
-                />
-              </IconButton>
+              <Tooltip title={isCancelling ? 'Stopping…' : 'Stop'} placement="top">
+                <span>
+                  <IconButton
+                    onClick={onStop}
+                    disabled={isCancelling}
+                    size="small"
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      p: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 2,
+                      background: isCancelling ? alpha(modePalette.main, 0.5) : modePalette.main,
+                      color: '#fff',
+                      '&:hover': { background: isCancelling ? undefined : modePalette.dark },
+                      transition: 'all 0.2s ease',
+                    }}
+                  >
+                    {isCancelling ? (
+                      <CircularProgress size={16} thickness={5} sx={{ color: '#fff' }} />
+                    ) : (
+                      <FontAwesomeIcon
+                        icon={faStop as IconProp}
+                        style={{ fontSize: 18, lineHeight: 1, display: 'block' }}
+                      />
+                    )}
+                  </IconButton>
+                </span>
+              </Tooltip>
             ) : (
               <IconButton
                 onClick={handleSubmit}

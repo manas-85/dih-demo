@@ -170,7 +170,7 @@ export interface ToolResultEventData {
   content: string;
 }
 
-export type StatusState = 'calling_tool' | 'executing_tool' | 'awaiting_confirmation' | 'executing_command';
+export type StatusState = 'calling_tool' | 'executing_tool' | 'awaiting_confirmation' | 'executing_command' | 'cancelling';
 
 export interface StatusEventData {
   state: StatusState;

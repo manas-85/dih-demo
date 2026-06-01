@@ -14,6 +14,7 @@ const STATE_LABELS: Record<string, string> = {
   executing_tool: 'Executing tool',
   awaiting_confirmation: 'Awaiting confirmation',
   executing_command: 'Executing confirmed action',
+  cancelling: 'Stopping',
 };
 
 interface StatusIndicatorProps {
