@@ -36,11 +36,12 @@ import UserBubble from './user-bubble';
 import AssistantBubble from './assistant-bubble';
 import ChatToolbar from './chat-toolbar';
 import OrchestratorSidePanel, { type PanelTab } from '../panels/orchestrator-side-panel';
+import { useAutoScroll } from '../../hooks/use-auto-scroll';
 import AllChatsView from '../panels/all-chats-view';
+import { ExecutionModeProvider } from './execution-mode-context';
+import { SIDE_PANEL_WIDTH, HISTORY_INVALIDATION_DELAY_MS } from '../../constants';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
-
-export const SIDE_PANEL_WIDTH = 340;
 
 // ---------------------------------------------------------------------------
 // Static sx constants — extracted to module scope to avoid re-creation on
@@ -497,7 +498,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     if (!conversationId) return;
     if (lastRefetchedIdRef.current === conversationId && historyQuery.dataUpdatedAt > 0) return;
     lastRefetchedIdRef.current = conversationId;
-    const t = setTimeout(() => invalidateHistory(), 800);
+    const t = setTimeout(() => invalidateHistory(), HISTORY_INVALIDATION_DELAY_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, isStreaming, showHistory]);
@@ -530,100 +531,21 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   // ---- Auto-scroll --------------------------------------------------------
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const promptInputRef = useRef<PromptInputHandle>(null);
   const inputHistoryRef = useRef<string[]>([]);
-  const userScrolledRef = useRef(false);
-  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scrollBtnRef = useRef<HTMLDivElement>(null);
-  const scrollRafRef = useRef<number | null>(null);
-  const prevScrolledUpRef = useRef(false);
-  /** Tracks the previous message count so we can preserve scroll position after prepending older messages. */
-  const prevMessageCountRef = useRef(0);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const prevCount = prevMessageCountRef.current;
-    const currentCount = messages.length;
-    prevMessageCountRef.current = currentCount;
-
-    if (currentCount > prevCount && prevCount > 0 && el.scrollTop < 50) {
-      // Older messages were prepended — preserve scroll position.
-      const prevHeight = el.scrollHeight;
-      requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight - prevHeight;
-      });
-    } else if (!userScrolledRef.current) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages]);
-
-  const fetchOlderRef = useRef(fetchOlderMessages);
-  fetchOlderRef.current = fetchOlderMessages;
-  const hasOlderRef = useRef(hasOlderMessages);
-  hasOlderRef.current = hasOlderMessages;
-  const isLoadingOlderRef = useRef(isLoadingOlder);
-  isLoadingOlderRef.current = isLoadingOlder;
-
-  const handleScroll = useCallback(() => {
-    if (scrollRafRef.current) return;
-    scrollRafRef.current = requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      const el = containerRef.current;
-      if (!el) return;
-
-      // Load older messages when scrolled near the top
-      if (el.scrollTop < 100 && hasOlderRef.current && !isLoadingOlderRef.current) {
-        fetchOlderRef.current();
-      }
-
-      const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-      const scrolledUp = gap > 100;
-      userScrolledRef.current = scrolledUp;
-      if (scrolledUp !== prevScrolledUpRef.current) {
-        prevScrolledUpRef.current = scrolledUp;
-        const btn = scrollBtnRef.current;
-        if (btn) {
-          btn.style.opacity = scrolledUp ? '1' : '0';
-          btn.style.pointerEvents = scrolledUp ? 'auto' : 'none';
-          btn.style.transform = scrolledUp
-            ? 'translate(-50%, -8px)'
-            : 'translate(-50%, 4px)';
-        }
-      }
-      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-      if (userScrolledRef.current) {
-        scrollTimeoutRef.current = setTimeout(() => {
-          userScrolledRef.current = false;
-        }, 10_000);
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
-      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-    };
-  }, []);
-
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    userScrolledRef.current = false;
-    prevScrolledUpRef.current = false;
-    const btn = scrollBtnRef.current;
-    if (btn) {
-      btn.style.opacity = '0';
-      btn.style.pointerEvents = 'none';
-      btn.style.transform = 'translate(-50%, 4px)';
-    }
-  }, []);
+  const {
+    containerRef,
+    messagesEndRef,
+    scrollBtnRef,
+    handleScroll,
+    scrollToBottom,
+    resetUserScrolled,
+  } = useAutoScroll(messages, fetchOlderMessages, hasOlderMessages, isLoadingOlder);
 
   const handleSubmit = useCallback(
     (text: string, actionValue?: string) => {
-      userScrolledRef.current = false;
+      resetUserScrolled();
       inputHistoryRef.current.push(text);
       // Snapshot parsed attachments and clear local state. The orchestrator
       // backend will hydrate them into the HumanMessage; from turn 2 onward
@@ -749,7 +671,14 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   //  Render
   // ========================================================================
 
+  const executionModeCtx = useMemo(() => ({
+    executionMode,
+    setExecutionMode,
+    locked: isStreaming,
+  }), [executionMode, setExecutionMode, isStreaming]);
+
   return (
+    <ExecutionModeProvider value={executionModeCtx}>
     <Box
       sx={{
         display: 'flex',
@@ -1355,6 +1284,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         </DialogActions>
       </Dialog>
     </Box>
+    </ExecutionModeProvider>
   );
 };
 
