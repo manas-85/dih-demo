@@ -182,12 +182,12 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
 
   return (
     <ChatActionProvider value={chatActionValue}>
-      <Box sx={{ display: 'flex', mb: 2.5, gap: 1.25 }}>
+      <Box sx={{ display: 'flex', mb: 2.5, gap: { xs: 0.75, sm: 1.25 } }}>
         {/* Avatar — switches color (and icon) with the execution mode. */}
         <Box
           sx={{
-            width: 36,
-            height: 36,
+            width: { xs: 28, sm: 36 },
+            height: { xs: 28, sm: 36 },
             borderRadius: '50%',
             flexShrink: 0,
             mt: 0.5,
@@ -195,7 +195,6 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             alignItems: 'center',
             justifyContent: 'center',
             lineHeight: 0,
-            // background: alpha(avatarPalette.main, 0.2),
             color: theme.palette.mode === 'dark' ? '#fff' : avatarPalette.main,
             transition: 'background 0.2s ease, color 0.2s ease',
             '@keyframes spin360': {
@@ -204,8 +203,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             },
             '& > svg': {
               display: 'block',
-              width: 24,
-              height: 24,
+              width: { xs: 20, sm: 24 },
+              height: { xs: 20, sm: 24 },
             },
           }}
         >
@@ -218,7 +217,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           />
         </Box>
 
-        <Box sx={{ maxWidth: '85%', minWidth: 0, flex: 1 }}>
+        <Box sx={{ maxWidth: { xs: '95%', sm: '90%', md: '85%' }, minWidth: 0, flex: 1 }}>
         {/* Progress card first */}
         {hasProgress && (
           <ProgressCard

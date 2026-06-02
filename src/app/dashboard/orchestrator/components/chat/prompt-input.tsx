@@ -391,11 +391,11 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
     <Box
       sx={{
         position: 'relative',
-        p: 1.5,
-        pb: expanded ? '60px' : 1.5,
+        p: { xs: 1, sm: 1.5 },
+        pb: expanded ? '60px' : { xs: 1, sm: 1.5 },
         minHeight: expanded ? 140 : 0,
-        borderRadius: 3,
-        maxWidth: '85%',
+        borderRadius: { xs: 2.5, sm: 3 },
+        maxWidth: { xs: '100%', sm: '90%', md: '85%' },
         mx: 'auto',
         border: `1px solid ${idleBorder}`,
         background: theme.palette.background.paper,

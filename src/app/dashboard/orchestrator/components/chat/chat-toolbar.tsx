@@ -143,14 +143,14 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        py: 2,
+        py: { xs: 1, sm: 1.5, md: 2 },
         flexShrink: 0,
+        gap: 0.5,
+        minHeight: { xs: 44, sm: 52 },
       }}
     >
-      {/* Left slot: execution-mode chip (Copilot / Orchestrate) and/or
-          quota chip. The execution-mode chip lives here when the caller wants
-          it on the toolbar instead of inside the prompt input. */}
-      <Stack direction="row" gap={1.5} alignItems="center">
+      {/* Left slot: execution-mode chip and/or quota chip */}
+      <Stack direction="row" gap={{ xs: 0.75, sm: 1.5 }} alignItems="center" sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
         {showExecutionToggle && (
           <Tooltip
             title={
@@ -179,7 +179,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
               sx={{
                 height: 32,
                 px: 0.5,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
                 cursor: executionModeLocked ? 'not-allowed' : 'pointer',
                 opacity: executionModeLocked ? 0.6 : 1,
@@ -228,7 +228,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                   color: 'text.primary',
                   width: titleWidth ?? 'auto',
                   minWidth: 60,
-                  maxWidth: 280,
+                  maxWidth: { xs: 140, sm: 180, md: 280 },
                   '& input': {
                     p: 0,
                     height: 'auto',
@@ -244,7 +244,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                   fontSize: 14,
                   fontWeight: 600,
                   color: 'text.primary',
-                  maxWidth: 280,
+                  maxWidth: { xs: 140, sm: 180, md: 280 },
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -308,7 +308,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
       </Stack>
 
       {/* Actions */}
-      <Stack direction="row" gap={1} alignItems="center">
+      <Stack direction="row" gap={{ xs: 0.5, sm: 1 }} alignItems="center" flexShrink={0}>
         {onReset && (
           <Tooltip title={resetTooltip}>
             <IconButton size="small" onClick={onReset} sx={iconButtonSx}>

@@ -19,13 +19,15 @@ import NavInfoUsers from '@/sections/dashboard/users/create-user/nav-info';
 import WorkstreamLayout from './components/workstream/workstream-layout';
 import { DomainConfigProvider } from './domains/context';
 import { fieldforceDomainConfig } from './domains/fieldforce';
+import { useResponsiveLayout } from './hooks/use-responsive-layout';
 
 function OrchestratorContent() {
   const theme = useTheme();
   const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+  const { setComponent, clearComponent } = useUI<UiContextType>();
   const searchParams = useSearchParams();
   const { page } = fieldforceDomainConfig;
+  const responsive = useResponsiveLayout();
 
   const matchedRule = useMemo(
     () =>
@@ -37,6 +39,15 @@ function OrchestratorContent() {
 
   useEffect(() => {
     if (!isMounted()) return;
+
+    // On smaller screens (below lg) the navComponent renders as a separate
+    // row below the icon bar, consuming vertical space that causes a double
+    // scroll. The orchestrator has its own ChatToolbar, so we explicitly
+    // clear the NavInfo on those viewports.
+    if (responsive.isBelowLg) {
+      clearComponent();
+      return;
+    }
 
     if (matchedRule) {
       setComponent(
@@ -86,7 +97,7 @@ function OrchestratorContent() {
         />,
       );
     }
-  }, [isMounted, setComponent, matchedRule]);
+  }, [isMounted, setComponent, clearComponent, matchedRule, responsive.isBelowLg]);
 
   return (
     <DomainConfigProvider config={fieldforceDomainConfig}>
@@ -95,7 +106,12 @@ function OrchestratorContent() {
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          height: 'calc(100vh - 74px)',
+          height: {
+            xs: 'calc(100dvh - 49px)',
+            sm: 'calc(100dvh - 73px)',
+            lg: 'calc(100dvh - 73px)',
+          },
+          overflow: 'hidden',
           width: '100%',
         }}
       >

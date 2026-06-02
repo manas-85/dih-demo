@@ -3,10 +3,11 @@ import type { SxProps } from '@mui/system';
 
 export const cardWrapperSx = (theme: Theme): SxProps<Theme> => ({
   mt: 1.5,
-  borderRadius: 2.5,
+  borderRadius: { xs: 2, sm: 2.5 },
   border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
   overflow: 'hidden',
   background: theme.palette.background.paper,
+  maxWidth: '100%',
 });
 
 export const tableHeaderCellSx = (theme: Theme): SxProps<Theme> => ({

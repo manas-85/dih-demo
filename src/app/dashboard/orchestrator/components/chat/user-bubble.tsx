@@ -32,13 +32,13 @@ const UserBubble: React.FC<UserBubbleProps> = ({
     <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2.5 }}>
       <Box
         sx={{
-          maxWidth: '70%',
-          px: 2,
+          maxWidth: { xs: '90%', sm: '80%', md: '70%' },
+          px: { xs: 1.5, sm: 2 },
           py: 1.25,
           borderRadius: '16px 16px 4px 16px',
           background: palette.main,
           color: palette.contrastText,
-          fontSize: 16,
+          fontSize: { xs: 14, sm: 16 },
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',
           transition: 'background 0.2s ease',

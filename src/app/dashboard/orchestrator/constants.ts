@@ -54,8 +54,14 @@ export const CONFIRMATION_TTL_SECONDS = 300;
 
 // ── Layout dimensions ────────────────────────────────────────────────
 
-/** Side panel width in pixels. */
+/** Side panel width in pixels (desktop). */
 export const SIDE_PANEL_WIDTH = 340;
+
+/** Side panel width for medium screens (tablets). */
+export const SIDE_PANEL_WIDTH_MD = 300;
+
+/** Side panel width for small screens (large phones). */
+export const SIDE_PANEL_WIDTH_SM = 280;
 
 /** DataGrid row height in pixels. */
 export const GRID_ROW_HEIGHT = 52;

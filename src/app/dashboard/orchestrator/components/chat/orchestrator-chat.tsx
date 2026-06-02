@@ -13,7 +13,6 @@ import {
   Skeleton,
   alpha,
   useTheme,
-  useMediaQuery,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -39,8 +38,9 @@ import OrchestratorSidePanel, { type PanelTab } from '../panels/orchestrator-sid
 import { useAutoScroll } from '../../hooks/use-auto-scroll';
 import AllChatsView from '../panels/all-chats-view';
 import { ExecutionModeProvider } from './execution-mode-context';
-import { SIDE_PANEL_WIDTH, HISTORY_INVALIDATION_DELAY_MS } from '../../constants';
+import { HISTORY_INVALIDATION_DELAY_MS } from '../../constants';
 import { preloadDynamicComponents } from '../dynamic/registry';
+import { useResponsiveLayout } from '../../hooks/use-responsive-layout';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
 
@@ -63,15 +63,16 @@ const scrollBtnWrapperSx = {
 
 const planActionBarSx = {
   mb: 1,
-  px: 1.5,
+  px: { xs: 1, sm: 1.5 },
   py: 1,
-  maxWidth: '85%',
+  maxWidth: { xs: '100%', sm: '90%', md: '85%' },
   mx: 'auto',
   borderRadius: 2,
   display: 'flex',
-  alignItems: 'center',
+  alignItems: { xs: 'flex-start', sm: 'center' },
+  flexDirection: { xs: 'column', sm: 'row' },
   justifyContent: 'space-between',
-  gap: 1.5,
+  gap: { xs: 1, sm: 1.5 },
 } as const;
 
 const queuedMessageOuterSx = {
@@ -295,7 +296,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   onConversationLoad,
 }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const responsive = useResponsiveLayout();
   const { disambiguation: disambigConfig } = useDomainConfig();
 
   // ---- Chat hook ----------------------------------------------------------
@@ -538,6 +539,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     async (threadId: string) => {
       setReplayingThreadId(threadId);
       setShowAllChats(false);
+      if (responsive.sidePanelBehavior === 'drawer') closeContextPanel();
       onConversationLoad?.();
       await preloadDynamicComponents();
       try {
@@ -551,7 +553,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         });
       }
     },
-    [replayConversation, onConversationLoad, resetUserScrolled, containerRef],
+    [replayConversation, onConversationLoad, resetUserScrolled, containerRef, responsive.sidePanelBehavior, closeContextPanel],
   );
 
   const handleSubmit = useCallback(
@@ -709,7 +711,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           display: 'flex',
           flexDirection: 'column',
           minWidth: 0,
-          px: isMobile ? 1.5 : 3,
+          px: responsive.chatPadding,
         }}
       >
         {/* Toolbar — caller-supplied slot takes precedence over the default
@@ -768,7 +770,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             <ChatLanding
               onSubmit={handleSubmit}
               theme={theme}
-              isMobile={isMobile}
               headline={landingHeadline}
               suggestions={landingSuggestions}
               executionMode={hideExecutionModeToggle ? undefined : executionMode}
@@ -808,7 +809,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 '&::-webkit-scrollbar-track': { background: 'transparent' },
               }}
             >
-              <Box sx={{ maxWidth: '80%', mx: 'auto' }}>
+              <Box sx={{ maxWidth: responsive.messageMaxWidth, mx: 'auto' }}>
                 {/* Older messages skeleton loader */}
                 {isLoadingOlder && (
                   <Box sx={{ pb: 2 }}>
@@ -926,7 +927,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                       >
                         <Box
                           sx={{
-                            maxWidth: '70%',
+                            maxWidth: { xs: '90%', sm: '80%', md: '70%' },
                             px: 2,
                             py: 1.25,
                             borderRadius: '16px 16px 4px 16px',
@@ -1113,8 +1114,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         )}
       </Box>
 
-      {/* Page-wide drag-drop overlay — same UX as AI-suites. Drop a file
-          anywhere on the orchestrator surface to attach it to the chat. */}
+      {/* Page-wide drag-drop overlay — drop a file anywhere to attach. */}
       <FileDropOverlay
         onFiles={addFiles}
         accept={ORCHESTRATOR_ACCEPT}
@@ -1123,39 +1123,72 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         rejectMessage={attachLimitReached ? ATTACH_LIMIT_MESSAGE : undefined}
       />
 
-      {/* Orchestrator context panel — generic container. Toggled by the
-          toolbar's sidebar button (or externally via contextPanelOpen prop).
-          Callers inject their domain UI via `contextPanelExtra`. */}
-      {/* Unified side panel — Chat (history) and Context (plan) tabs */}
+      {/* Side panel — single render, CSS-driven responsive positioning.
+          Below lg: fixed overlay from the right with backdrop.
+          At lg+: inline flex sibling. */}
       {showContextPanel && (
-        <OrchestratorSidePanel
-          open={panelOpen}
-          theme={theme}
-          todos={todos}
-          title={contextPanelTitle}
-          width={SIDE_PANEL_WIDTH}
-          extraContent={contextPanelExtra}
-          extraContentTitle={contextPanelExtraTitle}
-          hideTodoSection={hideContextPanelTodos}
-          onClearFailed={hasFailed ? handleClearFailed : undefined}
-          isClearingFailed={isClearingFailed}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          hideChatTab={!showHistory}
-          disableContextTab={messages.length === 0}
-          conversations={historyConversations}
-          activeThreadId={showAllChats ? null : conversationId}
-          isLoadingConversations={historyQuery.isLoading}
-          isOpeningThreadId={replayingThreadId}
-          conversationsError={historyQuery.error instanceof Error ? historyQuery.error : null}
-          onNewChat={handleNewChatFromAllChats}
-          onAllChats={handleOpenAllChats}
-          isAllChatsActive={showAllChats}
-          onDeleteConversation={deleteConversation}
-          onRenameConversation={handleOpenRenameDialogForThread}
-          onStarConversation={handleStarConversation}
-          onConversationClick={handleConversationClick}
-        />
+        <>
+          <Box
+            onClick={closeContextPanel}
+            sx={{
+              display: panelOpen ? { xs: 'block', lg: 'none' } : 'none',
+              position: 'fixed',
+              inset: 0,
+              zIndex: theme.zIndex.drawer - 1,
+              bgcolor: 'rgba(0,0,0,0.4)',
+            }}
+          />
+          <Box
+            sx={{
+              position: { xs: 'fixed', lg: 'relative' },
+              right: { xs: 0, lg: 'auto' },
+              top: { xs: 0, lg: 'auto' },
+              height: { xs: '100dvh', lg: '100%' },
+              zIndex: { xs: theme.zIndex.drawer, lg: 0 },
+              width: panelOpen ? { xs: '85vw', sm: 320, lg: responsive.sidePanelWidth } : 0,
+              maxWidth: { xs: '100vw', lg: responsive.sidePanelWidth },
+              flexShrink: 0,
+              overflow: 'hidden',
+              transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              borderLeft: panelOpen
+                ? { xs: 'none', lg: `1px solid ${theme.palette.divider}` }
+                : 'none',
+              bgcolor: 'background.paper',
+              boxShadow: panelOpen
+                ? { xs: '-4px 0 24px rgba(0,0,0,0.15)', lg: 'none' }
+                : 'none',
+            }}
+          >
+            <OrchestratorSidePanel
+              open
+              theme={theme}
+              todos={todos}
+              title={contextPanelTitle}
+              width="100%"
+              extraContent={contextPanelExtra}
+              extraContentTitle={contextPanelExtraTitle}
+              hideTodoSection={hideContextPanelTodos}
+              onClearFailed={hasFailed ? handleClearFailed : undefined}
+              isClearingFailed={isClearingFailed}
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              hideChatTab={!showHistory}
+              disableContextTab={messages.length === 0}
+              conversations={historyConversations}
+              activeThreadId={showAllChats ? null : conversationId}
+              isLoadingConversations={historyQuery.isLoading}
+              isOpeningThreadId={replayingThreadId}
+              conversationsError={historyQuery.error instanceof Error ? historyQuery.error : null}
+              onNewChat={handleNewChatFromAllChats}
+              onAllChats={handleOpenAllChats}
+              isAllChatsActive={showAllChats}
+              onDeleteConversation={deleteConversation}
+              onRenameConversation={handleOpenRenameDialogForThread}
+              onStarConversation={handleStarConversation}
+              onConversationClick={handleConversationClick}
+            />
+          </Box>
+        </>
       )}
 
       {/* Rename conversation dialog */}

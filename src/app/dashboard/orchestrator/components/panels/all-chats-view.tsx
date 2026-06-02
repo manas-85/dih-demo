@@ -138,13 +138,13 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
         flexDirection: 'column',
         flex: 1,
         minHeight: 0,
-        maxWidth: 720,
+        maxWidth: { xs: '100%', sm: 720 },
         mx: 'auto',
         width: '100%',
       }}
     >
       {/* Header */}
-      <Box sx={{ pt: 4, pb: 2, px: 2, flexShrink: 0 }}>
+      <Box sx={{ pt: { xs: 2, sm: 4 }, pb: { xs: 1.5, sm: 2 }, px: { xs: 1.5, sm: 2 }, flexShrink: 0 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between">
           <Typography sx={{ fontSize: 20, fontWeight: 700, color: 'text.primary' }}>
             Chats
