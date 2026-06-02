@@ -288,19 +288,19 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         justifyContent: 'center',
         flex: 1,
         px: chat.padding,
-        pb: 'clamp(32px, 5cqi, 64px)',
+        pb: 'clamp(32px, 5vw, 64px)',
       }}
     >
       {/* Headline — caller-supplied override, or default morphing carousel */}
       {headline ? (
-        <Box sx={{ mb: 'clamp(16px, 2.5cqi, 32px)', textAlign: 'center' }}>{headline}</Box>
+        <Box sx={{ mb: 'clamp(16px, 2.5vw, 32px)', textAlign: 'center' }}>{headline}</Box>
       ) : (
         <Stack
           direction="row"
           justifyContent="center"
           alignItems="center"
           gap={chat.gap}
-          sx={{ mb: 'clamp(16px, 2.5cqi, 32px)', flexWrap: 'nowrap', maxWidth: '100%', overflow: 'hidden' }}
+          sx={{ mb: 'clamp(16px, 2.5vw, 32px)', flexWrap: 'nowrap', maxWidth: '100%', overflow: 'hidden' }}
         >
           <Typography
             sx={{
@@ -374,7 +374,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
           width: '100%',
           maxWidth: chat.landingInputMax,
           p: fluid.space(8, 12),
-          pb: isMultiLine ? '60px' : 1.5,
+          ...(isMultiLine && { pb: '60px' }),
           borderRadius: 3,
           border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
           background: theme.palette.background.paper,
@@ -385,7 +385,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             borderColor: modePalette.main,
             boxShadow: `0 4px 24px ${alpha(modePalette.main, 0.10)}`,
           },
-          mb: 'clamp(16px, 2.5cqi, 32px)',
+          mb: 'clamp(16px, 2.5vw, 32px)',
         }}
       >
         {/* Hidden file input — opened by the + button. */}
@@ -450,34 +450,53 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             </Tooltip>
           )} */}
 
-          <InputBase
-            autoFocus
-            inputRef={textareaRef}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Describe your workflow"
-            multiline
-            maxRows={6}
-            sx={{
-              flex: 1,
-              fontSize: 16,
-              lineHeight: 1.6,
-              '& .MuiInputBase-input': {
-                p: '4px 8px',
-                '&::placeholder': { color: theme.palette.text.disabled, opacity: 1 },
-                '&::-webkit-scrollbar': { width: 6 },
-                '&::-webkit-scrollbar-thumb': {
-                  borderRadius: 3,
-                  background: alpha(theme.palette.text.primary, 0.2),
-                  '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+          <Box sx={{ flex: 1, minWidth: 0, position: 'relative' }}>
+            <InputBase
+              autoFocus
+              inputRef={textareaRef}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={handleKeyDown}
+              multiline
+              maxRows={value ? 6 : 1}
+              sx={{
+                width: '100%',
+                fontSize: 16,
+                lineHeight: 1.6,
+                '& .MuiInputBase-input': {
+                  p: '4px 8px',
+                  '&::-webkit-scrollbar': { width: 6 },
+                  '&::-webkit-scrollbar-thumb': {
+                    borderRadius: 3,
+                    background: alpha(theme.palette.text.primary, 0.2),
+                    '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+                  },
+                  '&::-webkit-scrollbar-track': { background: 'transparent' },
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
                 },
-                '&::-webkit-scrollbar-track': { background: 'transparent' },
-                scrollbarWidth: 'thin',
-                scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
-              },
-            }}
-          />
+              }}
+            />
+            {!value && (
+              <Typography
+                noWrap
+                component="span"
+                sx={{
+                  position: 'absolute',
+                  left: 8,
+                  right: 0,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  pointerEvents: 'none',
+                  color: theme.palette.text.disabled,
+                  fontSize: 16,
+                  lineHeight: 1.6,
+                }}
+              >
+                Describe your workflow
+              </Typography>
+            )}
+          </Box>
 
           {!isMultiLine && (
             <>
@@ -496,7 +515,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
                         icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
                         spin={isOrchestrate}
                         style={{
-                          fontSize: showModeLabel ? 12 : 20,
+                          fontSize: showModeLabel ? 14 : 20,
                           transition: 'font-size 0.25s ease',
                           animationDuration: '6s',
                         }}
