@@ -54,14 +54,8 @@ export const CONFIRMATION_TTL_SECONDS = 300;
 
 // ── Layout dimensions ────────────────────────────────────────────────
 
-/** Side panel width in pixels (desktop). */
+/** Side panel width in pixels (desktop inline mode). */
 export const SIDE_PANEL_WIDTH = 340;
-
-/** Side panel width for medium screens (tablets). */
-export const SIDE_PANEL_WIDTH_MD = 300;
-
-/** Side panel width for small screens (large phones). */
-export const SIDE_PANEL_WIDTH_SM = 280;
 
 /** DataGrid row height in pixels. */
 export const GRID_ROW_HEIGHT = 52;
@@ -74,12 +68,6 @@ export const GRID_HEADER_HEIGHT = 56;
 
 /** Maximum height for data grid components. */
 export const GRID_MAX_HEIGHT = 500;
-
-/** Carousel item height — small viewports. */
-export const CAROUSEL_ITEM_HEIGHT_SM = 30;
-
-/** Carousel item height — large viewports. */
-export const CAROUSEL_ITEM_HEIGHT_LG = 48;
 
 // ── Error messages ───────────────────────────────────────────────────
 

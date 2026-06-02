@@ -38,9 +38,11 @@ import OrchestratorSidePanel, { type PanelTab } from '../panels/orchestrator-sid
 import { useAutoScroll } from '../../hooks/use-auto-scroll';
 import AllChatsView from '../panels/all-chats-view';
 import { ExecutionModeProvider } from './execution-mode-context';
-import { HISTORY_INVALIDATION_DELAY_MS } from '../../constants';
+import { HISTORY_INVALIDATION_DELAY_MS, SIDE_PANEL_WIDTH } from '../../constants';
 import { preloadDynamicComponents } from '../dynamic/registry';
 import { useResponsiveLayout } from '../../hooks/use-responsive-layout';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
 
@@ -63,16 +65,15 @@ const scrollBtnWrapperSx = {
 
 const planActionBarSx = {
   mb: 1,
-  px: { xs: 1, sm: 1.5 },
-  py: 1,
-  maxWidth: { xs: '100%', sm: '90%', md: '85%' },
+  px: fluid.space(10, 16),
+  py: fluid.space(10, 12),
+  maxWidth: chat.chatInputMax,
   mx: 'auto',
-  borderRadius: 2,
+  borderRadius: fluid.size(10, 12),
   display: 'flex',
-  alignItems: { xs: 'flex-start', sm: 'center' },
-  flexDirection: { xs: 'column', sm: 'row' },
+  alignItems: 'center',
   justifyContent: 'space-between',
-  gap: { xs: 1, sm: 1.5 },
+  gap: chat.gap,
 } as const;
 
 const queuedMessageOuterSx = {
@@ -539,7 +540,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     async (threadId: string) => {
       setReplayingThreadId(threadId);
       setShowAllChats(false);
-      if (responsive.sidePanelBehavior === 'drawer') closeContextPanel();
+      if (responsive.isDrawerMode) closeContextPanel();
       onConversationLoad?.();
       await preloadDynamicComponents();
       try {
@@ -553,7 +554,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         });
       }
     },
-    [replayConversation, onConversationLoad, resetUserScrolled, containerRef, responsive.sidePanelBehavior, closeContextPanel],
+    [replayConversation, onConversationLoad, resetUserScrolled, containerRef, responsive.isDrawerMode, closeContextPanel],
   );
 
   const handleSubmit = useCallback(
@@ -711,7 +712,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           display: 'flex',
           flexDirection: 'column',
           minWidth: 0,
-          px: responsive.chatPadding,
+          containerType: 'inline-size',
+          px: chat.padding,
         }}
       >
         {/* Toolbar — caller-supplied slot takes precedence over the default
@@ -809,7 +811,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 '&::-webkit-scrollbar-track': { background: 'transparent' },
               }}
             >
-              <Box sx={{ maxWidth: responsive.messageMaxWidth, mx: 'auto' }}>
+              <Box sx={{ maxWidth: chat.messageMax, mx: 'auto' }}>
                 {/* Older messages skeleton loader */}
                 {isLoadingOlder && (
                   <Box sx={{ pb: 2 }}>
@@ -1040,47 +1042,69 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 <Box
                   sx={{
                     ...planActionBarSx,
-                    border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                    '@container (max-width: 600px)': {
+                      border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                      background: alpha(theme.palette.background.paper, 0.9),
+                      backdropFilter: 'blur(8px)',
+                      borderRadius: fluid.size(10, 12),
+                    },
                   }}
                 >
                   <Typography
                     variant="caption"
                     sx={{
-                      fontSize: 13,
+                      fontSize: fluid.font(12, 13),
                       fontWeight: 600,
                       color: theme.palette.text.secondary,
+                      whiteSpace: 'nowrap',
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                     }}
                   >
                     {planActionLabel}
                   </Typography>
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Box sx={{ display: 'flex', gap: 0.75, flexShrink: 0 }}>
                     <Button
-                      variant="text"
+                      variant="outlined"
+                      size="small"
                       disableElevation
                       disabled={isStreaming}
                       onClick={cancelPlan}
-                      startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />}
+                      startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />}
                       sx={{
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: 600,
                         textTransform: 'none',
                         borderRadius: 1.5,
+                        px: 1.5,
+                        borderColor: theme.palette.divider,
                         color: theme.palette.text.secondary,
+                        '&:hover': {
+                          borderColor: theme.palette.error.main,
+                          color: theme.palette.error.main,
+                          background: alpha(theme.palette.error.main, 0.06),
+                        },
                       }}
                     >
                       {contextPanelCancelLabel ?? 'Cancel'}
                     </Button>
                     <Button
-                      variant="outlined"
+                      variant="contained"
+                      size="small"
                       disableElevation
                       disabled={isStreaming}
                       onClick={confirmPlan}
-                      startIcon={<FontAwesomeIcon icon={faPlay} style={{ fontSize: 14 }} />}
+                      startIcon={<FontAwesomeIcon icon={faPlay} style={{ fontSize: 12 }} />}
                       sx={{
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: 600,
                         textTransform: 'none',
                         borderRadius: 1.5,
+                        px: 1.5,
+                        background: theme.palette.primary.main,
+                        color: theme.palette.primary.contrastText,
+                        '&:hover': { background: theme.palette.primary.dark },
                       }}
                     >
                       {planConfirmButtonLabel}
@@ -1140,13 +1164,14 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           />
           <Box
             sx={{
+              containerType: 'inline-size',
               position: { xs: 'fixed', lg: 'relative' },
               right: { xs: 0, lg: 'auto' },
               top: { xs: 0, lg: 'auto' },
               height: { xs: '100dvh', lg: '100%' },
               zIndex: { xs: theme.zIndex.drawer, lg: 0 },
-              width: panelOpen ? { xs: '85vw', sm: 320, lg: responsive.sidePanelWidth } : 0,
-              maxWidth: { xs: '100vw', lg: responsive.sidePanelWidth },
+              width: panelOpen ? { xs: '85vw', sm: 320, lg: SIDE_PANEL_WIDTH } : 0,
+              maxWidth: { xs: '100vw', lg: SIDE_PANEL_WIDTH },
               flexShrink: 0,
               overflow: 'hidden',
               transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',

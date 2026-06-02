@@ -12,7 +12,6 @@ import {
   Tooltip,
   CircularProgress,
   alpha,
-  useMediaQuery,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -34,9 +33,9 @@ import type { Suggestion } from '../../domains/types';
 import {
   MODE_LABEL_VISIBILITY_MS,
   CAROUSEL_ROTATION_MS,
-  CAROUSEL_ITEM_HEIGHT_SM,
-  CAROUSEL_ITEM_HEIGHT_LG,
 } from '../../constants';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 export type { Suggestion };
 
@@ -196,7 +195,6 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
   attachLimitReached,
 }) => {
   const { landing } = useDomainConfig();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isOrchestrate = executionMode !== 'copilot';
   const modePalette =
     executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
@@ -245,8 +243,8 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
     if (el.scrollHeight - paddingY > lineHeight * 1.5) setIsMultiLine(true);
   }, [value, isMultiLine]);
 
-  const itemHeight = isMobile ? CAROUSEL_ITEM_HEIGHT_SM : CAROUSEL_ITEM_HEIGHT_LG;
-  const { trackRef } = useCarousel(landing.carouselTexts, CAROUSEL_ROTATION_MS, itemHeight);
+  const CAROUSEL_ITEM_HEIGHT = 48;
+  const { trackRef } = useCarousel(landing.carouselTexts, CAROUSEL_ROTATION_MS, CAROUSEL_ITEM_HEIGHT);
 
   const acceptAttribute = Object.values(ORCHESTRATOR_ACCEPT).flat().join(',');
   const handleAttachClick = useCallback(() => {
@@ -289,24 +287,24 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         flex: 1,
-        px: { xs: 1.5, sm: 2, md: 3 },
-        pb: { xs: 4, sm: 6, md: 8 },
+        px: chat.padding,
+        pb: 'clamp(32px, 5cqi, 64px)',
       }}
     >
       {/* Headline — caller-supplied override, or default morphing carousel */}
       {headline ? (
-        <Box sx={{ mb: { xs: 2, sm: 3, md: 4 }, textAlign: 'center' }}>{headline}</Box>
+        <Box sx={{ mb: 'clamp(16px, 2.5cqi, 32px)', textAlign: 'center' }}>{headline}</Box>
       ) : (
         <Stack
           direction="row"
           justifyContent="center"
           alignItems="center"
-          gap={{ xs: 0.75, sm: 1.5 }}
-          sx={{ mb: { xs: 2, sm: 3, md: 4 }, flexWrap: 'nowrap', maxWidth: '100%', overflow: 'hidden' }}
+          gap={chat.gap}
+          sx={{ mb: 'clamp(16px, 2.5cqi, 32px)', flexWrap: 'nowrap', maxWidth: '100%', overflow: 'hidden' }}
         >
           <Typography
-            variant={isMobile ? 'h5' : 'h3'}
             sx={{
+              fontSize: chat.headlineFont,
               fontWeight: 400,
               lineHeight: 1.25,
               background: isOrchestrate
@@ -321,7 +319,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
           </Typography>
           <Box
             sx={{
-              height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+              height: chat.carouselHeight,
               overflow: 'hidden',
               position: 'relative',
             }}
@@ -338,15 +336,15 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
                 <Box
                   key={index}
                   sx={{
-                    height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+                    height: `${CAROUSEL_ITEM_HEIGHT}px`,
                     display: 'flex',
                     alignItems: 'center',
                     flexShrink: 0,
                   }}
                 >
                   <Typography
-                    variant={isMobile ? 'h5' : 'h3'}
                     sx={{
+                      fontSize: chat.headlineFont,
                       fontWeight: 400,
                       lineHeight: 1.25,
                       background: isOrchestrate
@@ -374,8 +372,8 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         sx={{
           position: 'relative',
           width: '100%',
-          maxWidth: { xs: '100%', sm: '90%', md: 680 },
-          p: { xs: 1, sm: 1.5 },
+          maxWidth: chat.landingInputMax,
+          p: fluid.space(8, 12),
           pb: isMultiLine ? '60px' : 1.5,
           borderRadius: 3,
           border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
@@ -387,7 +385,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             borderColor: modePalette.main,
             boxShadow: `0 4px 24px ${alpha(modePalette.main, 0.10)}`,
           },
-          mb: { xs: 2, sm: 3, md: 4 },
+          mb: 'clamp(16px, 2.5cqi, 32px)',
         }}
       >
         {/* Hidden file input — opened by the + button. */}
@@ -746,10 +744,10 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         sx={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: { xs: 0.75, sm: 1 },
+          gap: chat.gap,
           justifyContent: 'center',
-          maxWidth: { xs: '100%', sm: '95%', md: 720 },
-          px: { xs: 0.5, sm: 0 },
+          maxWidth: chat.suggestionsMax,
+          px: fluid.space(4, 0),
         }}
       >
         {(suggestions ?? landing.chatSuggestions).map((s) => (
@@ -760,8 +758,8 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 0.25,
-              px: { xs: 0.75, sm: 1 },
-              py: { xs: 0.75, sm: 1 },
+              px: fluid.space(6, 8),
+              py: fluid.space(6, 8),
               borderRadius: 2,
               border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
               background: theme.palette.background.paper,
@@ -789,7 +787,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             </Box>
             <Typography
               variant="body2"
-              sx={{ fontSize: { xs: 13, sm: 14 }, fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
+              sx={{ fontSize: fluid.font(13, 14), fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
             >
               {s.label}
             </Typography>

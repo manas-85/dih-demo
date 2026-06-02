@@ -27,6 +27,8 @@ import {
 import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
 import { buildConversationMenuItems } from '../panels/conversation-menu-utils';
 import type { ExecutionMode } from '../../types/orchestrator';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Module: ChatToolbar — top toolbar for the orchestrator chat with quota display, execution-mode toggle, history, context panel, and reset controls. */
 
@@ -143,14 +145,14 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        py: { xs: 1, sm: 1.5, md: 2 },
+        py: fluid.space(8, 16),
         flexShrink: 0,
         gap: 0.5,
-        minHeight: { xs: 44, sm: 52 },
+        minHeight: fluid.size(44, 52),
       }}
     >
       {/* Left slot: execution-mode chip and/or quota chip */}
-      <Stack direction="row" gap={{ xs: 0.75, sm: 1.5 }} alignItems="center" sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+      <Stack direction="row" gap={chat.gap} alignItems="center" sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
         {showExecutionToggle && (
           <Tooltip
             title={
@@ -228,7 +230,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                   color: 'text.primary',
                   width: titleWidth ?? 'auto',
                   minWidth: 60,
-                  maxWidth: { xs: 140, sm: 180, md: 280 },
+                  maxWidth: chat.toolbarTitleMax,
                   '& input': {
                     p: 0,
                     height: 'auto',
@@ -244,7 +246,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                   fontSize: 14,
                   fontWeight: 600,
                   color: 'text.primary',
-                  maxWidth: { xs: 140, sm: 180, md: 280 },
+                  maxWidth: chat.toolbarTitleMax,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -308,7 +310,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
       </Stack>
 
       {/* Actions */}
-      <Stack direction="row" gap={{ xs: 0.5, sm: 1 }} alignItems="center" flexShrink={0}>
+      <Stack direction="row" gap={fluid.space(4, 8)} alignItems="center" flexShrink={0}>
         {onReset && (
           <Tooltip title={resetTooltip}>
             <IconButton size="small" onClick={onReset} sx={iconButtonSx}>

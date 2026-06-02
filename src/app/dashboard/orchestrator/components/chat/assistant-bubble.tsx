@@ -29,6 +29,8 @@ import type {
   ExecutionMode,
 } from '../../types/orchestrator';
 import { useTypewriter } from '../../hooks/use-typewriter';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 /**
  * Module: AssistantBubble
@@ -182,12 +184,12 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
 
   return (
     <ChatActionProvider value={chatActionValue}>
-      <Box sx={{ display: 'flex', mb: 2.5, gap: { xs: 0.75, sm: 1.25 } }}>
+      <Box sx={{ display: 'flex', mb: 2.5, gap: chat.gap }}>
         {/* Avatar — switches color (and icon) with the execution mode. */}
         <Box
           sx={{
-            width: { xs: 28, sm: 36 },
-            height: { xs: 28, sm: 36 },
+            width: chat.iconSize,
+            height: chat.iconSize,
             borderRadius: '50%',
             flexShrink: 0,
             mt: 0.5,
@@ -203,8 +205,8 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
             },
             '& > svg': {
               display: 'block',
-              width: { xs: 20, sm: 24 },
-              height: { xs: 20, sm: 24 },
+              width: fluid.size(20, 24),
+              height: fluid.size(20, 24),
             },
           }}
         >
@@ -217,7 +219,7 @@ const AssistantBubble: React.FC<AssistantBubbleProps> = ({
           />
         </Box>
 
-        <Box sx={{ maxWidth: { xs: '95%', sm: '90%', md: '85%' }, minWidth: 0, flex: 1 }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
         {/* Progress card first */}
         {hasProgress && (
           <ProgressCard

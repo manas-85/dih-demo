@@ -16,6 +16,8 @@ import type { ExecutionMode, TodoItem } from '../../types/orchestrator';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useDomainConfig } from '../../domains/context';
 import { useResponsiveLayout } from '../../hooks/use-responsive-layout';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Module: WorkstreamLayout — reusable wrapper that pairs OrchestratorChat with a WorkflowTracker context panel. Progress is driven entirely by `todo_update` SSE events. */
 
@@ -44,7 +46,7 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
 }) => {
   const { landing, workflows } = useDomainConfig();
   const responsive = useResponsiveLayout();
-  const panelIsInline = responsive.sidePanelBehavior === 'inline';
+  const panelIsInline = !responsive.isDrawerMode;
   const [panelOpen, setPanelOpen] = useState(false);
 
   const [showFullStepper, setShowFullStepper] = useState(false);
@@ -64,7 +66,7 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
           sx={{
             fontWeight: 400,
             lineHeight: 1.25,
-            fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2.25rem', lg: '3rem' },
+            fontSize: chat.headlineFont,
             background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
@@ -75,9 +77,9 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
         </Typography>
         <Typography
           sx={{
-            mt: { xs: 0.5, sm: 1 },
+            mt: fluid.space(4, 8),
             fontWeight: 400,
-            fontSize: { xs: '1rem', sm: '1.15rem', md: '1.5rem' },
+            fontSize: chat.subtitleFont,
             color: alpha(theme.palette.text.primary, 0.7),
           }}
         >
@@ -124,11 +126,13 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
   }, []);
 
   const planStepCount = planHistory.length;
+  const prevStepCountRef = useRef(0);
   useEffect(() => {
-    if (panelIsInline && planStepCount > 0) {
+    if (planStepCount > prevStepCountRef.current) {
       setPanelOpen(true);
     }
-  }, [planStepCount, panelIsInline]);
+    prevStepCountRef.current = planStepCount;
+  }, [planStepCount]);
 
   // Expand the stepper to show all stages once the first stage from the
   // active workflow appears — signals the orchestrator is executing a plan.
