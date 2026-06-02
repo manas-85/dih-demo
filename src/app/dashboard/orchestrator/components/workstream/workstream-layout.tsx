@@ -17,7 +17,6 @@ import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useDomainConfig } from '../../domains/context';
 import { useResponsiveLayout } from '../../hooks/use-responsive-layout';
 import { chat } from '../shared/responsive-containers';
-import { fluid } from '@/lib/utils/fluid';
 
 /** Module: WorkstreamLayout — reusable wrapper that pairs OrchestratorChat with a WorkflowTracker context panel. Progress is driven entirely by `todo_update` SSE events. */
 
@@ -77,7 +76,7 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
         </Typography>
         <Typography
           sx={{
-            mt: fluid.space(4, 8),
+            mt: 'clamp(4px, 1vw, 8px)',
             fontWeight: 400,
             fontSize: chat.subtitleFont,
             color: alpha(theme.palette.text.primary, 0.7),
