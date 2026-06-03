@@ -62,14 +62,14 @@ export const OptionsColorPreset: FC<OptionsColorPresetProps> = (props) => {
     // },
     // Augment Brand Colors
     {
-      label: 'Claret',
-      value: 'claret',
-      color: claret.main,
-    },
-    {
       label: 'Dogwood Rose',
       value: 'dogwoodRose',
       color: dogwoodRose.main,
+    },
+    {
+      label: 'Claret',
+      value: 'claret',
+      color: claret.main,
     },
     {
       label: 'Byzantium',
