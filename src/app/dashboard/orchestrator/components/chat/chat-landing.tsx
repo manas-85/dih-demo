@@ -12,6 +12,7 @@ import {
   Tooltip,
   CircularProgress,
   alpha,
+  lighten,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -33,9 +34,9 @@ import type { Suggestion } from '../../domains/types';
 import {
   MODE_LABEL_VISIBILITY_MS,
   CAROUSEL_ROTATION_MS,
-  CAROUSEL_ITEM_HEIGHT_SM,
-  CAROUSEL_ITEM_HEIGHT_LG,
 } from '../../constants';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 export type { Suggestion };
 
@@ -178,7 +179,6 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
 interface ChatLandingProps {
   onSubmit: (text: string, actionValue?: string) => void;
   theme: Theme;
-  isMobile: boolean;
   headline?: React.ReactNode;
   suggestions?: Suggestion[];
   executionMode?: ExecutionMode;
@@ -194,7 +194,6 @@ interface ChatLandingProps {
 const ChatLanding: React.FC<ChatLandingProps> = ({
   onSubmit,
   theme,
-  isMobile,
   headline,
   suggestions,
   executionMode,
@@ -255,8 +254,8 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
     if (el.scrollHeight - paddingY > lineHeight * 1.5) setIsMultiLine(true);
   }, [value, isMultiLine]);
 
-  const itemHeight = isMobile ? CAROUSEL_ITEM_HEIGHT_SM : CAROUSEL_ITEM_HEIGHT_LG;
-  const { trackRef } = useCarousel(landing.carouselTexts, CAROUSEL_ROTATION_MS, itemHeight);
+  const CAROUSEL_ITEM_HEIGHT = 48;
+  const { trackRef } = useCarousel(landing.carouselTexts, CAROUSEL_ROTATION_MS, CAROUSEL_ITEM_HEIGHT);
 
   const acceptAttribute = Object.values(ORCHESTRATOR_ACCEPT).flat().join(',');
   const handleAttachClick = useCallback(() => {
@@ -299,22 +298,28 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         flex: 1,
-        px: isMobile ? 2 : 3,
-        pb: 8,
+        px: chat.padding,
+        pb: 'clamp(32px, 5vw, 64px)',
       }}
     >
       {/* Headline — caller-supplied override, or default morphing carousel */}
       {headline ? (
-        <Box sx={{ mb: 4, textAlign: 'center' }}>{headline}</Box>
+        <Box sx={{ mb: 'clamp(16px, 2.5vw, 32px)', textAlign: 'center' }}>{headline}</Box>
       ) : (
-        <Stack direction="row" justifyContent="center" alignItems="center" gap={1.5} sx={{ mb: 4 }}>
+        <Stack
+          direction="row"
+          justifyContent="center"
+          alignItems="center"
+          gap={chat.gap}
+          sx={{ mb: 'clamp(16px, 2.5vw, 32px)', flexWrap: 'nowrap', maxWidth: '100%', overflow: 'hidden' }}
+        >
           <Typography
-            variant={isMobile ? 'h5' : 'h3'}
             sx={{
+              fontSize: chat.headlineFont,
               fontWeight: 400,
               lineHeight: 1.25,
               background: isOrchestrate
-                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`
                 : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
               backgroundClip: 'text',
               WebkitBackgroundClip: 'text',
@@ -325,7 +330,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
           </Typography>
           <Box
             sx={{
-              height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+              height: chat.carouselHeight,
               overflow: 'hidden',
               position: 'relative',
             }}
@@ -342,19 +347,19 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
                 <Box
                   key={index}
                   sx={{
-                    height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+                    height: `${CAROUSEL_ITEM_HEIGHT}px`,
                     display: 'flex',
                     alignItems: 'center',
                     flexShrink: 0,
                   }}
                 >
                   <Typography
-                    variant={isMobile ? 'h5' : 'h3'}
                     sx={{
+                      fontSize: chat.headlineFont,
                       fontWeight: 400,
                       lineHeight: 1.25,
                       background: isOrchestrate
-                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`
                 : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
                       backgroundClip: 'text',
                       WebkitBackgroundClip: 'text',
@@ -378,9 +383,9 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         sx={{
           position: 'relative',
           width: '100%',
-          maxWidth: 680,
-          p: 1.5,
-          pb: isMultiLine ? '60px' : 1.5,
+          maxWidth: chat.landingInputMax,
+          p: fluid.space(8, 12),
+          ...(isMultiLine && { pb: '60px' }),
           borderRadius: 3,
           border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
           background: theme.palette.background.paper,
@@ -391,7 +396,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             borderColor: modePalette.main,
             boxShadow: `0 4px 24px ${alpha(modePalette.main, 0.10)}`,
           },
-          mb: 4,
+          mb: 'clamp(16px, 2.5vw, 32px)',
         }}
       >
         {/* Hidden file input — opened by the + button. */}
@@ -455,34 +460,53 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             </Tooltip>
           )}
 
-          <InputBase
-            autoFocus
-            inputRef={textareaRef}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Describe your workflow"
-            multiline
-            maxRows={6}
-            sx={{
-              flex: 1,
-              fontSize: 16,
-              lineHeight: 1.6,
-              '& .MuiInputBase-input': {
-                p: '4px 8px',
-                '&::placeholder': { color: theme.palette.text.disabled, opacity: 1 },
-                '&::-webkit-scrollbar': { width: 6 },
-                '&::-webkit-scrollbar-thumb': {
-                  borderRadius: 3,
-                  background: alpha(theme.palette.text.primary, 0.2),
-                  '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+          <Box sx={{ flex: 1, minWidth: 0, position: 'relative' }}>
+            <InputBase
+              autoFocus
+              inputRef={textareaRef}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={handleKeyDown}
+              multiline
+              maxRows={value ? 6 : 1}
+              sx={{
+                width: '100%',
+                fontSize: 16,
+                lineHeight: 1.6,
+                '& .MuiInputBase-input': {
+                  p: '4px 8px',
+                  '&::-webkit-scrollbar': { width: 6 },
+                  '&::-webkit-scrollbar-thumb': {
+                    borderRadius: 3,
+                    background: alpha(theme.palette.text.primary, 0.2),
+                    '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+                  },
+                  '&::-webkit-scrollbar-track': { background: 'transparent' },
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
                 },
-                '&::-webkit-scrollbar-track': { background: 'transparent' },
-                scrollbarWidth: 'thin',
-                scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
-              },
-            }}
-          />
+              }}
+            />
+            {!value && (
+              <Typography
+                noWrap
+                component="span"
+                sx={{
+                  position: 'absolute',
+                  left: 8,
+                  right: 0,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  pointerEvents: 'none',
+                  color: theme.palette.text.disabled,
+                  fontSize: 16,
+                  lineHeight: 1.6,
+                }}
+              >
+                Describe your workflow
+              </Typography>
+            )}
+          </Box>
 
           {!isMultiLine && (
             <>
@@ -501,7 +525,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
                         icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
                         spin={isOrchestrate}
                         style={{
-                          fontSize: showModeLabel ? 12 : 20,
+                          fontSize: showModeLabel ? 14 : 20,
                           transition: 'font-size 0.25s ease',
                           animationDuration: '6s',
                         }}
@@ -749,9 +773,10 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         sx={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: 1,
+          gap: chat.gap,
           justifyContent: 'center',
-          maxWidth: 720,
+          maxWidth: chat.suggestionsMax,
+          px: fluid.space(4, 0),
         }}
       >
         {(suggestions ?? landing.chatSuggestions).map((s) => (
@@ -762,12 +787,13 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 0.25,
-              px: 1,
-              py: 1,
+              px: fluid.space(6, 8),
+              py: fluid.space(6, 8),
               borderRadius: 2,
               border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
               background: theme.palette.background.paper,
               cursor: 'pointer',
+              flexShrink: 0,
               transition: 'all 0.15s ease',
               '&:hover': {
                 background: alpha(theme.palette.text.secondary, 0.2),
@@ -790,7 +816,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             </Box>
             <Typography
               variant="body2"
-              sx={{ fontSize: 14, fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
+              sx={{ fontSize: fluid.font(13, 14), fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
             >
               {s.label}
             </Typography>

@@ -1,18 +1,23 @@
 import { styled } from '@mui/material/styles';
+import { fluid } from '@/lib/utils/fluid';
 
 const MarkdownBody = styled('div')(({ theme }) => ({
-  fontSize: 16,
+  fontSize: fluid.font(14, 16),
   lineHeight: 1.7,
   color: 'inherit',
   wordBreak: 'break-word',
+  overflowWrap: 'anywhere',
   '& p': { margin: '0 0 8px 0', '&:last-child': { marginBottom: 0 } },
   '& strong': { fontWeight: 600 },
   '& em': { fontStyle: 'italic' },
-  '& ul, & ol': { paddingLeft: 20, margin: '0 0 8px 0' },
+  '& ul, & ol': {
+    paddingLeft: fluid.space(16, 20),
+    margin: '0 0 8px 0',
+  },
   '& li': { marginBottom: 2 },
   '& code': {
     fontFamily: "Inconsolata, Monaco, Consolas, 'Courier New', Courier, monospace",
-    fontSize: 16,
+    fontSize: fluid.font(14, 16),
     background: theme.palette.action.hover,
     borderRadius: 3,
     padding: '1px 4px',
@@ -33,11 +38,11 @@ const MarkdownBody = styled('div')(({ theme }) => ({
     overflowX: 'auto',
     borderCollapse: 'collapse',
     marginBottom: 8,
-    fontSize: 16,
+    fontSize: fluid.font(14, 16),
   },
   '& th, & td': {
     border: `1px solid ${theme.palette.divider}`,
-    padding: '6px 10px',
+    padding: `${fluid.space(4, 6)} ${fluid.space(8, 10)}`,
     textAlign: 'left',
     whiteSpace: 'nowrap',
   },

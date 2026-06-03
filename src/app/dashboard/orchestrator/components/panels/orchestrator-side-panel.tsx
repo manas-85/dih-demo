@@ -502,7 +502,7 @@ const ChatTabContent: React.FC<{
             </Typography>
           </Box>
         ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', '&:hover .view-all-link': { opacity: 1 } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', '&:hover .view-all-link': { opacity: 1 }, '@media (hover: none)': { '& .view-all-link': { opacity: 1 } } }}>
             {/* ── Starred section ── */}
             {starred.length > 0 && (
               <>
@@ -581,6 +581,7 @@ const ChatTabContent: React.FC<{
                             : alpha(theme.palette.common.black, 0.05),
                         },
                         '&:hover .session-actions': { opacity: 1 },
+                        '@media (hover: none)': { '& .session-actions': { opacity: 1 } },
                       }}
                     >
                       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -736,6 +737,7 @@ const ChatTabContent: React.FC<{
                           : alpha(theme.palette.common.black, 0.05),
                       },
                       '&:hover .session-actions': { opacity: 1 },
+                      '@media (hover: none)': { '& .session-actions': { opacity: 1 } },
                     }}
                   >
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -863,20 +865,22 @@ const OrchestratorSidePanel: React.FC<OrchestratorSidePanelProps> = ({
   }, [todos]);
 
   const resolvedWidth = width ?? '20%';
-  const minWidth = typeof width === 'number' ? width : 280;
+  const isFullWidth = width === '100%';
+  const minWidth = typeof width === 'number' ? width : isFullWidth ? 0 : 280;
 
   return (
     <Box
       sx={{
         width: open ? resolvedWidth : 0,
         minWidth: open ? minWidth : 0,
-        maxWidth: SIDE_PANEL_WIDTH,
+        maxWidth: isFullWidth ? '100%' : SIDE_PANEL_WIDTH,
         flexShrink: 0,
         height: '100%',
         overflow: 'hidden',
-        transition:
-          'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        borderLeft: open ? `1px solid ${theme.palette.divider}` : 'none',
+        transition: isFullWidth
+          ? 'none'
+          : 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        borderLeft: open && !isFullWidth ? `1px solid ${theme.palette.divider}` : 'none',
       }}
     >
       <Box

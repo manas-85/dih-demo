@@ -1,7 +1,7 @@
 'use client';
 
 import React, { type MutableRefObject, useRef, useCallback, useState, useEffect, useReducer, useMemo } from 'react';
-import { Box, Typography, alpha, type Theme } from '@mui/material';
+import { Box, Typography, alpha, lighten, type Theme } from '@mui/material';
 import {
   deriveStageStatuses,
   mergePlanHistory,
@@ -15,6 +15,8 @@ import type { Suggestion as LandingSuggestion } from '../chat/chat-landing';
 import type { ExecutionMode, TodoItem } from '../../types/orchestrator';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useDomainConfig } from '../../domains/context';
+import { useResponsiveLayout } from '../../hooks/use-responsive-layout';
+import { chat } from '../shared/responsive-containers';
 
 /** Module: WorkstreamLayout — reusable wrapper that pairs OrchestratorChat with a WorkflowTracker context panel. Progress is driven entirely by `todo_update` SSE events. */
 
@@ -42,6 +44,8 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
   showHistory = false,
 }) => {
   const { landing, workflows } = useDomainConfig();
+  const responsive = useResponsiveLayout();
+  const panelIsInline = !responsive.isDrawerMode;
   const [panelOpen, setPanelOpen] = useState(false);
 
   const [showFullStepper, setShowFullStepper] = useState(false);
@@ -56,13 +60,13 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
 
   const landingHeadline = useMemo(
     () => (
-      <Box>
+      <Box sx={{ textAlign: { xs: 'center', sm: 'center' } }}>
         <Typography
-          variant="h3"
           sx={{
             fontWeight: 400,
             lineHeight: 1.25,
-            background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
+            fontSize: chat.headlineFont,
+            background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`,
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
@@ -71,10 +75,10 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
           Hello, {greetingName}
         </Typography>
         <Typography
-          variant="h5"
           sx={{
-            mt: 1,
+            mt: 'clamp(4px, 1vw, 8px)',
             fontWeight: 400,
+            fontSize: chat.subtitleFont,
             color: alpha(theme.palette.text.primary, 0.7),
           }}
         >
@@ -120,14 +124,14 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
     setPlanHistory((prev) => prev.filter((t) => t.status !== 'failed'));
   }, []);
 
-  // Auto-open the context panel on desktop whenever a new step appears,
-  // even if the user previously closed the panel.
   const planStepCount = planHistory.length;
+  const prevStepCountRef = useRef(0);
   useEffect(() => {
-    if (!isMobile && planStepCount > 0) {
+    if (planStepCount > prevStepCountRef.current) {
       setPanelOpen(true);
     }
-  }, [planStepCount, isMobile]);
+    prevStepCountRef.current = planStepCount;
+  }, [planStepCount]);
 
   // Expand the stepper to show all stages once the first stage from the
   // active workflow appears — signals the orchestrator is executing a plan.
@@ -190,7 +194,7 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
       landingSuggestions={externalSuggestions ?? landingSuggestions}
       onClose={onClose}
       background={background}
-      contextPanelOpen={!isMobile && panelOpen}
+      contextPanelOpen={panelOpen}
       onContextPanelOpenChange={setPanelOpen}
       contextPanelTitle="Workstream"
       hideContextPanelTodos

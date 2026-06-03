@@ -403,7 +403,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
           <AccountButton />
         </Stack>
       </Stack>
-      {!lgUp && <Stack sx={{ py: 2 }}>{navComponent}</Stack>}
+      {!lgUp && navComponent && <Stack sx={{ py: 2 }}>{navComponent}</Stack>}
     </Box>
   );
 };

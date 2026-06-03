@@ -65,7 +65,8 @@ const CustomDialog: FC<CustomDialogProps> = ({
         fullWidth
         PaperProps={{
           sx: {
-            borderRadius: '20px',
+            borderRadius: { xs: '16px', sm: '20px' },
+            mx: { xs: 2, sm: 'auto' },
             ...(isAISearchDialog && {
               width: '100%',
               height: '100%',
@@ -77,15 +78,23 @@ const CustomDialog: FC<CustomDialogProps> = ({
         }}
       >
         {!isAISearchDialog ? (
-          <Stack alignItems='center' gap={2} justifyContent='space-between' sx={{ margin: 'auto', padding: 3, width: '100%' }}>
+          <Stack alignItems='center' gap={{ xs: 1.5, sm: 2 }} justifyContent='space-between' sx={{ margin: 'auto', padding: { xs: 2.5, sm: 3 }, width: '100%' }}>
             {icon && iconBackgroundColor && (
-              <Stack className='iconBg' sx={{ backgroundColor: iconBackgroundColor }}>
-                <SvgIcon sx={{ color: 'white', fontSize: '55px', margin: 'auto' }}>
+              <Stack
+                className='iconBg'
+                sx={{
+                  backgroundColor: iconBackgroundColor,
+                  width: { xs: 72, sm: 120 },
+                  height: { xs: 72, sm: 120 },
+                  borderRadius: { xs: '20px', sm: '40px' },
+                }}
+              >
+                <SvgIcon sx={{ color: 'white', fontSize: { xs: '32px', sm: '55px' }, margin: 'auto' }}>
                   <FontAwesomeIcon icon={icon} />
                 </SvgIcon>
               </Stack>
             )}
-            <DialogContent sx={{ textAlign: 'center', width: '100%' }}>
+            <DialogContent sx={{ textAlign: 'center', width: '100%', px: { xs: 0.5, sm: 3 } }}>
               <Stack
                 spacing={1}
                 sx={{
@@ -93,9 +102,9 @@ const CustomDialog: FC<CustomDialogProps> = ({
                   justifyContent: 'center',
                 }}
               >
-                <Typography variant='h5'>{title}</Typography>
+                <Typography variant='h5' sx={{ fontSize: { xs: '1.15rem', sm: '1.5rem' } }}>{title}</Typography>
                 {typeof content === 'string' ? (
-                  <Typography variant='body2' fontWeight={500}>
+                  <Typography variant='body2' fontWeight={500} sx={{ fontSize: { xs: '0.8125rem', sm: '0.875rem' } }}>
                     {content}
                   </Typography>
                 ) : (
@@ -105,8 +114,8 @@ const CustomDialog: FC<CustomDialogProps> = ({
                 )}
               </Stack>
             </DialogContent>
-            <DialogActions>
-              <Stack direction='row' spacing={2}>
+            <DialogActions sx={{ px: 0 }}>
+              <Stack direction='row' spacing={{ xs: 1.5, sm: 2 }}>
                 <Button
                   onClick={() => {
                     onClose();

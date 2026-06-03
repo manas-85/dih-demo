@@ -5,6 +5,7 @@ import { Box, Typography, alpha, type Theme } from '@mui/material';
 import type { ChatMessageAttachment, ExecutionMode } from '../../types/orchestrator';
 import { FileIcon } from '@/components/file-icon';
 import { DOC_TYPE_COLORS } from '../../constants';
+import { chat } from '../shared/responsive-containers';
 
 /** Props for the right-aligned user message bubble, with optional file attachment chips. */
 interface UserBubbleProps {
@@ -32,13 +33,13 @@ const UserBubble: React.FC<UserBubbleProps> = ({
     <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2.5 }}>
       <Box
         sx={{
-          maxWidth: '70%',
-          px: 2,
+          maxWidth: chat.bubbleMax,
+          px: chat.padding,
           py: 1.25,
           borderRadius: '16px 16px 4px 16px',
           background: palette.main,
           color: palette.contrastText,
-          fontSize: 16,
+          fontSize: chat.fontSize,
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',
           transition: 'background 0.2s ease',

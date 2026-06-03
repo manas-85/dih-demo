@@ -13,11 +13,13 @@ import {
   Skeleton,
   alpha,
   useTheme,
-  useMediaQuery,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faPenToSquare, faPlay, faRotateRight, faTrashCan, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faTrash } from '@fortawesome/pro-light-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
 import { useOrchestratorUploads, ATTACH_LIMIT_MESSAGE } from '../../hooks/use-orchestrator-uploads';
 import FileDropOverlay from '@/components/file-drop-overlay';
@@ -39,8 +41,11 @@ import OrchestratorSidePanel, { type PanelTab } from '../panels/orchestrator-sid
 import { useAutoScroll } from '../../hooks/use-auto-scroll';
 import AllChatsView from '../panels/all-chats-view';
 import { ExecutionModeProvider } from './execution-mode-context';
-import { SIDE_PANEL_WIDTH, HISTORY_INVALIDATION_DELAY_MS } from '../../constants';
+import { HISTORY_INVALIDATION_DELAY_MS, SIDE_PANEL_WIDTH } from '../../constants';
 import { preloadDynamicComponents } from '../dynamic/registry';
+import { useResponsiveLayout } from '../../hooks/use-responsive-layout';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Module: OrchestratorChat — main chat interface for the orchestrator, supporting SSE streaming, conversation history, plan confirmation, and an extensible context panel. */
 
@@ -63,15 +68,15 @@ const scrollBtnWrapperSx = {
 
 const planActionBarSx = {
   mb: 1,
-  px: 1.5,
-  py: 1,
-  maxWidth: '85%',
+  px: fluid.space(10, 16),
+  py: fluid.space(10, 12),
+  maxWidth: chat.chatInputMax,
   mx: 'auto',
-  borderRadius: 2,
+  borderRadius: fluid.size(10, 12),
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  gap: 1.5,
+  gap: chat.gap,
 } as const;
 
 const queuedMessageOuterSx = {
@@ -295,7 +300,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   onConversationLoad,
 }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const responsive = useResponsiveLayout();
   const { disambiguation: disambigConfig } = useDomainConfig();
 
   // ---- Chat hook ----------------------------------------------------------
@@ -448,6 +453,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   const [activeTab, setActiveTab] = useState<PanelTab>('context');
   const [showAllChats, setShowAllChats] = useState(false);
+  const cameFromAllChatsRef = useRef(false);
 
   const closeContextPanel = useCallback(() => {
     if (isPanelControlled) {
@@ -514,7 +520,46 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     [deleteMutation],
   );
 
-  const handleOpenAllChats = useCallback(() => setShowAllChats(true), []);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDeleteAfterRef = useRef<(() => void) | null>(null);
+
+  const requestDeleteConversation = useCallback(
+    (threadId: string, afterDelete?: () => void) => {
+      setPendingDeleteId(threadId);
+      pendingDeleteAfterRef.current = afterDelete ?? null;
+    },
+    [],
+  );
+
+  const confirmPendingDelete = useCallback(() => {
+    if (pendingDeleteId) {
+      deleteConversation(pendingDeleteId);
+      pendingDeleteAfterRef.current?.();
+    }
+    setPendingDeleteId(null);
+    pendingDeleteAfterRef.current = null;
+  }, [pendingDeleteId, deleteConversation]);
+
+  const cancelPendingDelete = useCallback(() => {
+    setPendingDeleteId(null);
+    pendingDeleteAfterRef.current = null;
+  }, []);
+
+  const handleOpenAllChats = useCallback(() => {
+    setShowAllChats(true);
+    closeContextPanel();
+  }, [closeContextPanel]);
+  const handleCloseAllChats = useCallback(() => setShowAllChats(false), []);
+
+  const handleChatBack = useCallback(() => {
+    if (cameFromAllChatsRef.current) {
+      cameFromAllChatsRef.current = false;
+      resetConversation();
+      setShowAllChats(true);
+    } else {
+      resetConversation();
+    }
+  }, [resetConversation]);
 
   const handleNewChatFromAllChats = useCallback(() => {
     setShowAllChats(false);
@@ -537,8 +582,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   const handleConversationClick = useCallback(
     async (threadId: string) => {
+      cameFromAllChatsRef.current = showAllChats;
       setReplayingThreadId(threadId);
       setShowAllChats(false);
+      if (responsive.isDrawerMode) closeContextPanel();
       onConversationLoad?.();
       await preloadDynamicComponents();
       try {
@@ -552,7 +599,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         });
       }
     },
-    [replayConversation, onConversationLoad, resetUserScrolled, containerRef],
+    [showAllChats, replayConversation, onConversationLoad, resetUserScrolled, containerRef, responsive.isDrawerMode, closeContextPanel],
   );
 
   const handleSubmit = useCallback(
@@ -634,9 +681,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   // ---- Delete from toolbar menu -------------------------------------------
   const handleDeleteFromToolbar = useCallback(() => {
     if (!conversationId) return;
-    deleteConversation(conversationId);
-    resetConversation();
-  }, [conversationId, deleteConversation, resetConversation]);
+    requestDeleteConversation(conversationId, resetConversation);
+  }, [conversationId, requestDeleteConversation, resetConversation]);
 
   const activeConfirmationId = useMemo(() => {
     if (!requiresConfirmation) return null;
@@ -720,7 +766,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           display: 'flex',
           flexDirection: 'column',
           minWidth: 0,
-          px: isMobile ? 1.5 : 3,
+          containerType: 'inline-size',
+          px: chat.padding,
         }}
       >
         {/* Toolbar — caller-supplied slot takes precedence over the default
@@ -745,6 +792,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   }
                   executionModeLocked={isStreaming}
                   conversationTitle={activeConversationTitle}
+                  onBack={conversationId ? handleChatBack : undefined}
                   onRenameConversation={handleInlineRename}
                   onOpenRenameDialog={handleOpenRenameDialog}
                   onDeleteConversation={handleDeleteFromToolbar}
@@ -768,8 +816,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             isLoading={historyQuery.isLoading}
             isOpeningThreadId={replayingThreadId}
             error={historyQuery.error instanceof Error ? historyQuery.error : null}
+            onBack={handleCloseAllChats}
             onNewChat={handleNewChatFromAllChats}
-            onDeleteConversation={deleteConversation}
+            onDeleteConversation={requestDeleteConversation}
+            onBulkDeleteConversations={deleteConversation}
             onRenameConversation={handleOpenRenameDialogForThread}
             onStarConversation={handleStarConversation}
             onConversationClick={handleConversationClick}
@@ -779,7 +829,6 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             <ChatLanding
               onSubmit={handleSubmit}
               theme={theme}
-              isMobile={isMobile}
               headline={landingHeadline}
               suggestions={landingSuggestions}
               executionMode={hideExecutionModeToggle ? undefined : executionMode}
@@ -819,7 +868,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 '&::-webkit-scrollbar-track': { background: 'transparent' },
               }}
             >
-              <Box sx={{ maxWidth: '80%', mx: 'auto' }}>
+              <Box sx={{ maxWidth: chat.messageMax, mx: 'auto' }}>
                 {/* Older messages skeleton loader */}
                 {isLoadingOlder && (
                   <Box sx={{ pb: 2 }}>
@@ -937,7 +986,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                       >
                         <Box
                           sx={{
-                            maxWidth: '70%',
+                            maxWidth: { xs: '90%', sm: '80%', md: '70%' },
                             px: 2,
                             py: 1.25,
                             borderRadius: '16px 16px 4px 16px',
@@ -1103,47 +1152,69 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 <Box
                   sx={{
                     ...planActionBarSx,
-                    border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                    '@container (max-width: 600px)': {
+                      border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                      background: alpha(theme.palette.background.paper, 0.9),
+                      backdropFilter: 'blur(8px)',
+                      borderRadius: fluid.size(10, 12),
+                    },
                   }}
                 >
                   <Typography
                     variant="caption"
                     sx={{
-                      fontSize: 13,
+                      fontSize: fluid.font(12, 13),
                       fontWeight: 600,
                       color: theme.palette.text.secondary,
+                      whiteSpace: 'nowrap',
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                     }}
                   >
                     {planActionLabel}
                   </Typography>
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Box sx={{ display: 'flex', gap: 0.75, flexShrink: 0 }}>
                     <Button
-                      variant="text"
+                      variant="outlined"
+                      size="small"
                       disableElevation
                       disabled={isStreaming}
                       onClick={cancelPlan}
-                      startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />}
+                      startIcon={<FontAwesomeIcon icon={faXmark} style={{ fontSize: 12 }} />}
                       sx={{
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: 600,
                         textTransform: 'none',
                         borderRadius: 1.5,
+                        px: 1.5,
+                        borderColor: theme.palette.divider,
                         color: theme.palette.text.secondary,
+                        '&:hover': {
+                          borderColor: theme.palette.error.main,
+                          color: theme.palette.error.main,
+                          background: alpha(theme.palette.error.main, 0.06),
+                        },
                       }}
                     >
                       {contextPanelCancelLabel ?? 'Cancel'}
                     </Button>
                     <Button
-                      variant="outlined"
+                      variant="contained"
+                      size="small"
                       disableElevation
                       disabled={isStreaming}
                       onClick={confirmPlan}
-                      startIcon={<FontAwesomeIcon icon={faPlay} style={{ fontSize: 14 }} />}
+                      startIcon={<FontAwesomeIcon icon={faPlay} style={{ fontSize: 12 }} />}
                       sx={{
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: 600,
                         textTransform: 'none',
                         borderRadius: 1.5,
+                        px: 1.5,
+                        background: theme.palette.primary.main,
+                        color: theme.palette.primary.contrastText,
+                        '&:hover': { background: theme.palette.primary.dark },
                       }}
                     >
                       {planConfirmButtonLabel}
@@ -1190,39 +1261,73 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         />
       )}
 
-      {/* Orchestrator context panel — generic container. Toggled by the
-          toolbar's sidebar button (or externally via contextPanelOpen prop).
-          Callers inject their domain UI via `contextPanelExtra`. */}
-      {/* Unified side panel — Chat (history) and Context (plan) tabs */}
+      {/* Side panel — single render, CSS-driven responsive positioning.
+          Below lg: fixed overlay from the right with backdrop.
+          At lg+: inline flex sibling. */}
       {showContextPanel && (
-        <OrchestratorSidePanel
-          open={panelOpen}
-          theme={theme}
-          todos={todos}
-          title={contextPanelTitle}
-          width={SIDE_PANEL_WIDTH}
-          extraContent={contextPanelExtra}
-          extraContentTitle={contextPanelExtraTitle}
-          hideTodoSection={hideContextPanelTodos}
-          onClearFailed={hasFailed ? handleClearFailed : undefined}
-          isClearingFailed={isClearingFailed}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          hideChatTab={!showHistory}
-          disableContextTab={messages.length === 0}
-          conversations={historyConversations}
-          activeThreadId={showAllChats ? null : conversationId}
-          isLoadingConversations={historyQuery.isLoading}
-          isOpeningThreadId={replayingThreadId}
-          conversationsError={historyQuery.error instanceof Error ? historyQuery.error : null}
-          onNewChat={handleNewChatFromAllChats}
-          onAllChats={handleOpenAllChats}
-          isAllChatsActive={showAllChats}
-          onDeleteConversation={deleteConversation}
-          onRenameConversation={handleOpenRenameDialogForThread}
-          onStarConversation={handleStarConversation}
-          onConversationClick={handleConversationClick}
-        />
+        <>
+          <Box
+            onClick={closeContextPanel}
+            sx={{
+              display: panelOpen ? { xs: 'block', lg: 'none' } : 'none',
+              position: 'fixed',
+              inset: 0,
+              zIndex: theme.zIndex.drawer - 1,
+              bgcolor: 'rgba(0,0,0,0.4)',
+            }}
+          />
+          <Box
+            sx={{
+              containerType: 'inline-size',
+              position: { xs: 'fixed', lg: 'relative' },
+              right: { xs: 0, lg: 'auto' },
+              top: { xs: 0, lg: 'auto' },
+              height: { xs: '100dvh', lg: '100%' },
+              zIndex: { xs: theme.zIndex.drawer, lg: 0 },
+              width: panelOpen ? { xs: '85vw', sm: 320, lg: SIDE_PANEL_WIDTH } : 0,
+              maxWidth: { xs: '100vw', lg: SIDE_PANEL_WIDTH },
+              flexShrink: 0,
+              overflow: 'hidden',
+              transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              borderLeft: panelOpen
+                ? { xs: 'none', lg: `1px solid ${theme.palette.divider}` }
+                : 'none',
+              bgcolor: 'background.paper',
+              boxShadow: panelOpen
+                ? { xs: '-4px 0 24px rgba(0,0,0,0.15)', lg: 'none' }
+                : 'none',
+            }}
+          >
+            <OrchestratorSidePanel
+              open
+              theme={theme}
+              todos={todos}
+              title={contextPanelTitle}
+              width="100%"
+              extraContent={contextPanelExtra}
+              extraContentTitle={contextPanelExtraTitle}
+              hideTodoSection={hideContextPanelTodos}
+              onClearFailed={hasFailed ? handleClearFailed : undefined}
+              isClearingFailed={isClearingFailed}
+              activeTab={messages.length === 0 || showAllChats ? 'chat' : activeTab}
+              onTabChange={setActiveTab}
+              hideChatTab={!showHistory}
+              disableContextTab={messages.length === 0 || showAllChats}
+              conversations={historyConversations}
+              activeThreadId={showAllChats ? null : conversationId}
+              isLoadingConversations={historyQuery.isLoading}
+              isOpeningThreadId={replayingThreadId}
+              conversationsError={historyQuery.error instanceof Error ? historyQuery.error : null}
+              onNewChat={handleNewChatFromAllChats}
+              onAllChats={handleOpenAllChats}
+              isAllChatsActive={showAllChats}
+              onDeleteConversation={requestDeleteConversation}
+              onRenameConversation={handleOpenRenameDialogForThread}
+              onStarConversation={handleStarConversation}
+              onConversationClick={handleConversationClick}
+            />
+          </Box>
+        </>
       )}
 
       {/* Rename conversation dialog */}
@@ -1361,6 +1466,20 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Delete conversation confirmation */}
+      <CustomDialog
+        isOpen={pendingDeleteId !== null}
+        onClose={cancelPendingDelete}
+        icon={faTrash as IconProp}
+        iconBackgroundColor="error.main"
+        title="Delete conversation"
+        content="Are you sure you want to delete this conversation? This action cannot be undone."
+        button1Text="Cancel"
+        Button1={cancelPendingDelete}
+        button2Text="Delete"
+        Button2={confirmPendingDelete}
+      />
     </Box>
     </ExecutionModeProvider>
   );

@@ -26,6 +26,8 @@ import type { ExecutionMode } from '../../types/orchestrator';
 import { ATTACH_LIMIT_MESSAGE, getFileTypeMeta, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { FileIcon } from '@/components/file-icon';
 import { MODE_LABEL_VISIBILITY_MS } from '../../constants';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 
 /** MIME types the orchestrator document-QA feature accepts. */
@@ -407,11 +409,11 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
     <Box
       sx={{
         position: 'relative',
-        p: 1.5,
-        pb: expanded ? '60px' : 1.5,
+        p: fluid.space(8, 12),
+        pb: expanded ? '60px' : fluid.space(8, 12),
         minHeight: expanded ? 140 : 0,
-        borderRadius: 3,
-        maxWidth: '85%',
+        borderRadius: fluid.size(20, 24),
+        maxWidth: chat.chatInputMax,
         mx: 'auto',
         border: `1px solid ${idleBorder}`,
         background: theme.palette.background.paper,

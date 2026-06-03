@@ -5,6 +5,7 @@ import {
   Box,
   Typography,
   Button,
+  IconButton,
   Checkbox,
   InputAdornment,
   TextField,
@@ -15,11 +16,14 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faArrowLeft,
   faMagnifyingGlass,
   faStar,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import { faTrash } from '@fortawesome/pro-light-svg-icons';
 import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { ALL_CHATS_MENU_PROPS, buildConversationMenuItems } from './conversation-menu-utils';
 import type { ConversationSummary } from '@/app/api/orchestrator';
 
@@ -62,9 +66,11 @@ export interface AllChatsViewProps {
   error: Error | null;
   onNewChat?: () => void;
   onDeleteConversation?: (threadId: string) => void;
+  onBulkDeleteConversations?: (threadId: string) => void;
   onRenameConversation?: (threadId: string) => void;
   onStarConversation?: (threadId: string) => void;
   onConversationClick?: (threadId: string) => void;
+  onBack?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -80,14 +86,17 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
   error,
   onNewChat,
   onDeleteConversation,
+  onBulkDeleteConversations,
   onRenameConversation,
   onStarConversation,
   onConversationClick,
+  onBack,
 }) => {
   const isDark = theme.palette.mode === 'dark';
   const [searchQuery, setSearchQuery] = useState('');
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
 
   const filteredConversations = useMemo(() => {
     if (!searchQuery.trim()) return conversations;
@@ -113,10 +122,16 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
   }, [filteredConversations, selectedIds.size]);
 
   const handleBulkDelete = useCallback(() => {
-    selectedIds.forEach((id) => onDeleteConversation?.(id));
+    if (selectedIds.size === 0) return;
+    setShowBulkDeleteDialog(true);
+  }, [selectedIds.size]);
+
+  const confirmBulkDelete = useCallback(() => {
+    selectedIds.forEach((id) => onBulkDeleteConversations?.(id));
     setSelectedIds(new Set());
     setSelectMode(false);
-  }, [selectedIds, onDeleteConversation]);
+    setShowBulkDeleteDialog(false);
+  }, [selectedIds, onBulkDeleteConversations]);
 
   const exitSelectMode = useCallback(() => {
     setSelectMode(false);
@@ -138,23 +153,35 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
         flexDirection: 'column',
         flex: 1,
         minHeight: 0,
-        maxWidth: 720,
+        maxWidth: { xs: '100%', sm: 720 },
         mx: 'auto',
         width: '100%',
       }}
     >
       {/* Header */}
-      <Box sx={{ pt: 4, pb: 2, px: 2, flexShrink: 0 }}>
+      <Box sx={{ pt: { xs: 2, sm: 4 }, pb: { xs: 1.5, sm: 2 }, px: { xs: 0, sm: 0.5 }, flexShrink: 0 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between">
-          <Typography sx={{ fontSize: 20, fontWeight: 700, color: 'text.primary' }}>
-            Chats
-          </Typography>
+          <Stack direction="row" alignItems="center" gap={0.5}>
+            {onBack && (
+              <IconButton
+                size="small"
+                onClick={onBack}
+                sx={{
+                  display: 'inline-flex',
+                  color: 'text.secondary',
+                  '&:hover': { color: 'text.primary' },
+                }}
+              >
+                <FontAwesomeIcon icon={faArrowLeft as IconProp} style={{ fontSize: 16 }} />
+              </IconButton>
+            )}
+            <Typography sx={{ fontSize: 20, fontWeight: 700, color: 'text.primary' }}>
+              Chats
+            </Typography>
+          </Stack>
           <Stack direction="row" gap={0.75} alignItems="center" sx={{ minHeight: 36 }}>
             {selectMode ? (
               <>
-                <Typography sx={{ fontSize: 14, color: 'text.disabled', fontWeight: 500, mr: 0.5 }}>
-                  {selectedIds.size} selected
-                </Typography>
                 <Button
                   size="small"
                   variant="outlined"
@@ -369,6 +396,9 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
                         : alpha(theme.palette.common.black, 0.04),
                     '& .MuiIconButton-root': { opacity: 1 },
                   },
+                  '@media (hover: none)': {
+                    '& .MuiIconButton-root': { opacity: 1 },
+                  },
                 }}
               >
                 {selectMode && (
@@ -431,6 +461,7 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
                         opacity: conversationStarred ? 1 : 0,
                         transition: 'opacity 0.15s',
                         '.conversation-row:hover &': { opacity: 1 },
+                        '@media (hover: none)': { opacity: 1 },
                       }}
                     >
                       <CustomMenuButton
@@ -465,9 +496,24 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
         }}
       >
         <Typography sx={{ fontSize: 14, color: 'text.disabled', fontWeight: 500 }}>
-          {filteredConversations.length} conversation{filteredConversations.length !== 1 ? 's' : ''}
+          {selectMode && selectedIds.size > 0
+            ? `${selectedIds.size} of ${filteredConversations.length} selected`
+            : `${filteredConversations.length} conversation${filteredConversations.length !== 1 ? 's' : ''}`}
         </Typography>
       </Box>
+
+      <CustomDialog
+        isOpen={showBulkDeleteDialog}
+        onClose={() => setShowBulkDeleteDialog(false)}
+        icon={faTrash as IconProp}
+        iconBackgroundColor="error.main"
+        title={`Delete ${selectedIds.size} conversation${selectedIds.size !== 1 ? 's' : ''}`}
+        content={`Are you sure you want to delete ${selectedIds.size} conversation${selectedIds.size !== 1 ? 's' : ''}? This action cannot be undone.`}
+        button1Text="Cancel"
+        Button1={() => setShowBulkDeleteDialog(false)}
+        button2Text="Delete"
+        Button2={confirmBulkDelete}
+      />
     </Box>
   );
 };
