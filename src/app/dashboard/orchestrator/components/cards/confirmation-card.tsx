@@ -19,6 +19,7 @@ import { faCheck, faXmark, faClock, faChevronDown } from '@fortawesome/pro-regul
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ConfirmationEventData, ExecutionMode } from '../../types/orchestrator';
 import { cardWrapperSx } from '../shared/shared-styles';
+import { fluid } from '@/lib/utils/fluid';
 import {
   COUNTDOWN_INTERVAL_MS,
   TIMER_CRITICAL_SECONDS,
@@ -131,7 +132,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
               label={formatTime(secondsLeft)}
               sx={{
                 height: 24,
-                fontSize: 14,
+                fontSize: fluid.font(13, 14),
                 fontWeight: 600,
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -147,7 +148,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             label={badgeLabel}
             sx={{
               height: 24,
-              fontSize: 14,
+              fontSize: fluid.font(13, 14),
               fontWeight: 600,
               display: 'inline-flex',
               alignItems: 'center',
@@ -195,7 +196,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                   width: 110,
                   flexShrink: 0,
                   textAlign: 'right',
-                  fontSize: 14,
+                  fontSize: fluid.font(13, 14),
                   color: theme.palette.text.secondary,
                 }}
               >
@@ -204,7 +205,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
               <Typography
                 variant="body2"
                 sx={{
-                  fontSize: 14,
+                  fontSize: fluid.font(13, 14),
                   fontWeight: 500,
                   color: theme.palette.text.primary,
                 }}
@@ -215,7 +216,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: 14,
+                    fontSize: fluid.font(13, 14),
                     color: theme.palette.success.main,
                   }}
                 >
@@ -226,7 +227,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: 14,
+                    fontSize: fluid.font(13, 14),
                     color: theme.palette.text.disabled,
                   }}
                 >
@@ -260,7 +261,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
       >
         <Typography
           variant="caption"
-          sx={{ fontSize: 14, color: theme.palette.text.secondary, fontWeight: 500 }}
+          sx={{ fontSize: fluid.font(13, 14), color: theme.palette.text.secondary, fontWeight: 500 }}
         >
           {detailsOpen ? 'Hide details' : 'Show details'}
         </Typography>
@@ -280,9 +281,9 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             px: 2,
             pt: 1.5,
             pb: 1.5,
-            fontSize: 14,
+            fontSize: fluid.font(13, 14),
             color: theme.palette.text.secondary,
-            '& p, & li': { fontSize: 14 },
+            '& p, & li': { fontSize: fluid.font(13, 14) },
           }}
         >
           <MarkdownBody>
@@ -313,7 +314,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             sx={{
               borderRadius: 1.5,
               textTransform: 'none',
-              fontSize: 14,
+              fontSize: fluid.font(13, 14),
               fontWeight: 600,
               borderColor: theme.palette.divider,
               color: theme.palette.text.secondary,
@@ -331,7 +332,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             sx={{
               borderRadius: 1.5,
               textTransform: 'none',
-              fontSize: 14,
+              fontSize: fluid.font(13, 14),
               fontWeight: 600,
               background: accentPalette.main,
               color: accentPalette.contrastText,
@@ -353,7 +354,7 @@ const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
             background: alpha(theme.palette.error.main, 0.04),
           }}
         >
-          <Typography variant="body2" sx={{ fontSize: 14, color: 'error.main', fontWeight: 500 }}>
+          <Typography variant="body2" sx={{ fontSize: fluid.font(13, 14), color: 'error.main', fontWeight: 500 }}>
             This action has expired. Please start a new request.
           </Typography>
         </Box>

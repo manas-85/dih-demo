@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -17,6 +17,7 @@ import type {
   ToolCallEventData,
   ToolResultEventData,
 } from '../../types/orchestrator';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Props for the tool execution card displaying tool names, arguments, and JSON results. */
 interface ToolCallCardProps {
@@ -44,15 +45,18 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
       ? theme.palette.info.main
       : theme.palette.primary.main;
 
-  const grouped = toolResults.reduce<{ name: string; count: number }[]>((acc, tr) => {
-    const existing = acc.find((g) => g.name === tr.name);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      acc.push({ name: tr.name, count: 1 });
-    }
-    return acc;
-  }, []);
+  const grouped = useMemo(
+    () => toolResults.reduce<{ name: string; count: number }[]>((acc, tr) => {
+      const existing = acc.find((g) => g.name === tr.name);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        acc.push({ name: tr.name, count: 1 });
+      }
+      return acc;
+    }, []),
+    [toolResults],
+  );
 
   const statusColor = allDone ? theme.palette.success.main : accent;
 
@@ -79,7 +83,7 @@ const ToolCallCard: React.FC<ToolCallCardProps> = ({
             color: statusColor,
           }}
         />
-        <Typography sx={{ fontSize: 14, fontWeight: 600, color: statusColor }}>
+        <Typography sx={{ fontSize: fluid.font(13, 14), fontWeight: 600, color: statusColor }}>
           {toolResults.length} tool result{toolResults.length !== 1 ? 's' : ''}
         </Typography>
       </Stack>

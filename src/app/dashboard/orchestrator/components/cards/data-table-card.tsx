@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import type { TableColumn } from '../../types/orchestrator';
 import { cardWrapperSx, tableHeaderCellSx } from '../shared/shared-styles';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Props for the flat data table card rendered from SSE `table` events or legacy API responses. */
 interface DataTableCardProps {
@@ -91,7 +92,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({
                   <TableCell
                     key={col.key}
                     sx={{
-                      fontSize: 14,
+                      fontSize: fluid.font(13, 14),
                       color: theme.palette.text.primary,
                       py: 0.9,
                       borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
@@ -121,7 +122,7 @@ const DataTableCard: React.FC<DataTableCardProps> = ({
             onClick={onShowAll}
             sx={{
               textTransform: 'none',
-              fontSize: 14,
+              fontSize: fluid.font(13, 14),
               fontWeight: 600,
               color: theme.palette.primary.main,
               '&:hover': {

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Box,
   Typography,
@@ -137,6 +138,14 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
     setSelectMode(false);
     setSelectedIds(new Set());
   }, []);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: filteredConversations.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 51,
+    overscan: 5,
+  });
 
   const btnBase = {
     fontSize: 14,
@@ -317,6 +326,7 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
 
       {/* Conversation list */}
       <Box
+        ref={scrollRef}
         sx={{
           flex: 1,
           overflowY: 'auto',
@@ -353,136 +363,147 @@ const AllChatsView: React.FC<AllChatsViewProps> = ({
             </Typography>
           </Box>
         ) : (
-          filteredConversations.map((conversation) => {
-            const isActive = activeThreadId === conversation.thread_id;
-            const isOpening = isOpeningThreadId === conversation.thread_id;
-            const isSelected = selectedIds.has(conversation.thread_id);
-            const conversationStarred = conversation.is_favorite;
+          <Box style={{ height: `${rowVirtualizer.getTotalSize()}px`, width: '100%', position: 'relative' }}>
+            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+              const conversation = filteredConversations[virtualRow.index];
+              const isActive = activeThreadId === conversation.thread_id;
+              const isOpening = isOpeningThreadId === conversation.thread_id;
+              const isSelected = selectedIds.has(conversation.thread_id);
+              const conversationStarred = conversation.is_favorite;
 
-            return (
-              <Box
-                key={conversation.thread_id}
-                className="conversation-row"
-                onClick={() => {
-                  if (selectMode) {
-                    toggleSelect(conversation.thread_id);
-                    return;
-                  }
-                  if (isOpening) return;
-                  onConversationClick?.(conversation.thread_id);
-                }}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1.5,
-                  px: 2,
-                  py: 1.25,
-                  minHeight: 51,
-                  cursor: 'pointer',
-                  borderBottom: `1px solid ${isDark ? alpha(theme.palette.divider, 1) : alpha(theme.palette.text.disabled, 0.1)}`,
-                  background: isSelected
-                    ? alpha(theme.palette.primary.main, isDark ? 0.1 : 0.05)
-                    : isActive && !selectMode
-                      ? isDark
-                        ? alpha(theme.palette.common.white, 0.04)
-                        : alpha(theme.palette.common.black, 0.03)
-                      : 'transparent',
-                  transition: 'background 0.15s',
-                  '&:hover': {
+              return (
+                <Box
+                  key={conversation.thread_id}
+                  className="conversation-row"
+                  onClick={() => {
+                    if (selectMode) {
+                      toggleSelect(conversation.thread_id);
+                      return;
+                    }
+                    if (isOpening) return;
+                    onConversationClick?.(conversation.thread_id);
+                  }}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${virtualRow.size}px`,
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    px: 2,
+                    py: 1.25,
+                    minHeight: 51,
+                    cursor: 'pointer',
+                    borderBottom: `1px solid ${isDark ? alpha(theme.palette.divider, 1) : alpha(theme.palette.text.disabled, 0.1)}`,
                     background: isSelected
-                      ? alpha(theme.palette.primary.main, isDark ? 0.14 : 0.07)
-                      : isDark
-                        ? alpha(theme.palette.common.white, 0.06)
-                        : alpha(theme.palette.common.black, 0.04),
-                    '& .MuiIconButton-root': { opacity: 1 },
-                  },
-                  '@media (hover: none)': {
-                    '& .MuiIconButton-root': { opacity: 1 },
-                  },
-                }}
-              >
-                {selectMode && (
-                  <Checkbox
-                    size="small"
-                    checked={isSelected}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={() => toggleSelect(conversation.thread_id)}
-                    sx={{ p: 0 }}
-                  />
-                )}
-                {isOpening && (
-                  <CircularProgress size={16} />
-                )}
-                <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography
-                    noWrap
-                    sx={{
-                      fontSize: 14,
-                      fontWeight: isActive ? 600 : 500,
-                      color: 'text.primary',
-                      lineHeight: 1.4,
-                      minWidth: 0,
-                    }}
-                  >
-                    {conversation.display_title}
-                  </Typography>
-                  <Typography
-                    sx={{
-                      fontSize: 14,
-                      color: 'text.disabled',
-                      fontWeight: 500,
-                      flexShrink: 0,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {relativeAge(conversation.updated_at)}
-                  </Typography>
-                </Box>
-                {!selectMode && (
-                  <Box
-                    onClick={(e) => e.stopPropagation()}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 0.5,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {conversationStarred && (
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <FontAwesomeIcon
-                          icon={faStar as IconProp}
-                          style={{ fontSize: 14, color: theme.palette.warning.main }}
-                        />
-                      </Box>
-                    )}
-                    <Box
+                      ? alpha(theme.palette.primary.main, isDark ? 0.1 : 0.05)
+                      : isActive && !selectMode
+                        ? isDark
+                          ? alpha(theme.palette.common.white, 0.04)
+                          : alpha(theme.palette.common.black, 0.03)
+                        : 'transparent',
+                    transition: 'background 0.15s',
+                    '&:hover': {
+                      background: isSelected
+                        ? alpha(theme.palette.primary.main, isDark ? 0.14 : 0.07)
+                        : isDark
+                          ? alpha(theme.palette.common.white, 0.06)
+                          : alpha(theme.palette.common.black, 0.04),
+                      '& .MuiIconButton-root': { opacity: 1 },
+                    },
+                    '@media (hover: none)': {
+                      '& .MuiIconButton-root': { opacity: 1 },
+                    },
+                  }}
+                >
+                  {selectMode && (
+                    <Checkbox
+                      size="small"
+                      checked={isSelected}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => toggleSelect(conversation.thread_id)}
+                      sx={{ p: 0 }}
+                    />
+                  )}
+                  {isOpening && (
+                    <CircularProgress size={16} />
+                  )}
+                  <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Typography
+                      noWrap
                       sx={{
-                        opacity: conversationStarred ? 1 : 0,
-                        transition: 'opacity 0.15s',
-                        '.conversation-row:hover &': { opacity: 1 },
-                        '@media (hover: none)': { opacity: 1 },
+                        fontSize: 14,
+                        fontWeight: isActive ? 600 : 500,
+                        color: 'text.primary',
+                        lineHeight: 1.4,
+                        minWidth: 0,
                       }}
                     >
-                      <CustomMenuButton
-                        {...ALL_CHATS_MENU_PROPS}
-                        menuItems={buildConversationMenuItems({
-                          isStarred: conversationStarred,
-                          onSelect: () => {
-                            setSelectMode(true);
-                            toggleSelect(conversation.thread_id);
-                          },
-                          onStar: () => onStarConversation?.(conversation.thread_id),
-                          onRename: () => onRenameConversation?.(conversation.thread_id),
-                          onDelete: () => onDeleteConversation?.(conversation.thread_id),
-                        })}
-                      />
-                    </Box>
+                      {conversation.display_title}
+                    </Typography>
+                    <Typography
+                      sx={{
+                        fontSize: 14,
+                        color: 'text.disabled',
+                        fontWeight: 500,
+                        flexShrink: 0,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {relativeAge(conversation.updated_at)}
+                    </Typography>
                   </Box>
-                )}
-              </Box>
-            );
-          })
+                  {!selectMode && (
+                    <Box
+                      onClick={(e) => e.stopPropagation()}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {conversationStarred && (
+                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                          <FontAwesomeIcon
+                            icon={faStar as IconProp}
+                            style={{ fontSize: 14, color: theme.palette.warning.main }}
+                          />
+                        </Box>
+                      )}
+                      <Box
+                        sx={{
+                          opacity: conversationStarred ? 1 : 0,
+                          transition: 'opacity 0.15s',
+                          '.conversation-row:hover &': { opacity: 1 },
+                          '@media (hover: none)': { opacity: 1 },
+                        }}
+                      >
+                        <CustomMenuButton
+                          {...ALL_CHATS_MENU_PROPS}
+                          menuItems={buildConversationMenuItems({
+                            isStarred: conversationStarred,
+                            onSelect: () => {
+                              setSelectMode(true);
+                              toggleSelect(conversation.thread_id);
+                            },
+                            onStar: () => onStarConversation?.(conversation.thread_id),
+                            onRename: () => onRenameConversation?.(conversation.thread_id),
+                            onDelete: () => onDeleteConversation?.(conversation.thread_id),
+                          })}
+                        />
+                      </Box>
+                    </Box>
+                  )}
+                </Box>
+              );
+            })}
+          </Box>
         )}
       </Box>
 

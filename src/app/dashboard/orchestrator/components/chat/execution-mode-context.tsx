@@ -6,7 +6,6 @@ import type { ExecutionMode } from '../../types/orchestrator';
 interface ExecutionModeContextValue {
   executionMode: ExecutionMode;
   setExecutionMode: (mode: ExecutionMode) => void;
-  locked: boolean;
 }
 
 const ExecutionModeContext = createContext<ExecutionModeContextValue | null>(null);

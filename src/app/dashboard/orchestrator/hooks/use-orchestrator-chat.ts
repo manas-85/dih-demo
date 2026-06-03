@@ -213,6 +213,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   const [paginationError, setPaginationError] = useState<string | null>(null);
 
   // ── Refs ────────────────────────────────────────────────
+  const tokenRafRef = useRef(0);
   const activeRunIdRef = useRef<string | null>(null);
   const executionModeRef = useRef<ExecutionMode>(options?.initialExecutionMode ?? 'orchestrate');
   executionModeRef.current = executionMode;
@@ -312,13 +313,17 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         }
         case 'token': {
           fullReplyRef.current += evt.data.content;
-          const snapshot = fullReplyRef.current;
-          const chunk = evt.data.content;
-          updateAssistant((msg) => ({
-            ...msg,
-            content: snapshot,
-            blocks: appendTokenToBlocks(msg.blocks, chunk),
-          }));
+          if (!tokenRafRef.current) {
+            tokenRafRef.current = requestAnimationFrame(() => {
+              const snapshot = fullReplyRef.current;
+              tokenRafRef.current = 0;
+              updateAssistant((msg) => ({
+                ...msg,
+                content: snapshot,
+                blocks: appendTokenToBlocks(msg.blocks, snapshot.slice(msg.content?.length ?? 0)),
+              }));
+            });
+          }
           break;
         }
         case 'component': {
@@ -539,6 +544,16 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'done': {
+          if (tokenRafRef.current) {
+            cancelAnimationFrame(tokenRafRef.current);
+            tokenRafRef.current = 0;
+            const snapshot = fullReplyRef.current;
+            updateAssistant((msg) => ({
+              ...msg,
+              content: snapshot,
+              blocks: appendTokenToBlocks(msg.blocks, snapshot.slice(msg.content?.length ?? 0)),
+            }));
+          }
           activeRunIdRef.current = null;
           conversationIdRef.current = evt.data.conversation_id;
           setConversationId(evt.data.conversation_id);

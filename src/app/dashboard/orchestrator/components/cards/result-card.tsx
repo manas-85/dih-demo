@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Typography,
@@ -17,6 +17,7 @@ import {
 } from '@fortawesome/pro-regular-svg-icons';
 import type { ResultCardEventData } from '../../types/orchestrator';
 import { useDomainConfig } from '../../domains/context';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Props for the entity result card showing a list of matched records (tickets, assets, etc.). */
 interface ResultCardProps {
@@ -26,10 +27,15 @@ interface ResultCardProps {
   theme: Theme;
 }
 
+const INITIAL_SHOW = 10;
+
 const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
   const { label, total, entities } = resultCard;
   const { resultCard: config } = useDomainConfig();
   const { fieldMapping, priorityColors, statusColors } = config;
+  const [expanded, setExpanded] = useState(false);
+  const visibleEntities = expanded ? entities : entities.slice(0, INITIAL_SHOW);
+  const hasMore = entities.length > INITIAL_SHOW && !expanded;
 
   return (
     <Box
@@ -65,7 +71,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         </Typography>
       </Box>
 
-      {entities.map((entity, i) => {
+      {visibleEntities.map((entity, i) => {
         const entityId = String(entity[fieldMapping.idKey] ?? entity[fieldMapping.fallbackIdKey] ?? entity.id);
         const title = String(entity[fieldMapping.titleKey] ?? '');
         const priority = fieldMapping.priorityKey ? String(entity[fieldMapping.priorityKey] ?? '') : '';
@@ -84,7 +90,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
               px: 2,
               py: 1.5,
               borderBottom:
-                i < entities.length - 1
+                i < visibleEntities.length - 1 || hasMore
                   ? `1px solid ${theme.palette.divider}`
                   : 'none',
             }}
@@ -105,7 +111,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                   sx={{
                     fontWeight: 700,
                     color: theme.palette.primary.main,
-                    fontSize: 14,
+                    fontSize: fluid.font(13, 14),
                     flexShrink: 0,
                   }}
                 >
@@ -115,7 +121,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
                   variant="body2"
                   sx={{
                     fontWeight: 600,
-                    fontSize: 14,
+                    fontSize: fluid.font(13, 14),
                     color: theme.palette.text.primary,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
@@ -151,7 +157,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
               sx={{
                 display: 'flex',
                 gap: 2.5,
-                fontSize: 14,
+                fontSize: fluid.font(13, 14),
                 color: theme.palette.text.secondary,
                 flexWrap: 'wrap',
               }}
@@ -179,6 +185,31 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
         );
       })}
 
+      {hasMore && (
+        <Box
+          sx={{
+            px: 2,
+            py: 1,
+            textAlign: 'center',
+            borderBottom: `1px solid ${theme.palette.divider}`,
+          }}
+        >
+          <Button
+            size="small"
+            onClick={() => setExpanded(true)}
+            sx={{
+              textTransform: 'none',
+              fontSize: fluid.font(13, 14),
+              fontWeight: 600,
+              color: theme.palette.primary.main,
+              '&:hover': { background: alpha(theme.palette.primary.main, 0.06) },
+            }}
+          >
+            Show all {total} results
+          </Button>
+        </Box>
+      )}
+
       {/* Footer */}
       <Box
         sx={{
@@ -195,7 +226,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           disabled
           sx={{
             textTransform: 'none',
-            fontSize: 14,
+            fontSize: fluid.font(13, 14),
             borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,
@@ -212,7 +243,7 @@ const ResultCard: React.FC<ResultCardProps> = ({ resultCard, theme }) => {
           disabled
           sx={{
             textTransform: 'none',
-            fontSize: 14,
+            fontSize: fluid.font(13, 14),
             borderRadius: 1,
             borderColor: theme.palette.divider,
             color: theme.palette.text.secondary,
