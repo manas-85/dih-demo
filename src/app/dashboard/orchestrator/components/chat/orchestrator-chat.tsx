@@ -17,7 +17,7 @@ import {
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown, faPenToSquare, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowDown, faPenToSquare, faPlay, faRotateRight, faTrashCan, faXmark } from '@fortawesome/pro-regular-svg-icons';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
 import { useOrchestratorUploads, ATTACH_LIMIT_MESSAGE } from '../../hooks/use-orchestrator-uploads';
 import FileDropOverlay from '@/components/file-drop-overlay';
@@ -319,6 +319,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     declineAction,
     confirmPlan,
     cancelPlan,
+    resumePlan,
+    isPlanPaused,
     clearFailedSteps,
     isClearingFailed,
     queuedMessages,
@@ -336,12 +338,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     onToolResult,
   });
 
-  // ---- Document attachment uploads -----------------------------------------
-  // Parsed contents are inlined into the next chat turn; after that the
-  // LangGraph checkpoint retains them, so we clear local state on send.
+  // ---- Document upload (single document per conversation) ------------------
   const uploads = useOrchestratorUploads();
   const {
-    parsedAttachments,
+    documentText,
+    documentFilename,
     clear: clearAttachments,
     attachments,
     pendingCount: pendingUploadCount,
@@ -558,15 +559,17 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     (text: string, actionValue?: string) => {
       resetUserScrolled();
       inputHistoryRef.current.push(text);
-      // Snapshot parsed attachments and clear local state. The orchestrator
-      // backend will hydrate them into the HumanMessage; from turn 2 onward
-      // the rendered text is in the LangGraph checkpoint.
-      const parsed = parsedAttachments;
-      if (parsed.length > 0) clearAttachments();
-      sendMessage(text, parsed.length > 0 ? parsed : undefined);
+      // Snapshot the document and clear local state. The document_text is
+      // only sent on the first turn (conversation_id null). From turn 2
+      // onward the document is pinned in the conversation server-side.
+      const doc = documentText && documentFilename
+        ? { documentText, documentFilename }
+        : undefined;
+      if (doc) clearAttachments();
+      sendMessage(text, doc);
       onUserInteract?.(actionValue, text);
     },
-    [sendMessage, onUserInteract, parsedAttachments, clearAttachments],
+    [sendMessage, onUserInteract, documentText, documentFilename, clearAttachments],
   );
 
   const handleRetry = useCallback(() => handleSubmit('retry'), [handleSubmit]);
@@ -579,6 +582,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   // ---- Derived ------------------------------------------------------------
 
   const hasMessages = messages.length > 0;
+
+  // Document upload is only allowed on new conversations (no messages yet).
+  const uploadDisabled = hasMessages || !!conversationId || attachLimitReached;
 
   const activeConversationTitle = useMemo(() => {
     if (!conversationId) return null;
@@ -657,6 +663,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   // ---- Plan-action bar labels (orchestrate mode) -------------------------
   const planActionLabel = useMemo(() => {
+    if (isPlanPaused) {
+      const remaining = todos.filter((t) => t.status === 'pending').length;
+      return `Paused — ${remaining} step${remaining === 1 ? '' : 's'} remaining`;
+    }
     const pendingCount = todos.filter((t) => t.status === 'pending').length;
     const cancelledCount = todos.filter((t) => t.status === 'cancelled').length;
     if (cancelledCount > 0 && pendingCount === 0) {
@@ -667,16 +677,17 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
       return `${total} step${total === 1 ? '' : 's'} actionable (${cancelledCount} cancelled)`;
     }
     return `${pendingCount} step${pendingCount === 1 ? '' : 's'} ready — review and execute`;
-  }, [todos]);
+  }, [todos, isPlanPaused]);
 
   const planConfirmButtonLabel = useMemo(() => {
+    if (isPlanPaused) return 'Resume';
     const hasPending = todos.some((t) => t.status === 'pending');
     const hasCancelled = todos.some((t) => t.status === 'cancelled');
     if (hasCancelled && !hasPending) {
       return 'Resume';
     }
     return contextPanelConfirmLabel ?? 'Execute';
-  }, [todos, contextPanelConfirmLabel]);
+  }, [todos, isPlanPaused, contextPanelConfirmLabel]);
 
   // ========================================================================
   //  Render
@@ -780,7 +791,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               pendingUploadCount={pendingUploadCount}
               onAttachFiles={addFiles}
               onRemoveAttachment={removeAttachment}
-              attachLimitReached={attachLimitReached}
+              attachLimitReached={uploadDisabled}
             />
           ) : (
             <>
@@ -1030,12 +1041,65 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 </Box>
               )}
 
+              {/* Paused plan bar — shown when Stop paused a running batch. */}
+              {executionMode === 'orchestrate' && isPlanPaused && !isStreaming && (
+                <Box
+                  sx={{
+                    ...planActionBarSx,
+                    border: `1px solid ${alpha(theme.palette.warning.main, 0.4)}`,
+                    background: alpha(theme.palette.warning.main, 0.06),
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: theme.palette.warning.dark,
+                    }}
+                  >
+                    {planActionLabel}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Button
+                      variant="text"
+                      disableElevation
+                      onClick={cancelPlan}
+                      startIcon={<FontAwesomeIcon icon={faTrashCan} style={{ fontSize: 14 }} />}
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        textTransform: 'none',
+                        borderRadius: 1.5,
+                        color: theme.palette.text.secondary,
+                      }}
+                    >
+                      Drop
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      disableElevation
+                      onClick={resumePlan}
+                      startIcon={<FontAwesomeIcon icon={faRotateRight} style={{ fontSize: 14 }} />}
+                      sx={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        textTransform: 'none',
+                        borderRadius: 1.5,
+                      }}
+                    >
+                      Resume
+                    </Button>
+                  </Box>
+                </Box>
+              )}
+
               {/* Plan-action bar — orchestrate mode only. Sits directly above
                   the prompt input, replacing the side-panel Execute/Cancel
                   pair. Shown when the backend has queued a plan (≥1 pending
                   todo, none in-progress). Mirrors the rule used by
                   `OrchestratorSidePanel`. */}
-              {executionMode === 'orchestrate' && canConfirmPlan && (
+              {executionMode === 'orchestrate' && canConfirmPlan && !isPlanPaused && (
                 <Box
                   sx={{
                     ...planActionBarSx,
@@ -1094,6 +1158,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 onStop={stopStreaming}
                 isStreaming={isStreaming}
                 isCancelling={isCancelling}
+                isPlanPaused={isPlanPaused}
                 disabled={rateLimitRetryAfter > 0 || queuedMessages.length >= 3}
                 theme={theme}
                 executionMode={hideExecutionModeToggle ? undefined : executionMode}
@@ -1102,11 +1167,11 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 }
                 executionModeLocked={isStreaming}
                 inputHistory={inputHistoryRef}
-                attachments={attachments}
-                pendingUploadCount={pendingUploadCount}
-                onAttachFiles={addFiles}
-                onRemoveAttachment={removeAttachment}
-                attachLimitReached={attachLimitReached}
+                attachments={hasMessages ? undefined : attachments}
+                pendingUploadCount={hasMessages ? 0 : pendingUploadCount}
+                onAttachFiles={hasMessages ? undefined : addFiles}
+                onRemoveAttachment={hasMessages ? undefined : removeAttachment}
+                attachLimitReached={uploadDisabled}
               />
             </Box>
           </>
@@ -1115,13 +1180,15 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
       {/* Page-wide drag-drop overlay — same UX as AI-suites. Drop a file
           anywhere on the orchestrator surface to attach it to the chat. */}
-      <FileDropOverlay
-        onFiles={addFiles}
-        accept={ORCHESTRATOR_ACCEPT}
-        title="Add a document"
-        subtitle="Drop an .xlsx, .docx, or .csv file to attach it to this chat"
-        rejectMessage={attachLimitReached ? ATTACH_LIMIT_MESSAGE : undefined}
-      />
+      {!hasMessages && !conversationId && (
+        <FileDropOverlay
+          onFiles={addFiles}
+          accept={ORCHESTRATOR_ACCEPT}
+          title="Add a document"
+          subtitle="Drop a PDF, Word, Excel, CSV, or text file to attach it to this chat"
+          rejectMessage={uploadDisabled ? ATTACH_LIMIT_MESSAGE : undefined}
+        />
+      )}
 
       {/* Orchestrator context panel — generic container. Toggled by the
           toolbar's sidebar button (or externally via contextPanelOpen prop).

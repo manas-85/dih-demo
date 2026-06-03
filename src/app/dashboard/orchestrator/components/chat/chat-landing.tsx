@@ -121,7 +121,9 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
               : theme.palette.text.secondary,
           }}
         >
-          {meta.label}
+          {isError
+            ? (attachment.errorMessage ?? 'Upload failed')
+            : (attachment.result?.summary ?? meta.label)}
         </Typography>
       </Box>
       <IconButton
@@ -157,6 +159,14 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
   if (isError) {
     return (
       <Tooltip title={attachment.errorMessage ?? 'Upload failed'}>
+        {card}
+      </Tooltip>
+    );
+  }
+
+  if (attachment.result?.truncated) {
+    return (
+      <Tooltip title="Large document — only part was included. Consider uploading a narrower section.">
         {card}
       </Tooltip>
     );
@@ -388,7 +398,6 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
         <input
           ref={fileInputRef}
           type="file"
-          multiple
           accept={acceptAttribute}
           onChange={handleFileInputChange}
           style={{ display: 'none' }}
@@ -419,8 +428,8 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             Multi-line: input takes full width, buttons drop to an absolute
             bottom bar. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-          {/* {onAttachFiles && !isMultiLine && (
-            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+          {onAttachFiles && !isMultiLine && (
+            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
               <span>
               <IconButton
                 onClick={handleAttachClick}
@@ -444,7 +453,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
               </IconButton>
               </span>
             </Tooltip>
-          )} */}
+          )}
 
           <InputBase
             autoFocus
@@ -600,7 +609,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
             }}
           >
             {onAttachFiles ? (
-              <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+              <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
                 <span>
                 <IconButton
                   onClick={handleAttachClick}

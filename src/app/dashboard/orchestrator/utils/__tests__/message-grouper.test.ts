@@ -204,6 +204,31 @@ describe('MessageGrouper', () => {
     expect(result[1].attachments).toHaveLength(1);
   });
 
+  it('derives attachment from document_filename on user_message (doc-QA replay)', () => {
+    grouper.push({
+      type: 'user_message',
+      content: 'What was net revenue?',
+      document_filename: 'report.pdf',
+    });
+    const result = grouper.flush();
+    expect(result[0].attachments).toEqual([
+      { filename: 'report.pdf', doc_type: 'PDF' },
+    ]);
+  });
+
+  it('prefers legacy attachment events over document_filename', () => {
+    grouper.push({ type: 'attachment', filename: 'data.csv', doc_type: 'Spreadsheet' });
+    grouper.push({
+      type: 'user_message',
+      content: 'Analyze this',
+      document_filename: 'data.csv',
+    });
+    const result = grouper.flush();
+    expect(result[0].attachments).toEqual([
+      { filename: 'data.csv', doc_type: 'Spreadsheet' },
+    ]);
+  });
+
   // ---- Plan actions (confirm/cancel) --------------------------------------
 
   it('maps confirm_plan_button source to planAction=confirmed', () => {

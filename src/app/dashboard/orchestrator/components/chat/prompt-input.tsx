@@ -28,11 +28,14 @@ import { FileIcon } from '@/components/file-icon';
 import { MODE_LABEL_VISIBILITY_MS } from '../../constants';
 
 
-/** MIME types the orchestrator accepts in Phase 1. */
+/** MIME types the orchestrator document-QA feature accepts. */
 export const ORCHESTRATOR_ACCEPT = {
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/pdf': ['.pdf'],
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
   'text/csv': ['.csv'],
+  'text/plain': ['.txt'],
+  'text/markdown': ['.md'],
 };
 
 export interface PromptInputHandle {
@@ -118,7 +121,9 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
               : theme.palette.text.secondary,
           }}
         >
-          {meta.label}
+          {isError
+            ? (attachment.errorMessage ?? 'Upload failed')
+            : (attachment.result?.summary ?? meta.label)}
         </Typography>
       </Box>
       {onRemove && (
@@ -161,6 +166,14 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
     );
   }
 
+  if (attachment.result?.truncated) {
+    return (
+      <Tooltip title="Large document — only part was included. Consider uploading a narrower section.">
+        {card}
+      </Tooltip>
+    );
+  }
+
   return card;
 };
 
@@ -170,6 +183,8 @@ interface PromptInputProps {
   isStreaming: boolean;
   /** True while waiting for the backend cancel handshake to complete. */
   isCancelling?: boolean;
+  /** True when the plan is paused (Stop pressed mid-batch). */
+  isPlanPaused?: boolean;
   disabled?: boolean;
   theme: Theme;
   /** Current execution mode — hides the toggle if omitted. */
@@ -197,6 +212,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
   onStop,
   isStreaming,
   isCancelling,
+  isPlanPaused,
   disabled,
   theme,
   executionMode,
@@ -411,7 +427,6 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
       <input
         ref={fileInputRef}
         type="file"
-        multiple
         accept={acceptAttribute}
         onChange={handleFileInputChange}
         style={{ display: 'none' }}
@@ -439,8 +454,8 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
       )}
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        {/* {onAttachFiles && !expanded && (
-          <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+        {onAttachFiles && !expanded && (
+          <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
             <span>
               <IconButton
                 onClick={handlePaperclipClick}
@@ -464,7 +479,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
               </IconButton>
             </span>
           </Tooltip>
-        )} */}
+        )}
 
         <InputBase
           autoFocus
@@ -472,7 +487,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={isStreaming ? 'Queue another workflow' : 'Describe your workflow'}
+          placeholder={isStreaming ? 'Queue another workflow' : isPlanPaused ? 'Plan paused — use Resume or Drop above' : 'Describe your workflow'}
           multiline
           maxRows={10}
           disabled={disabled}
@@ -666,7 +681,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
           }}
         >
           {onAttachFiles ? (
-            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
               <span>
                 <IconButton
                   onClick={handlePaperclipClick}

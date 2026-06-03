@@ -6,7 +6,6 @@ import { useMutation } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useDomainConfig } from '../domains/context';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
-import type { ChatAttachment } from '@/app/api/orchestrator';
 import type {
   ChatMessage,
   ChatMessageAttachment,
@@ -111,6 +110,7 @@ interface TransientState {
   activeRunIdRef: RefObject<string | null>;
   requiresConfirmationRef: RefObject<boolean>;
   hasDisambiguationRef: RefObject<boolean>;
+  isPlanPausedRef: RefObject<boolean>;
   unclearAttemptsRef: RefObject<number>;
   olderMessagesCursorRef: RefObject<number | null>;
   isLoadingOlderRef: RefObject<boolean>;
@@ -125,6 +125,7 @@ interface TransientSetters {
   setMessagesRemaining: Dispatch<SetStateAction<number | null>>;
   setConversationBusy: Dispatch<SetStateAction<boolean>>;
   setTodos: Dispatch<SetStateAction<TodoItem[]>>;
+  setIsPlanPaused: Dispatch<SetStateAction<boolean>>;
   setOlderMessagesCursor: Dispatch<SetStateAction<number | null>>;
   setTotalMessageCount: Dispatch<SetStateAction<number | null>>;
 }
@@ -144,6 +145,7 @@ function resetTransientState(
   state.activeRunIdRef.current = null;
   state.requiresConfirmationRef.current = false;
   state.hasDisambiguationRef.current = false;
+  state.isPlanPausedRef.current = false;
   state.unclearAttemptsRef.current = 0;
   state.olderMessagesCursorRef.current = null;
   state.isLoadingOlderRef.current = false;
@@ -157,6 +159,7 @@ function resetTransientState(
   setters.setMessagesRemaining(null);
   setters.setConversationBusy(false);
   setters.setTodos([]);
+  setters.setIsPlanPaused(false);
   setters.setOlderMessagesCursor(null);
   setters.setTotalMessageCount(null);
 }
@@ -195,6 +198,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     options?.initialExecutionMode ?? 'orchestrate',
   );
   const [todos, setTodos] = useState<TodoItem[]>([]);
+  const [isPlanPaused, setIsPlanPaused] = useState(false);
+  const isPlanPausedRef = useRef(false);
   const [conversationBusy, setConversationBusy] = useState(false);
   const [isClearingFailed, setIsClearingFailed] = useState(false);
   const isClearingFailedRef = useRef(false);
@@ -376,11 +381,15 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           break;
         }
         case 'result_card': {
-          const raw = evt.data as unknown as Record<string, unknown>;
-          const entities = ((raw.entities ?? raw.tickets ?? []) as ResultCardEventData['entities']);
+          const d = evt.data;
+          // Backend compat: older builds send `tickets` instead of `entities`.
+          const raw = d as unknown as Record<string, unknown>;
+          const entities = d.entities?.length
+            ? d.entities
+            : (raw.tickets as ResultCardEventData['entities'] | undefined) ?? [];
           updateAssistant((msg) => ({
             ...msg,
-            resultCard: { label: raw.label as string, total: raw.total as number, entities },
+            resultCard: { label: d.label, total: d.total, entities },
           }));
           break;
         }
@@ -445,8 +454,14 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         case 'user_message': {
           resetReplayRefs(replayRefs);
           const planAction = planActionFromSource(evt.data.source);
-          const attachments = buildAttachmentList(replayRefs.pendingAttachments.current);
+          let attachments = buildAttachmentList(replayRefs.pendingAttachments.current);
           replayRefs.pendingAttachments.current = [];
+          if (!attachments && evt.data.document_filename) {
+            attachments = [{
+              filename: evt.data.document_filename,
+              doc_type: docTypeFromFilename(evt.data.document_filename),
+            }];
+          }
           setMessages((prev) => [...prev, {
             id: generateId(),
             role: USER_ROLE,
@@ -546,7 +561,11 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           }
 
           const wasCancelled = evt.data.interrupt_type === 'cancelled';
-          if (wasCancelled) onDoneCancelled();
+          const wasPaused = !!evt.data.plan_paused;
+          if (wasCancelled || wasPaused) onDoneCancelled();
+
+          isPlanPausedRef.current = wasPaused;
+          setIsPlanPaused(wasPaused);
 
           updateAssistant((msg) => ({
             ...msg,
@@ -561,7 +580,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
             isStreaming: false,
             status: null,
             thinking: wasCancelled ? null : msg.thinking,
-            interrupted: wasCancelled ? true : msg.interrupted,
+            interrupted: wasCancelled ? true : (wasPaused ? false : msg.interrupted),
             requiresConfirmation: evt.data.requires_confirmation,
           }));
           replayRefs.group.current = { bubbleId: null, messageId: null };
@@ -582,14 +601,16 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
       execMode,
       signal,
       onEvent,
-      attachments,
+      documentText,
+      documentFilename,
     }: {
       message: string;
       conversationId: string | null;
       execMode: ExecutionMode;
       signal: AbortSignal;
       onEvent: (evt: SSEEvent) => void;
-      attachments?: ChatAttachment[];
+      documentText?: string;
+      documentFilename?: string;
     }) => {
       const { token } = useAuthStore.getState();
       if (!token) throw new Error('Not authenticated');
@@ -600,7 +621,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           conversationId: convId,
           accessToken: token,
           executionMode: execMode,
-          attachments,
+          documentText,
+          documentFilename,
         },
         (raw) => {
           const typed = toSSEEvent(raw);
@@ -669,7 +691,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ── Send Message ────────────────────────────────────────
 
   const sendMessageCore = useCallback(
-    (text: string, attachments?: ChatAttachment[]) => {
+    (text: string, doc?: { documentText: string; documentFilename: string }) => {
       if (rateLimitRetryAfter > 0) return;
 
       const userMsg: ChatMessage = {
@@ -677,8 +699,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         role: USER_ROLE,
         content: text,
         timestamp: new Date(),
-        ...(attachments && attachments.length > 0
-          ? { attachments: attachments.map((a) => ({ filename: a.filename, doc_type: docTypeFromFilename(a.filename) })) }
+        ...(doc
+          ? { attachments: [{ filename: doc.documentFilename, doc_type: docTypeFromFilename(doc.documentFilename) }] }
           : {}),
       };
 
@@ -724,20 +746,20 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
         execMode: executionModeRef.current,
         signal: abortController.signal,
         onEvent: (evt) => handleEvent(evt, fullReplyRef, updateAssistant),
-        attachments,
+        documentText: doc?.documentText,
+        documentFilename: doc?.documentFilename,
       });
     },
     [handleEvent, rateLimitRetryAfter, chatMutation, cancelRef],
   );
 
-  // Wrap sendMessageCore to support the message queue
   const sendMessage = useCallback(
-    (text: string, attachments?: ChatAttachment[]) => {
+    (text: string, doc?: { documentText: string; documentFilename: string }) => {
       if (isStreamingRef.current) {
         messageQueue.enqueue(text);
         return;
       }
-      sendMessageCore(text, attachments);
+      sendMessageCore(text, doc);
     },
     [sendMessageCore, isStreamingRef],
   );
@@ -748,16 +770,25 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
   // ── Plan Actions ────────────────────────────────────────
 
   const firePlanAction = useCallback(
-    async (flags: { confirmPlan?: boolean; cancelPlan?: boolean }) => {
+    async (flags: { confirmPlan?: boolean; cancelPlan?: boolean; resumePlan?: boolean }) => {
       const convId = conversationIdRef.current;
       if (!convId || isStreaming) return;
 
       const hintText = flags.confirmPlan
         ? 'User has confirmed the plan'
-        : 'User has cancelled the plan';
-      const hintAction: 'confirmed' | 'cancelled' = flags.confirmPlan
+        : flags.resumePlan
+          ? 'User has resumed the plan'
+          : 'User has cancelled the plan';
+      const hintAction: 'confirmed' | 'cancelled' | 'resumed' = flags.confirmPlan
         ? 'confirmed'
-        : 'cancelled';
+        : flags.resumePlan
+          ? 'resumed'
+          : 'cancelled';
+
+      if (flags.resumePlan || flags.cancelPlan) {
+        isPlanPausedRef.current = false;
+        setIsPlanPaused(false);
+      }
 
       const assistantId = generateId();
       setMessages((prev) => [
@@ -822,6 +853,10 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
 
   const cancelPlan = useCallback(() => {
     firePlanAction({ cancelPlan: true });
+  }, [firePlanAction]);
+
+  const resumePlan = useCallback(() => {
+    firePlanAction({ resumePlan: true });
   }, [firePlanAction]);
 
   // ── Clear Failed Steps ──────────────────────────────────
@@ -896,6 +931,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     activeRunIdRef,
     requiresConfirmationRef,
     hasDisambiguationRef,
+    isPlanPausedRef,
     unclearAttemptsRef,
     olderMessagesCursorRef,
     isLoadingOlderRef,
@@ -910,6 +946,7 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     setMessagesRemaining,
     setConversationBusy,
     setTodos,
+    setIsPlanPaused,
     setOlderMessagesCursor,
     setTotalMessageCount,
   };
@@ -1016,9 +1053,13 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
           ]);
         }
       } finally {
-        setMessages((prev) => prev.filter(hasVisibleReplayedAssistantSurface));
-        setIsStreaming(false);
-        resetReplayRefs(replayRefs);
+        // Guard: if another replay superseded this one, cancelRef now holds
+        // the newer controller. Only clean up if we're still the active replay.
+        if (cancelRef.current === controller) {
+          setMessages((prev) => prev.filter(hasVisibleReplayedAssistantSurface));
+          setIsStreaming(false);
+          resetReplayRefs(replayRefs);
+        }
       }
     },
     [handleEvent, clearRateLimitTimer, messageQueue.clearQueue, clearCancelState, cancelRef, replayRefs],
@@ -1087,6 +1128,8 @@ export function useOrchestratorChat(options?: UseOrchestratorChatOptions) {
     declineAction,
     confirmPlan,
     cancelPlan,
+    resumePlan,
+    isPlanPaused,
     clearFailedSteps,
     isClearingFailed,
     selectDisambiguation,

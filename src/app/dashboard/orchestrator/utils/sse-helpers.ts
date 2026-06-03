@@ -139,9 +139,10 @@ export function hasVisibleReplayedAssistantSurface(message: ChatMessage): boolea
 // Plan-action derivation from source field
 // ---------------------------------------------------------------------------
 
-export function planActionFromSource(source?: string | null): 'confirmed' | 'cancelled' | undefined {
+export function planActionFromSource(source?: string | null): 'confirmed' | 'cancelled' | 'resumed' | undefined {
   if (source === 'confirm_plan_button') return 'confirmed';
   if (source === 'cancel_plan_button') return 'cancelled';
+  if (source === 'resume_plan_button') return 'resumed';
   return undefined;
 }
 

@@ -16,7 +16,7 @@ import type {
   ToolResultEventData,
 } from '../types/orchestrator';
 import type { HistoryMessageEntry } from '@/app/api/orchestrator';
-import { generateId, hasVisibleReplayedAssistantSurface, planActionFromSource, buildAttachmentList } from './sse-helpers';
+import { generateId, hasVisibleReplayedAssistantSurface, planActionFromSource, buildAttachmentList, docTypeFromFilename } from './sse-helpers';
 import { STOPPED_CONTENT_MARKER } from '../constants';
 
 // ---------------------------------------------------------------------------
@@ -86,8 +86,14 @@ export class MessageGrouper {
       case 'user_message': {
         this.flushBubble();
         const planAction = planActionFromSource(entry.source);
-        const attachments = buildAttachmentList(this.pendingAttachments);
+        let attachments = buildAttachmentList(this.pendingAttachments);
         this.pendingAttachments = [];
+        if (!attachments && entry.document_filename) {
+          attachments = [{
+            filename: entry.document_filename,
+            doc_type: docTypeFromFilename(entry.document_filename),
+          }];
+        }
         this.result.push({
           id: generateId(),
           role: 'user',

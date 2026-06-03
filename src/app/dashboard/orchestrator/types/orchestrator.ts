@@ -203,6 +203,8 @@ export interface DoneEventData {
   tail_start_index?: number | null;
   total_message_count?: number | null;
   evicted_conversation_id?: string | null;
+  /** Present and true only when Stop paused a batch (remaining steps queued). */
+  plan_paused?: boolean;
 }
 
 // ── Replay-only SSE Events ──────────────────────────────────────
@@ -217,6 +219,7 @@ export interface UserMessageEventData {
   content: string;
   truncated?: boolean;
   source?: string | null;
+  document_filename?: string | null;
 }
 
 export interface AssistantMessageEventData {
@@ -280,7 +283,7 @@ export interface ChatMessage {
    */
   interrupted?: boolean;
   /** When set, this message is a plan-action hint rendered as italic text on the right side. */
-  planAction?: 'confirmed' | 'cancelled';
+  planAction?: 'confirmed' | 'cancelled' | 'resumed';
   /** Attachments on a user message — from local upload state (live) or replay `attachment` events. */
   attachments?: ChatMessageAttachment[];
   /** True when the message content was truncated server-side (>256 KB). */

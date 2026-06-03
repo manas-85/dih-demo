@@ -1,42 +1,41 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Theme } from '@mui/material';
-import type { ChatAttachment, UploadResponse } from '@/app/api/orchestrator';
+import type { DocumentParsePreview } from '@/app/api/orchestrator';
 import { orchestratorApi, OrchestratorHttpError } from '@/app/api/orchestrator';
 import { useAuthStore } from '@/lib/stores/auth-store';
 
 /**
- * Pending / completed upload tracked per chat session. The state machine is:
+ * Single-document upload tracked per chat session. The state machine is:
  *
- *   queued → uploading → parsed
- *                      ↘ error
+ *   idle → uploading → parsed
+ *                    ↘ error
  *
- * A unique client-side `id` distinguishes entries before the server returns
- * a filename — two users dropping `report.csv` simultaneously would otherwise
- * collide in React's keying.
+ * Only one document can be attached per conversation, and only before the
+ * first message is sent (`conversation_id` is null).
  */
 export interface PendingAttachment {
   id: string;
   filename: string;
-  /** Byte size for display. */
   size: number;
   status: 'queued' | 'uploading' | 'parsed' | 'error';
-  /** Populated when status === 'parsed'. */
-  result?: UploadResponse;
-  /** Populated when status === 'error'. */
+  result?: DocumentParsePreview;
   errorMessage?: string;
 }
 
-export const MAX_ATTACHMENTS = 2;
-export const ATTACH_LIMIT_MESSAGE = `Maximum ${MAX_ATTACHMENTS} files allowed`;
+export const MAX_ATTACHMENTS = 1;
+export const ATTACH_LIMIT_MESSAGE = 'One document per conversation';
 
-const FILE_TYPE_LABEL: Record<string, { palette: 'success' | 'info'; label: string }> = {
+const FILE_TYPE_LABEL: Record<string, { palette: 'success' | 'info' | 'error' | 'warning'; label: string }> = {
   xlsx: { palette: 'success', label: 'Spreadsheet' },
   xls: { palette: 'success', label: 'Spreadsheet' },
   csv: { palette: 'success', label: 'Spreadsheet' },
   docx: { palette: 'info', label: 'Document' },
   doc: { palette: 'info', label: 'Document' },
+  pdf: { palette: 'error', label: 'PDF' },
+  txt: { palette: 'warning', label: 'Text' },
+  md: { palette: 'warning', label: 'Markdown' },
 };
 
 export function getFileTypeMeta(ext: string, theme: Theme): { color: string; label: string } {
@@ -47,12 +46,17 @@ export function getFileTypeMeta(ext: string, theme: Theme): { color: string; lab
 
 export interface UseOrchestratorUploadsApi {
   attachments: PendingAttachment[];
-  /** True while at least one upload is in 'queued' or 'uploading'. */
   pendingCount: number;
-  /** Parsed attachments shaped for inclusion in streamChat's `attachments`. */
-  parsedAttachments: ChatAttachment[];
-  /** True when the attachment limit has been reached. */
+  /** True when the document limit has been reached. */
   atLimit: boolean;
+  /** The parsed document_text to send on the first chat turn — null if no document. */
+  documentText: string | null;
+  /** The original filename to send on the first chat turn. */
+  documentFilename: string | null;
+  /** Human-readable summary from the parse preview (e.g. "3 pages, 42 rows, 1.2 MB"). */
+  documentSummary: string | null;
+  /** True when the document was truncated server-side. */
+  documentTruncated: boolean;
   addFiles: (files: File[]) => void;
   removeAttachment: (id: string) => void;
   clear: () => void;
@@ -65,8 +69,15 @@ function generateId(): string {
 
 export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
-  // Track in-flight uploads so we can abort them when removeAttachment is called.
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
+
+  useEffect(() => {
+    const controllers = abortControllersRef.current;
+    return () => {
+      controllers.forEach((c) => c.abort());
+      controllers.clear();
+    };
+  }, []);
 
   const update = useCallback(
     (id: string, patch: Partial<PendingAttachment>) => {
@@ -97,8 +108,6 @@ export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
         );
         update(id, { status: 'parsed', result });
       } catch (err) {
-        // Aborts (user removed the chip mid-upload) are silent — the entry
-        // has already been removed in removeAttachment.
         if (controller.signal.aborted) return;
         const message =
           err instanceof OrchestratorHttpError
@@ -163,26 +172,26 @@ export function useOrchestratorUploads(): UseOrchestratorUploadsApi {
     (att) => att.status === 'queued' || att.status === 'uploading',
   ).length;
 
-  const parsedAttachments: ChatAttachment[] = attachments
-    .filter((att): att is PendingAttachment & { result: UploadResponse } =>
+  const parsed = attachments.find(
+    (att): att is PendingAttachment & { result: DocumentParsePreview } =>
       att.status === 'parsed' && att.result !== undefined,
-    )
-    .map((att) => ({
-      filename: att.result.filename,
-      content: att.result.rendered,
-      // The backend signs a token over (tenant, user, content_hash, expiry)
-      // and refuses to hydrate attachments whose token does not verify.
-      // Echo it verbatim from the /chat/uploads response.
-      token: att.result.token,
-    }));
+  );
+
+  const documentText = parsed?.result.document_text ?? null;
+  const documentFilename = parsed?.result.filename ?? null;
+  const documentSummary = parsed?.result.summary ?? null;
+  const documentTruncated = parsed?.result.truncated ?? false;
 
   const atLimit = attachments.length >= MAX_ATTACHMENTS;
 
   return {
     attachments,
     pendingCount,
-    parsedAttachments,
     atLimit,
+    documentText,
+    documentFilename,
+    documentSummary,
+    documentTruncated,
     addFiles,
     removeAttachment,
     clear,
