@@ -16,6 +16,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import {
+  faArrowLeft,
   faXmark,
   faSidebar,
   faSidebarFlip,
@@ -68,6 +69,8 @@ interface ChatToolbarProps {
   onStarConversation?: () => void;
   /** Whether the current conversation is starred. */
   isStarred?: boolean;
+  /** Back navigation — shown as an arrow before the conversation title. */
+  onBack?: () => void;
 }
 
 /** Toolbar rendered above the chat message area. Displays quota chip, execution-mode toggle (Copilot/Orchestrate), and action buttons (history, context panel, reset, close). Memoized via React.memo. */
@@ -91,6 +94,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onDeleteConversation,
   onStarConversation,
   isStarred,
+  onBack,
 }) => {
   const resolvedMode = executionMode ?? activeExecutionMode;
   const isOrchestrate = resolvedMode === 'orchestrate';
@@ -211,6 +215,15 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
               }}
             />
           </Tooltip>
+        )}
+        {onBack && (
+          <IconButton
+            size="small"
+            onClick={onBack}
+            sx={iconButtonSx}
+          >
+            <FontAwesomeIcon icon={faArrowLeft as IconProp} style={{ fontSize: 14 }} />
+          </IconButton>
         )}
         {conversationTitle && (
           <Stack direction="row" alignItems="center" gap={0.25}>
@@ -357,6 +370,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
           </Tooltip>
         )}
       </Stack>
+
     </Box>
   );
 };

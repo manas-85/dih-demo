@@ -17,6 +17,9 @@ import {
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faPenToSquare, faPlay, faXmark } from '@fortawesome/pro-regular-svg-icons';
+import { faTrash } from '@fortawesome/pro-light-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { useOrchestratorChat } from '../../hooks/use-orchestrator-chat';
 import { useOrchestratorUploads, ATTACH_LIMIT_MESSAGE } from '../../hooks/use-orchestrator-uploads';
 import FileDropOverlay from '@/components/file-drop-overlay';
@@ -449,6 +452,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   const [activeTab, setActiveTab] = useState<PanelTab>('context');
   const [showAllChats, setShowAllChats] = useState(false);
+  const cameFromAllChatsRef = useRef(false);
 
   const closeContextPanel = useCallback(() => {
     if (isPanelControlled) {
@@ -515,7 +519,46 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
     [deleteMutation],
   );
 
-  const handleOpenAllChats = useCallback(() => setShowAllChats(true), []);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDeleteAfterRef = useRef<(() => void) | null>(null);
+
+  const requestDeleteConversation = useCallback(
+    (threadId: string, afterDelete?: () => void) => {
+      setPendingDeleteId(threadId);
+      pendingDeleteAfterRef.current = afterDelete ?? null;
+    },
+    [],
+  );
+
+  const confirmPendingDelete = useCallback(() => {
+    if (pendingDeleteId) {
+      deleteConversation(pendingDeleteId);
+      pendingDeleteAfterRef.current?.();
+    }
+    setPendingDeleteId(null);
+    pendingDeleteAfterRef.current = null;
+  }, [pendingDeleteId, deleteConversation]);
+
+  const cancelPendingDelete = useCallback(() => {
+    setPendingDeleteId(null);
+    pendingDeleteAfterRef.current = null;
+  }, []);
+
+  const handleOpenAllChats = useCallback(() => {
+    setShowAllChats(true);
+    closeContextPanel();
+  }, [closeContextPanel]);
+  const handleCloseAllChats = useCallback(() => setShowAllChats(false), []);
+
+  const handleChatBack = useCallback(() => {
+    if (cameFromAllChatsRef.current) {
+      cameFromAllChatsRef.current = false;
+      resetConversation();
+      setShowAllChats(true);
+    } else {
+      resetConversation();
+    }
+  }, [resetConversation]);
 
   const handleNewChatFromAllChats = useCallback(() => {
     setShowAllChats(false);
@@ -538,6 +581,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
 
   const handleConversationClick = useCallback(
     async (threadId: string) => {
+      cameFromAllChatsRef.current = showAllChats;
       setReplayingThreadId(threadId);
       setShowAllChats(false);
       if (responsive.isDrawerMode) closeContextPanel();
@@ -554,7 +598,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         });
       }
     },
-    [replayConversation, onConversationLoad, resetUserScrolled, containerRef, responsive.isDrawerMode, closeContextPanel],
+    [showAllChats, replayConversation, onConversationLoad, resetUserScrolled, containerRef, responsive.isDrawerMode, closeContextPanel],
   );
 
   const handleSubmit = useCallback(
@@ -631,9 +675,8 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   // ---- Delete from toolbar menu -------------------------------------------
   const handleDeleteFromToolbar = useCallback(() => {
     if (!conversationId) return;
-    deleteConversation(conversationId);
-    resetConversation();
-  }, [conversationId, deleteConversation, resetConversation]);
+    requestDeleteConversation(conversationId, resetConversation);
+  }, [conversationId, requestDeleteConversation, resetConversation]);
 
   const activeConfirmationId = useMemo(() => {
     if (!requiresConfirmation) return null;
@@ -738,6 +781,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                   }
                   executionModeLocked={isStreaming}
                   conversationTitle={activeConversationTitle}
+                  onBack={conversationId ? handleChatBack : undefined}
                   onRenameConversation={handleInlineRename}
                   onOpenRenameDialog={handleOpenRenameDialog}
                   onDeleteConversation={handleDeleteFromToolbar}
@@ -761,8 +805,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
             isLoading={historyQuery.isLoading}
             isOpeningThreadId={replayingThreadId}
             error={historyQuery.error instanceof Error ? historyQuery.error : null}
+            onBack={handleCloseAllChats}
             onNewChat={handleNewChatFromAllChats}
-            onDeleteConversation={deleteConversation}
+            onDeleteConversation={requestDeleteConversation}
+            onBulkDeleteConversations={deleteConversation}
             onRenameConversation={handleOpenRenameDialogForThread}
             onStarConversation={handleStarConversation}
             onConversationClick={handleConversationClick}
@@ -1195,10 +1241,10 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               hideTodoSection={hideContextPanelTodos}
               onClearFailed={hasFailed ? handleClearFailed : undefined}
               isClearingFailed={isClearingFailed}
-              activeTab={activeTab}
+              activeTab={messages.length === 0 || showAllChats ? 'chat' : activeTab}
               onTabChange={setActiveTab}
               hideChatTab={!showHistory}
-              disableContextTab={messages.length === 0}
+              disableContextTab={messages.length === 0 || showAllChats}
               conversations={historyConversations}
               activeThreadId={showAllChats ? null : conversationId}
               isLoadingConversations={historyQuery.isLoading}
@@ -1207,7 +1253,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               onNewChat={handleNewChatFromAllChats}
               onAllChats={handleOpenAllChats}
               isAllChatsActive={showAllChats}
-              onDeleteConversation={deleteConversation}
+              onDeleteConversation={requestDeleteConversation}
               onRenameConversation={handleOpenRenameDialogForThread}
               onStarConversation={handleStarConversation}
               onConversationClick={handleConversationClick}
@@ -1352,6 +1398,20 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Delete conversation confirmation */}
+      <CustomDialog
+        isOpen={pendingDeleteId !== null}
+        onClose={cancelPendingDelete}
+        icon={faTrash as IconProp}
+        iconBackgroundColor="error.main"
+        title="Delete conversation"
+        content="Are you sure you want to delete this conversation? This action cannot be undone."
+        button1Text="Cancel"
+        Button1={cancelPendingDelete}
+        button2Text="Delete"
+        Button2={confirmPendingDelete}
+      />
     </Box>
     </ExecutionModeProvider>
   );

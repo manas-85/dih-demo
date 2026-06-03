@@ -502,7 +502,7 @@ const ChatTabContent: React.FC<{
             </Typography>
           </Box>
         ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', '&:hover .view-all-link': { opacity: 1 } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', '&:hover .view-all-link': { opacity: 1 }, '@media (hover: none)': { '& .view-all-link': { opacity: 1 } } }}>
             {/* ── Starred section ── */}
             {starred.length > 0 && (
               <>
@@ -581,6 +581,7 @@ const ChatTabContent: React.FC<{
                             : alpha(theme.palette.common.black, 0.05),
                         },
                         '&:hover .session-actions': { opacity: 1 },
+                        '@media (hover: none)': { '& .session-actions': { opacity: 1 } },
                       }}
                     >
                       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -736,6 +737,7 @@ const ChatTabContent: React.FC<{
                           : alpha(theme.palette.common.black, 0.05),
                       },
                       '&:hover .session-actions': { opacity: 1 },
+                      '@media (hover: none)': { '& .session-actions': { opacity: 1 } },
                     }}
                   >
                     <Box sx={{ flex: 1, minWidth: 0 }}>
