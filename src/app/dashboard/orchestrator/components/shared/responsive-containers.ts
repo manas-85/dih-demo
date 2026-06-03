@@ -4,7 +4,7 @@ export const chat = {
   padding: 'clamp(6px, calc(4cqi - 24px), 24px)',
   // Desktop: percentage dominates. Mobile: 480px floor exceeds parent,
   // so parent constrains to ~100% (minus padding).
-  messageMax: 'max(80%, 480px)',
+  messageMax: 'min(100%, max(80%, 480px))',
   // Mobile: 100%-16px ≈ 95% (wide, like first image). Desktop: 70% dominates.
   bubbleMax: 'min(calc(100% - 36px), max(70%, 480px))',
   landingInputMax: 'min(100%, 680px)',

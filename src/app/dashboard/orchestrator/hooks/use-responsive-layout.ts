@@ -12,9 +12,11 @@ import { useMediaQuery, useTheme } from '@mui/material';
  */
 export function useResponsiveLayout() {
   const theme = useTheme();
+  const isBelowSm = useMediaQuery(theme.breakpoints.down('sm'));
   const isBelowLg = useMediaQuery(theme.breakpoints.down('lg'));
 
   return {
+    isBelowSm,
     isBelowLg,
     isDrawerMode: isBelowLg,
   };

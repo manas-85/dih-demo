@@ -259,7 +259,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
           {title}
         </Typography>
       )}
-      <Box sx={{ height: gridHeight, transition: animate ? 'height 0.15s ease-out' : undefined }}>
+      <Box sx={{ height: gridHeight, maxHeight: 'min(500px, 60dvh)', transition: animate ? 'height 0.15s ease-out' : undefined }}>
         <DataGridPremium
           rows={displayedRows}
           columns={gridColumns}

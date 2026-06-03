@@ -24,6 +24,7 @@ import type { FieldInfoRow } from '../../domains/types';
 import { useDomainConfig } from '../../domains/context';
 import { cardWrapperSx, tableHeaderCellSx } from '../shared/shared-styles';
 import { MODULE_FALLBACK_COLOR } from '../../constants';
+import { fluid } from '@/lib/utils/fluid';
 
 // ---------------------------------------------------------------------------
 // Component
@@ -86,7 +87,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
           {moduleConfig && (
             <FontAwesomeIcon
               icon={meta.icon as IconProp}
-              style={{ fontSize: 14, color: meta.color }}
+              style={{ fontSize: fluid.font(13, 14), color: meta.color }}
             />
           )}
           <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary' }}>
@@ -111,7 +112,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       {loading && (
         <Stack alignItems="center" gap={1.5} py={4}>
           <CircularProgress size={24} />
-          <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'text.secondary' }}>
             Loading {meta.label.toLowerCase()} fields...
           </Typography>
         </Stack>
@@ -120,7 +121,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       {/* Error */}
       {error && (
         <Box sx={{ px: 2, py: 3, textAlign: 'center' }}>
-          <Typography sx={{ fontSize: 14, color: 'error.main' }}>{error}</Typography>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'error.main' }}>{error}</Typography>
         </Box>
       )}
 
@@ -153,10 +154,10 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
                     '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
                   }}
                 >
-                  <TableCell sx={{ fontSize: 14, color: 'text.primary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
+                  <TableCell sx={{ fontSize: fluid.font(13, 14), color: 'text.primary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
                     {f.name}
                   </TableCell>
-                  <TableCell sx={{ fontSize: 14, color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
+                  <TableCell sx={{ fontSize: fluid.font(13, 14), color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
                     {f.dataType}
                   </TableCell>
                   <TableCell sx={{ py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
@@ -176,7 +177,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
                       }}
                     />
                   </TableCell>
-                  <TableCell sx={{ fontSize: 14, color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontSize: fluid.font(13, 14), color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`, maxWidth: { xs: 120, sm: 200 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {f.options}
                   </TableCell>
                 </TableRow>
@@ -189,14 +190,14 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       {/* Empty */}
       {!loading && !error && fields.length === 0 && (
         <Box sx={{ px: 2, py: 3, textAlign: 'center' }}>
-          <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>No fields configured</Typography>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'text.disabled' }}>No fields configured</Typography>
         </Box>
       )}
 
       {/* Footer */}
       {!loading && !error && fields.length > 0 && (
         <Box sx={{ px: 2, py: 1, borderTop: `1px solid ${theme.palette.divider}` }}>
-          <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'text.disabled' }}>
             {fields.length} fields — {fields.filter((f) => f.required).length} required
           </Typography>
         </Box>

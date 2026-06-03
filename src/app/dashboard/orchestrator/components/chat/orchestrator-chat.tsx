@@ -742,8 +742,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
   const executionModeCtx = useMemo(() => ({
     executionMode,
     setExecutionMode,
-    locked: isStreaming,
-  }), [executionMode, setExecutionMode, isStreaming]);
+  }), [executionMode, setExecutionMode]);
 
   return (
     <ExecutionModeProvider value={executionModeCtx}>
@@ -1152,6 +1151,12 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
                 <Box
                   sx={{
                     ...planActionBarSx,
+                    '@media (max-width: 600px)': {
+                      border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                      background: alpha(theme.palette.background.paper, 0.9),
+                      backdropFilter: 'blur(8px)',
+                      borderRadius: fluid.size(10, 12),
+                    },
                     '@container (max-width: 600px)': {
                       border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
                       background: alpha(theme.palette.background.paper, 0.9),
@@ -1284,8 +1289,9 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
               top: { xs: 0, lg: 'auto' },
               height: { xs: '100dvh', lg: '100%' },
               zIndex: { xs: theme.zIndex.drawer, lg: 0 },
-              width: panelOpen ? { xs: '85vw', sm: 320, lg: SIDE_PANEL_WIDTH } : 0,
-              maxWidth: { xs: '100vw', lg: SIDE_PANEL_WIDTH },
+              width: panelOpen ? { xs: 'min(85vw, calc(100vw - 48px))', sm: 320, lg: SIDE_PANEL_WIDTH } : 0,
+              minWidth: panelOpen ? { xs: 260, sm: 0 } : 0,
+              maxWidth: { xs: 'calc(100vw - 48px)', lg: SIDE_PANEL_WIDTH },
               flexShrink: 0,
               overflow: 'hidden',
               transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -1336,6 +1342,7 @@ const OrchestratorChat: React.FC<OrchestratorChatProps> = ({
         onClose={() => setRenameDialogOpen(false)}
         maxWidth="xs"
         fullWidth
+        fullScreen={responsive.isBelowSm}
         PaperProps={{
           sx: {
             borderRadius: 3,
