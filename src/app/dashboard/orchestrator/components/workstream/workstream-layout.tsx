@@ -1,7 +1,7 @@
 'use client';
 
 import React, { type MutableRefObject, useRef, useCallback, useState, useEffect, useReducer, useMemo } from 'react';
-import { Box, Typography, alpha, type Theme } from '@mui/material';
+import { Box, Typography, alpha, lighten, type Theme } from '@mui/material';
 import {
   deriveStageStatuses,
   mergePlanHistory,
@@ -66,7 +66,7 @@ const WorkstreamLayout: React.FC<WorkstreamLayoutProps> = ({
             fontWeight: 400,
             lineHeight: 1.25,
             fontSize: chat.headlineFont,
-            background: `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`,
+            background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`,
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',

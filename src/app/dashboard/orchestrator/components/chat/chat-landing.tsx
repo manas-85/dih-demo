@@ -12,6 +12,7 @@ import {
   Tooltip,
   CircularProgress,
   alpha,
+  lighten,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -308,7 +309,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
               fontWeight: 400,
               lineHeight: 1.25,
               background: isOrchestrate
-                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`
                 : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
               backgroundClip: 'text',
               WebkitBackgroundClip: 'text',
@@ -348,7 +349,7 @@ const ChatLanding: React.FC<ChatLandingProps> = ({
                       fontWeight: 400,
                       lineHeight: 1.25,
                       background: isOrchestrate
-                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`
                 : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
                       backgroundClip: 'text',
                       WebkitBackgroundClip: 'text',
