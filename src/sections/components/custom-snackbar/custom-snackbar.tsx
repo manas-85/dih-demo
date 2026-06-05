@@ -76,7 +76,10 @@ export const CustomSnackbar = () => {
             anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
             sx={{
               '& .MuiAlert-root': {
-                minWidth: '300px',
+                minWidth: 'calc(100vw - 32px)',
+                '@media (min-width: 600px)': {
+                  minWidth: '300px',
+                },
               },
             }}
           >
