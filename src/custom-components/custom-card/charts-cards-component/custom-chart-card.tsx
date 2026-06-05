@@ -269,7 +269,7 @@ export const CustomChartCard: React.FC<CustomChartCardProps> = ({
                         {loading ? (
                           <Skeleton
                             width="100%"
-                            height={600}
+                            height={400}
                           />
                         ) : (
                           option.content

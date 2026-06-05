@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useMemo, useRef, FC } from 'react';
+﻿import React, { useCallback, useEffect, useState, useMemo, useRef, FC } from 'react';
 import { Stack, ToggleButtonGroup, ToggleButton, Autocomplete, TextField, Typography, Button } from '@mui/material';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
@@ -454,8 +454,8 @@ export const AddLocationGrid: React.FC<AddLocationGridProps> = ({
           )}
           <div
             style={{
-              // height: clearSelectionWarning ? 'calc(100vh - 207px)' : 'calc(100vh - 122px)',
-              height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
+              // height: clearSelectionWarning ? 'calc(100dvh - 207px)' : 'calc(100dvh - 122px)',
+              height: clearSelectionWarning ? 'calc(100dvh - 181px)' : 'calc(100dvh - 96px)',
             }}
           >
             <StyledDataGrid

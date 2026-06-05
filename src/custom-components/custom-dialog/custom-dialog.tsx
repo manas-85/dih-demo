@@ -71,7 +71,7 @@ const CustomDialog: FC<CustomDialogProps> = ({
               width: '100%',
               height: '100%',
               maxHeight: { xs: '85vh', sm: '700px', lg: '550px' },
-              maxWidth: { xs: '100vw', sm: '600px', lg: '500px' },
+              maxWidth: { xs: 'calc(100vw - 16px)', sm: '600px', lg: '500px' },
               mx: { xs: 1, sm: 'auto' },
             }),
           },
@@ -84,12 +84,12 @@ const CustomDialog: FC<CustomDialogProps> = ({
                 className='iconBg'
                 sx={{
                   backgroundColor: iconBackgroundColor,
-                  width: { xs: 72, sm: 120 },
-                  height: { xs: 72, sm: 120 },
-                  borderRadius: { xs: '20px', sm: '40px' },
+                  width: { xs: 72, sm: 96, md: 120 },
+                  height: { xs: 72, sm: 96, md: 120 },
+                  borderRadius: { xs: '20px', sm: '28px', md: '40px' },
                 }}
               >
-                <SvgIcon sx={{ color: 'white', fontSize: { xs: '32px', sm: '55px' }, margin: 'auto' }}>
+                <SvgIcon sx={{ color: 'white', fontSize: { xs: '32px', sm: '42px', md: '55px' }, margin: 'auto' }}>
                   <FontAwesomeIcon icon={icon} />
                 </SvgIcon>
               </Stack>

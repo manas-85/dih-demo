@@ -49,7 +49,7 @@ const CustomSimpleTable: React.FC<CustomCardProps> =  ({ loading, data, includeM
             gap={2}
           >
             <Stack sx={{ width: '100%' }}>
-              <Scrollbar sx={{ height: 'calc(100vh - 382px)' }}>
+              <Scrollbar sx={{ height: 'calc(100dvh - 382px)' }}>
                 <Table>
                   <TableBody>
                     {data.map((item, index) => (
@@ -103,7 +103,7 @@ const CustomSimpleTable: React.FC<CustomCardProps> =  ({ loading, data, includeM
                   <Stack sx={{ width: '100%', mt: loading ? 0 : 2 }}>
                     {loading ? (
                       <Skeleton
-                        width={450}
+                        width="100%"
                         height={250}
                       />
                     ) : (

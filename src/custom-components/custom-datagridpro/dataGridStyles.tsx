@@ -1,4 +1,4 @@
-import { SxProps } from '@mui/system';
+﻿import { SxProps } from '@mui/system';
 import { gridClasses } from '@mui/x-data-grid-pro';
 
 export const dataGridStylesListView: SxProps = {
@@ -51,7 +51,7 @@ export const dataGridStylesListView: SxProps = {
       opacity: 1,
     },
   '&.MuiDataGrid-root': {
-    //minHeight: 'calc(100vh - 142px)',
+    //minHeight: 'calc(100dvh - 142px)',
   },
   /* '& .MuiDataGrid-toolbarContainer': {
     position: 'sticky',
@@ -142,7 +142,7 @@ export const dataGridStylesDrawerListView: SxProps = {
       opacity: 1,
     },
   /* '&.MuiDataGrid-root': {
-    minHeight: 'calc(100vh - 148px)',
+    minHeight: 'calc(100dvh - 148px)',
     minWidth: '100%',
     border: 'none',
   },
@@ -200,7 +200,7 @@ export const dataGridStylesMediaView: SxProps = {
       opacity: 1,
     },
   /* '&.MuiDataGrid-root': {
-    minHeight: 'calc(100vh - 142px)',
+    minHeight: 'calc(100dvh - 142px)',
   }, */
   /* '& .MuiDataGrid-toolbarContainer': {
     position: 'sticky',
@@ -254,7 +254,7 @@ export const dataGridStylesDrawerMediaView: SxProps = {
       opacity: 1,
     },
   /* '&.MuiDataGrid-root': {
-    minHeight: 'calc(100vh - 148px)',
+    minHeight: 'calc(100dvh - 148px)',
     minWidth: '100%',
     border: 'none',
   },

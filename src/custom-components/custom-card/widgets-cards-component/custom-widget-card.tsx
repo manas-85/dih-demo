@@ -142,7 +142,7 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
                                     animation="wave"
                                     variant="rounded"
                                     height={cardHeight}
-                                    width={600}
+                                    width="100%"
                                 />
                             ) : (
                                 <Stack

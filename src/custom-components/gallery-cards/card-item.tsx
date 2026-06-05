@@ -186,7 +186,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
               sx={{
                 position: 'relative',
                 height: '100%',
-                minHeight: '231px',
+                minHeight: { xs: '180px', sm: '231px' },
                 '& .MuiStack-root': {
                   position: 'absolute',
                   left: 0,

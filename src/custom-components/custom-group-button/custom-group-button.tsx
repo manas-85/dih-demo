@@ -151,7 +151,7 @@ const CustomGroupButton: React.FC<CustomGroupButtonProps> = ({
                 }}
                 disabled={item.disabled}
                 sx={{
-                  minWidth: '210px',
+                  minWidth: { xs: 'auto', sm: '210px' },
                   color: item.disabled ? 'gray' : 'primary',
                   cursor: item.disabled ? 'not-allowed' : 'pointer',
                 }}

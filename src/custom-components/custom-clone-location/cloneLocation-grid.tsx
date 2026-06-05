@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useMemo, useRef, FC } from 'react';
+﻿import React, { useCallback, useEffect, useState, useMemo, useRef, FC } from 'react';
 import { Stack, ToggleButtonGroup, ToggleButton, Autocomplete, TextField } from '@mui/material';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
@@ -266,7 +266,7 @@ export const CloneLocationGrid: React.FC<CloneLocationGridProps> = ({
         // gap="2px"
       >
         <Grid lg={8.6}>
-          <div style={{ height: 'calc(100vh - 115px)' }}>
+          <div style={{ height: 'calc(100dvh - 115px)' }}>
             <StyledDataGrid
               rows={customFilteredRows}
               columns={columns}
