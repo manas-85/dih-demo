@@ -26,12 +26,7 @@ import { faLocationDot } from '@fortawesome/pro-solid-svg-icons';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { GridColDef } from '@mui/x-data-grid-pro';
 import { LocationSummaryResponse } from '@/types/location-types';
-import {
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-  StyledDataGrid,
-  stringAvatar,
-} from 'src/custom-components/reusable-functions/functions';
+import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, stringAvatar } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { googleMapConfig } from '@/config';
@@ -47,17 +42,17 @@ const getValueOrFallback = (value: unknown, fallback = '--'): string => {
 // ─── Stat Card (Projects / Assets / Tickets) ────────────────────────────────
 
 const StatItem = ({ icon, label, value, loading }: { icon: any; label: string; value: string; loading: boolean }) => (
-  <Stack gap={2} direction="row" alignItems="center">
+  <Stack gap={2} direction='row' alignItems='center'>
     {loading ? (
-      <Skeleton width={95} height={45} animation="wave" variant="rounded" />
+      <Skeleton width={95} height={45} animation='wave' variant='rounded' />
     ) : (
       <>
         <SvgIcon sx={{ fontSize: '28px', color: 'primary.main' }}>
           <FontAwesomeIcon icon={icon} />
         </SvgIcon>
         <Stack>
-          <Typography variant="body2">{label}</Typography>
-          <Typography variant="subtitle2">{value}</Typography>
+          <Typography variant='body2'>{label}</Typography>
+          <Typography variant='subtitle2'>{value}</Typography>
         </Stack>
       </>
     )}
@@ -69,12 +64,12 @@ const StatItem = ({ icon, label, value, loading }: { icon: any; label: string; v
 const FieldRow = ({ fieldKey, fieldValue, loading }: { fieldKey: string; fieldValue: unknown; loading: boolean }) => (
   <TableRow>
     <TableCell>
-      <Typography variant="subtitle2" sx={{ fontWeight: 400 }}>
+      <Typography variant='subtitle2' sx={{ fontWeight: 400 }}>
         {loading ? <Skeleton width={200} /> : fieldKey}
       </Typography>
     </TableCell>
     <TableCell>
-      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+      <Typography variant='body2' sx={{ fontWeight: 600 }}>
         {loading ? <Skeleton width={100} /> : getValueOrFallback(fieldValue)}
       </Typography>
     </TableCell>
@@ -137,11 +132,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
   const filteredRows = useMemo(() => {
     if (!searchValue.trim()) return tableRows;
     const term = searchValue.toLowerCase().trim();
-    return tableRows.filter(row =>
-      Object.values(row).some(
-        value => value !== null && value !== undefined && String(value).toLowerCase().includes(term)
-      )
-    );
+    return tableRows.filter(row => Object.values(row).some(value => value !== null && value !== undefined && String(value).toLowerCase().includes(term)));
   }, [tableRows, searchValue]);
 
   // Dynamic columns from repeatable section headers
@@ -155,15 +146,13 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
         display: 'flex',
         renderHeader: () =>
           loading ? (
-            <Skeleton animation="wave" variant="rounded" width={140} />
+            <Skeleton animation='wave' variant='rounded' width={140} />
           ) : (
-            <Typography variant="subtitle2" fontWeight={600}>
+            <Typography variant='subtitle2' fontWeight={600}>
               {header.toUpperCase()}
             </Typography>
           ),
-        renderCell: (params) => (
-          <>{loading ? <Skeleton animation="wave" variant="rounded" width={100} /> : getValueOrFallback(params.value)}</>
-        ),
+        renderCell: params => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : getValueOrFallback(params.value)}</>,
       };
       return col;
     });
@@ -180,27 +169,34 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
   const lat = getValueOrFallback(locationSummary?.coreFields?.latitude);
   const lng = getValueOrFallback(locationSummary?.coreFields?.longitude);
   const hasValidCoordinates = lat !== '--' && lng !== '--';
-  const mapEmbedUrl = hasValidCoordinates
-    ? `https://www.google.com/maps/embed/v1/place?key=${googleMapsAPIKey}&zoom=13&q=${lat},${lng}`
-    : '';
+  const mapEmbedUrl = hasValidCoordinates ? `https://www.google.com/maps/embed/v1/place?key=${googleMapsAPIKey}&zoom=13&q=${lat},${lng}` : '';
 
   return (
     <>
       {/* ─── Header Card ──────────────────────────────────────────────── */}
       <Card sx={{ mt: 2 }}>
         <CardContent sx={{ padding: 2, paddingBottom: '16px !important' }}>
-          <Grid container columnSpacing={4} rowSpacing={0}>
+          <Grid container columnSpacing={4} rowSpacing={{ xs: 2, md: 0 }}>
             {/* Location Image */}
             <Grid xs={12} md={2} item>
-              <Stack width="100%" height="100%" maxHeight="224px" justifyContent="center" borderRadius="20px" overflow="hidden" position="relative">
+              <Stack
+                width='100%'
+                height='100%'
+                maxHeight='224px'
+                minHeight={{ xs: '224px', md: 'auto' }}
+                justifyContent='center'
+                borderRadius='20px'
+                overflow='hidden'
+                position='relative'
+              >
                 {loading ? (
-                  <Skeleton animation="wave" variant="rounded" sx={{ minWidth: 100, minHeight: 200 }} />
+                  <Skeleton animation='wave' variant='rounded' sx={{ minWidth: 100, minHeight: 200 }} />
                 ) : (
                   <Image
                     src={locationSummary?.primaryImage?.downloadUrl || '/assets/locationMedia/location-placeholder.png'}
                     alt={locationSummary?.locationCode || 'Location'}
                     fill
-                    sizes="(max-width: 768px) 100vw, 200px"
+                    sizes='(max-width: 768px) 100vw, 200px'
                     style={{ objectFit: 'cover' }}
                   />
                 )}
@@ -209,35 +205,39 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
 
             {/* Location Info */}
             <Grid xs={12} md={10} item>
-              <Stack height="100%">
-                <Stack height="100%" direction="row" justifyContent="space-between">
+              <Stack height='100%'>
+                <Stack height='100%' direction={{ xs: 'column', sm: 'row' }} justifyContent='space-between'>
                   {/* Left: Code, Address, Coordinates */}
                   <Stack gap={0.5}>
-                    <Typography variant="h6">
-                      {loading ? <Skeleton width={100} animation="wave" variant="rounded" /> : getValueOrFallback(locationSummary?.locationCode)}
+                    <Typography variant='h6'>
+                      {loading ? <Skeleton width={100} animation='wave' variant='rounded' /> : getValueOrFallback(locationSummary?.locationCode)}
                     </Typography>
-                    <Typography variant="body2">
+                    <Typography variant='body2'>
                       {loading ? (
-                        <Skeleton width={250} height={15} animation="wave" variant="rounded" />
+                        <Skeleton width={250} height={15} animation='wave' variant='rounded' />
                       ) : (
                         getValueOrFallback(locationSummary?.coreFields?.address)
                       )}
                     </Typography>
-                    <Stack mt={0.5} direction="row" gap={1} alignItems="center">
+                    <Stack mt={0.5} direction='row' gap={1} alignItems='center'>
                       {loading ? (
-                        <Skeleton width={275} height={15} animation="wave" variant="rounded" />
+                        <Skeleton width={275} height={15} animation='wave' variant='rounded' />
                       ) : (
                         <>
                           <SvgIcon sx={{ fontSize: '16px', color: 'primary.main' }}>
                             <FontAwesomeIcon icon={faLocationDot} />
                           </SvgIcon>
-                          <Stack direction="row" alignItems="center" gap={0.5}>
-                            <Typography variant="body2">Latitude: </Typography>
-                            <Typography variant="body2" fontWeight={600}>{lat}</Typography>
+                          <Stack direction='row' alignItems='center' gap={0.5}>
+                            <Typography variant='body2'>Latitude: </Typography>
+                            <Typography variant='body2' fontWeight={600}>
+                              {lat}
+                            </Typography>
                           </Stack>
-                          <Stack ml={0.5} direction="row" alignItems="center" gap={0.5}>
-                            <Typography variant="body2">Longitude: </Typography>
-                            <Typography variant="body2" fontWeight={600}>{lng}</Typography>
+                          <Stack ml={0.5} direction='row' alignItems='center' gap={0.5}>
+                            <Typography variant='body2'>Longitude: </Typography>
+                            <Typography variant='body2' fontWeight={600}>
+                              {lng}
+                            </Typography>
                           </Stack>
                         </>
                       )}
@@ -245,39 +245,39 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   </Stack>
 
                   {/* Right: Status & Category */}
-                  <Stack direction="row" gap={6}>
-                    <Stack gap={1} direction="row" alignItems="center">
+                  <Stack direction='row' gap={6} sx={{ marginTop: { xs: '12px', sm: 'none' } }}>
+                    <Stack gap={1} direction='row' alignItems='center'>
                       {loading ? (
-                        <Skeleton width={100} height={45} animation="wave" variant="rounded" />
+                        <Skeleton width={100} height={45} animation='wave' variant='rounded' />
                       ) : (
                         <>
                           <SvgIcon sx={{ fontSize: '28px', color: '#6C737F' }}>
                             <FontAwesomeIcon icon={faSignalStrong} />
                           </SvgIcon>
                           <Stack>
-                            <Typography variant="body2">Site Status</Typography>
+                            <Typography variant='body2'>Site Status</Typography>
                             <Chip
                               label={getValueOrFallback(locationSummary?.locationStatus)}
-                              variant="filled"
-                              color="primary"
-                              size="small"
+                              variant='filled'
+                              color='primary'
+                              size='small'
                               sx={{ fontSize: '12px', width: '60px' }}
                             />
                           </Stack>
                         </>
                       )}
                     </Stack>
-                    <Stack gap={1} direction="row" alignItems="center">
+                    <Stack gap={1} direction='row' alignItems='center'>
                       {loading ? (
-                        <Skeleton width={100} height={45} animation="wave" variant="rounded" />
+                        <Skeleton width={100} height={45} animation='wave' variant='rounded' />
                       ) : (
                         <>
                           <SvgIcon sx={{ fontSize: '28px', color: '#6C737F' }}>
                             <FontAwesomeIcon icon={faTowerCell} />
                           </SvgIcon>
                           <Stack>
-                            <Typography variant="body2">Category</Typography>
-                            <Typography variant="subtitle2">{getValueOrFallback(locationSummary?.locationCategoryName)}</Typography>
+                            <Typography variant='body2'>Category</Typography>
+                            <Typography variant='subtitle2'>{getValueOrFallback(locationSummary?.locationCategoryName)}</Typography>
                           </Stack>
                         </>
                       )}
@@ -285,17 +285,17 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   </Stack>
                 </Stack>
 
-                <Divider />
+                <Divider sx={{ margin: { xs: '16px 0', sm: 'none' } }} />
 
                 {/* Bottom: Location Type + Optional Fields */}
-                <Stack height="100%" direction="row" spacing={4} alignItems="flex-end" justifyContent="space-between">
+                <Stack height='100%' direction='row' spacing={4} alignItems='flex-end' justifyContent='space-between'>
                   <Stack gap={0.5}>
                     {loading ? (
-                      <Skeleton width={100} height={45} animation="wave" variant="rounded" />
+                      <Skeleton width={100} height={45} animation='wave' variant='rounded' />
                     ) : (
                       <>
-                        <Typography variant="body2">Location Type</Typography>
-                        <Typography variant="subtitle2">{getValueOrFallback(locationSummary?.locationTypeName)}</Typography>
+                        <Typography variant='body2'>Location Type</Typography>
+                        <Typography variant='subtitle2'>{getValueOrFallback(locationSummary?.locationTypeName)}</Typography>
                       </>
                     )}
                   </Stack>
@@ -303,24 +303,24 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   {loading
                     ? Array.from({ length: 4 }).map((_, index) => (
                         <Stack key={index} gap={0.25}>
-                          <Skeleton width={100} height={45} animation="wave" variant="rounded" />
+                          <Skeleton width={100} height={45} animation='wave' variant='rounded' />
                         </Stack>
                       ))
                     : locationSummary?.optionalFields
                         ?.filter(field => field.key !== 'Location Picture' && field.key !== 'Supporting Document')
                         ?.map((field, index) => (
                           <Stack key={field.key || index} gap={0.5}>
-                            <Typography variant="body2">{field.key}</Typography>
+                            <Typography variant='body2'>{field.key}</Typography>
                             {field.key === 'Manager' || field.key === 'Location Owner' ? (
-                              <Stack alignItems="center" gap={1} direction="row">
+                              <Stack alignItems='center' gap={1} direction='row'>
                                 <Avatar
                                   sx={{ width: '25px', height: '25px', fontSize: '12px', backgroundColor: '#C9C9FF' }}
                                   {...stringAvatar(getValueOrFallback(field.value))}
                                 />
-                                <Typography variant="subtitle2">{getValueOrFallback(field.value)}</Typography>
+                                <Typography variant='subtitle2'>{getValueOrFallback(field.value)}</Typography>
                               </Stack>
                             ) : (
-                              <Typography variant="subtitle2">{getValueOrFallback(field.value)}</Typography>
+                              <Typography variant='subtitle2'>{getValueOrFallback(field.value)}</Typography>
                             )}
                           </Stack>
                         ))}
@@ -337,25 +337,25 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
           <Grid container columnSpacing={2} rowSpacing={0}>
             {/* Left: Non-repeatable fields + Stats */}
             <Grid xs={12} md={8} item>
-              <Stack height="100%" gap={2}>
-                <Stack height="70%" direction="row" sx={{ position: 'relative' }}>
+              <Stack height='100%' gap={2}>
+                <Stack height='70%' direction='row' sx={{ position: 'relative' }}>
                   {!loading && nonRepeatableFields.length === 0 ? (
-                    <Stack width="100%" justifyContent="center" alignItems="center" sx={{ minHeight: '200px' }}>
-                      <Stack spacing={1} alignItems="center">
+                    <Stack width='100%' justifyContent='center' alignItems='center' sx={{ minHeight: '200px' }}>
+                      <Stack spacing={1} alignItems='center'>
                         <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
                           <FontAwesomeIcon icon={faMemoCircleInfo} />
                         </SvgIcon>
-                        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                        <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center', fontWeight: 'bold' }}>
                           No summary fields configured.
                         </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+                        <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
                           Configure fields in the category setup to display key details here.
                         </Typography>
                       </Stack>
                     </Stack>
                   ) : (
                     <>
-                      <Stack width="50%" mx={3}>
+                      <Stack width='50%' mx={3}>
                         <Table>
                           <TableBody>
                             {firstHalfFields.map((field, index) => (
@@ -364,8 +364,8 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                           </TableBody>
                         </Table>
                       </Stack>
-                      <Divider orientation="vertical" flexItem sx={{ borderColor: '#EFEFEF' }} />
-                      <Stack width="50%" mx={3}>
+                      <Divider orientation='vertical' flexItem sx={{ borderColor: '#EFEFEF' }} />
+                      <Stack width='50%' mx={3}>
                         <Table>
                           <TableBody>
                             {secondHalfFields.map((field, index) => (
@@ -376,7 +376,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                       </Stack>
                       {!loading && nonRepeatableFields.length > 0 && nonRepeatableFields.length < 6 && (
                         <Stack
-                          position="absolute"
+                          position='absolute'
                           bottom={0}
                           left={0}
                           right={0}
@@ -386,7 +386,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                             backdropFilter: 'blur(4px)',
                           }}
                         >
-                          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', fontStyle: 'italic' }}>
+                          <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center', fontStyle: 'italic' }}>
                             Displaying limited summary data. Add more fields from the category configuration.
                           </Typography>
                         </Stack>
@@ -397,33 +397,33 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
 
                 {/* Stats Row */}
                 <Stack
-                  height="30%"
-                  direction="row"
+                  height='30%'
+                  direction='row'
                   spacing={2}
                   p={3}
-                  alignItems="center"
-                  justifyContent="space-around"
+                  alignItems='center'
+                  justifyContent='space-around'
                   sx={{
                     borderRadius: '12px',
                     backgroundColor: theme.palette.mode === 'dark' ? theme.palette.neutral[700] : '#F5F7FF',
                   }}
                 >
-                  <StatItem icon={faTowerCell} label="Projects" value="--" loading={loading} />
-                  <StatItem icon={faWarehouse} label="Assets" value="--" loading={loading} />
-                  <StatItem icon={faTicket} label="Tickets" value="--" loading={loading} />
+                  <StatItem icon={faTowerCell} label='Projects' value='--' loading={loading} />
+                  <StatItem icon={faWarehouse} label='Assets' value='--' loading={loading} />
+                  <StatItem icon={faTicket} label='Tickets' value='--' loading={loading} />
                 </Stack>
               </Stack>
             </Grid>
 
             {/* Right: Map */}
             <Grid xs={12} md={4} item>
-              <Stack width="100%" height="100%">
+              <Stack width='100%' height='100%' sx={{ paddingTop: { xs: '16px', md: 'none' } }}>
                 {loading ? (
-                  <Skeleton animation="wave" variant="rounded" sx={{ minWidth: 100, minHeight: 300 }} />
+                  <Skeleton animation='wave' variant='rounded' sx={{ minWidth: 100, minHeight: 300 }} />
                 ) : hasValidCoordinates ? (
                   <iframe
                     src={mapEmbedUrl}
-                    title="Location Map"
+                    title='Location Map'
                     style={{
                       width: '100%',
                       height: '100%',
@@ -432,11 +432,17 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                       borderRadius: '20px',
                       border: 0,
                     }}
-                    loading="lazy"
+                    loading='lazy'
                   />
                 ) : (
-                  <Stack justifyContent="center" alignItems="center" sx={{ minHeight: '214px', borderRadius: '20px', backgroundColor: theme.palette.mode === 'dark' ? theme.palette.neutral[700] : '#F5F7FF' }}>
-                    <Typography variant="body2" color="text.secondary">No coordinates available</Typography>
+                  <Stack
+                    justifyContent='center'
+                    alignItems='center'
+                    sx={{ minHeight: '214px', borderRadius: '20px', backgroundColor: theme.palette.mode === 'dark' ? theme.palette.neutral[700] : '#F5F7FF' }}
+                  >
+                    <Typography variant='body2' color='text.secondary'>
+                      No coordinates available
+                    </Typography>
                   </Stack>
                 )}
               </Stack>
@@ -449,14 +455,14 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
       <Card sx={{ mt: 2 }}>
         <CardContent sx={{ padding: 0, paddingBottom: '0px !important' }}>
           {tableInstances.length === 0 ? (
-            <Stack direction="column" alignItems="center" gap={2} justifyContent="center" minHeight="255px">
+            <Stack direction='column' alignItems='center' gap={2} justifyContent='center' minHeight='255px'>
               <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
                 <FontAwesomeIcon icon={faServer} />
               </SvgIcon>
-              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+              <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center', fontWeight: 'bold' }}>
                 No repeatable section selected for summary view.
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+              <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
                 Choose one section in the category configuration to display its data here.
               </Typography>
             </Stack>

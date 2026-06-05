@@ -24,12 +24,7 @@ import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
-import {
-  GridColDef,
-  useGridApiRef,
-  GridDensity,
-  GRID_CHECKBOX_SELECTION_COL_DEF,
-} from '@mui/x-data-grid';
+import { GridColDef, useGridApiRef, GridDensity, GRID_CHECKBOX_SELECTION_COL_DEF } from '@mui/x-data-grid';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -47,11 +42,7 @@ import {
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
@@ -69,11 +60,7 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { useDateTimeFormats, useGridDensity, useFilterPanel } from '@/custom-hooks';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import AdvancedFiltersPanel, {
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel, { FilterCategoryMapping, QuickFilterType, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 
 type AppliedFilters = {
   progress: string[];
@@ -94,7 +81,7 @@ const Page = () => {
   const { showSnackbar } = useUI();
   const { setComponent } = useUI<UiContextType>();
   const theme = useTheme();
-  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  const tabletSize = useMediaQuery(theme.breakpoints.down(1099));
   const loading = useLoadingDelay(1000);
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
@@ -106,12 +93,18 @@ const Page = () => {
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
   const [density, setDensity] = useGridDensity();
   const {
-    filterButtonEl, setFilterButtonEl,
-    columnsButtonEl, setColumnsButtonEl,
-    isFilterActive, setFilterActive,
-    openAdvanceFilters, advancedFiltersPanelRef,
-    onCustomFilterButtonClick, handleCloseAdvanceFilters,
-    handleDockChange, isDocktToLeft,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    openAdvanceFilters,
+    advancedFiltersPanelRef,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
+    isDocktToLeft,
   } = useFilterPanel();
   const showPagination = projectRows.length >= 100; // Determine if pagination should be shown
 
@@ -133,7 +126,7 @@ const Page = () => {
   const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
     [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
   }>({
-    'Owner': [], // Initially empty
+    Owner: [], // Initially empty
   });
 
   const [initialProgress, setInitialProgress] = useState<filterHeaderType[]>([]);
@@ -158,19 +151,18 @@ const Page = () => {
     createdBy: [],
   });
 
-  const handleDateChange =
-    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-      setDateFilters((prevFilters: any) => ({
-        ...prevFilters,
-        [categoryName]: date, // Update the date or date range in the filters
-      }));
-    };
-    const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-      setSelectedDropdownValue((prevValues) => ({
-        ...prevValues,
-        [categoryName]: newValue, // Update the selectedValue for the specific category
-      }));
-    };
+  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+    setDateFilters((prevFilters: any) => ({
+      ...prevFilters,
+      [categoryName]: date, // Update the date or date range in the filters
+    }));
+  };
+  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
+    setSelectedDropdownValue(prevValues => ({
+      ...prevValues,
+      [categoryName]: newValue, // Update the selectedValue for the specific category
+    }));
+  };
 
   const categoryMapping: { [key: string]: FilterCategoryMapping } = {
     // Progress: {
@@ -248,7 +240,7 @@ const Page = () => {
   const customFilteredRows = useMemo(() => {
     console.log('Applied Filters:', appliedFilters);
 
-    return projectRows.filter((row) => {
+    return projectRows.filter(row => {
       let matches = true;
 
       // Apply progress filter
@@ -269,13 +261,12 @@ const Page = () => {
 
       // Apply status filter
       if (appliedFilters?.status?.length > 0) {
-        matches = matches && appliedFilters.status?.some((status) => row.status === status);
+        matches = matches && appliedFilters.status?.some(status => row.status === status);
       }
 
       // Apply location filter
       if (appliedFilters?.locations?.length > 0) {
-        matches =
-          matches && appliedFilters.locations?.some((location: any) => row.location === Number(location));
+        matches = matches && appliedFilters.locations?.some((location: any) => row.location === Number(location));
       }
       // Apply milestones filter
       // if (appliedFilters?.milestones?.length > 0) {
@@ -289,9 +280,7 @@ const Page = () => {
       // }
       // Apply createdBy filter
       if (appliedFilters?.createdBy?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.createdBy?.some((createdBy: any) => row.createdBy.includes(createdBy));
+        matches = matches && appliedFilters.createdBy?.some((createdBy: any) => row.createdBy.includes(createdBy));
       }
       // Apply startDate filter (assumes date comparison logic)
       if (appliedFilters?.startDate?.length > 0) {
@@ -354,7 +343,7 @@ const Page = () => {
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -400,7 +389,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -416,16 +405,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={180}
-              />
+              <Skeleton animation='wave' variant='rounded' width={180} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Title
               </Typography>
             )}
@@ -435,11 +417,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={180}
-            />
+            <Skeleton animation='wave' variant='rounded' width={180} />
           ) : (
             <Box
               sx={{
@@ -458,22 +436,15 @@ const Page = () => {
                 alignItems: 'center',
               }}
             >
-              <Link
-                component={RouterLink}
-                href={paths.dashboard.myprojects.index}
-              >
+              <Link component={RouterLink} href={paths.dashboard.myprojects.index}>
                 {params.value}
               </Link>
-              <Tooltip
-                title={params.row.description}
-                placement="right"
-              >
+              <Tooltip title={params.row.description} placement='right'>
                 <SvgIcon
-                  className="descriptionIcon"
+                  className='descriptionIcon'
                   sx={{
                     fontSize: 14,
-                    color: (theme) =>
-                      theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900',
+                    color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
                     ml: '4px',
                   }}
                 >
@@ -495,16 +466,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Progress
               </Typography>
             )}
@@ -514,25 +478,14 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={150}
-            />
+            <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}>
               <Box sx={{ width: '100%', mr: 1 }}>
-                <LinearProgress
-                  variant="determinate"
-                  value={params.value}
-                  sx={{ height: 8, borderRadius: 5 }}
-                />
+                <LinearProgress variant='determinate' value={params.value} sx={{ height: 8, borderRadius: 5 }} />
               </Box>
               <Box sx={{ minWidth: 35 }}>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                >
+                <Typography variant='body2' color='text.secondary'>
                   {params.value}%
                 </Typography>
               </Box>
@@ -548,34 +501,15 @@ const Page = () => {
       flex: 0.35,
       display: 'flex',
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
+              <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Type
               </Typography>
             )}
@@ -593,16 +527,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={130}
-              />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Owner
               </Typography>
             )}
@@ -613,11 +540,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
               {params.value.length > 1 ? (
@@ -640,9 +563,7 @@ const Page = () => {
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                                '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -656,19 +577,13 @@ const Page = () => {
                   return (
                     <div key={index}>
                       <Box>
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                        >
+                        <Stack direction='row' gap={1} alignItems='center'>
                           <Avatar
                             sx={{
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === params.row.id)
-                                  ?.color || '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -687,23 +602,16 @@ const Page = () => {
     {
       field: 'status',
       headerName: 'Status',
-      minWidth: 100,
-      flex: 0.2,
+      minWidth: 150,
+      flex: 0.3,
       display: 'flex',
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Status
               </Typography>
             )}
@@ -733,19 +641,12 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
               <SeverityPill
-                sx={(theme) => ({
+                sx={theme => ({
                   color: theme.palette[color].main,
-                  backgroundColor:
-                    theme.palette.mode === 'dark'
-                      ? 'transparent'
-                      : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
+                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
                   borderColor: theme.palette[color].main,
                   borderStyle: 'solid',
                   borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
@@ -768,16 +669,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Locations
               </Typography>
             )}
@@ -787,11 +681,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Box
               sx={{
@@ -807,10 +697,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link
-                component={RouterLink}
-                href={paths.dashboard.myprojects.index}
-              >
+              <Link component={RouterLink} href={paths.dashboard.myprojects.index}>
                 {params.value}
               </Link>
             </Box>
@@ -828,16 +715,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Milestones
               </Typography>
             )}
@@ -847,25 +727,14 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={150}
-            />
+            <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}>
               <Box sx={{ width: '100%', mr: 1 }}>
-                <LinearProgress
-                  variant="determinate"
-                  value={params.value}
-                  sx={{ height: 8, borderRadius: 5 }}
-                />
+                <LinearProgress variant='determinate' value={params.value} sx={{ height: 8, borderRadius: 5 }} />
               </Box>
               <Box sx={{ minWidth: 35 }}>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                >
+                <Typography variant='body2' color='text.secondary'>
                   {params.value}%
                 </Typography>
               </Box>
@@ -884,16 +753,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Tasks
               </Typography>
             )}
@@ -903,25 +765,14 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={150}
-            />
+            <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}>
               <Box sx={{ width: '100%', mr: 1 }}>
-                <LinearProgress
-                  variant="determinate"
-                  value={params.value}
-                  sx={{ height: 8, borderRadius: 5 }}
-                />
+                <LinearProgress variant='determinate' value={params.value} sx={{ height: 8, borderRadius: 5 }} />
               </Box>
               <Box sx={{ minWidth: 35 }}>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                >
+                <Typography variant='body2' color='text.secondary'>
                   {params.value}%
                 </Typography>
               </Box>
@@ -940,16 +791,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
+              <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Start Date
               </Typography>
             )}
@@ -958,17 +802,7 @@ const Page = () => {
       },
       renderCell: (params: any) => (
         <>
-          <Box>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              formatCustomCompleteDate(params.value, storedDateFormat)
-            )}
-          </Box>
+          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
       ),
     },
@@ -982,16 +816,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
+              <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 End Date
               </Typography>
             )}
@@ -1000,17 +827,7 @@ const Page = () => {
       },
       renderCell: (params: any) => (
         <>
-          <Box>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              formatCustomCompleteDate(params.value, storedDateFormat)
-            )}
-          </Box>
+          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
       ),
     },
@@ -1024,16 +841,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={130}
-              />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Created By
               </Typography>
             )}
@@ -1043,11 +853,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
               {params.value.length > 1 ? (
@@ -1070,9 +876,7 @@ const Page = () => {
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                                '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1086,19 +890,13 @@ const Page = () => {
                   return (
                     <>
                       <Box>
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                        >
+                        <Stack direction='row' gap={1} alignItems='center'>
                           <Avatar
                             sx={{
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === params.row.id)
-                                  ?.color || '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1124,16 +922,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
+              <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Last Modified Date
               </Typography>
             )}
@@ -1143,15 +934,10 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-              {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
             </Box>
           )}
         </>
@@ -1203,7 +989,7 @@ const Page = () => {
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
       if (category) {
         return {
@@ -1247,9 +1033,7 @@ const Page = () => {
     },
   }));
 
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   //   ------------------------------------------------------ useEffect ------------------------------------------------
   useEffect(() => {
@@ -1263,7 +1047,7 @@ const Page = () => {
     const createdByCountMap: { [key: string]: number } = {};
 
     // Iterate over project rows to count occurrences for each field
-    projectRows.forEach((row) => {
+    projectRows.forEach(row => {
       const { status, progress, type, owner, location, milestones, task, createdBy } = row;
 
       // Count status
@@ -1336,20 +1120,14 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
 
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title="Projects"
-          showProjectInfo={true}
-          subTitle="Create, track, and manage your projects effectively	"
-        />
-      );
+      setComponent(<NavInfo title='Projects' showProjectInfo={true} subTitle='Create, track, and manage your projects effectively	' />);
     }
   }, [isMounted, setComponent]);
 
   return (
     <>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: '1px solid',
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           marginTop: '8px',
@@ -1358,7 +1136,7 @@ const Page = () => {
       <Card sx={{ mt: 2 }}>
         <div
           style={{
-            height: tabletSize ? 'calc(100dvh - 212px)' : 'calc(100dvh - 122px)',
+            height: tabletSize ? 'calc(100dvh - 192px)' : 'calc(100dvh - 122px)',
             width: '100%',
           }}
         >
@@ -1467,12 +1245,9 @@ const Page = () => {
                   buttonColor: 'inherit',
                   buttonText: (
                     <>
-                      <Stack direction="row">
-                        <Typography variant="body2">View:&nbsp;</Typography>
-                        <Typography
-                          variant="body2"
-                          sx={{ fontWeight: 600 }}
-                        >
+                      <Stack direction='row'>
+                        <Typography variant='body2'>View:&nbsp;</Typography>
+                        <Typography variant='body2' sx={{ fontWeight: 600 }}>
                           {isMenuButtonText}
                         </Typography>
                       </Stack>
@@ -1483,10 +1258,7 @@ const Page = () => {
                     {
                       icon: faMemoCircleCheck,
                       title: isMenuButtonText === 'All' ? 'Completed' : 'All',
-                      text:
-                        isMenuButtonText === 'All'
-                          ? 'View completed projects'
-                          : 'View all projects',
+                      text: isMenuButtonText === 'All' ? 'View completed projects' : 'View all projects',
                       onClick: () => {
                         ButtonText();
                       },
@@ -1534,18 +1306,15 @@ const Page = () => {
               } as CustomToolbarProps,
               columnsPanel: {
                 sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                    {
-                      display: 'none',
-                    },
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                    display: 'none',
+                  },
                 },
               },
             }}
             onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
             }}
             // slots={{
@@ -1703,7 +1472,7 @@ const Page = () => {
         </div>
       </Card>
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -1736,16 +1505,12 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faBoxArchive}
-        iconBackgroundColor="#F79009"
+        iconBackgroundColor='#F79009'
         title={'Archive Project(s)'}
         content={
           <Stack sx={{ textAlign: 'center' }}>
-            <Typography variant="body2">
-              Are you sure you want to archive the selected project(s)?
-            </Typography>
-            <Typography variant="caption">
-              Note: Only unarchived project(s) will be archived.
-            </Typography>
+            <Typography variant='body2'>Are you sure you want to archive the selected project(s)?</Typography>
+            <Typography variant='caption'>Note: Only unarchived project(s) will be archived.</Typography>
           </Stack>
         }
         button1Text={'No'}
@@ -1763,16 +1528,12 @@ const Page = () => {
         isOpen={isUnarchiveOpen}
         onClose={handleDialogClose}
         icon={faArrowUpFromSquare}
-        iconBackgroundColor="#F79009"
+        iconBackgroundColor='#F79009'
         title={'Unarchive  Project(s)'}
         content={
           <Stack sx={{ textAlign: 'center' }}>
-            <Typography variant="body2">
-              Are you sure you want to unarchive the selected project(s)?
-            </Typography>
-            <Typography variant="caption">
-              Note: Only archived project(s) will be unarchived.
-            </Typography>
+            <Typography variant='body2'>Are you sure you want to unarchive the selected project(s)?</Typography>
+            <Typography variant='caption'>Note: Only archived project(s) will be unarchived.</Typography>
           </Stack>
         }
         button1Text={'No'}
@@ -1790,7 +1551,7 @@ const Page = () => {
         isOpen={isArchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faBoxArchive}
-        iconBackgroundColor="#F79009"
+        iconBackgroundColor='#F79009'
         title={'Archive Project'}
         content={'Are you sure you want to archive the selected project?'}
         button1Text={'No'}
@@ -1807,7 +1568,7 @@ const Page = () => {
         isOpen={isUnarchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faArrowUpFromSquare}
-        iconBackgroundColor="#F79009"
+        iconBackgroundColor='#F79009'
         title={'Unarchive Project'}
         content={'Are you sure you want to unarchive the selected project?'}
         button1Text={'No'}

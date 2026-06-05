@@ -249,7 +249,7 @@ const Page = () => {
             }}
           >
             <Grid container spacing={2}>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid xs={12} md={12} lg={6} pt={2}>
                 <CustomChartCard
                   title='Site Revenue'
                   showStatus={false}
@@ -287,15 +287,13 @@ const Page = () => {
                             YaxisMin={0}
                             YaxisMax={50000}
                             YaxisSteps={5000}
-                            Width={isFeatureEnabled ? drawerOpenResponsiveHalfWidth : drawerCloseResponsiveHalfWidth}
+                            Width={'100%'}
                             Height={'auto'}
                             ResponsiveSize={[
                               {
                                 breakpoint: 1930,
                                 options: {
-                                  chart: {
-                                    width: isFeatureEnabled ? 750 : 870,
-                                  },
+                                  chart: { width: '100%' },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
@@ -312,9 +310,7 @@ const Page = () => {
                               {
                                 breakpoint: 1610,
                                 options: {
-                                  chart: {
-                                    width: isFeatureEnabled ? 620 : 730,
-                                  },
+                                  chart: { width: '100%' },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
@@ -331,9 +327,7 @@ const Page = () => {
                               {
                                 breakpoint: 1450,
                                 options: {
-                                  chart: {
-                                    width: isFeatureEnabled ? 540 : 640,
-                                  },
+                                  chart: { width: '100%' },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
@@ -351,9 +345,7 @@ const Page = () => {
                               {
                                 breakpoint: 1370,
                                 options: {
-                                  chart: {
-                                    width: isFeatureEnabled ? 500 : 610,
-                                  },
+                                  chart: { width: '100%' },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
@@ -371,9 +363,7 @@ const Page = () => {
                               {
                                 breakpoint: 450,
                                 options: {
-                                  chart: {
-                                    width: 400,
-                                  },
+                                  chart: { width: '100%' },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
@@ -406,7 +396,7 @@ const Page = () => {
                   }
                 />
               </Grid>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid xs={12} md={12} lg={6} pt={2}>
                 <CustomChartCard
                   title='Profitability Trend'
                   showStatus={false}

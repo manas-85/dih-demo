@@ -25,8 +25,9 @@ const useChartOptions = (): ApexOptions => {
 
   return {
     chart: {
-      fontFamily:
-        'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
+      width: '100%',
+      height: '100%',
+      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
       type: 'line',
       group: 'social',
       toolbar: {
@@ -50,8 +51,7 @@ const useChartOptions = (): ApexOptions => {
         vertical: 0,
       },
       labels: {
-        colors:
-          theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
+        colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         useSeriesColors: false,
       },
     },
@@ -71,19 +71,13 @@ const useChartOptions = (): ApexOptions => {
         style: {
           fontSize: '14px',
           fontWeight: 600,
-          color:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
       categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
       labels: {
         style: {
-          colors:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
     },
@@ -95,18 +89,12 @@ const useChartOptions = (): ApexOptions => {
         style: {
           fontSize: '14px',
           fontWeight: 600,
-          color:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
       labels: {
         style: {
-          colors:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
     },
@@ -115,7 +103,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1930,
         options: {
           chart: {
-            width: isFeatureEnabled ? 750 : 870,
+            width: '100%',
           },
           plotOptions: {
             bar: {
@@ -230,11 +218,7 @@ export const LocationProfitabilityChart: FC = () => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
   const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
-  const getDrawerOpenWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 620;
     } else if (laptopSize && !laptopSmallSize) {
@@ -246,11 +230,7 @@ export const LocationProfitabilityChart: FC = () => {
     }
   };
 
-  const getDrawerCloseWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 730;
     } else if (laptopSize && !laptopSmallSize) {
@@ -262,11 +242,7 @@ export const LocationProfitabilityChart: FC = () => {
     }
   };
 
-  const getDrawerOpenFullWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 1250;
     } else if (laptopSize && !laptopSmallSize) {
@@ -278,11 +254,7 @@ export const LocationProfitabilityChart: FC = () => {
     }
   };
 
-  const getDrawerCloseFullWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 1450;
     } else if (laptopSize && !laptopSmallSize) {
@@ -296,23 +268,15 @@ export const LocationProfitabilityChart: FC = () => {
 
   const drawerOpenResponsiveHalfWidth = getDrawerOpenWidth(macSize, laptopSize, laptopSmallSize);
   const drawerCloseResponsiveHalfWidth = getDrawerCloseWidth(macSize, laptopSize, laptopSmallSize);
-  const drawerOpenResponsiveFullWidth = getDrawerOpenFullWidth(
-    macSize,
-    laptopSize,
-    laptopSmallSize
-  );
-  const drawerCloseResponsiveFullWidth = getDrawerCloseFullWidth(
-    macSize,
-    laptopSize,
-    laptopSmallSize
-  );
+  const drawerOpenResponsiveFullWidth = getDrawerOpenFullWidth(macSize, laptopSize, laptopSmallSize);
+  const drawerCloseResponsiveFullWidth = getDrawerCloseFullWidth(macSize, laptopSize, laptopSmallSize);
   return (
     <Chart
       width={isFeatureEnabled ? drawerOpenResponsiveHalfWidth : drawerCloseResponsiveHalfWidth}
-      height={'auto'}
+      height={'100%'}
       options={chartOptions}
       series={ChartSLabels}
-      type="line"
+      type='line'
     />
   );
 };

@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  Stack,
-  Box,
-  Tabs,
-  Tab,
-  Chip,
-} from '@mui/material';
+import { Stack, Box, Tabs, Tab, Chip } from '@mui/material';
 import Typography from '@mui/material/Typography';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -39,13 +33,7 @@ function CustomTabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
 
   return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`simple-tabpanel-${index}`}
-      aria-labelledby={`simple-tab-${index}`}
-      {...other}
-    >
+    <div role='tabpanel' hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
       {value === index && (
         <Box>
           <div>{children}</div>
@@ -82,10 +70,7 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                gap={1}
-              >
+              <Stack direction='row' gap={1}>
                 <Typography sx={{ fontSize: '20px' }}>Welcome,</Typography>
                 <Typography sx={{ fontSize: '20px', fontWeight: 'bold' }}>{user.name}</Typography>
               </Stack>
@@ -105,31 +90,20 @@ const Page = () => {
           borderBottom: 1,
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           backdropFilter: 'blur(6px)',
-          backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
+          backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
           position: 'sticky',
           paddingTop: '0px',
           top: enableNotification ? '118px' : '56px',
-          zIndex: (theme) => theme.zIndex.appBar,
+          zIndex: theme => theme.zIndex.appBar,
         }}
       >
-        <Tabs
-          sx={{ marginTop: '-8px', marginLeft: '2px' }}
-          value={value}
-          onChange={handleChange}
-          aria-label="basic tabs example"
-        >
+        <Tabs sx={{ marginTop: '-8px', marginLeft: '2px' }} value={value} onChange={handleChange} aria-label='basic tabs example'>
           {/* <Tab
             label="Ai Dashboard"
             {...a11yProps(1)}
           /> */}
-          <Tab
-            label="Dashboard"
-            {...a11yProps(0)}
-          />
-          <Tab
-            label="Approvals"
-            {...a11yProps(1)}
-          />
+          <Tab label='Dashboard' {...a11yProps(0)} />
+          <Tab label='Approvals' {...a11yProps(1)} />
         </Tabs>
       </Box>
       {/* <CustomTabPanel
@@ -143,39 +117,28 @@ const Page = () => {
         ]} />
       </CustomTabPanel> */}
 
-      <CustomTabPanel
-        value={value}
-        index={0}
-      >
+      <CustomTabPanel value={value} index={0}>
         <Dashboard />
       </CustomTabPanel>
 
-      <CustomTabPanel
-        value={value}
-        index={1}
-      >
-        <Stack
-          direction="row"
-          alignItems="center"
-          gap={1}
-          sx={{ my: 1, px: 2, height: '48px', width: '100%' }}
-        >
+      <CustomTabPanel value={value} index={1}>
+        <Stack direction='row' alignItems='center' gap={1} sx={{ my: 1, px: 2, height: '48px', width: '100%' }}>
           <Chip
-            label="Tickets"
+            label='Tickets'
             color={isSelectedApprovals === 0 ? 'primary' : 'default'}
             onClick={() => {
               setSelectedApprovals(0);
             }}
           />
           <Chip
-            label="Projects"
+            label='Projects'
             color={isSelectedApprovals === 1 ? 'primary' : 'default'}
             onClick={() => {
               setSelectedApprovals(1);
             }}
           />
           <Chip
-            label="Assets"
+            label='Assets'
             color={isSelectedApprovals === 2 ? 'primary' : 'default'}
             onClick={() => {
               setSelectedApprovals(2);

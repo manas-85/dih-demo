@@ -23,7 +23,7 @@ interface TopNavProps {
   changeMenuColor?: () => void;
 }
 
-export const TopNav: FC<TopNavProps> = (props) => {
+export const TopNav: FC<TopNavProps> = props => {
   const { onMobileNavOpen, open, changeMenuColor, ...other } = props;
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
   const { openDrawer, toggleDrawer } = useUI();
@@ -33,38 +33,34 @@ export const TopNav: FC<TopNavProps> = (props) => {
 
   return (
     <Box
-      component="header"
+      component='header'
       sx={{
         backdropFilter: 'blur(6px)',
-        backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
+        backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
         position: 'sticky',
         transition: 'all 195ms cubic-bezier(0.4, 0, 0.6, 1) 0ms',
         left: {
-          lg: isAIModeOnly ? 0 : (openDrawer ? `${SIDE_NAV_WIDTH}px` : 64),
+          lg: isAIModeOnly ? 0 : openDrawer ? `${SIDE_NAV_WIDTH}px` : 64,
         },
         top: 0,
         width: {
-          lg: isAIModeOnly ? '100%' : (openDrawer ? `calc(100% - ${SIDE_NAV_WIDTH}px)` : `calc(100% - 64px)`),
+          lg: isAIModeOnly ? '100%' : openDrawer ? `calc(100% - ${SIDE_NAV_WIDTH}px)` : `calc(100% - 64px)`,
         },
-        zIndex: (theme) => theme.zIndex.appBar,
+        zIndex: theme => theme.zIndex.appBar,
       }}
       {...other}
     >
       <Stack
-        alignItems="flex-start"
-        direction="row"
-        justifyContent="space-between"
+        alignItems='flex-start'
+        direction='row'
+        justifyContent='space-between'
         spacing={2}
         sx={{
           /* minHeight: TOP_NAV_HEIGHT, */
           px: 2,
         }}
       >
-        <Stack
-          alignItems="center"
-          direction="row"
-          spacing={2}
-        >
+        <Stack alignItems='center' direction='row' spacing={2}>
           {!lgUp && (
             <IconButton onClick={onMobileNavOpen}>
               <SvgIcon>
@@ -73,11 +69,7 @@ export const TopNav: FC<TopNavProps> = (props) => {
             </IconButton>
           )}
         </Stack>
-        <Stack
-          alignItems="center"
-          direction="row"
-          spacing={2}
-        >
+        <Stack alignItems='center' direction='row' spacing={2}>
           <ContactsButton />
           <NotificationsButton />
           <AccountButton />
