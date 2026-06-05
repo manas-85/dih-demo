@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Image from 'next/image';
 import { useState, useEffect, useRef, type FC, type ReactNode } from 'react';
@@ -75,12 +75,12 @@ export const Layout: FC<LayoutProps> = (props) => {
   const isCreatePasswordPage = pathname?.includes('/create-password');
   const isProfileSetupPage = pathname?.includes('/profile-setup');
   const isResetPasswordPage = pathname?.includes('/reset-password');
-  const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1610));
-  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
-  const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
-  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
-  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
-  const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
+  const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down('xl'));
+  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down('xl'));
+  const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down('lg'));
+  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down('lg'));
+  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(480));
 
   // Detect if running on DIH domain
   const [isDihDomain, setIsDihDomain] = useState(false);
@@ -341,7 +341,7 @@ export const Layout: FC<LayoutProps> = (props) => {
               <Box
                 sx={{
                   width: '60%',
-                  height: 'calc(100vh - 80px)',
+                  height: 'calc(100dvh - 80px)',
                   display: 'flex',
                   margin: '0 auto',
                   flexDirection: 'column',
@@ -423,7 +423,8 @@ export const Layout: FC<LayoutProps> = (props) => {
                           /> */}
                     <Stack
                       sx={{
-                        width: '580px',
+                        maxWidth: '580px',
+                        width: '100%',
                         margin: '0 auto',
                         textAlign: 'center',
                         color: 'common.white',
@@ -451,7 +452,8 @@ export const Layout: FC<LayoutProps> = (props) => {
                           /> */}
                     <Stack
                       sx={{
-                        width: '580px',
+                        maxWidth: '580px',
+                        width: '100%',
                         margin: '0 auto',
                         textAlign: 'center',
                         color: 'common.white',
@@ -477,7 +479,8 @@ export const Layout: FC<LayoutProps> = (props) => {
                   <Stack>
                     <Stack
                       sx={{
-                        width: '580px',
+                        maxWidth: '580px',
+                        width: '100%',
                         margin: '0 auto',
                         textAlign: 'center',
                         color: 'common.white',
@@ -553,7 +556,7 @@ export const Layout: FC<LayoutProps> = (props) => {
               <Box
                 sx={{
                   width: '60%',
-                  height: 'calc(100vh - 80px)',
+                  height: 'calc(100dvh - 80px)',
                   display: 'flex',
                   margin: '0 auto',
                   flexDirection: 'column',

@@ -1,4 +1,4 @@
-// import type { FC, ReactNode } from 'react';
+﻿// import type { FC, ReactNode } from 'react';
 // import Box from '@mui/material/Box';
 // import Typography from '@mui/material/Typography';
 // import Stack from '@mui/material/Stack';
@@ -36,7 +36,7 @@
 //     >
 //       <Stack
 //         display="flex"
-//         sx={{ height: macDown ? 'calc(100vh - 60px)' : 'calc(100vh - 90px)' }}
+//         sx={{ height: macDown ? 'calc(100dvh - 60px)' : 'calc(100dvh - 90px)' }}
 //       >
 //         {isRegisterPage || isVerifyPage || isCreatePasswordPage || isProfileSetupPage || isForgotPasswordPage ? (
 //           // Register/Verify Page Layout (HubSpot style)
@@ -148,7 +148,7 @@
 //             <Box
 //               sx={{
 //                 width: macDown && !mobileSize ? 1000 : mobileSize ? 380 : 1000,
-//                 height: macDown ? 'calc(100vh - 170px)' : 'calc(100vh - 200px)',
+//                 height: macDown ? 'calc(100dvh - 170px)' : 'calc(100dvh - 200px)',
 //                 display: 'flex',
 //                 justifyContent: 'center',
 //                 alignItems: 'center',
