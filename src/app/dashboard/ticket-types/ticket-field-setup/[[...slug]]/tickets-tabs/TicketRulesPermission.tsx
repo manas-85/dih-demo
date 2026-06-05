@@ -46,6 +46,7 @@ import { useUI } from '@/lib/hooks/use-ui';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { indigo } from '@/theme/colors';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest } from '@/types/ticket-type-rules';
 import type { TicketTypeRule } from '@/types/ticket-type-rules';
@@ -330,7 +331,7 @@ const DATAGRID_INITIAL_STATE = {
 
 const GRID_WRAPPER_SX = { margin: '0 auto' };
 const CARD_SX = { mt: '16px !important' };
-const EMPTY_STATE_CARD_SX = { borderRadius: 2, mt: 2, height: 'calc(100dvh - 176px)', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+const EMPTY_STATE_CARD_SX = { borderRadius: 2, mt: 2, height: 'calc(100dvh - 260px)', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const AUTOCOMPLETE_SX = { '& .MuiFilledInput-root': { paddingBottom: '12px !important', paddingTop: '12px !important' } };
 const DRAWER_FOOTER_SX = { mt: 'auto', pt: 1.5, borderTop: (theme: Theme) => `1px solid ${theme.palette.divider}` };
 
@@ -454,7 +455,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
 
   const wrapperStyle = useMemo(
     () => ({
-      height: tabletSize ? 'calc(100dvh - 230px)' : 'calc(100dvh - 238px)',
+      height: tabletSize ? 'calc(100dvh - 240px)' : 'calc(100dvh - 200px)',
       width: '100%' as const,
     }),
     [tabletSize]
@@ -1307,23 +1308,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
                   />
                 </div>
               </Card>
-              <Stack
-                direction='row'
-                justifyContent='flex-end'
-                gap={2}
-                sx={{
-                  position: { xs: 'fixed', sm: 'static' },
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  zIndex: { xs: 1200, sm: 'auto' },
-                  bgcolor: { xs: 'background.paper', sm: 'transparent' },
-                  boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' },
-                  px: { xs: 2, sm: 0 },
-                  py: { xs: 1.5, sm: 0 },
-                  mt: { xs: 0, sm: 2 },
-                }}
-              >
+              <ConfigFooterBar>
                 <Button
                   variant='text'
                   color='inherit'
@@ -1346,7 +1331,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
                 >
                   {isPublishing ? 'Saving...' : 'Save'}
                 </Button>
-              </Stack>
+              </ConfigFooterBar>
             </Stack>
           </Grid>
         </Grid>

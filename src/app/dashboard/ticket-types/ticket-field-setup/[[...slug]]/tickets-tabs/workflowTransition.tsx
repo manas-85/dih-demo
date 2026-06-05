@@ -45,6 +45,7 @@ import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest, TicketTypeRule } from '@/types/ticket-type-rules';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import { rolesApi } from '@/app/api/roles';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 import { TransitionFlowView } from './TransitionflowView';
 import { TicketStatusesByTypeResponse } from '@/types/ticket-types';
 import type { RoleDTO } from '@/types/role';
@@ -1048,7 +1049,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         return (
           <>
             <Form>
-              <Scrollbar sx={{ height: 'calc(100dvh - 240px)', mt: 0, overflowX: 'hidden', pb: { xs: 7, sm: 0 } }} autoHide={true}>
+              <Scrollbar sx={{ height: 'calc(100dvh - 240px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
                 <Grid container spacing={2} rowSpacing={2}>
                   <Grid
                     xl={pageView === 'table' ? 8 : 12}
@@ -1371,7 +1372,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       margin: '0 auto',
                     }}
                   >
-                    <Stack direction='row' justifyContent='flex-end' gap={2} sx={{ position: { xs: 'fixed', sm: 'static' }, bottom: 0, left: 0, right: 0, zIndex: { xs: 1200, sm: 'auto' }, bgcolor: { xs: 'background.paper', sm: 'transparent' }, boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' }, px: { xs: 2, sm: 0 }, py: { xs: 1.5, sm: 0 }, mt: { xs: 0, sm: 2 } }}>
+                    <ConfigFooterBar>
                       <Button
                         variant='text'
                         color='inherit'
@@ -1389,7 +1390,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       >
                         {saving ? 'Saving...' : 'Save'}
                       </Button>
-                    </Stack>
+                    </ConfigFooterBar>
                   </Grid>
                 </Grid>
               )}

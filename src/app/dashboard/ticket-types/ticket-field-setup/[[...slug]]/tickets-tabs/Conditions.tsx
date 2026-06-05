@@ -41,6 +41,7 @@ import { useConditionRules } from './helpers/ConditionRulesHooks';
 import type { ConditionItem, ConditionType, ConditionItemWithRuleId } from './helpers/ConditionRulesUtils';
 import { ConditionSidebar } from './ConditionSidebar';
 import { ConditionSummaryView } from './ConditionSummaryView';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 /**
  * Module: Conditions Tab
@@ -651,7 +652,8 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
           border: theme => `1px solid ${theme.palette.divider}`,
           // Extra 62px subtracted when conditions exist accounts for the
           // Save/Cancel button row rendered below the card.
-          height: hasConditions ? 'calc(100dvh - 306px)' : 'calc(100dvh - 244px)',
+          height: hasConditions ? 'calc(100dvh - 360px)' : 'calc(100dvh - 300px)',
+
         }}
       >
         <CardContent sx={{ p: 2, height: '100%', '&:last-child': { pb: 2 } }}>
@@ -1435,24 +1437,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
               margin: '0 auto',
             }}
           >
-            <Stack
-              display={'flex'}
-              flexDirection={'row'}
-              justifyContent={'flex-end'}
-              gap={2}
-              sx={{
-                position: { xs: 'fixed', sm: 'static' },
-                bottom: 0,
-                left: 0,
-                right: 0,
-                zIndex: { xs: 1200, sm: 'auto' },
-                bgcolor: { xs: 'background.paper', sm: 'transparent' },
-                  boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' },
-                px: { xs: 2, sm: 0 },
-                py: { xs: 1.5, sm: 0 },
-                mt: { xs: 0, sm: 2 },
-              }}
-            >
+            <ConfigFooterBar>
               <Button
                 variant='text'
                 color='inherit'
@@ -1468,7 +1453,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
               >
                 {isSaving ? 'Saving...' : 'Save'}
               </Button>
-            </Stack>
+            </ConfigFooterBar>
           </Grid>
         </Grid>
       )}

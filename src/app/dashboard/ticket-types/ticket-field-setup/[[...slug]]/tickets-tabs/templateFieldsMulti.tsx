@@ -98,6 +98,7 @@ import { boxShadow } from 'html2canvas/dist/types/css/property-descriptors/box-s
 import { Conditions, type ConditionsRef } from './Conditions';
 import { DropdownDependencies } from './DropdownDependencies';
 import { TicketRulesSectionControl } from './TicketRulesSectionControl';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 // Mapping from form dropdown values to DataTypeEnum
 const getDataTypeId = (dropdownSource: string): number => {
@@ -3198,7 +3199,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   </Tabs>
                 </Stack>
                 {activeTab === 'configuration' && (
-                  <Scrollbar sx={{ height: 'calc(100dvh - 304px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+                  <Scrollbar sx={{ height: 'calc(100dvh - 310px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
                     <Card>
                       {isCustomFieldsExpanded && (
                         <CardContent sx={{ padding: '24px !important' }}>
@@ -3681,7 +3682,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           }}
         >
           {activeTab === 'configuration' && (
-            <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+            <ConfigFooterBar>
               <Button
                 variant='text'
                 color='inherit'
@@ -3697,7 +3698,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
               <Button variant='contained' color='success' onClick={handlePublish} disabled={!draftId || isSaving || isPublishing || hasEmptySections}>
                 {isPublishing ? <CircularProgress size={20} /> : 'Publish'}
               </Button>
-            </Stack>
+            </ConfigFooterBar>
           )}
         </Grid>
       </Grid>

@@ -24,6 +24,7 @@ import {
   type TicketTypeRuleWithVersions,
   type UpdateTicketTypeRuleRequest,
 } from '@/types/ticket-type-rules';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 /**
  * Module: Dashboard/TicketTypes/TicketFieldSetup/TicketLinkages
@@ -315,7 +316,7 @@ export const TicketLinkages = ({ ticketTypeId }: TicketLinkagesProps) => {
   // ── Render ────────────────────────────────────────────────
   return (
     <>
-      <Scrollbar sx={{ height: 'calc(100dvh - 170px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
+      <Scrollbar sx={{ height: 'calc(100dvh - 180px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
         <Grid container rowSpacing={2} mt={2}>
           <Grid
             xl={8}
@@ -412,14 +413,14 @@ export const TicketLinkages = ({ ticketTypeId }: TicketLinkagesProps) => {
             margin: '0 auto',
           }}
         >
-          <Stack direction='row' justifyContent='flex-end' gap={2}>
+          <ConfigFooterBar>
             <Button variant='text' color='inherit' onClick={handleCancel} disabled={isSaving || isLoading}>
               Cancel
             </Button>
             <Button variant='contained' color='primary' type='button' onClick={handleSave} disabled={!hasChanges || isSaving || isLoading}>
               Save
             </Button>
-          </Stack>
+          </ConfigFooterBar>
         </Grid>
       </Grid>
     </>

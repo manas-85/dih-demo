@@ -41,6 +41,7 @@ import { RuleType, CreateTicketTypeRuleRequest, TicketTypeRule, UpdateTicketType
 import type { RbacRole } from '@/types/ticket-type-rules';
 import type { TicketStatus } from '@/types/ticket-types';
 import { useTheme } from '@mui/material/styles';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 interface WorkflowNotificationsProps {
   ticketTypeId: string;
@@ -675,7 +676,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
           borderColor: 'divider',
           borderRadius: 2.5,
           overflow: 'hidden',
-          height: 'calc(100dvh - 238px)',
+          height: 'calc(100dvh - 240px)',
         }}
       >
         <CardHeader
@@ -1120,7 +1121,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
             margin: '0 auto',
           }}
         >
-          <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
+          <ConfigFooterBar>
             <Button variant='text' color='inherit' onClick={handleCancel} disabled={isPublishing}>
               Cancel
             </Button>
@@ -1133,7 +1134,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
             >
               {isPublishing ? 'Saving...' : 'Save'}
             </Button>
-          </Stack>
+          </ConfigFooterBar>
         </Grid>
       </Grid>
 
