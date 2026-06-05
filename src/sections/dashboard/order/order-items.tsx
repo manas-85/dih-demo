@@ -25,7 +25,7 @@ export const OrderItems: FC<OrderItemsProps> = (props) => {
     <Card {...other}>
       <CardHeader title="Order items" />
       <Scrollbar>
-        <Box sx={{ minWidth: 700 }}>
+        <Box sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
           <Table>
             <TableHead>
               <TableRow>

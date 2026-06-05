@@ -165,7 +165,7 @@ export const Chart6: FC = () => {
         <Scrollbar>
           <Box
             sx={{
-              minWidth: 700,
+              minWidth: { xs: 'auto', sm: 700 },
               px: 2,
             }}
           >

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Avatar, Box, Skeleton, Stack, Table, TableBody, TableCell, TableRow, Tooltip, Typography } from '@mui/material';
 import { stringAvatar } from '@/custom-components/reusable-functions/functions';
@@ -85,7 +85,7 @@ export const ApprovalSummaryTable = ({ isTableLoading = false, isNextTicket = fa
   const rows = isNextTicket ? nextTicketSummaryRows : primarySummaryRows(workflowType);
 
   return (
-    <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+    <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
       <Table>{isTableLoading ? <Skeleton animation='wave' variant='rounded' sx={{ height: '700px' }} /> : <SummaryTableBody rows={rows} />}</Table>
     </Box>
   );

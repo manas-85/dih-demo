@@ -1,4 +1,4 @@
-import Avatar from '@mui/material/Avatar';
+﻿import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -538,7 +538,7 @@ export const UserGeneralSettings = ({
 
       <Scrollbar
         sx={{
-          maxHeight: isEdit ? 'calc(100vh - 262px)' : 'calc(100vh - 204px)',
+          maxHeight: isEdit ? 'calc(100dvh - 262px)' : 'calc(100dvh - 204px)',
           overflowX: 'hidden',
         }}
         autoHide={true}

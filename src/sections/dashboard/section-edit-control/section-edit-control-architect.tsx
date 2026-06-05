@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -844,7 +844,7 @@ export function SectionEditControlArchitect() {
           boxShadow: 0,
           border: (t) => `1px solid ${t.palette.divider}`,
           overflow: 'hidden',
-          minHeight: 'calc(100vh - 200px)',
+          minHeight: 'calc(100dvh - 200px)',
           display: 'flex',
           flexDirection: 'column',
         }}

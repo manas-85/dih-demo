@@ -259,7 +259,7 @@ export const ItemDrawer: FC<ItemDrawerProps> = (props) => {
       PaperProps={{
         sx: {
           maxWidth: '100%',
-          width: 400,
+          width: { xs: '100%', sm: 400 },
         },
       }}
     >

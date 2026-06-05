@@ -105,7 +105,7 @@ export const LocationListTable: FC<LocationListTableProps> = (props) => {
       )}
       <Scrollbar>
         <Table
-          sx={{ minWidth: 700 }}
+          sx={{ minWidth: { xs: 'auto', sm: 700 } }}
           size="small"
         >
           <TableHead>

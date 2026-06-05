@@ -1,4 +1,4 @@
-import type { ChangeEvent, FC } from 'react';
+﻿import type { ChangeEvent, FC } from 'react';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -65,7 +65,7 @@ export const ProjectListSidebar: FC<ProjectListSidebarProps> = (props) => {
             position: 'sticky',
             top: '137px',
             width: 260,
-            maxHeight: 'calc(100vh - 160px)',
+            maxHeight: 'calc(100dvh - 160px)',
           },
         }}
         SlideProps={{ container }}

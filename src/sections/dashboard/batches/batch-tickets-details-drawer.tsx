@@ -1,4 +1,4 @@
-import type {FC} from 'react';
+﻿import type {FC} from 'react';
 import {backdropClasses} from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer, {drawerClasses} from '@mui/material/Drawer';
@@ -741,7 +741,7 @@ export const BatchTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                         spacing={2}
                         sx={{px: 2, mt: 1.5}}
                     >
-                        <div style={{height: 'calc(100vh - 96px)', margin: '0 -16px'}}>
+                        <div style={{height: 'calc(100dvh - 96px)', margin: '0 -16px'}}>
                             <StyledDataGrid
                                 rows={RecordsSummaryRowsData}
                                 columns={columns}
@@ -822,17 +822,17 @@ export const BatchTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
               value={value}
               index={0}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 196px)', overflowX: 'hidden' }}>
                 <Table
                   className="editable-tasks-drawer noRowBorders"
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body': {
                       paddingTop: '11px',
                       paddingBottom: '11px',
                     },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: 'auto', sm: '226px' },
                       color: 'text.secondary',
                     },
                     '& .MuiTableRow-root': {
@@ -900,7 +900,7 @@ export const BatchTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
               value={value}
               index={1}
             >
-              <div style={{ height: 'calc(100vh - 170px)', margin: '0 -16px' }}>
+              <div style={{ height: 'calc(100dvh - 170px)', margin: '0 -16px' }}>
                 <StyledDataGrid
                   rows={RecordsSummaryRowsData}
                   columns={columns}
@@ -973,7 +973,7 @@ export const BatchTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                     margin: 'auto',
                     '& .MuiPaper-root': {
                         minHeight: '380px',
-                        maxHeight: 'calc(100vh - 100px)',
+                        maxHeight: 'calc(100dvh - 100px)',
                         minWidth: '600px',
                         maxWidth: 'fit-content',
                         borderRadius: '20px',
@@ -1038,7 +1038,7 @@ export const BatchTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                                 justifyContent: 'center',
                             }}
                         >
-                            <Scrollbar sx={{maxHeight: 'calc(100vh - 282px)'}}>
+                            <Scrollbar sx={{maxHeight: 'calc(100dvh - 282px)'}}>
                                 <ContentImage
                                     src="/assets/doc-view.jpg"
                                     alt="document view"

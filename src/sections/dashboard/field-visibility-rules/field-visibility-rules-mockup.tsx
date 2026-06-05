@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { GridColDef, GridRenderCellParams, GridRowSelectionModel } from '@mui/x-data-grid-premium';
@@ -1418,12 +1418,12 @@ export function FieldVisibilityRulesMockup() {
               <Card
                 sx={{
                   borderRadius: '20px',
-                  minHeight: 'calc(100vh - 420px)',
+                  minHeight: 'calc(100dvh - 420px)',
                   boxShadow: theme => theme.shadows[3],
                   overflow: 'hidden',
                 }}
               >
-                <Box sx={{ height: 'calc(100vh - 420px)' }}>
+                <Box sx={{ height: 'calc(100dvh - 420px)' }}>
                   <StyledDataGrid
                     rows={visibleRows}
                     columns={columns}

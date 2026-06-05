@@ -1,4 +1,4 @@
-import React, { ElementRef, useMemo, useState, useEffect, useRef } from 'react';
+﻿import React, { ElementRef, useMemo, useState, useEffect, useRef } from 'react';
 import { subDays, subHours, subMinutes } from 'date-fns';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -431,7 +431,7 @@ export const UserActivitySettings = ({ user, loading: propLoading = false }: Use
       <Grid container>
         <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
           <Card>
-            <div style={{ height: 'calc(100vh - 142px)' }}>
+            <div style={{ height: 'calc(100dvh - 142px)' }}>
               <StyledDataGrid
                 rows={customFilteredRows}
                 columns={columns}

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DateSelectArg, EventClickArg, EventDropArg } from '@fullcalendar/core';
@@ -238,7 +238,7 @@ const TaskCalendarView = () => {
             view={view}
           />
           <Card sx={{ mt: 2 }}>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 270px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 270px)' }}>
               <CalendarContainer>
                 <Calendar
                   allDayMaintainDuration

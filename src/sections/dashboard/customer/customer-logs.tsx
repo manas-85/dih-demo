@@ -29,7 +29,7 @@ export const CustomerLogs: FC<CustomerLogsProps> = (props) => {
         title="Recent Logs"
       />
       <Scrollbar>
-        <Table sx={{ minWidth: 700 }}>
+        <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
           <TableHead>
             <TableRow>
               <TableCell>Method</TableCell>

@@ -172,7 +172,7 @@ export const Table6: FC = () => (
           }
           sx={{
             maxWidth: '100%',
-            width: 500,
+            width: { xs: '100%', sm: 500 },
           }}
         />
         <TextField
@@ -183,7 +183,7 @@ export const Table6: FC = () => (
           SelectProps={{ native: true }}
           sx={{
             maxWidth: '100%',
-            width: 240,
+            width: { xs: '100%', sm: 240 },
           }}
         >
           {sortOptions.map((option) => (
@@ -203,7 +203,7 @@ export const Table6: FC = () => (
           SelectProps={{ native: true }}
           sx={{
             maxWidth: '100%',
-            width: 240,
+            width: { xs: '100%', sm: 240 },
           }}
         >
           {statusOptions.map((option) => (

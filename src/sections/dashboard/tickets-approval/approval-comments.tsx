@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Avatar, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import { Scrollbar } from '@/components/scrollbar';
@@ -33,8 +33,8 @@ export const ApprovalComments = () => {
     <>
       <Scrollbar
         sx={{
-          maxHeight: 'calc(100vh - 370px)',
-          minHeight: 'calc(100vh - 370px)',
+          maxHeight: 'calc(100dvh - 370px)',
+          minHeight: 'calc(100dvh - 370px)',
           mt: '16px',
         }}
       >

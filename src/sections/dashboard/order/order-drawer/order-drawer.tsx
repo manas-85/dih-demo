@@ -97,7 +97,7 @@ export const OrderDrawer: FC<OrderDrawerProps> = (props) => {
         PaperProps={{
           sx: {
             position: 'relative',
-            width: 500,
+            width: { xs: '100%', sm: 500 },
           },
         }}
         SlideProps={{ container }}
@@ -124,7 +124,7 @@ export const OrderDrawer: FC<OrderDrawerProps> = (props) => {
       PaperProps={{
         sx: {
           maxWidth: '100%',
-          width: 400,
+          width: { xs: '100%', sm: 400 },
           pointerEvents: 'auto',
           position: 'absolute',
         },

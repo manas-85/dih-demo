@@ -1,4 +1,4 @@
-import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
@@ -328,7 +328,7 @@ interface GeocodeResult {
 type SelectedLocation = LocationData | GeocodeResult;
 
 const mapContainerStyle = {
-  height: 'calc(100vh - 188px)',
+  height: 'calc(100dvh - 188px)',
   width: '100%',
 };
 

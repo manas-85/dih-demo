@@ -53,7 +53,7 @@ export const Table11: FC = () => (
       <CardHeader title="Order items" />
       <Divider />
       <Scrollbar>
-        <Table sx={{ minWidth: 700 }}>
+        <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
           <TableHead>
             <TableRow>
               <TableCell>Description</TableCell>

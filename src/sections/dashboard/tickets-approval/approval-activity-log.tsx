@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Avatar, Box, Stack } from '@mui/material';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
@@ -89,7 +89,7 @@ export const ApprovalActivityLog = ({ density, onDensityChange, avatarBackground
   ];
 
   return (
-    <div style={{ height: 'calc(100vh - 172px)', margin: '16px 0px 0px -16px' }}>
+    <div style={{ height: 'calc(100dvh - 172px)', margin: '16px 0px 0px -16px' }}>
       <StyledDataGrid
         rows={ActivityApprovalsRowsData}
         columns={columnsActivity}
