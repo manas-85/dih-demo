@@ -81,7 +81,7 @@ export const ConditionSummaryView = ({
           }}
         />
       </Stack>
-      <Scrollbar sx={{ height: 'calc(100vh - 390px)' }}>
+      <Scrollbar sx={{ height: 'calc(100dvh - 390px)' }}>
         <Stack spacing={2}>
           {filteredConditions.map(condition => {
             // Use findIndex on the unfiltered array so the label

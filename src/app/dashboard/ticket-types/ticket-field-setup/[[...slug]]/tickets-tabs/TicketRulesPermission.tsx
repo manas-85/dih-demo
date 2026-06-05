@@ -330,7 +330,7 @@ const DATAGRID_INITIAL_STATE = {
 
 const GRID_WRAPPER_SX = { margin: '0 auto' };
 const CARD_SX = { mt: '16px !important' };
-const EMPTY_STATE_CARD_SX = { borderRadius: 2, mt: 2, height: 'calc(100vh - 176px)', display: 'flex', alignItems: 'center', justifyContent: 'center' };
+const EMPTY_STATE_CARD_SX = { borderRadius: 2, mt: 2, height: 'calc(100dvh - 176px)', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const AUTOCOMPLETE_SX = { '& .MuiFilledInput-root': { paddingBottom: '12px !important', paddingTop: '12px !important' } };
 const DRAWER_FOOTER_SX = { mt: 'auto', pt: 1.5, borderTop: (theme: Theme) => `1px solid ${theme.palette.divider}` };
 
@@ -454,7 +454,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
 
   const wrapperStyle = useMemo(
     () => ({
-      height: tabletSize ? 'calc(100vh - 230px)' : 'calc(100vh - 238px)',
+      height: tabletSize ? 'calc(100dvh - 230px)' : 'calc(100dvh - 238px)',
       width: '100%' as const,
     }),
     [tabletSize]
@@ -1307,29 +1307,46 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
                   />
                 </div>
               </Card>
-              <Grid container spacing={0} mt={2}>
-                <Grid xl={12} md={12} sx={GRID_WRAPPER_SX}>
-                  <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-                    <Button
-                      variant='text'
-                      color='inherit'
-                      onClick={() => {
-                        if (hasUnsavedChanges) {
-                          setPendingNavigation(() => () => router.back());
-                          setIsUnsavedDialogOpen(true);
-                        } else {
-                          router.back();
-                        }
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                    <Button variant='contained' color='primary' disabled={!hasUnsavedChanges || isPublishing} onClick={() => setIsPublishConfirmOpen(true)}>
-                      {isPublishing ? 'Saving...' : 'Save'}
-                    </Button>
-                  </Stack>
-                </Grid>
-              </Grid>
+              <Stack
+                direction='row'
+                justifyContent='flex-end'
+                gap={2}
+                sx={{
+                  position: { xs: 'fixed', sm: 'static' },
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  zIndex: { xs: 1200, sm: 'auto' },
+                  bgcolor: { xs: 'background.paper', sm: 'transparent' },
+                  boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' },
+                  px: { xs: 2, sm: 0 },
+                  py: { xs: 1.5, sm: 0 },
+                  mt: { xs: 0, sm: 2 },
+                }}
+              >
+                <Button
+                  variant='text'
+                  color='inherit'
+                  onClick={() => {
+                    if (hasUnsavedChanges) {
+                      setPendingNavigation(() => () => router.back());
+                      setIsUnsavedDialogOpen(true);
+                    } else {
+                      router.back();
+                    }
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant='contained'
+                  color='primary'
+                  disabled={!hasUnsavedChanges || isPublishing}
+                  onClick={() => setIsPublishConfirmOpen(true)}
+                >
+                  {isPublishing ? 'Saving...' : 'Save'}
+                </Button>
+              </Stack>
             </Stack>
           </Grid>
         </Grid>
@@ -1370,7 +1387,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
         contentPadding={2}
         content={
           <Stack spacing={2}>
-            <Scrollbar sx={{ height: 'calc(100vh - 174px)' }}>
+            <Scrollbar sx={{ height: 'calc(100dvh - 174px)' }}>
               <Stack spacing={1}>
                 <Typography variant='subtitle1' sx={{ mb: 1, px: 0.5, mt: 2 }}>
                   Add Roles
@@ -1421,7 +1438,7 @@ export const TicketRulesPermission = ({ ticketTypeId, ticketTypeName, onDirtyCha
         content={
           draftRole ? (
             <Stack spacing={2}>
-              <Scrollbar sx={{ height: 'calc(100vh - 186px)' }}>
+              <Scrollbar sx={{ height: 'calc(100dvh - 186px)' }}>
                 <Stack spacing={1}>
                   <Typography variant='subtitle1' sx={{ mb: 1, px: 0.5 }}>
                     Permission Summary

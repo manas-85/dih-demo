@@ -55,7 +55,7 @@ interface LocalDependencyRow {
 // [L1/L2] Extracted shared sx constants
 const STANDARD_DRAWER_WIDTH = 750;
 
-const fullHeightCardSx = { height: 'calc(100vh - 244px)' } as const;
+const fullHeightCardSx = { height: 'calc(100dvh - 244px)' } as const;
 const fullHeightCardContentSx = { p: 2, height: '100%', '&:last-child': { pb: 2 } } as const;
 
 // [M2] Extracted shared TextField label overrides
@@ -503,7 +503,7 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
                 </Stack>
                 <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} alignItems='flex-start'>
                   <Stack spacing={1.5} sx={{ flex: 1, width: '100%' }}>
-                    <Scrollbar sx={{ height: 'calc(100vh - 334px)' }}>
+                    <Scrollbar sx={{ height: 'calc(100dvh - 334px)' }}>
                       <Stack spacing={1.5} sx={{ flex: 1, width: '100%' }}>
                         {localDependencies.map((row) => {
                           const isReady = Boolean(row.parentFieldId) && Boolean(row.childFieldId);
@@ -686,7 +686,7 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
               bannerText='Define mappings by selecting a source value on the left and assigning the relevant dependent values on the right.'
             />
 
-            <Scrollbar sx={{ height: 'calc(100vh - 270px)' }}>
+            <Scrollbar sx={{ height: 'calc(100dvh - 270px)' }}>
               <Card variant='outlined' sx={{ borderColor: 'divider' }}>
                 <Stack direction='row' divider={<Divider orientation='vertical' flexItem />}>
                   <Box sx={{ width: '50%', minWidth: 260 }}>

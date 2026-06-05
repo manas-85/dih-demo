@@ -496,7 +496,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
         
         return (
         <Form>
-          <Scrollbar sx={{ height: 'calc(100vh - 188px)', marginTop: 2, overflowX: 'hidden' }} autoHide={true}>
+          <Scrollbar sx={{ height: 'calc(100dvh - 188px)', marginTop: 2, overflowX: 'hidden' }} autoHide={true}>
         <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={12}
@@ -829,7 +829,24 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
             margin: '0 auto',
           }}
         >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+          <Stack
+            display={'flex'}
+            flexDirection={'row'}
+            justifyContent={'flex-end'}
+            gap={2}
+            sx={{
+              position: { xs: 'fixed', sm: 'static' },
+              bottom: 0,
+              left: 0,
+              right: 0,
+              zIndex: { xs: 1200, sm: 'auto' },
+              bgcolor: { xs: 'background.paper', sm: 'transparent' },
+                  boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' },
+              px: { xs: 2, sm: 0 },
+              py: { xs: 1.5, sm: 0 },
+              mt: { xs: 0, sm: 2 },
+            }}
+          >
             <Button
               variant='text'
               color='inherit'
@@ -871,7 +888,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

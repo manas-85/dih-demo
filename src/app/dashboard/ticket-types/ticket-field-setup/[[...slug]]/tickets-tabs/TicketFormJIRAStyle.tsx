@@ -1766,7 +1766,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   return (
     <>
       <Grid container spacing={2} mt={1}>
-        <Grid xs={8} md={8} lg={8} xl={8}>
+        <Grid xs={12} md={8}>
           <Card>
             <CardContent sx={{ padding: '24px !important' }}>
               <Stack>
@@ -1794,7 +1794,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 290px)',
+                    height: { xs: '400px', md: 'calc(100dvh - 290px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -1938,7 +1938,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           </Card>
         </Grid>
 
-        <Grid xs={4} md={4} lg={4} xl={4}>
+        <Grid xs={12} md={4}>
           <Card>
             <CardContent sx={{ padding: '24px !important' }}>
               <Stack>
@@ -1996,7 +1996,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 346px)',
+                    height: { xs: '300px', md: 'calc(100dvh - 346px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -2042,7 +2042,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            height: 'calc(100vh - 378px)',
+                            height: { xs: '200px', md: 'calc(100dvh - 378px)' },
                             py: 4,
                             px: 2,
                             textAlign: 'center',
@@ -2202,7 +2202,23 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             margin: '0 auto',
           }}
         >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+          <Stack
+            direction='row'
+            justifyContent='flex-end'
+            gap={2}
+            sx={{
+              position: { xs: 'fixed', sm: 'static' },
+              bottom: 0,
+              left: 0,
+              right: 0,
+              zIndex: { xs: 1200, sm: 'auto' },
+              bgcolor: { xs: 'background.paper', sm: 'transparent' },
+                  boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' },
+              px: { xs: 2, sm: 0 },
+              py: { xs: 1.5, sm: 0 },
+              mt: { xs: 0, sm: 2 },
+            }}
+          >
             <Button
               variant='text'
               color='inherit'
@@ -2212,7 +2228,12 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             >
               Cancel
             </Button>
-            <Button variant='contained' color='primary' onClick={handleSave} disabled={loading || !hasUnsavedChanges}>
+            <Button
+              variant='contained'
+              color='primary'
+              onClick={handleSave}
+              disabled={loading || !hasUnsavedChanges}
+            >
               Save
             </Button>
           </Stack>
@@ -2236,7 +2257,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -2492,7 +2513,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

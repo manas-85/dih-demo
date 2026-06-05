@@ -315,7 +315,7 @@ export const TicketLinkages = ({ ticketTypeId }: TicketLinkagesProps) => {
   // ── Render ────────────────────────────────────────────────
   return (
     <>
-      <Scrollbar sx={{ height: 'calc(100vh - 170px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
+      <Scrollbar sx={{ height: 'calc(100dvh - 170px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
         <Grid container rowSpacing={2} mt={2}>
           <Grid
             xl={8}
