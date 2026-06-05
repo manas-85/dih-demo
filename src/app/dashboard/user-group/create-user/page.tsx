@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import 'src/sections/dashboard/users/create-user/dialog.css';
@@ -185,7 +185,7 @@ const Page = () => {
       <Scrollbar
         sx={{
           // Offsets vary by breakpoint so the scroll area avoids overlapping fixed header/footer chrome.
-          height: mobileSize ? 'calc(100vh - 284px)' : tabletSize ? 'calc(100vh - 240px)' : 'calc(100vh - 164px)',
+          height: mobileSize ? 'calc(100dvh - 284px)' : tabletSize ? 'calc(100dvh - 240px)' : 'calc(100dvh - 164px)',
           overflowX: 'hidden',
         }}
         autoHide={true}

@@ -1428,7 +1428,7 @@ const Page = () => {
       {!switchView ? (
         <Card>
           {/* {JSON.stringify(filteredData)} */}
-          <div style={{ height: 'calc(100vh - 180px)' }}>
+          <div style={{ height: 'calc(100dvh - 180px)' }}>
             <StyledDataGrid
               loading={isLoadingMedia}
               rows={filteredData}
@@ -1795,8 +1795,8 @@ const Page = () => {
           {cardFilteredItems.length > 0 ? (
             <Scrollbar
               sx={{
-                maxHeight: 'calc(100vh - 270px)',
-                minHeight: 'calc(100vh - 270px)',
+                maxHeight: 'calc(100dvh - 270px)',
+                minHeight: 'calc(100dvh - 270px)',
                 overflowX: 'hidden',
                 pb: 2,
                 px: 2,
@@ -1850,7 +1850,7 @@ const Page = () => {
           ) : (
             <Stack
               sx={{
-                height: tabletSize ? 'calc(100vh - 490px)' : 'calc(100vh - 294px)',
+                height: tabletSize ? 'calc(100dvh - 490px)' : 'calc(100dvh - 294px)',
                 fontSize: '14px',
               }}
             >

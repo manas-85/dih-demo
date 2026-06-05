@@ -80,7 +80,7 @@ export function TaskFieldsBranch({
                                                                                             <Table
                                                                                               className=" noRowBorders "
                                                                                               sx={{
-                                                                                                minWidth: 700,
+                                                                                                minWidth: { xs: 'auto', sm: 700 },
                                                                                                 '& .MuiTableCell-body:first-child':
                                                                                                   {
                                                                                                     width:

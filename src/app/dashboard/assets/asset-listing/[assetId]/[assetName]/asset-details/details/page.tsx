@@ -2568,7 +2568,7 @@ const Page = () => {
             sm={12}
           >
             <Card>
-              <div style={{ height: 'calc(100vh - 127px)' }}>
+              <div style={{ height: 'calc(100dvh - 127px)' }}>
                 {isMilestoneView && (
                   <StyledDataGrid
                     treeData
@@ -3050,7 +3050,7 @@ export default Page;
             xl={2.5}
             sm={2.5}
           >
-            <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100vh - 127px)' }}>
+            <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100dvh - 127px)' }}>
               <Box
                 mt={1}
                 mx={1}
@@ -3092,7 +3092,7 @@ export default Page;
                       spacing={2}
                       display="flex"
                       justifyContent="space-between"
-                      sx={{ height: 'calc(100vh - 216px)', width: '100%' }}
+                      sx={{ height: 'calc(100dvh - 216px)', width: '100%' }}
                     >
                       <Stack
                         gap={2}
@@ -3386,7 +3386,7 @@ export default Page;
                   <>
                     <Stack
                       spacing={1}
-                      sx={{ height: 'calc(100vh - 216px)', width: '100%' }}
+                      sx={{ height: 'calc(100dvh - 216px)', width: '100%' }}
                       justifyContent="flex-start"
                     >
                       {timeline.map((item, index) => (

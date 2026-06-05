@@ -131,7 +131,7 @@ const AssetsAssignDrawer: FC<AssetsAssignDrawerProps> = props => {
                     backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white'),
                   }}
                 >
-                  <div style={{ maxHeight: 'calc(100vh - 236px)', margin: '0 -16px' }}>
+                  <div style={{ maxHeight: 'calc(100dvh - 236px)', margin: '0 -16px' }}>
                     <StyledDataGrid
                       rows={rows}
                       columns={columns}

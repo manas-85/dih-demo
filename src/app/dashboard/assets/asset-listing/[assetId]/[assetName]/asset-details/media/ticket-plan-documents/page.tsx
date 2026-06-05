@@ -893,7 +893,7 @@ const Page = () => {
       </Box>
       {!switchView ? (
         <Card>
-          <div style={{ height: 'calc(100vh - 216px)' }}>
+          <div style={{ height: 'calc(100dvh - 216px)' }}>
             <StyledDataGrid
               rows={filteredData}
               columns={columns}
@@ -1344,7 +1344,7 @@ const Page = () => {
           ) : (
             <Stack
               sx={{
-                height: tabletSize ? 'calc(100vh - 490px)' : 'calc(100vh - 294px)',
+                height: tabletSize ? 'calc(100dvh - 490px)' : 'calc(100dvh - 294px)',
                 fontSize: '14px',
               }}
             >

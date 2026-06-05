@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { Draggable, Droppable } from '@hello-pangea/dnd';
 import Box from '@mui/material/Box';
 
@@ -73,10 +73,10 @@ export const ColumnCard: FC<ColumnCardProps> = (props) => {
           backgroundColor: (theme) =>
             theme.palette.mode === 'dark' ? 'neutral.900' : 'neutral.100',
           borderRadius: 2.5,
-          minHeight: 'calc(100vh - 292px)',
+          minHeight: 'calc(100dvh - 292px)',
         }}
       >
-        <Scrollbar sx={{ maxHeight: 'calc(100vh - 292px)' }}>
+        <Scrollbar sx={{ maxHeight: 'calc(100dvh - 292px)' }}>
           <Droppable
             droppableId={column.id}
             type="task"

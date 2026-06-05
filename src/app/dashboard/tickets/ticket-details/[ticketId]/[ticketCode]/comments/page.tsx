@@ -62,7 +62,7 @@ const Page = () => {
   return (
     <>
       <Card sx={{ padding: 2 }}>
-        <Scrollbar sx={{ maxHeight: 'calc(100vh - 360px)', minHeight: 'calc(100vh - 360px)' }}>
+        <Scrollbar sx={{ maxHeight: 'calc(100dvh - 360px)', minHeight: 'calc(100dvh - 360px)' }}>
           <Typography
             variant="subtitle2"
             sx={{

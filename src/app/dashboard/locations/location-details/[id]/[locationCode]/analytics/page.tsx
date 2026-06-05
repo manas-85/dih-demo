@@ -244,7 +244,7 @@ const Page = () => {
         {isView === 0 && (
           <Scrollbar
             sx={{
-              height: tabletSize ? 'calc(100vh - 200px)' : 'calc(100vh - 180px)',
+              height: tabletSize ? 'calc(100dvh - 200px)' : 'calc(100dvh - 180px)',
               overflowX: 'hidden',
             }}
           >
@@ -866,7 +866,7 @@ const Page = () => {
                               variant='middle'
                               flexItem
                               sx={{
-                                height: macSize ? 'calc(100vh - 606px)' : 'calc(100vh - 482px)',
+                                height: macSize ? 'calc(100dvh - 606px)' : 'calc(100dvh - 482px)',
                               }}
                             />
                           </Stack>
@@ -1253,7 +1253,7 @@ const Page = () => {
                   alt='Tower'
                   style={{
                     // backgroundColor: 'lightCoral',
-                    height: 'calc(100vh - 186px)',
+                    height: 'calc(100dvh - 186px)',
                   }}
                 />
               </Stack>
@@ -1261,7 +1261,7 @@ const Page = () => {
             <Grid xs={8} md={8} lg={8} pt={2}>
               <Scrollbar
                 sx={{
-                  height: tabletSize ? 'calc(100vh - 200px)' : 'calc(100vh - 186px)',
+                  height: tabletSize ? 'calc(100dvh - 200px)' : 'calc(100dvh - 186px)',
                   overflowX: 'hidden',
                 }}
               >

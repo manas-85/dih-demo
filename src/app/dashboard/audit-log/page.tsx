@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   default as React,
@@ -740,7 +740,7 @@ const Page = () => {
 
         <Card
           sx={{
-            height: 'calc(100vh - 142px)',
+            height: 'calc(100dvh - 142px)',
             mt: 2,
           }}
         >
@@ -825,7 +825,7 @@ const Page = () => {
             </DialogActions>
           </Stack>
           <DialogContent dividers>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 114px)' }}>content</Scrollbar>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 114px)' }}>content</Scrollbar>
           </DialogContent>
         </Drawer>
 

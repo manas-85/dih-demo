@@ -314,7 +314,7 @@ export function SectionDndTree({ context }: SectionDndTreeProps) {
                                                                   <Table
                                                                     className="editable-tasks-drawer noRowBorders standardPadding"
                                                                     sx={{
-                                                                      minWidth: 700,
+                                                                      minWidth: { xs: 'auto', sm: 700 },
                                                                       '& .MuiTableCell-body:first-child':
                                                                         {
                                                                           width: '200px !important',

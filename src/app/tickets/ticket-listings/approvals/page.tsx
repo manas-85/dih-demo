@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Avatar,
@@ -1472,7 +1472,7 @@ const Page = () => {
       <Card>
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 132px)',
+            height: tabletSize ? 'calc(100dvh - 348px)' : 'calc(100dvh - 132px)',
             width: '100%',
           }}
         >
@@ -1842,7 +1842,7 @@ const Page = () => {
           </>
         }
         content={
-          <Grid container spacing={2} height={'calc(100vh - 104px)'} sx={{ marginX: 'auto' }}>
+          <Grid container spacing={2} height={'calc(100dvh - 104px)'} sx={{ marginX: 'auto' }}>
             <Grid
               lg={6}
               xl={6}
@@ -1861,7 +1861,7 @@ const Page = () => {
                     </Tabs>
                   </Box>
                   <CustomTabPanel value={value} index={0}>
-                    <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                    <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                       {!isNextTicket && (
                         <Table>
                           {isTableLoading ? (
@@ -2234,7 +2234,7 @@ const Page = () => {
                     </Box>
                   </CustomTabPanel>
                   <CustomTabPanel value={value} index={1}>
-                    <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                    <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                       <Grid container>
                         <Grid lg={12}>
                           <Stack direction='row' spacing={1.5} mb={2}>
@@ -2281,7 +2281,7 @@ const Page = () => {
                           </Stack>
                         </Grid>
                       </Grid>
-                      <div style={{ height: 'calc(100vh - 212px)', margin: '0px' }}>
+                      <div style={{ height: 'calc(100dvh - 212px)', margin: '0px' }}>
                         <StyledDataGrid
                           rows={filteredData}
                           columns={docColumns}
@@ -2351,8 +2351,8 @@ const Page = () => {
                   <CustomTabPanel value={value} index={2}>
                     <Scrollbar
                       sx={{
-                        maxHeight: 'calc(100vh - 370px)',
-                        minHeight: 'calc(100vh - 370px)',
+                        maxHeight: 'calc(100dvh - 370px)',
+                        minHeight: 'calc(100dvh - 370px)',
                         mt: '16px',
                       }}
                     >
@@ -2485,7 +2485,7 @@ const Page = () => {
                     </Stack>
                   </CustomTabPanel>
                   <CustomTabPanel value={value} index={3}>
-                    <div style={{ height: 'calc(100vh - 172px)', margin: '16px 0px  0px -16px' }}>
+                    <div style={{ height: 'calc(100dvh - 172px)', margin: '16px 0px  0px -16px' }}>
                       <StyledDataGrid
                         rows={ActivityApprovalsRowsData}
                         columns={columnsActivity}
@@ -2528,7 +2528,7 @@ const Page = () => {
                 </>
               ) : (
                 <>
-                  <div style={{ height: 'calc(100vh - 124px)', margin: '16px 0px  0px -16px' }}>
+                  <div style={{ height: 'calc(100dvh - 124px)', margin: '16px 0px  0px -16px' }}>
                     <StyledDataGrid
                       rows={rowsApprovalAccepted}
                       columns={columnsApprovalAccepted}
@@ -2631,7 +2631,7 @@ const Page = () => {
                         padding: '10px',
                         border: '1px solid #ccc',
                         borderRadius: '12px',
-                        height: 'calc(100vh - 240px)',
+                        height: 'calc(100dvh - 240px)',
                       }}
                     >
                       <Typography>
@@ -2680,7 +2680,7 @@ const Page = () => {
                       padding: '10px',
                       border: '1px solid #ccc',
                       borderRadius: '12px',
-                      height: 'calc(100vh - 240px)',
+                      height: 'calc(100dvh - 240px)',
                     }}
                   >
                     <Typography>
@@ -2785,7 +2785,7 @@ const Page = () => {
           </>
         }
         content={
-          <Grid container height={'calc(100vh - 128px)'} sx={{ marginX: 'auto' }}>
+          <Grid container height={'calc(100dvh - 128px)'} sx={{ marginX: 'auto' }}>
             <Grid lg={12} xl={12} md={12} xs={12}>
               <>
                 <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, ml: '-16px', mt: '-8px' }}>
@@ -2797,7 +2797,7 @@ const Page = () => {
                   </Tabs>
                 </Box>
                 <CustomTabPanel value={value} index={0}>
-                  <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                  <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                     <Table>
                       <TableBody>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider', paddingTop: '24px' }}>
@@ -3001,7 +3001,7 @@ const Page = () => {
                   </Box>
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={1}>
-                  <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                  <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                     <Grid container>
                       <Grid lg={12}>
                         <Stack direction='row' spacing={1.5} mb={2}>
@@ -3048,7 +3048,7 @@ const Page = () => {
                         </Stack>
                       </Grid>
                     </Grid>
-                    <div style={{ height: 'calc(100vh - 212px)', margin: '0px' }}>
+                    <div style={{ height: 'calc(100dvh - 212px)', margin: '0px' }}>
                       <StyledDataGrid
                         rows={filteredData}
                         columns={docColumns}
@@ -3112,8 +3112,8 @@ const Page = () => {
                 <CustomTabPanel value={value} index={2}>
                   <Scrollbar
                     sx={{
-                      maxHeight: 'calc(100vh - 370px)',
-                      minHeight: 'calc(100vh - 370px)',
+                      maxHeight: 'calc(100dvh - 370px)',
+                      minHeight: 'calc(100dvh - 370px)',
                       mt: '16px',
                     }}
                   >
@@ -3246,7 +3246,7 @@ const Page = () => {
                   </Stack>
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={3}>
-                  <div style={{ height: 'calc(100vh - 172px)', margin: '16px 0px  0px -16px' }}>
+                  <div style={{ height: 'calc(100dvh - 172px)', margin: '16px 0px  0px -16px' }}>
                     <StyledDataGrid
                       rows={ActivityApprovalsRowsData}
                       columns={columnsActivity}

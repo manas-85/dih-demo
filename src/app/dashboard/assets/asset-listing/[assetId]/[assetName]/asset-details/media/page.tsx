@@ -1401,7 +1401,7 @@ const Page = () => {
       <Box
         sx={{
           display: 'flex',
-          height: 'calc(100vh - 146px)',
+          height: 'calc(100dvh - 146px)',
           justifyContent: 'center',
           alignItems: 'center',
         }}
@@ -1479,7 +1479,7 @@ const Page = () => {
       {!switchView ? (
         /* Grid View - Server-side DataGrid with pagination, sorting, and filtering */
         <Card>
-          <div style={{ height: 'calc(100vh - 176px)' }}>
+          <div style={{ height: 'calc(100dvh - 176px)' }}>
             <StyledDataGrid
               loading={isLoadingMedia}
               rows={filteredData}
@@ -1744,8 +1744,8 @@ const Page = () => {
           {cardFilteredItems.length > 0 ? (
             <Scrollbar
               sx={{
-                maxHeight: 'calc(100vh - 264px)',
-                minHeight: 'calc(100vh - 264px)',
+                maxHeight: 'calc(100dvh - 264px)',
+                minHeight: 'calc(100dvh - 264px)',
                 overflowX: 'hidden',
                 pb: 2,
                 px: 2,
@@ -1796,7 +1796,7 @@ const Page = () => {
           ) : (
             <Stack
               sx={{
-                height: tabletSize ? 'calc(100vh - 490px)' : 'calc(100vh - 294px)',
+                height: tabletSize ? 'calc(100dvh - 490px)' : 'calc(100dvh - 294px)',
                 fontSize: '14px',
               }}
             >

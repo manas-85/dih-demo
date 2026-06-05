@@ -655,11 +655,11 @@ const Page = () => {
               height:
                 storedBannerState || bannerState
                   ? tabletSize
-                    ? 'calc(100vh - 216px)'
-                    : 'calc(100vh - 127px)'
+                    ? 'calc(100dvh - 216px)'
+                    : 'calc(100dvh - 127px)'
                   : tabletSize
-                    ? 'calc(100vh - 340px)'
-                    : 'calc(100vh - 233px)',
+                    ? 'calc(100dvh - 340px)'
+                    : 'calc(100dvh - 233px)',
             }}
           >
             <StyledDataGrid
@@ -750,7 +750,7 @@ const Page = () => {
           onClick={e => e.stopPropagation()}
           sx={{
             width: '350px',
-            height: 'calc(100vh - 127px)',
+            height: 'calc(100dvh - 127px)',
             position: 'absolute',
             right: '16px',
             bottom: '16px',
@@ -875,7 +875,7 @@ const Page = () => {
                       }
                       value={searchTerm}
                     />
-                    <Scrollbar sx={{ maxHeight: 'calc(100vh - 320px)' }}>
+                    <Scrollbar sx={{ maxHeight: 'calc(100dvh - 320px)' }}>
                       <Stack pt={2} spacing={2}>
                         {/* Quick Filter Accordion */}
                         <Accordion defaultExpanded className='FilterAccordian'>

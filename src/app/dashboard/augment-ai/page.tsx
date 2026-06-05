@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
@@ -1752,7 +1752,7 @@ const Page = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 'calc(100vh - 100px)',
+          minHeight: 'calc(100dvh - 100px)',
           background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
         }}
       >
@@ -1791,7 +1791,7 @@ const Page = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 'calc(100vh - 100px)',
+          minHeight: 'calc(100dvh - 100px)',
           background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
         }}
       >
@@ -1831,7 +1831,7 @@ const Page = () => {
         data-toggle-option={toggleOption}
         sx={{
           flexGrow: 1,
-          height: 'calc(100vh - 180px)',
+          height: 'calc(100dvh - 180px)',
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '',
@@ -2186,7 +2186,7 @@ const Page = () => {
 
                       <Scrollbar
                         sx={{
-                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : { lg: 'calc(100vh - 240px)', xs: 'calc(100vh - 390px)' },
+                          height: isPromoCardMinimized ? 'calc(100dvh - 400px)' : { lg: 'calc(100dvh - 240px)', xs: 'calc(100dvh - 390px)' },
                           overflowX: 'hidden',
                           width: '100%',
                           '& .simplebar-scrollbar:before': {

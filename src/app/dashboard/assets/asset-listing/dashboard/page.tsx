@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import {
   Card,
   Stack,
@@ -356,7 +356,7 @@ const Page = () => {
         </Stack>
         {/* <Scrollbar
           sx={{
-            height: tabletSize ? 'calc(100vh - 200px)' : 'calc(100vh - 228px)',
+            height: tabletSize ? 'calc(100dvh - 200px)' : 'calc(100dvh - 228px)',
             overflowX: 'hidden',
           }}
         > */}

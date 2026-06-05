@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useRef, useMemo, useCallback } from 'react';
+﻿import { FC, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import type { NavColor } from 'src/types/settings';
 import { augmentAiApi } from 'src/app/api/augment-ai';
@@ -974,7 +974,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             sx={{
               flex: 1,
               maxHeight:
-                systemScale >= 125 ? 'calc(100vh - 340px)' : 'calc(100vh - 340px)',
+                systemScale >= 125 ? 'calc(100dvh - 340px)' : 'calc(100dvh - 340px)',
               overflowY: 'auto',
               overflowX: 'hidden',
             }}
@@ -1087,7 +1087,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           <Scrollbar
             sx={{
               flex: 1,
-              maxHeight: { lg: 'calc(100vh - 280px)', xs: 'calc(100vh - 390px)' },
+              maxHeight: { lg: 'calc(100dvh - 280px)', xs: 'calc(100dvh - 390px)' },
               overflowY: 'auto',
               overflowX: 'hidden',
             }}

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { ElementRef, useEffect, useState } from 'react';
 import {
@@ -303,11 +303,11 @@ const Page = () => {
       <Card
         sx={{
           mt: 2,
-          minHeight: 'calc(100vh - 134px)',
+          minHeight: 'calc(100dvh - 134px)',
           position: 'relative',
         }}
       >
-        <div style={{ height: 'calc(100vh - 118px)' }}>
+        <div style={{ height: 'calc(100dvh - 118px)' }}>
           <StyledDataGrid
             rows={rows}
             columns={columns}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Grid from '@mui/material/Unstable_Grid2';
 import {
   Box,
@@ -734,14 +734,14 @@ export const FormPills = ({ canAddNewChip = true }: FormPillsProps) => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack p={'2px'}>
               <Table
                 className="editable-tasks-drawer noRowBorders standardPadding"
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                   },
                 }}

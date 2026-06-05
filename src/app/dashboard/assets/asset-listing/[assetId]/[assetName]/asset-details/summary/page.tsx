@@ -1313,8 +1313,8 @@ const Page = () => {
         >
           <Scrollbar
             sx={{
-              maxHeight: 'calc(100vh - 132px)',
-              minHeight: 'calc(100vh - 132px)',
+              maxHeight: 'calc(100dvh - 132px)',
+              minHeight: 'calc(100dvh - 132px)',
               overflowX: 'hidden',
               overflowY: 'auto',
             }}
@@ -1863,7 +1863,7 @@ const Page = () => {
                             display: 'flex',
                             justifyContent: 'center',
                             alignItems: 'center',
-                            minHeight: laptopSmallSize ? 'calc(100vh - 200px)' : 'calc(100vh - 380px)',
+                            minHeight: laptopSmallSize ? 'calc(100dvh - 200px)' : 'calc(100dvh - 380px)',
                             padding: 4,
                           }}
                         >
@@ -1872,7 +1872,7 @@ const Page = () => {
                       ) : (
                         <Box
                           sx={{
-                            height: laptopSmallSize ? 'calc(100vh - 200px)' : 'calc(100vh - 380px)',
+                            height: laptopSmallSize ? 'calc(100dvh - 200px)' : 'calc(100dvh - 380px)',
                             minHeight: laptopSmallSize ? 320 : 360,
                             overflowY: 'auto',
                             overflowX: 'hidden',
@@ -1946,7 +1946,7 @@ const Page = () => {
         >
           <Stack gap={2} sx={{ width: '100%' }}>
             {/* // --------------------------------------------- Timeline Card ------------------------------------------------ */}
-            <Card sx={{ width: '100%', padding: '0px !important', height: isFeatureEnabled && laptopSize ? 'calc(100vh - 172px)' : 'calc(100vh - 138px)' }}>
+            <Card sx={{ width: '100%', padding: '0px !important', height: isFeatureEnabled && laptopSize ? 'calc(100dvh - 172px)' : 'calc(100dvh - 138px)' }}>
               <Box
                 mt={1}
                 mx={1}
@@ -1991,7 +1991,7 @@ const Page = () => {
                   <>
                     <Stack
                       spacing={1}
-                      sx={{ height: isFeatureEnabled && laptopSize ? 'calc(100vh - 240px)' : 'calc(100vh - 206px)', width: '100%' }}
+                      sx={{ height: isFeatureEnabled && laptopSize ? 'calc(100dvh - 240px)' : 'calc(100dvh - 206px)', width: '100%' }}
                       justifyContent='flex-start'
                     >
                       {isLoadingSummary ? (
@@ -2080,7 +2080,7 @@ const Page = () => {
             />
             <Scrollbar
               sx={{
-                maxHeight: 'calc(100vh - 256px)',
+                maxHeight: 'calc(100dvh - 256px)',
                 overflowX: 'hidden',
                 my: 2,
               }}
@@ -2437,7 +2437,7 @@ const Page = () => {
             )}
             <div
               style={{
-                height: clearSelectionWarning ? 'calc(100vh - 178px)' : 'calc(100vh - 94px)',
+                height: clearSelectionWarning ? 'calc(100dvh - 178px)' : 'calc(100dvh - 94px)',
               }}
             >
               <StyledDataGrid

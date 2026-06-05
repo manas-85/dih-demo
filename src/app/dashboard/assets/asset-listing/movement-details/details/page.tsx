@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -516,7 +516,7 @@ const Page = () => {
             sm={12}
           >
             <Card>
-              <div style={{ height: 'calc(100vh - 132px)' }}>
+              <div style={{ height: 'calc(100dvh - 132px)' }}>
                 <StyledDataGrid
                   treeData
                   getTreeDataPath={getTreeDataPath}

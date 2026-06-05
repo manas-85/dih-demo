@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Box, Stack, Typography, Paper, Fab } from '@mui/material';
 import { useEffect, useState, useRef } from 'react';
@@ -257,7 +257,7 @@ const Page = () => {
   const hasMessages = messages.length > 0 || currentAnswer;
 
   return (
-    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, height: 'calc(100vh - 100px)', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, height: 'calc(100dvh - 100px)', display: 'flex', flexDirection: 'column', position: 'relative' }}>
       {/* Module Switcher */}
       <Box sx={{ position: 'absolute', top: 20, left: 20, zIndex: 1000 }}>
         <AIModuleSwitcher />

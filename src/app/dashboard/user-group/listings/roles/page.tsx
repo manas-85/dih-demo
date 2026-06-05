@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -479,8 +479,8 @@ const Page = () => {
         isLoading={isLoading}
       />
       <Fade in={!isLoading} timeout={400}>
-        <Card sx={{ minHeight: 'calc(100vh - 242px)' }}>
-          <div style={{ height: 'calc(100vh - 242px)' }}>
+        <Card sx={{ minHeight: 'calc(100dvh - 242px)' }}>
+          <div style={{ height: 'calc(100dvh - 242px)' }}>
             <StyledDataGrid
             apiRef={apiRef}
             rows={roles}

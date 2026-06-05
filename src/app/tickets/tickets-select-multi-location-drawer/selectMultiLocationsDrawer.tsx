@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef, RefObject, FC } from 'react';
 import dayjs, { Dayjs } from 'dayjs';
@@ -910,7 +910,7 @@ export const SelectMultipleLocationDrawer: FC<SelectMultipleLocationDrawer> = ({
                 )}
                 <div
                   style={{
-                    height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
+                    height: clearSelectionWarning ? 'calc(100dvh - 181px)' : 'calc(100dvh - 96px)',
                   }}
                 >
                   <StyledDataGrid

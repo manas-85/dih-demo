@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import React, { ElementRef, useEffect, useState, useMemo, useRef } from 'react';
 import {
   Box,
@@ -1137,7 +1137,7 @@ const Page = () => {
             position: 'relative',
           }}
         >
-          <div style={{ height: 'calc(100vh - 164px)' }}>
+          <div style={{ height: 'calc(100dvh - 164px)' }}>
             <StyledDataGrid
               {...({
                 rows: mainRows,

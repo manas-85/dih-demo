@@ -1690,7 +1690,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
             <Scrollbar
               sx={{
                 paddingRight: '12px',
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -1961,7 +1961,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
             <Scrollbar
               sx={{
                 paddingRight: '12px',
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

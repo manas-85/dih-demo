@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Formik, Form, Field } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -507,7 +507,7 @@ export const WorkflowStatus = () => {
       {({ values, setFieldValue, isSubmitting, dirty, isValid }) => (
         <Form>
     <>
-      <Scrollbar sx={{ height: 'calc(100vh - 260px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+      <Scrollbar sx={{ height: 'calc(100dvh - 260px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
         <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={10}
@@ -951,7 +951,7 @@ export const WorkflowStatus = () => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -9,7 +9,7 @@ const loading = () => {
     <Box
       sx={{
         display: 'flex',
-        height: 'calc(100vh - 146px)',
+        height: 'calc(100dvh - 146px)',
         justifyContent: 'center',
         alignItems: 'center',
       }}

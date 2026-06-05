@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, FC } from 'react';
 import {
@@ -43,7 +43,7 @@ export const BulkMethodSelection: FC<BulkMethodSelectionProps> = ({
     <Box
       sx={{
         width: '100%',
-        height: 'calc(100vh - 200px)',
+        height: 'calc(100dvh - 200px)',
         marginBottom: '8px !important',
       }}
     >

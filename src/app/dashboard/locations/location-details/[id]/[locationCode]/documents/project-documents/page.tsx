@@ -1390,7 +1390,7 @@ const Page = () => {
       </Box> */}
       {!switchView ? (
         <Card>
-          <div style={{ height: tabletSize ? 'calc(100vh - 278px)' : 'calc(100vh - 180px)' }}>
+          <div style={{ height: tabletSize ? 'calc(100dvh - 278px)' : 'calc(100dvh - 180px)' }}>
             <StyledDataGrid
               rows={filteredData}
               columns={columns}
@@ -1669,7 +1669,7 @@ const Page = () => {
           </div>
         </Card>
       ) : (
-        <Card sx={{ height: 'calc(100vh - 180px)' }}>
+        <Card sx={{ height: 'calc(100dvh - 180px)' }}>
           <Grid
             container
             spacing={2}
@@ -1955,7 +1955,7 @@ const Page = () => {
           </Grid>
           <Scrollbar
             sx={{
-              height: 'calc(100vh - 244px)',
+              height: 'calc(100dvh - 244px)',
               overflowX: 'hidden',
             }}
           >
@@ -2006,7 +2006,7 @@ const Page = () => {
             ) : (
               <Stack
                 sx={{
-                  height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 256px)',
+                  height: tabletSize ? 'calc(100dvh - 342px)' : 'calc(100dvh - 256px)',
                   fontSize: '14px',
                 }}
               >

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { FC, useState, useMemo, useCallback, useEffect } from 'react';
 import {
@@ -621,7 +621,7 @@ const handleAnalyzeDocuments = useCallback(async () => {
       <Box
         sx={{
           width: '100%',
-          height: 'calc(100vh - 120px)',
+          height: 'calc(100dvh - 120px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -731,7 +731,7 @@ const handleAnalyzeDocuments = useCallback(async () => {
         <Box
           sx={{
             width: '100%',
-            height: 'calc(100vh - 200px)',
+            height: 'calc(100dvh - 200px)',
             marginBottom: '8px !important',
           }}
         >
@@ -1017,7 +1017,7 @@ const handleAnalyzeDocuments = useCallback(async () => {
         <Box
           sx={{
             width: '100%',
-            height: 'calc(100vh - 90px)',
+            height: 'calc(100dvh - 90px)',
             marginBottom: '8px !important',
             display: 'flex',
             flexDirection: 'row',
@@ -1252,7 +1252,7 @@ const handleAnalyzeDocuments = useCallback(async () => {
         <Box
           sx={{
             width: '100%',
-            height: 'calc(100vh - 98px)',
+            height: 'calc(100dvh - 98px)',
             marginBottom: '0px !important',
             display: 'flex',
             flexDirection: 'row',

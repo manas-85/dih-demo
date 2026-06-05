@@ -551,11 +551,11 @@ const Page = () => {
               height:
                 storedBannerState || bannerState
                   ? tabletSize
-                    ? 'calc(100vh - 216px)'
-                    : 'calc(100vh - 142px)'
+                    ? 'calc(100dvh - 216px)'
+                    : 'calc(100dvh - 142px)'
                   : tabletSize
-                    ? 'calc(100vh - 340px)'
-                    : 'calc(100vh - 247px)',
+                    ? 'calc(100dvh - 340px)'
+                    : 'calc(100dvh - 247px)',
             }}
           >
             <StyledDataGrid

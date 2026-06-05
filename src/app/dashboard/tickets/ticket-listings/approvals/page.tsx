@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Avatar,
@@ -1733,7 +1733,7 @@ const Page = () => {
       <Card>
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 132px)',
+            height: tabletSize ? 'calc(100dvh - 348px)' : 'calc(100dvh - 132px)',
             width: '100%',
           }}
         >
@@ -2119,7 +2119,7 @@ const Page = () => {
           <Grid
             container
             spacing={2}
-            height={'calc(100vh - 104px)'}
+            height={'calc(100dvh - 104px)'}
             sx={{ marginX: 'auto' }}
           >
             <Grid
@@ -2159,7 +2159,7 @@ const Page = () => {
                     value={value}
                     index={0}
                   >
-                    <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                    <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                       {!isNextTicket && (
                         <Table>
                           {isTableLoading ? (
@@ -2559,7 +2559,7 @@ const Page = () => {
                     value={value}
                     index={1}
                   >
-                    <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                    <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                       <Grid container>
                         <Grid lg={12}>
                           <Stack
@@ -2610,7 +2610,7 @@ const Page = () => {
                           </Stack>
                         </Grid>
                       </Grid>
-                      <div style={{ height: 'calc(100vh - 212px)', margin: '0px' }}>
+                      <div style={{ height: 'calc(100dvh - 212px)', margin: '0px' }}>
                         <StyledDataGrid
                           rows={filteredData}
                           columns={docColumns}
@@ -2686,8 +2686,8 @@ const Page = () => {
                   >
                     <Scrollbar
                       sx={{
-                        maxHeight: 'calc(100vh - 370px)',
-                        minHeight: 'calc(100vh - 370px)',
+                        maxHeight: 'calc(100dvh - 370px)',
+                        minHeight: 'calc(100dvh - 370px)',
                         mt: '16px',
                       }}
                     >
@@ -2892,7 +2892,7 @@ const Page = () => {
                     value={value}
                     index={3}
                   >
-                    <div style={{ height: 'calc(100vh - 172px)', margin: '16px 0px  0px -16px' }}>
+                    <div style={{ height: 'calc(100dvh - 172px)', margin: '16px 0px  0px -16px' }}>
                       <StyledDataGrid
                         rows={ActivityApprovalsRowsData}
                         columns={columnsActivity}
@@ -2936,7 +2936,7 @@ const Page = () => {
                 </>
               ) : (
                 <>
-                  <div style={{ height: 'calc(100vh - 124px)', margin: '16px 0px  0px -16px' }}>
+                  <div style={{ height: 'calc(100dvh - 124px)', margin: '16px 0px  0px -16px' }}>
                     <StyledDataGrid
                       rows={rowsApprovalAccepted}
                       columns={columnsApprovalAccepted}
@@ -3092,7 +3092,7 @@ const Page = () => {
         content={
           <Grid
             container
-            height={'calc(100vh - 128px)'}
+            height={'calc(100dvh - 128px)'}
             sx={{ marginX: 'auto' }}
           >
             <Grid
@@ -3132,7 +3132,7 @@ const Page = () => {
                   value={value}
                   index={0}
                 >
-                  <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                  <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                     <Table>
                       <TableBody>
                         <TableRow
@@ -3257,7 +3257,7 @@ const Page = () => {
                   value={value}
                   index={1}
                 >
-                  <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+                  <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
                     <Grid container>
                       <Grid lg={12}>
                         <Stack
@@ -3308,7 +3308,7 @@ const Page = () => {
                         </Stack>
                       </Grid>
                     </Grid>
-                    <div style={{ height: 'calc(100vh - 212px)', margin: '0px' }}>
+                    <div style={{ height: 'calc(100dvh - 212px)', margin: '0px' }}>
                       <StyledDataGrid
                         rows={filteredData}
                         columns={docColumns}
@@ -3378,8 +3378,8 @@ const Page = () => {
                 >
                   <Scrollbar
                     sx={{
-                      maxHeight: 'calc(100vh - 370px)',
-                      minHeight: 'calc(100vh - 370px)',
+                      maxHeight: 'calc(100dvh - 370px)',
+                      minHeight: 'calc(100dvh - 370px)',
                       mt: '16px',
                     }}
                   >
@@ -3583,7 +3583,7 @@ const Page = () => {
                   value={value}
                   index={3}
                 >
-                  <div style={{ height: 'calc(100vh - 172px)', margin: '16px 0px  0px -16px' }}>
+                  <div style={{ height: 'calc(100dvh - 172px)', margin: '16px 0px  0px -16px' }}>
                     <StyledDataGrid
                       rows={ActivityApprovalsRowsData}
                       columns={columnsActivity}

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import dynamic from 'next/dynamic';
 import Avatar from '@mui/material/Avatar';
@@ -2082,7 +2082,7 @@ const Page = () => {
   // Empty state: No asset types configured
   if (!isLoadingAssetTypes && assetTypes.length === 0) {
     return (
-      <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Card sx={{ height: 'calc(100dvh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Box sx={{ textAlign: 'center', p: 4 }}>
           <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
           <Typography variant='h5' sx={{ mb: 1 }}>
@@ -2112,7 +2112,7 @@ const Page = () => {
   return (
     <>
       {showNoAssetsEmptyState ? (
-        <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Card sx={{ height: 'calc(100dvh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Box sx={{ textAlign: 'center', p: 4 }}>
             <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
             <Typography variant='h5' sx={{ mb: 1 }}>
@@ -2130,7 +2130,7 @@ const Page = () => {
         <Card>
           <div
             style={{
-              height: tabletSize ? 'calc(100vh - 238px)' : 'calc(100vh - 126px)',
+              height: tabletSize ? 'calc(100dvh - 238px)' : 'calc(100dvh - 126px)',
               width: '100%',
             }}
           >
@@ -2590,7 +2590,7 @@ const Page = () => {
         }
         content={
           <>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 90px)' }}>
               <BulkCreationDrawer
                 currentStep={activeStep}
                 setUploadDone={setUploadDone}
@@ -2695,14 +2695,14 @@ const Page = () => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                   },
                 }}

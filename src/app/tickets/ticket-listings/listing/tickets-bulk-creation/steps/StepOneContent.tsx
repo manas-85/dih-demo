@@ -360,9 +360,9 @@ export const StepOneContent: FC<StepOneContentProps> = ({
             <Table
               className='editable-tasks-drawer noRowBorders standardPadding'
               sx={{
-                minWidth: 700,
+                minWidth: { xs: 'auto', sm: 700 },
                 '& .MuiTableCell-body:first-child': {
-                  width: '226px',
+                  width: { xs: 'auto', sm: '226px' },
                   color: 'text.secondary',
                 },
               }}
@@ -435,7 +435,7 @@ export const StepOneContent: FC<StepOneContentProps> = ({
       <Box
         sx={{
           width: '100%',
-          height: 'calc(100vh - 90px)',
+          height: 'calc(100dvh - 90px)',
           marginBottom: '8px !important',
         }}
       >

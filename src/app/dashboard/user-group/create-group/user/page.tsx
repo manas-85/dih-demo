@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Avatar,
@@ -1099,7 +1099,7 @@ const Page = () => {
       </Stack>
       <Card
         sx={{
-          minHeight: 'calc(100vh - 208px)',
+          minHeight: 'calc(100dvh - 208px)',
         }}
       >
         {/* <Box
@@ -1113,7 +1113,7 @@ const Page = () => {
             openDrawer={userDrawerOpen}
           /> 
         </Box> */}
-        <div style={{ height: 'calc(100vh - 208px)' }}>
+        <div style={{ height: 'calc(100dvh - 208px)' }}>
           <StyledDataGrid
             rows={customFilteredRows}
             columns={columns}
@@ -1358,7 +1358,7 @@ const Page = () => {
               <Scrollbar
                 sx={{
                   maxHeight:
-                    isSelectedAssignee.length > 0 ? 'calc(100vh - 268px)' : 'calc(100vh - 188px)',
+                    isSelectedAssignee.length > 0 ? 'calc(100dvh - 268px)' : 'calc(100dvh - 188px)',
                   '& .simplebar-content': {
                     height: '100%',
                   },

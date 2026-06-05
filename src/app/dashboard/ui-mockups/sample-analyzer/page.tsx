@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Avatar,
@@ -2086,13 +2086,13 @@ const Page = () => {
         </Grid>
         <Card
           sx={(theme) => ({
-            minHeight: 'calc(100vh - 260px)',
+            minHeight: 'calc(100dvh - 260px)',
             borderRadius: 2,
             boxShadow: 0,
             border: `1px solid ${theme.palette.divider}`,
           })}
         >
-          <div style={{ height: 'calc(100vh - 260px)' }}>
+          <div style={{ height: 'calc(100dvh - 260px)' }}>
             <StyledDataGrid {...dataGridProps} />
           </div>
         </Card>
@@ -2447,7 +2447,7 @@ const Page = () => {
         }
         content={
           <>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 90px)' }}>
               <AnalyzerCreationDrawer
                 currentStep={activeStep}
                 onNext={handleNext}

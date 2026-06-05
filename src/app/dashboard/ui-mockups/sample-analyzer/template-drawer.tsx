@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, IconButton, Stack, Tab, Tabs, Typography, Tooltip } from '@mui/material';
@@ -1350,7 +1350,7 @@ export const TemplateDrawer: React.FC<TemplateDrawerProps> = ({
         content={
           <Box
             sx={{
-              height: 'calc(100vh - 76px)',
+              height: 'calc(100dvh - 76px)',
               width: '100%',
               display: 'flex',
               flexDirection: 'column',

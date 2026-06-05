@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Avatar,
@@ -1358,7 +1358,7 @@ const Page = () => {
       <Card sx={{ mt: 2 }}>
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)',
+            height: tabletSize ? 'calc(100dvh - 212px)' : 'calc(100dvh - 122px)',
             width: '100%',
           }}
         >

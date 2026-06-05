@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -327,7 +327,7 @@ export const DatasetDrawer: React.FC<DatasetDrawerProps> = ({
           </Stack>
         }
         content={
-          <div style={{ height: 'calc(100vh - 84px)' }}>
+          <div style={{ height: 'calc(100dvh - 84px)' }}>
             <StyledDataGrid
               apiRef={apiRef}
               {...({

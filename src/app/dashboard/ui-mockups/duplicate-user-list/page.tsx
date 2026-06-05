@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import {
@@ -493,7 +493,7 @@ const Page = () => {
           border: theme => `1px solid ${theme.palette.divider}`,
         }}
       >
-        <div style={{ height: 'calc(100vh - 240px)' }}>
+        <div style={{ height: 'calc(100dvh - 240px)' }}>
           <StyledDataGrid
             apiRef={apiRef}
             rows={allUsersList}
@@ -693,7 +693,7 @@ const Page = () => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 115px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 115px)' }}>
             <BulkCreationDrawer onSaveStatusChange={setIsBulkSaveDisabled} onSaveHandlerReady={handleSaveHandlerReady} onClose={BulkCreationDrawerClose} />
           </Scrollbar>
         }

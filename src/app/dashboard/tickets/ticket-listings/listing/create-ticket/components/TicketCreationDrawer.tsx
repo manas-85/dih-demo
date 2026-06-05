@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Button, Table, TableBody, TableRow, TableCell, TextField, Autocomplete, Stack, Switch, Typography } from '@mui/material';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -147,14 +147,14 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
       }
       content={
         <Stack sx={{ marginRight: '-12px' }}>
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', paddingRight: '12px' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)', paddingRight: '12px' }}>
             <Stack  mr={1.5} pt={'2px'}>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                   },
                 }}

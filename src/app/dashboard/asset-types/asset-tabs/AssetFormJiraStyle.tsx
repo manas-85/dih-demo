@@ -1,4 +1,4 @@
-import Box from '@mui/material/Box';
+﻿import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -2013,7 +2013,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 284px)',
+                    height: 'calc(100dvh - 284px)',
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -2843,7 +2843,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
 
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 340px)',
+                    height: 'calc(100dvh - 340px)',
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -2873,7 +2873,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            height: 'calc(100vh - 432px)',
+                            height: 'calc(100dvh - 432px)',
                             py: 4,
                             px: 2,
                             textAlign: 'center',
@@ -3135,7 +3135,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -3471,7 +3471,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

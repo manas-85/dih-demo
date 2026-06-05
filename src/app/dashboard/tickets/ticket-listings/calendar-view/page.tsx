@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -1248,7 +1248,7 @@ const Page = () => {
     <>
       <Box>
         <Card>
-          <div style={{ height: 'calc(100vh - 124px)' }}>
+          <div style={{ height: 'calc(100dvh - 124px)' }}>
             <Grid
               container
               spacing={2}
@@ -1464,14 +1464,14 @@ const Page = () => {
             </>
           }
           content={
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
               <Stack>
                 <Table
                   className="editable-tasks-drawer noRowBorders standardPadding"
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: 'auto', sm: '226px' },
                       color: 'text.secondary',
                     },
                   }}
@@ -2066,7 +2066,7 @@ const Page = () => {
               )}
               <div
                 style={{
-                  height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
+                  height: clearSelectionWarning ? 'calc(100dvh - 181px)' : 'calc(100dvh - 96px)',
                 }}
               >
                 <StyledDataGrid

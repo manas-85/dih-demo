@@ -3282,7 +3282,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 344px)',
+                    height: 'calc(100dvh - 344px)',
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -3947,7 +3947,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 400px)',
+                    height: 'calc(100dvh - 400px)',
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -3979,7 +3979,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               flexDirection: 'column',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              height: 'calc(100vh - 432px)',
+                              height: 'calc(100dvh - 432px)',
                               py: 4,
                               px: 2,
                               textAlign: 'center',
@@ -4226,7 +4226,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -4547,7 +4547,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -4902,12 +4902,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack p={'2px'}>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
                     width: '160px',
                     color: 'text.secondary',

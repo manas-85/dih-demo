@@ -3769,7 +3769,7 @@ const Page = () => {
             <Card>
               <div
                 style={{
-                  height: tabletSize ? 'calc(100vh - 410px)' : 'calc(100vh - 232px)' /* height: 'calc(100vh - 126px)' */,
+                  height: tabletSize ? 'calc(100dvh - 410px)' : 'calc(100dvh - 232px)' /* height: 'calc(100dvh - 126px)' */,
                 }}
               >
                 <StyledDataGrid

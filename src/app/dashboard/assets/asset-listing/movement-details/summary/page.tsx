@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
@@ -555,8 +555,8 @@ const Page = () => {
         >
           <Scrollbar
             sx={{
-              maxHeight: 'calc(100vh - 132px)',
-              minHeight: 'calc(100vh - 132px)',
+              maxHeight: 'calc(100dvh - 132px)',
+              minHeight: 'calc(100dvh - 132px)',
               overflowX: 'hidden',
             }}
             autoHide={true}
@@ -1115,7 +1115,7 @@ const Page = () => {
           xl={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
           sm={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
         >
-          <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100vh - 132px)' }}>
+          <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100dvh - 132px)' }}>
             <Box
               mt={1}
               mx={1}
@@ -1163,7 +1163,7 @@ const Page = () => {
                 <>
                   <Stack
                     spacing={1}
-                    sx={{ height: 'calc(100vh - 216px)', width: '100%' }}
+                    sx={{ height: 'calc(100dvh - 216px)', width: '100%' }}
                     justifyContent="flex-start"
                   >
                     {MoveRequestTimeline.map((item, index) => (
@@ -1245,7 +1245,7 @@ const Page = () => {
             />
             <Scrollbar
               sx={{
-                maxHeight: 'calc(100vh - 266px)',
+                maxHeight: 'calc(100dvh - 266px)',
                 overflowX: 'hidden',
                 my: 2,
               }}

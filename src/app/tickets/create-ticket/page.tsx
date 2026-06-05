@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useState, useRef, RefObject } from 'react';
 import * as Yup from 'yup';
@@ -2952,7 +2952,7 @@ const Page = () => {
                       </Stack>
                       <Scrollbar
                         sx={{
-                          maxHeight: 'calc(100vh - 400px)',
+                          maxHeight: 'calc(100dvh - 400px)',
                           overflowX: 'hidden',
                         }}
                         autoHide={true}
@@ -3259,7 +3259,7 @@ const Page = () => {
             )}
             <div
               style={{
-                height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
+                height: clearSelectionWarning ? 'calc(100dvh - 181px)' : 'calc(100dvh - 96px)',
               }}
             >
               <StyledDataGrid

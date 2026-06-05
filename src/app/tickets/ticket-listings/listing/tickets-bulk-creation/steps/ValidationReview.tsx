@@ -556,7 +556,7 @@ export const ValidationReview: FC<ValidationReviewProps> = ({
                 {!isReviewDone ? (
                   <div
                     style={{
-                      height: isErrorEditable ? 'calc(100vh - 156px)' : 'calc(100vh - 246px)',
+                      height: isErrorEditable ? 'calc(100dvh - 156px)' : 'calc(100dvh - 246px)',
                       width: '100%',
                     }}
                   >
@@ -648,7 +648,7 @@ export const ValidationReview: FC<ValidationReviewProps> = ({
                 ) : (
                   <div
                     style={{
-                      height: isErrorEditable ? 'calc(100vh - 156px)' : 'calc(100vh - 246px)',
+                      height: isErrorEditable ? 'calc(100dvh - 156px)' : 'calc(100dvh - 246px)',
                       width: '100%',
                     }}
                   >
@@ -761,7 +761,7 @@ export const ValidationReview: FC<ValidationReviewProps> = ({
           mt={2}
           px={2}
           sx={{
-            height: 'calc(100vh - 100px)',
+            height: 'calc(100dvh - 100px)',
             margin: '0 auto',
           }}
         >

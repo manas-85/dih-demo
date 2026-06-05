@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import React, { useEffect, ElementRef, useState, useCallback } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -98,7 +98,7 @@ const Page = () => {
       <Stack>
         <Box>
           <Card>
-            <div style={{ height: 'calc(100vh - 116px)' }}>
+            <div style={{ height: 'calc(100dvh - 116px)' }}>
               <Grid
                 container
                 spacing={2}

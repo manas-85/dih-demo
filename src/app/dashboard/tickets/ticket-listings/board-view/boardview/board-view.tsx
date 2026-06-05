@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
@@ -205,7 +205,7 @@ const TicketBoardView: FC<TicketBoardViewProps> = ({
         }}
       >
         <DragDropContext onDragEnd={handleDragEnd}>
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 216px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 216px)' }}>
             <Box
               sx={{
                 display: 'flex',

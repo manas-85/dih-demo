@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Box, Stack, Typography, Card, CardContent, CardActionArea, Container, Grid, CircularProgress } from '@mui/material';
 import { useEffect, useState } from 'react';
@@ -110,7 +110,7 @@ const Page = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 'calc(100vh - 100px)',
+          minHeight: 'calc(100dvh - 100px)',
           background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
         }}
       >
@@ -150,7 +150,7 @@ const Page = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 'calc(100vh - 100px)',
+          minHeight: 'calc(100dvh - 100px)',
           background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
         }}
       >
@@ -191,7 +191,7 @@ const Page = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        minHeight: 'calc(100vh - 100px)',
+        minHeight: 'calc(100dvh - 100px)',
         background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
       }}
     >

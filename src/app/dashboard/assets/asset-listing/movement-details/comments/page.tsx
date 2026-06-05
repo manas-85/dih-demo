@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect } from 'react';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
@@ -62,7 +62,7 @@ const Page = () => {
   return (
     <>
      <Card sx={{ padding: 2 }}>
-        <Scrollbar sx={{ maxHeight: 'calc(100vh - 354px)', minHeight: 'calc(100vh - 354px)' }}>
+        <Scrollbar sx={{ maxHeight: 'calc(100dvh - 354px)', minHeight: 'calc(100dvh - 354px)' }}>
           <Typography
             variant="subtitle2"
             sx={{
