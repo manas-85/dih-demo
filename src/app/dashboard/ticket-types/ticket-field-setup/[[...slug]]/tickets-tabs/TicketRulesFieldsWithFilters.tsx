@@ -48,6 +48,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCloudArrowUp } from '@fortawesome/pro-solid-svg-icons';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { ticketTypesApi } from '@/app/api/ticket-types';
@@ -1531,7 +1532,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           </Box>
         </Card>
       ) : emptyStateType === 'no-roles' ? (
-        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100dvh - 240px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Card sx={{ borderRadius: 2, mt: 2, height: 'calc(100dvh - 310px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Stack justifyContent='center' alignItems='center' gap={1} sx={{ maxWidth: 480, textAlign: 'center' }}>
             <LockOutlinedIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
             <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: 600 }}>
@@ -1566,24 +1567,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
 
           <Grid container spacing={0} mt={2}>
             <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
-              <Stack
-                display='flex'
-                flexDirection='row'
-                justifyContent='flex-end'
-                gap={2}
-                sx={{
-                  position: { xs: 'fixed', sm: 'static' },
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  zIndex: { xs: 1200, sm: 'auto' },
-                  bgcolor: { xs: 'background.paper', sm: 'transparent' },
-                  boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' },
-                  px: { xs: 2, sm: 0 },
-                  py: { xs: 1.5, sm: 0 },
-                  mt: { xs: 0, sm: 2 },
-                }}
-              >
+              <ConfigFooterBar>
                 <Button
                   variant='text'
                   color='inherit'
@@ -1600,7 +1584,7 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
                 >
                   {isSaving ? 'Saving...' : 'Save'}
                 </Button>
-              </Stack>
+              </ConfigFooterBar>
             </Grid>
           </Grid>
         </>

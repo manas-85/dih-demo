@@ -42,6 +42,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import { TicketStatus, StatusCategoryWithStatuses, BulkUpdateStatusesRequest, StatusChange } from '@/types/ticket-types';
@@ -962,7 +963,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                   margin: '0 auto',
                 }}
               >
-                <Stack direction='row' justifyContent='flex-end' gap={2} sx={{ position: { xs: 'fixed', sm: 'static' }, bottom: 0, left: 0, right: 0, zIndex: { xs: 1200, sm: 'auto' }, bgcolor: { xs: 'background.paper', sm: 'transparent' }, boxShadow: { xs: '0 -2px 8px rgba(0,0,0,0.15)', sm: 'none' }, px: { xs: 2, sm: 0 }, py: { xs: 1.5, sm: 0 }, mt: { xs: 0, sm: 2 } }}>
+                <ConfigFooterBar>
                   <Button
                     variant='text'
                     color='inherit'
@@ -975,7 +976,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                   <Button variant='contained' color='primary' type='submit' disabled={isSubmitting || !dirty}>
                     {isSubmitting ? 'Saving...' : 'Save'}
                   </Button>
-                </Stack>
+                </ConfigFooterBar>
               </Grid>
             </Grid>
 

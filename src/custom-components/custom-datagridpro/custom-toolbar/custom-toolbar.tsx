@@ -442,7 +442,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const [searchValue, setSearchValue] = useState<string>('');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+  const isTablet = useMediaQuery(theme.breakpoints.down(1025));
   const isCompact = useMediaQuery(theme.breakpoints.down('lg'));
   // SSR-safe localStorage access
   const [isFeatureEnabled] = useState(() => {
@@ -586,8 +586,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
         {/* ── Left panel: primary actions, search, filters, row-selection actions ── */}
         <Grid
           item
-          xs
-          md={9}
+          xs={isTablet ? 12 : 9}
           sx={{ display: 'flex', justifyContent: 'flex-start' }}
         >
           <Stack
@@ -597,7 +596,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
             justifyContent='flex-start'
             sx={{ width: '100%' }}
             spacing={isTablet ? 0 : 1}
-            gap={{ xs: 0.75, sm: 1.5, md: 0 }}
+            gap={isTablet ? (isMobile ? 0.75 : 1.5) : 0}
           >
             {/* Approvals buttons */}
 
@@ -722,7 +721,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                (value/onChange undefined) so DataGrid filters internally.
                When off, we control the value and only submit on Enter. */}
             {showSearchBar && (
-              <Box component='form' sx={{ borderRadius: '8px', flex: 1, minWidth: 0 }}>
+              <Box component='form' sx={{ borderRadius: '8px', flex: isTablet ? 1 : 0, minWidth: isMobile ? 0 : 'auto' }}>
                 {loadingState ? (
                   <Skeleton animation='wave' variant='rounded' width={285} height={40} />
                 ) : (
@@ -735,10 +734,10 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     onKeyDown={handleSearchKeyDown}
                     sx={{
                       width: '100%',
-                      maxWidth: { xs: '100%', md: '280px', lg: '300px' },
+                      maxWidth: isTablet ? '100%' : '300px',
                       '& .MuiInputBase-input': {
                         py: 1.375,
-                        minWidth: { xs: 0, sm: '210px' },
+                        minWidth: isMobile ? 0 : '210px',
                       },
                       '&.MuiFormControl-root': {
                         pb: 0,
@@ -1317,11 +1316,11 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
         {/* ── Right panel: columns, density, export controls ── */}
         <Grid
           item
-          xs="auto"
-          md={3}
+          xs={isTablet ? 12 : 3}
           sx={{
-            display: RowSelectionModel ? { xs: 'none', sm: 'flex' } : 'flex',
-            justifyContent: { xs: 'flex-start', md: 'flex-end' },
+            display: RowSelectionModel && isMobile ? 'none' : 'flex',
+            justifyContent: isTablet ? 'flex-start' : 'flex-end',
+            mt: isTablet ? 2 : 0,
           }}
         >
           <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={2}>

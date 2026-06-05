@@ -36,6 +36,7 @@ import {
   getAvailableDependentFields,
 } from '@/lib/hooks/use-field-dependencies';
 import type { FieldDependencyMapping, PublishedFormField } from '@/types/ticket-types';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 interface DropdownDependenciesProps {
   ticketTypeId: string;
@@ -55,7 +56,7 @@ interface LocalDependencyRow {
 // [L1/L2] Extracted shared sx constants
 const STANDARD_DRAWER_WIDTH = 750;
 
-const fullHeightCardSx = { height: 'calc(100dvh - 244px)' } as const;
+const fullHeightCardSx = { height: 'calc(100dvh - 310px)' } as const;
 const fullHeightCardContentSx = { p: 2, height: '100%', '&:last-child': { pb: 2 } } as const;
 
 // [M2] Extracted shared TextField label overrides
@@ -748,7 +749,7 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
               </Card>
             </Scrollbar>
 
-            <Stack direction='row' justifyContent='flex-end' gap={2}>
+            <ConfigFooterBar>
               <Button variant='text' color='inherit' onClick={closeMapDrawer}>
                 Cancel
               </Button>
@@ -760,7 +761,7 @@ export const DropdownDependencies = ({ ticketTypeId, selectedFormId }: DropdownD
               >
                 {createMutation.isPending || updateMutation.isPending ? 'Saving...' : 'Save'}
               </Button>
-            </Stack>
+            </ConfigFooterBar>
           </Stack>
         }
       />

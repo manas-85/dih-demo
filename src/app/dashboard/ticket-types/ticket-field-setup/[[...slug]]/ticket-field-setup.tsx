@@ -225,7 +225,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
 
   // ── Render ────────────────────────────────────────────────
   return (
-    <Stack spacing={3} marginLeft={2} marginRight={2}>
+    <Stack spacing={3} sx={{ mx: { xs: 1, sm: 2 }, pb: { xs: 8, sm: 0 } }}>
       <Box
         sx={{
           borderBottom: '1px solid',
