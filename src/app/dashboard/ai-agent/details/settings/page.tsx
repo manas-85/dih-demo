@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import 'src/sections/dashboard/users/create-user/dialog.css';
@@ -88,7 +88,7 @@ const Page = () => {
                   alignItems="center"
                   spacing={1}
                   justifyContent="space-between"
-                  sx={{ width: '500px' }}
+                  sx={{ width: { xs: '90vw', sm: '500px' } }}
                 >
                   <Typography
                     variant="body2"
@@ -123,7 +123,7 @@ const Page = () => {
                   alignItems="center"
                   spacing={1}
                   justifyContent="space-between"
-                  sx={{ width: '500px' }}
+                  sx={{ width: { xs: '90vw', sm: '500px' } }}
                 >
                   <Typography
                     variant="body2"
@@ -407,7 +407,7 @@ const Page = () => {
         container
         spacing={1}
         sx={{
-          height: 'calc(100vh - 164px)',
+          height: 'calc(100dvh - 164px)',
           overflow: 'hidden',
         }}
       >
@@ -417,8 +417,8 @@ const Page = () => {
         >
           <Scrollbar
             sx={{
-              maxHeight: 'calc(100vh - 164px)',
-              minHeight: 'calc(100vh - 164px)',
+              maxHeight: 'calc(100dvh - 164px)',
+              minHeight: 'calc(100dvh - 164px)',
               overflowX: 'hidden',
             }}
             autoHide={true}

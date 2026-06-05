@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Box,
@@ -1538,8 +1538,8 @@ const Page = () => {
                 </Box>
                 <Scrollbar
                   sx={{
-                    maxHeight: 'calc(100vh - 580px)',
-                    minHeight: 'calc(100vh - 700px)',
+                    maxHeight: 'calc(100dvh - 580px)',
+                    minHeight: 'calc(100dvh - 700px)',
                     overflowX: 'hidden',
                   }}
                   autoHide={true}
@@ -1670,7 +1670,7 @@ const Page = () => {
 
         {!switchView ? (
           <Card>
-            <div style={{ height: tabletSize ? 'calc(100vh - 278px)' : 'calc(100vh - 104px)' }}>
+            <div style={{ height: tabletSize ? 'calc(100dvh - 278px)' : 'calc(100dvh - 104px)' }}>
               <StyledDataGrid
                 rows={filteredData}
                 columns={columns}
@@ -1973,7 +1973,7 @@ const Page = () => {
             </div>
           </Card>
         ) : (
-          <Card sx={{ height: 'calc(100vh - 180px)' }}>
+          <Card sx={{ height: 'calc(100dvh - 180px)' }}>
             <Grid
               container
               spacing={2}
@@ -2034,7 +2034,7 @@ const Page = () => {
                           sx={{
                             width: '100%',
                             maxWidth: '300px',
-                            minWidth: '285px',
+                            minWidth: { xs: 0, sm: '285px' },
                           }}
                           inputProps={{
                             ref: queryRef,
@@ -2297,7 +2297,7 @@ const Page = () => {
             </Grid>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 244px)',
+                height: 'calc(100dvh - 244px)',
                 overflowX: 'hidden',
               }}
             >
@@ -2308,7 +2308,7 @@ const Page = () => {
                     px: 2,
                     paddingBottom: 2,
                     gap: 2,
-                    gridTemplateColumns: 'repeat(6, 1fr)',
+                    gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' },
                   }}
                 >
                   {cardFilteredItems.map((data) => (
@@ -2348,7 +2348,7 @@ const Page = () => {
               ) : (
                 <Stack
                   sx={{
-                    height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 256px)',
+                    height: tabletSize ? 'calc(100dvh - 342px)' : 'calc(100dvh - 256px)',
                     fontSize: '14px',
                   }}
                 >
@@ -2606,7 +2606,7 @@ const Page = () => {
               height: '96vh',
               display: 'flex',
               flexDirection: 'column',
-              width: '400px',
+              width: { xs: '100%', sm: '400px' },
               margin: 0,
               position: 'fixed',
               right: 16,

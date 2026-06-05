@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { FC, useEffect, useRef, useState, useCallback } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -3391,7 +3391,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   </Stack>
                 )}
 
-                <Stack sx={{ height: 'calc(100vh - 142px)', display: 'flex', flexDirection: 'column' }}>
+                <Stack sx={{ height: 'calc(100dvh - 142px)', display: 'flex', flexDirection: 'column' }}>
                   {showOnlyErrors && (
                     <Alert severity='info' sx={{ mb: 2 }} onClose={() => setShowOnlyErrors(false)}>
                       Showing only rows with errors. Click the X to show all rows.
