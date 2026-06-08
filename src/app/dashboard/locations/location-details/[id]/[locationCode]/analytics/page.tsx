@@ -118,7 +118,7 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const mobileSize = useMediaQuery(theme.breakpoints.down(431));
+  const mobileSize = useMediaQuery(theme.breakpoints.down(600));
   const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
   const [isView, setView] = useState<number>(0);
   const [toggleButtonOption, setToggleButtonOption] = useState<string | null>('Statistics');
@@ -260,7 +260,7 @@ const Page = () => {
                       {loading ? (
                         <Skeleton width={'100%'} height={600} />
                       ) : (
-                        <Stack alignItems={'center'}>
+                        <Stack alignItems={'center'} sx={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
                           <BarCharts
                             Categories={[
                               'Jul 23',
@@ -361,9 +361,9 @@ const Page = () => {
                                 },
                               },
                               {
-                                breakpoint: 450,
+                                breakpoint: 900,
                                 options: {
-                                  chart: { width: '100%' },
+                                  chart: { width: '800px' },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
@@ -435,7 +435,7 @@ const Page = () => {
                       {loading ? (
                         <Skeleton width={'100%'} height={600} />
                       ) : (
-                        <Stack alignItems={'center'}>
+                        <Stack alignItems={'center'} sx={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
                           {/* <LocationMaintenanceMonthlyChart /> */}
 
                           <BarCharts
@@ -448,7 +448,7 @@ const Page = () => {
                             BarWidth={30}
                             StrokeColors={['white']}
                             BarRadius={4}
-                            Width={isFeatureEnabled ? drawerOpenResponsiveFullWidth : drawerCloseResponsiveFullWidth}
+                            Width={'100%'}
                             Height={450}
                             BarData={[
                               {
@@ -486,7 +486,7 @@ const Page = () => {
                                 breakpoint: 1930,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 1570 : 1780,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -505,7 +505,7 @@ const Page = () => {
                                 breakpoint: 1610,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 1250 : 1470,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -524,7 +524,7 @@ const Page = () => {
                                 breakpoint: 1450,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 1100 : 1300,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -544,7 +544,7 @@ const Page = () => {
                                 breakpoint: 1370,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 1000 : 1240,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -561,10 +561,10 @@ const Page = () => {
                                 },
                               },
                               {
-                                breakpoint: 450,
+                                breakpoint: 1100,
                                 options: {
                                   chart: {
-                                    width: 400,
+                                    width: '1050px',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -591,7 +591,7 @@ const Page = () => {
             </Grid>
 
             <Grid container spacing={2}>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid xs={12} md={12} lg={6} pt={2}>
                 <CustomChartCard
                   title='Energy Consumption'
                   showStatus={false}
@@ -602,7 +602,7 @@ const Page = () => {
                       {loading ? (
                         <Skeleton width={'100%'} height={600} />
                       ) : (
-                        <Stack alignItems={'center'}>
+                        <Stack alignItems={'center'} sx={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
                           {/* <LocationEnergyChart /> */}
 
                           <BarCharts
@@ -630,7 +630,7 @@ const Page = () => {
                             ShowBarNumberFormat={function (val: any) {
                               return val / 1000 + 'K';
                             }}
-                            Width={isFeatureEnabled ? drawerOpenResponsiveHalfWidth : drawerCloseResponsiveHalfWidth}
+                            Width={'100%'}
                             Height={'auto'}
                             YaxisTitle={'kWh'}
                             BarNumberColor={'white'}
@@ -642,7 +642,7 @@ const Page = () => {
                                 breakpoint: 1930,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 750 : 870,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -661,7 +661,7 @@ const Page = () => {
                                 breakpoint: 1610,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 620 : 730,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -680,7 +680,7 @@ const Page = () => {
                                 breakpoint: 1450,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 540 : 640,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -700,7 +700,7 @@ const Page = () => {
                                 breakpoint: 1370,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 500 : 610,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -717,10 +717,10 @@ const Page = () => {
                                 },
                               },
                               {
-                                breakpoint: 450,
+                                breakpoint: 600,
                                 options: {
                                   chart: {
-                                    width: 400,
+                                    width: 600,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -744,7 +744,7 @@ const Page = () => {
                   }
                 />
               </Grid>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid xs={12} md={12} lg={6} pt={2}>
                 <CustomChartCard
                   title='Fixed vs Variable Cost'
                   showStatus={false}
@@ -801,7 +801,13 @@ const Page = () => {
             </Grid>
 
             <Grid container spacing={2}>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid
+                xs={12}
+                md={12}
+                lg={6}
+                pt={2}
+                sx={{ '& .MuiCardContent-root': { height: '100%', '& .MuiDivider-root + .MuiStack-root': { height: '100%' } } }}
+              >
                 <CustomChartCard
                   title='Generator Running Hours'
                   showStatus={false}
@@ -812,7 +818,7 @@ const Page = () => {
                       {loading ? (
                         <Skeleton width={'100%'} height={600} />
                       ) : (
-                        <Stack alignItems={'center'}>
+                        <Stack alignItems={'center'} sx={{ width: '100%', height: '100%' }}>
                           <LocationGeneratorMonthlyChart />
                         </Stack>
                       )}
@@ -820,7 +826,13 @@ const Page = () => {
                   }
                 />
               </Grid>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid
+                xs={12}
+                md={12}
+                lg={6}
+                pt={2}
+                sx={{ '& .MuiCardContent-root': { height: '100%', '& .MuiDivider-root + .MuiStack-root': { height: 'calc(100% - 68px)' } } }}
+              >
                 <CustomChartCard
                   title='Location Availability'
                   showStatus={false}
@@ -833,20 +845,11 @@ const Page = () => {
                       ) : (
                         <Stack
                           alignItems={'center'}
-                          flexDirection={'row'}
+                          flexDirection={mobileSize ? 'column' : 'row'}
                           justifyContent={'space-evenly'}
                           py={2}
                           sx={{
-                            height:
-                              macSize && !tabletSize && !laptopSize
-                                ? '496px'
-                                : tabletSize
-                                  ? '325px'
-                                  : laptopSize && !laptopSmallSize
-                                    ? '326px'
-                                    : laptopSmallSize
-                                      ? '326px'
-                                      : '496px',
+                            height: '100%',
                           }}
                         >
                           <Stack alignItems={'center'} width={300}>
@@ -856,17 +859,17 @@ const Page = () => {
                               <LocationAvailabilityChart />
                             </Stack>
                           </Stack>
-                          <Stack>
+                          <Stack sx={{ width: mobileSize ? '100%' : '1px', margin: mobileSize ? '12px 0' : '0' }}>
                             <Divider
-                              orientation='vertical'
+                              orientation={mobileSize ? 'horizontal' : 'vertical'}
                               variant='middle'
                               flexItem
                               sx={{
-                                height: macSize ? 'calc(100dvh - 606px)' : 'calc(100dvh - 482px)',
+                                height: mobileSize ? '100%' : macSize ? 'calc(100dvh - 606px)' : 'calc(100dvh - 482px)',
                               }}
                             />
                           </Stack>
-                          <Stack alignItems={'center'} width={300} gap={2}>
+                          <Stack alignItems={'center'} width={mobileSize ? 'auto' : 300} gap={2}>
                             <Stack>
                               <Typography variant='body2'>
                                 <strong>99.52%</strong> in Jan 2024
@@ -924,7 +927,7 @@ const Page = () => {
             </Grid>
 
             <Grid container spacing={2}>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid xs={12} md={12} lg={6} pt={2}>
                 <CustomChartCard
                   title='Performance Metrics - Downtime (Hours)'
                   showStatus={false}
@@ -1065,7 +1068,7 @@ const Page = () => {
                   }
                 />
               </Grid>
-              <Grid xs={6} md={6} lg={6} pt={2}>
+              <Grid xs={12} md={12} lg={6} pt={2}>
                 <CustomChartCard
                   title='Ticket Counts by Severity'
                   showStatus={false}
