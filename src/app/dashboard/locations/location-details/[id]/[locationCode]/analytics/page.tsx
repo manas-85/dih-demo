@@ -396,7 +396,13 @@ const Page = () => {
                   }
                 />
               </Grid>
-              <Grid xs={12} md={12} lg={6} pt={2}>
+              <Grid
+                xs={12}
+                md={12}
+                lg={6}
+                pt={2}
+                sx={{ '& .MuiCardContent-root': { height: '100%', '& .MuiDivider-root + .MuiStack-root': { height: '100%' } } }}
+              >
                 <CustomChartCard
                   title='Profitability Trend'
                   showStatus={false}
@@ -407,7 +413,7 @@ const Page = () => {
                       {loading ? (
                         <Skeleton width={'100%'} height={600} />
                       ) : (
-                        <Stack alignItems={'center'}>
+                        <Stack sx={{ width: '100%', height: '100%' }}>
                           <LocationProfitabilityChart />
                         </Stack>
                       )}

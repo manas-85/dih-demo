@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import type { ApexOptions } from 'apexcharts';
+import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
-import useMediaQuery from '@mui/material/useMediaQuery';
 
 const ChartSLabels = [
   {
@@ -21,12 +21,10 @@ const ChartSLabels = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-  const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
   return {
     chart: {
       width: '100%',
-      height: '100%',
       fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
       type: 'line',
       group: 'social',
@@ -100,77 +98,12 @@ const useChartOptions = (): ApexOptions => {
     },
     responsive: [
       {
-        breakpoint: 1930,
-        options: {
-          chart: {
-            width: '100%',
-          },
-          plotOptions: {
-            bar: {
-              borderRadius: 4,
-              columnWidth: 22,
-            },
-          },
-          legend: {
-            itemMargin: {
-              horizontal: 20,
-            },
-          },
-        },
-      },
-      {
         breakpoint: 1610,
         options: {
           chart: {
-            width: isFeatureEnabled ? 620 : 730,
-          },
-          plotOptions: {
-            bar: {
-              borderRadius: 4,
-              columnWidth: 22,
-            },
-          },
-          legend: {
-            itemMargin: {
-              horizontal: 10,
-            },
-          },
-        },
-      },
-      {
-        breakpoint: 1450,
-        options: {
-          chart: {
-            width: isFeatureEnabled ? 540 : 640,
-          },
-          plotOptions: {
-            bar: {
-              borderRadius: 4,
-              columnWidth: 22,
-            },
-          },
-          legend: {
             width: '100%',
-            itemMargin: {
-              horizontal: 10,
-            },
-          },
-        },
-      },
-      {
-        breakpoint: 1370,
-        options: {
-          chart: {
-            width: isFeatureEnabled ? 500 : 610,
-          },
-          plotOptions: {
-            bar: {
-              borderRadius: 4,
-              columnWidth: 22,
-            },
           },
           legend: {
-            width: '100%',
             itemMargin: {
               horizontal: 10,
             },
@@ -181,13 +114,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 450,
         options: {
           chart: {
-            width: 400,
-          },
-          plotOptions: {
-            bar: {
-              borderRadius: 4,
-              columnWidth: 22,
-            },
+            width: '100%',
           },
           legend: {
             width: '100%',
@@ -210,73 +137,18 @@ const useChartOptions = (): ApexOptions => {
 
 export const LocationProfitabilityChart: FC = () => {
   const chartOptions = useChartOptions();
-  const theme = useTheme();
-  const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
-  const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
-  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-  const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
-  const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const mobileSize = useMediaQuery(theme.breakpoints.down(431));
-  const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
-  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
-    if (macSize && !laptopSize) {
-      return 620;
-    } else if (laptopSize && !laptopSmallSize) {
-      return 540;
-    } else if (laptopSmallSize) {
-      return 490;
-    } else {
-      return 750;
-    }
-  };
 
-  const getDrawerCloseWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
-    if (macSize && !laptopSize) {
-      return 730;
-    } else if (laptopSize && !laptopSmallSize) {
-      return 640;
-    } else if (laptopSmallSize) {
-      return 610;
-    } else {
-      return 870;
-    }
-  };
-
-  const getDrawerOpenFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
-    if (macSize && !laptopSize) {
-      return 1250;
-    } else if (laptopSize && !laptopSmallSize) {
-      return 1050;
-    } else if (laptopSmallSize) {
-      return 950;
-    } else {
-      return 1500;
-    }
-  };
-
-  const getDrawerCloseFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
-    if (macSize && !laptopSize) {
-      return 1450;
-    } else if (laptopSize && !laptopSmallSize) {
-      return 1300;
-    } else if (laptopSmallSize) {
-      return 1240;
-    } else {
-      return 1800;
-    }
-  };
-
-  const drawerOpenResponsiveHalfWidth = getDrawerOpenWidth(macSize, laptopSize, laptopSmallSize);
-  const drawerCloseResponsiveHalfWidth = getDrawerCloseWidth(macSize, laptopSize, laptopSmallSize);
-  const drawerOpenResponsiveFullWidth = getDrawerOpenFullWidth(macSize, laptopSize, laptopSmallSize);
-  const drawerCloseResponsiveFullWidth = getDrawerCloseFullWidth(macSize, laptopSize, laptopSmallSize);
   return (
-    <Chart
-      width={isFeatureEnabled ? drawerOpenResponsiveHalfWidth : drawerCloseResponsiveHalfWidth}
-      height={'100%'}
-      options={chartOptions}
-      series={ChartSLabels}
-      type='line'
-    />
+    <Box
+      sx={{
+        width: '100%',
+        height: { xl: 'calc(100% - 84px)', md: '474px', xs: '474px' },
+        '& .apexcharts-canvas': {
+          width: '100% !important',
+        },
+      }}
+    >
+      <Chart width='100%' height='100%' sx={{ width: '100%', height: '100%' }} options={chartOptions} series={ChartSLabels} type='line' />
+    </Box>
   );
 };
