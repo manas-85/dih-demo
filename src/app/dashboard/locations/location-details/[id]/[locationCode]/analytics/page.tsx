@@ -938,7 +938,7 @@ const Page = () => {
                       {loading ? (
                         <Skeleton width={'100%'} height={600} />
                       ) : (
-                        <Stack alignItems={'center'}>
+                        <Stack alignItems={'center'} sx={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
                           {/* <LocationMetricsMonthlyChart /> */}
 
                           <BarCharts
@@ -955,7 +955,7 @@ const Page = () => {
                                 data: [8, 15, 10, 14, 18, 10],
                               },
                             ]}
-                            Width={isFeatureEnabled ? drawerOpenResponsiveHalfWidth : drawerCloseResponsiveHalfWidth}
+                            Width='100%'
                             Height={'auto'}
                             YaxisTitle={'Hours'}
                             BarNumberColor={'white'}
@@ -966,7 +966,7 @@ const Page = () => {
                                 breakpoint: 1930,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 750 : 870,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -985,7 +985,7 @@ const Page = () => {
                                 breakpoint: 1610,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 620 : 730,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1004,7 +1004,7 @@ const Page = () => {
                                 breakpoint: 1450,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 540 : 640,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1024,7 +1024,7 @@ const Page = () => {
                                 breakpoint: 1370,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 500 : 610,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1041,10 +1041,10 @@ const Page = () => {
                                 },
                               },
                               {
-                                breakpoint: 450,
+                                breakpoint: 500,
                                 options: {
                                   chart: {
-                                    width: 400,
+                                    width: 450,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1079,7 +1079,7 @@ const Page = () => {
                       {loading ? (
                         <Skeleton width={'100%'} height={600} />
                       ) : (
-                        <Stack alignItems={'center'}>
+                        <Stack alignItems={'center'} sx={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
                           {/* <LocationTicketsChart /> */}
 
                           <BarCharts
@@ -1104,7 +1104,7 @@ const Page = () => {
                                 data: [4, 5, 5, 3, 3, 4],
                               },
                             ]}
-                            Width={isFeatureEnabled ? drawerOpenResponsiveHalfWidth : drawerCloseResponsiveHalfWidth}
+                            Width='100%'
                             Height={'auto'}
                             YaxisTitle={'Hours'}
                             BarNumberColor={'white'}
@@ -1116,7 +1116,7 @@ const Page = () => {
                                 breakpoint: 1930,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 750 : 870,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1135,7 +1135,7 @@ const Page = () => {
                                 breakpoint: 1610,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 620 : 730,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1154,7 +1154,7 @@ const Page = () => {
                                 breakpoint: 1450,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 540 : 640,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1174,7 +1174,7 @@ const Page = () => {
                                 breakpoint: 1370,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 500 : 610,
+                                    width: '100%',
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1191,10 +1191,10 @@ const Page = () => {
                                 },
                               },
                               {
-                                breakpoint: 450,
+                                breakpoint: 500,
                                 options: {
                                   chart: {
-                                    width: 400,
+                                    width: 450,
                                   },
                                   plotOptions: {
                                     bar: {
