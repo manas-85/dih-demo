@@ -68,18 +68,9 @@ import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { GridColDef } from '@mui/x-data-grid-pro';
-import type {
-  GridDensity,
-  GridRenderCellParams,
-  GridRowClassNameParams,
-  GridRowSelectionModel,
-} from '@mui/x-data-grid-premium';
+import type { GridDensity, GridRenderCellParams, GridRowClassNameParams, GridRowSelectionModel } from '@mui/x-data-grid-premium';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import {
-  AvatarBackgroundColor,
-  getColorByIndex,
-  getLighterColorByIndex,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import toast from 'react-hot-toast';
 import {
   CustomNoResultOverlay,
@@ -148,10 +139,18 @@ const Page = () => {
   const projectMenu = useMenuAnchor();
 
   const {
-    openAdvanceFilters, isDocktToLeft, advancedFiltersPanelRef,
-    filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl,
-    isFilterActive, setFilterActive,
-    onCustomFilterButtonClick, handleCloseAdvanceFilters, handleDockChange,
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
   } = useFilterPanel();
 
   const showPagination = rowsV2.length >= 100; // Determine if pagination should be shown
@@ -159,14 +158,17 @@ const Page = () => {
   const [openSort, setOpenSort] = React.useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const TASKS_FILTER_CATEGORIES = useMemo(() => [
-    { name: 'Ticket Type', fieldType: 'text' as const },
-    { name: 'Workflow', fieldType: 'text' as const },
-    { name: 'Priority', fieldType: 'text' as const },
-    { name: 'Status', fieldType: 'text' as const },
-    { name: 'Assigned To', fieldType: 'dropdown' as const },
-    { name: 'Created By', fieldType: 'dropdown' as const },
-  ], []);
+  const TASKS_FILTER_CATEGORIES = useMemo(
+    () => [
+      { name: 'Ticket Type', fieldType: 'text' as const },
+      { name: 'Workflow', fieldType: 'text' as const },
+      { name: 'Priority', fieldType: 'text' as const },
+      { name: 'Status', fieldType: 'text' as const },
+      { name: 'Assigned To', fieldType: 'dropdown' as const },
+      { name: 'Created By', fieldType: 'dropdown' as const },
+    ],
+    []
+  );
 
   const {
     appliedFilters,
@@ -295,12 +297,9 @@ const Page = () => {
     setSearchTerm(event.target.value);
   };
 
-  const renderOption = (
-    { key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string },
-    rows: TaskAutocompleteOption
-  ) => (
+  const renderOption = ({ key, ...props }: React.HTMLAttributes<HTMLLIElement> & { key: string }, rows: TaskAutocompleteOption) => (
     <li key={key} {...props}>
-      <Stack direction="row" alignItems="center" spacing={1}>
+      <Stack direction='row' alignItems='center' spacing={1}>
         <Avatar
           sx={{
             width: 24,
@@ -317,7 +316,7 @@ const Page = () => {
 
   // filter rows based on searchTerm
   const filteredItems = rowsV2.filter(
-    item => item.label.toLowerCase().includes(searchTerm.toLowerCase()) || item.type.toLowerCase().includes(searchTerm.toLowerCase()),
+    item => item.label.toLowerCase().includes(searchTerm.toLowerCase()) || item.type.toLowerCase().includes(searchTerm.toLowerCase())
   );
   const columns: GridColDef[] = [
     {
@@ -330,9 +329,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={130} />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Ticket ID
               </Typography>
             )}
@@ -342,7 +341,7 @@ const Page = () => {
       renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={130} />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <Box
               sx={{
@@ -374,17 +373,16 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={130} />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Ticket Type
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: GridRenderCellParams) => <>{loading ?
-        <Skeleton animation="wave" variant="rounded" width={130} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={130} /> : params.value}</>,
     },
     /* {
       field: 'project',
@@ -438,17 +436,16 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={130} />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Workflow
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: GridRenderCellParams) => <>{loading ?
-        <Skeleton animation="wave" variant="rounded" width={130} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={130} /> : params.value}</>,
     },
     {
       field: 'tag',
@@ -462,9 +459,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={90} />
+              <Skeleton animation='wave' variant='rounded' width={90} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Status
               </Typography>
             )}
@@ -496,7 +493,7 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={90} />
+              <Skeleton animation='wave' variant='rounded' width={90} />
             ) : (
               <SeverityPill
                 sx={theme => ({
@@ -526,9 +523,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={80} />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Assigned To
               </Typography>
             )}
@@ -538,7 +535,7 @@ const Page = () => {
       renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={130} />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
               {params.value.length > 1 ? (
@@ -552,35 +549,35 @@ const Page = () => {
                   }}
                 >
                   {params.value.map((user: string, index: number) => (
-                        <Tooltip key={index} title={user}>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
+                    <Tooltip key={index} title={user}>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                    </Tooltip>
                   ))}
                 </AvatarGroup>
               ) : (
                 params.value.map((user: string, index: number) => (
-                    <Box key={index}>
-                        <Stack direction="row" gap={1} alignItems="center">
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
+                  <Box key={index}>
+                    <Stack direction='row' gap={1} alignItems='center'>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                      {user}
+                    </Stack>
+                  </Box>
                 ))
               )}
             </>
@@ -636,9 +633,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={80} />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Created By
               </Typography>
             )}
@@ -648,7 +645,7 @@ const Page = () => {
       renderCell: (params: GridRenderCellParams) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={130} />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
               {params.value.length > 1 ? (
@@ -662,35 +659,35 @@ const Page = () => {
                   }}
                 >
                   {params.value.map((user: string, index: number) => (
-                        <Tooltip key={index} title={user}>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
+                    <Tooltip key={index} title={user}>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                    </Tooltip>
                   ))}
                 </AvatarGroup>
               ) : (
                 params.value.map((user: string, index: number) => (
-                    <Box key={index}>
-                        <Stack direction="row" gap={1} alignItems="center">
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
+                  <Box key={index}>
+                    <Stack direction='row' gap={1} alignItems='center'>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                      {user}
+                    </Stack>
+                  </Box>
                 ))
               )}
             </>
@@ -745,17 +742,16 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={130} />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Priority
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: GridRenderCellParams) => <>{loading ?
-        <Skeleton animation="wave" variant="rounded" width={130} /> : params.value}</>,
+      renderCell: (params: GridRenderCellParams) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={130} /> : params.value}</>,
     },
     // {
     //   field: 'Actions',
@@ -871,9 +867,9 @@ const Page = () => {
     // Convert maps to arrays and initialize via hook
     initializeCategories({
       'Ticket Type': mapToArray(ticketsTypeCountMap),
-      'Workflow': mapToArray(workFlowCountMap),
-      'Priority': mapToArray(priorityCountMap),
-      'Status': mapToArray(statusCountMap),
+      Workflow: mapToArray(workFlowCountMap),
+      Priority: mapToArray(priorityCountMap),
+      Status: mapToArray(statusCountMap),
       'Assigned To': mapToArray(assignedToMap),
       'Created By': mapToArray(createdByMap),
     });
@@ -891,20 +887,20 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack direction="row" justifyItems="center" alignItems="center" gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
-                  <Link color="text.primary" component={RouterLink} href={paths.dashboard.locations.index} variant="h2">
+              <Stack direction='row' justifyItems='center' alignItems='center' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.index} variant='h2'>
                     Locations
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
                     }}
                   >
-                    <Stack direction="row" justifyItems="center" alignItems="center" gap={2}>
+                    <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
                       <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{params?.locationCode}</Typography>
                     </Stack>
                   </Link>
@@ -914,7 +910,7 @@ const Page = () => {
             </>
           }
           showProjectInfo={false}
-        />,
+        />
       );
     }
   }, [isMounted, setComponent]);
@@ -922,8 +918,8 @@ const Page = () => {
   return (
     <>
       <Stack mt={2}>
-        <Grid container columnSpacing={2} rowSpacing={0}>
-          <Grid xs={12} md={6} lg={3} xl={3} mb={tabletSize ? 2 : 0}>
+        <Grid container columnSpacing={2} rowSpacing={{ xs: 2, md: 2, lg: 0 }}>
+          <Grid xs={12} md={6} lg={3} xl={3}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
@@ -931,13 +927,13 @@ const Page = () => {
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
-              cardHeight="88px"
+              iconColor='primary.main'
+              cardHeight='88px'
               showTitleAndValue={true}
               showCardContent={false}
-              title="In Progress"
+              title='In Progress'
               showAmount={true}
-              amount="4"
+              amount='4'
             />
             {/* <Card>
               <Stack
@@ -987,13 +983,13 @@ const Page = () => {
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
-              cardHeight="88px"
+              iconColor='primary.main'
+              cardHeight='88px'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Completed"
+              title='Completed'
               showAmount={true}
-              amount="3"
+              amount='3'
             />
             {/* <Card>
               <Stack
@@ -1043,13 +1039,13 @@ const Page = () => {
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
-              cardHeight="88px"
+              iconColor='primary.main'
+              cardHeight='88px'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Accepted"
+              title='Accepted'
               showAmount={true}
-              amount="2"
+              amount='2'
             />
             {/* <Card>
               <Stack
@@ -1099,13 +1095,13 @@ const Page = () => {
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
-              cardHeight="88px"
+              iconColor='primary.main'
+              cardHeight='88px'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Rejected"
+              title='Rejected'
               showAmount={true}
-              amount="2"
+              amount='2'
             />
             {/* <Card>
               <Stack
@@ -1155,10 +1151,9 @@ const Page = () => {
             <Card sx={{ mb: 2 }}>
               <Grid container padding={2} spacing={2}>
                 <Grid xs={9} md={9} lg={9} xl={9}>
-                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }}
-                         flexWrap="wrap" spacing={2}>
+                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
                     <Button
-                      variant="contained"
+                      variant='contained'
                       sx={{ ml: '1px' }}
                       startIcon={<FontAwesomeIcon icon={faPlus} />}
                       onClick={() => {
@@ -1168,7 +1163,7 @@ const Page = () => {
                       Create
                     </Button>
                     <Box
-                      component="form"
+                      component='form'
                       sx={{
                         borderRadius: '8px',
                       }}
@@ -1179,19 +1174,18 @@ const Page = () => {
                           maxWidth: '300px',
                           minWidth: '285px',
                         }}
-                        defaultValue=""
+                        defaultValue=''
                         fullWidth
                         inputProps={{ sx: { py: 1.375, ml: '4px' } }}
-                        placeholder="Search by Task ID or Type"
+                        placeholder='Search by Task ID or Type'
                         startAdornment={
-                          <InputAdornment position="start">
-                            <FontAwesomeIcon icon={faMagnifyingGlass} color="palette.neutral[500]" />
+                          <InputAdornment position='start'>
+                            <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                           </InputAdornment>
                         }
                         endAdornment={
-                          <InputAdornment position="end">
-                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }}
-                                                            onClick={() => setSearchTerm('')} />}
+                          <InputAdornment position='end'>
+                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
                           </InputAdornment>
                         }
                         onChange={handleSearchChange}
@@ -1199,12 +1193,12 @@ const Page = () => {
                       />
                     </Box>
                     <CustomMenuButton
-                      buttonVariant="text"
-                      buttonColor="inherit"
+                      buttonVariant='text'
+                      buttonColor='inherit'
                       buttonText={
                         <>
-                          <Typography variant="body2">View by:&nbsp;</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          <Typography variant='body2'>View by:&nbsp;</Typography>
+                          <Typography variant='body2' sx={{ fontWeight: 600 }}>
                             Milestone
                           </Typography>
                         </>
@@ -1268,17 +1262,17 @@ const Page = () => {
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                           >
-                            <FontAwesomeIcon icon={faTrash} fontSize="18px" />
+                            <FontAwesomeIcon icon={faTrash} fontSize='18px' />
                           </IconButton>
                           <IconButton
-                            aria-label="project-menu"
+                            aria-label='project-menu'
                             sx={{
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                             onClick={handleOptionsBtn}
                           >
-                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                           <Menu anchorEl={anchorOptions} open={isOpenOptions} onClose={handleClose}>
                             <MenuItem onClick={handleClose}>Edit</MenuItem>
@@ -1292,7 +1286,7 @@ const Page = () => {
                 <Grid xs={3} md={3} lg={3} xl={3} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <IconButton
                     aria-controls={openSortBtn ? 'sort-menu' : undefined}
-                    aria-haspopup="true"
+                    aria-haspopup='true'
                     aria-expanded={openSortBtn ? 'true' : undefined}
                     onClick={handleSortBtn}
                     sx={{
@@ -1304,7 +1298,7 @@ const Page = () => {
                     </SvgIcon>
                   </IconButton>
                   <Menu
-                    id="sort-menu"
+                    id='sort-menu'
                     anchorEl={anchorSortBtn}
                     open={openSortBtn}
                     onClose={handleClose}
@@ -1328,8 +1322,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -1346,7 +1340,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(1) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     Recently Assigned
                   </Typography>
                 </Stack>
@@ -1366,7 +1360,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead>
@@ -1409,16 +1403,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -1439,7 +1433,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -1473,7 +1467,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -1493,7 +1487,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -1527,7 +1521,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -1547,7 +1541,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -1569,8 +1563,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -1587,7 +1581,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(2) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     Do Today
                   </Typography>
                 </Stack>
@@ -1607,7 +1601,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead>
@@ -1650,16 +1644,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -1680,7 +1674,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -1714,7 +1708,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -1734,7 +1728,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -1768,7 +1762,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -1788,7 +1782,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -1810,8 +1804,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -1828,7 +1822,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(3) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     Do Next Week
                   </Typography>
                 </Stack>
@@ -1848,7 +1842,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead>
@@ -1891,16 +1885,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -1921,7 +1915,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -1955,7 +1949,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -1975,7 +1969,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -2009,7 +2003,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -2029,7 +2023,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -2051,8 +2045,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -2069,7 +2063,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(4) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     Do Later
                   </Typography>
                 </Stack>
@@ -2089,7 +2083,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead sx={{ paddingLeft: '0px' }}>
@@ -2132,16 +2126,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -2162,7 +2156,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -2196,7 +2190,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -2216,7 +2210,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -2250,7 +2244,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -2270,7 +2264,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -2290,10 +2284,9 @@ const Page = () => {
             <Card sx={{ mb: 2 }}>
               <Grid container padding={2} spacing={2}>
                 <Grid xs={9} md={9} lg={9} xl={9}>
-                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }}
-                         flexWrap="wrap" spacing={2}>
+                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
                     <Button
-                      variant="contained"
+                      variant='contained'
                       sx={{ ml: '1px' }}
                       startIcon={<FontAwesomeIcon icon={faPlus} />}
                       onClick={() => {
@@ -2303,7 +2296,7 @@ const Page = () => {
                       Create
                     </Button>
                     <Box
-                      component="form"
+                      component='form'
                       sx={{
                         borderRadius: '8px',
                       }}
@@ -2314,19 +2307,18 @@ const Page = () => {
                           maxWidth: '300px',
                           minWidth: '285px',
                         }}
-                        defaultValue=""
+                        defaultValue=''
                         fullWidth
                         inputProps={{ sx: { py: 1.375, ml: '4px' } }}
-                        placeholder="Search by Task ID or Type"
+                        placeholder='Search by Task ID or Type'
                         startAdornment={
-                          <InputAdornment position="start">
-                            <FontAwesomeIcon icon={faMagnifyingGlass} color="palette.neutral[500]" />
+                          <InputAdornment position='start'>
+                            <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                           </InputAdornment>
                         }
                         endAdornment={
-                          <InputAdornment position="end">
-                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }}
-                                                            onClick={() => setSearchTerm('')} />}
+                          <InputAdornment position='end'>
+                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
                           </InputAdornment>
                         }
                         onChange={handleSearchChange}
@@ -2334,12 +2326,12 @@ const Page = () => {
                       />
                     </Box>
                     <CustomMenuButton
-                      buttonVariant="text"
-                      buttonColor="inherit"
+                      buttonVariant='text'
+                      buttonColor='inherit'
                       buttonText={
                         <>
-                          <Typography variant="body2">View by:&nbsp;</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          <Typography variant='body2'>View by:&nbsp;</Typography>
+                          <Typography variant='body2' sx={{ fontWeight: 600 }}>
                             Status
                           </Typography>
                         </>
@@ -2403,17 +2395,17 @@ const Page = () => {
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                           >
-                            <FontAwesomeIcon icon={faTrash} fontSize="18px" />
+                            <FontAwesomeIcon icon={faTrash} fontSize='18px' />
                           </IconButton>
                           <IconButton
-                            aria-label="project-menu"
+                            aria-label='project-menu'
                             sx={{
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                             onClick={handleOptionsBtn}
                           >
-                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                           <Menu anchorEl={anchorOptions} open={isOpenOptions} onClose={handleClose}>
                             <MenuItem onClick={handleClose}>Edit</MenuItem>
@@ -2427,7 +2419,7 @@ const Page = () => {
                 <Grid xs={3} md={3} lg={3} xl={3} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <IconButton
                     aria-controls={openSortBtn ? 'sort-menu' : undefined}
-                    aria-haspopup="true"
+                    aria-haspopup='true'
                     aria-expanded={openSortBtn ? 'true' : undefined}
                     onClick={handleSortBtn}
                     sx={{
@@ -2439,7 +2431,7 @@ const Page = () => {
                     </SvgIcon>
                   </IconButton>
                   <Menu
-                    id="sort-menu"
+                    id='sort-menu'
                     anchorEl={anchorSortBtn}
                     open={openSortBtn}
                     onClose={handleClose}
@@ -2463,8 +2455,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -2481,7 +2473,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(1) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     Completed
                   </Typography>
                 </Stack>
@@ -2501,7 +2493,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead>
@@ -2544,16 +2536,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -2574,7 +2566,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -2608,7 +2600,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -2628,7 +2620,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -2662,7 +2654,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -2682,7 +2674,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -2704,8 +2696,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -2722,7 +2714,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(2) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     In-Progress
                   </Typography>
                 </Stack>
@@ -2742,7 +2734,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead>
@@ -2785,16 +2777,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -2815,7 +2807,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -2849,7 +2841,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -2869,7 +2861,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -2903,7 +2895,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -2923,7 +2915,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -2945,8 +2937,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -2963,7 +2955,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(3) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     Draft
                   </Typography>
                 </Stack>
@@ -2983,7 +2975,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead>
@@ -3026,16 +3018,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -3056,7 +3048,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -3090,7 +3082,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -3110,7 +3102,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -3144,7 +3136,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -3164,7 +3156,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -3186,8 +3178,8 @@ const Page = () => {
             >
               <Card>
                 <Stack
-                  direction="row"
-                  alignItems="center"
+                  direction='row'
+                  alignItems='center'
                   sx={{
                     marginTop: '0 !important',
                     px: 3,
@@ -3204,7 +3196,7 @@ const Page = () => {
                       <FontAwesomeIcon icon={Togglebar.includes(4) ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
-                  <Typography variant="h6" color="text.primary" textTransform="capitalize" flexGrow={1} ml={1}>
+                  <Typography variant='h6' color='text.primary' textTransform='capitalize' flexGrow={1} ml={1}>
                     Rejected
                   </Typography>
                 </Stack>
@@ -3224,7 +3216,7 @@ const Page = () => {
                             pl: 2,
                           },
                         }}
-                        size="small"
+                        size='small'
                         stickyHeader
                       >
                         <TableHead sx={{ paddingLeft: '0px' }}>
@@ -3267,16 +3259,16 @@ const Page = () => {
                                 <TableCell>
                                   <Checkbox onChange={() => UpcomingClicks(item.id)} />
                                   <ButtonBase onClick={TaskDetailsDialog.handleOpen}>
-                                    <Typography variant="subtitle2">{item.label}</Typography>
+                                    <Typography variant='subtitle2'>{item.label}</Typography>
                                   </ButtonBase>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.type}
                                   </Typography>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.workflow}
                                   </Typography>
                                 </TableCell>
@@ -3297,7 +3289,7 @@ const Page = () => {
                                   </SeverityPill>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.assignedTo.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -3331,7 +3323,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -3351,7 +3343,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Stack direction="row" gap={0.5} alignItems="center">
+                                  <Stack direction='row' gap={0.5} alignItems='center'>
                                     {item.createdBy.length > 1 ? (
                                       <AvatarGroup
                                         max={3}
@@ -3385,7 +3377,7 @@ const Page = () => {
                                         return (
                                           <>
                                             <Box>
-                                              <Stack direction="row" gap={1} alignItems="center">
+                                              <Stack direction='row' gap={1} alignItems='center'>
                                                 <Avatar
                                                   sx={{
                                                     width: '25px',
@@ -3405,7 +3397,7 @@ const Page = () => {
                                   </Stack>
                                 </TableCell>
                                 <TableCell>
-                                  <Typography color="text.secondary" variant="body2">
+                                  <Typography color='text.secondary' variant='body2'>
                                     {item.priority}
                                   </Typography>
                                 </TableCell>
@@ -3425,10 +3417,9 @@ const Page = () => {
             <Card>
               <Grid container padding={2} spacing={2}>
                 <Grid xs={9} md={9} lg={9} xl={9}>
-                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }}
-                         flexWrap="wrap" spacing={2}>
+                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
                     <Button
-                      variant="contained"
+                      variant='contained'
                       sx={{ ml: '1px' }}
                       startIcon={<FontAwesomeIcon icon={faPlus} />}
                       onClick={() => {
@@ -3438,7 +3429,7 @@ const Page = () => {
                       Create
                     </Button>
                     <Box
-                      component="form"
+                      component='form'
                       sx={{
                         borderRadius: '8px',
                       }}
@@ -3449,19 +3440,18 @@ const Page = () => {
                           maxWidth: '300px',
                           minWidth: '285px',
                         }}
-                        defaultValue=""
+                        defaultValue=''
                         fullWidth
                         inputProps={{ sx: { py: 1.375, ml: '4px' } }}
-                        placeholder="Search by Task ID or Type"
+                        placeholder='Search by Task ID or Type'
                         startAdornment={
-                          <InputAdornment position="start">
-                            <FontAwesomeIcon icon={faMagnifyingGlass} color="palette.neutral[500]" />
+                          <InputAdornment position='start'>
+                            <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                           </InputAdornment>
                         }
                         endAdornment={
-                          <InputAdornment position="end">
-                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }}
-                                                            onClick={() => setSearchTerm('')} />}
+                          <InputAdornment position='end'>
+                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
                           </InputAdornment>
                         }
                         onChange={handleSearchChange}
@@ -3469,12 +3459,12 @@ const Page = () => {
                       />
                     </Box>
                     <CustomMenuButton
-                      buttonVariant="text"
-                      buttonColor="inherit"
+                      buttonVariant='text'
+                      buttonColor='inherit'
                       buttonText={
                         <>
-                          <Typography variant="body2">View by:&nbsp;</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          <Typography variant='body2'>View by:&nbsp;</Typography>
+                          <Typography variant='body2' sx={{ fontWeight: 600 }}>
                             Board
                           </Typography>
                         </>
@@ -3538,17 +3528,17 @@ const Page = () => {
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                           >
-                            <FontAwesomeIcon icon={faTrash} fontSize="18px" />
+                            <FontAwesomeIcon icon={faTrash} fontSize='18px' />
                           </IconButton>
                           <IconButton
-                            aria-label="project-menu"
+                            aria-label='project-menu'
                             sx={{
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                             onClick={handleOptionsBtn}
                           >
-                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                           <Menu anchorEl={anchorOptions} open={isOpenOptions} onClose={handleClose}>
                             <MenuItem onClick={handleClose}>Edit</MenuItem>
@@ -3562,7 +3552,7 @@ const Page = () => {
                 <Grid xs={3} md={3} lg={3} xl={3} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <IconButton
                     aria-controls={openSortBtn ? 'sort-menu' : undefined}
-                    aria-haspopup="true"
+                    aria-haspopup='true'
                     aria-expanded={openSortBtn ? 'true' : undefined}
                     onClick={handleSortBtn}
                     sx={{
@@ -3574,7 +3564,7 @@ const Page = () => {
                     </SvgIcon>
                   </IconButton>
                   <Menu
-                    id="sort-menu"
+                    id='sort-menu'
                     anchorEl={anchorSortBtn}
                     open={openSortBtn}
                     onClose={handleClose}
@@ -3597,10 +3587,9 @@ const Page = () => {
             <Card>
               <Grid container padding={2} spacing={2}>
                 <Grid xs={9} md={9} lg={9} xl={9}>
-                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }}
-                         flexWrap="wrap" spacing={2}>
+                  <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
                     <Button
-                      variant="contained"
+                      variant='contained'
                       sx={{ ml: '1px' }}
                       startIcon={<FontAwesomeIcon icon={faPlus} />}
                       onClick={() => {
@@ -3610,7 +3599,7 @@ const Page = () => {
                       Create
                     </Button>
                     <Box
-                      component="form"
+                      component='form'
                       sx={{
                         borderRadius: '8px',
                       }}
@@ -3621,19 +3610,18 @@ const Page = () => {
                           maxWidth: '300px',
                           minWidth: '285px',
                         }}
-                        defaultValue=""
+                        defaultValue=''
                         fullWidth
                         inputProps={{ sx: { py: 1.375, ml: '4px' } }}
-                        placeholder="Search by Task ID or Type"
+                        placeholder='Search by Task ID or Type'
                         startAdornment={
-                          <InputAdornment position="start">
-                            <FontAwesomeIcon icon={faMagnifyingGlass} color="palette.neutral[500]" />
+                          <InputAdornment position='start'>
+                            <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                           </InputAdornment>
                         }
                         endAdornment={
-                          <InputAdornment position="end">
-                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }}
-                                                            onClick={() => setSearchTerm('')} />}
+                          <InputAdornment position='end'>
+                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
                           </InputAdornment>
                         }
                         onChange={handleSearchChange}
@@ -3641,12 +3629,12 @@ const Page = () => {
                       />
                     </Box>
                     <CustomMenuButton
-                      buttonVariant="text"
-                      buttonColor="inherit"
+                      buttonVariant='text'
+                      buttonColor='inherit'
                       buttonText={
                         <>
-                          <Typography variant="body2">View by:&nbsp;</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          <Typography variant='body2'>View by:&nbsp;</Typography>
+                          <Typography variant='body2' sx={{ fontWeight: 600 }}>
                             Calendar
                           </Typography>
                         </>
@@ -3710,17 +3698,17 @@ const Page = () => {
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                           >
-                            <FontAwesomeIcon icon={faTrash} fontSize="18px" />
+                            <FontAwesomeIcon icon={faTrash} fontSize='18px' />
                           </IconButton>
                           <IconButton
-                            aria-label="project-menu"
+                            aria-label='project-menu'
                             sx={{
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
                             onClick={handleOptionsBtn}
                           >
-                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+                            <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                           <Menu anchorEl={anchorOptions} open={isOpenOptions} onClose={handleClose}>
                             <MenuItem onClick={handleClose}>Edit</MenuItem>
@@ -3734,7 +3722,7 @@ const Page = () => {
                 <Grid xs={3} md={3} lg={3} xl={3} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <IconButton
                     aria-controls={openSortBtn ? 'sort-menu' : undefined}
-                    aria-haspopup="true"
+                    aria-haspopup='true'
                     aria-expanded={openSortBtn ? 'true' : undefined}
                     onClick={handleSortBtn}
                     sx={{
@@ -3746,7 +3734,7 @@ const Page = () => {
                     </SvgIcon>
                   </IconButton>
                   <Menu
-                    id="sort-menu"
+                    id='sort-menu'
                     anchorEl={anchorSortBtn}
                     open={openSortBtn}
                     onClose={handleClose}
@@ -3769,7 +3757,7 @@ const Page = () => {
             <Card>
               <div
                 style={{
-                  height: tabletSize ? 'calc(100dvh - 410px)' : 'calc(100dvh - 232px)' /* height: 'calc(100dvh - 126px)' */,
+                  height: tabletSize ? 'calc(100dvh - 300px)' : 'calc(100dvh - 232px)' /* height: 'calc(100dvh - 126px)' */,
                 }}
               >
                 <StyledDataGrid
@@ -3836,8 +3824,8 @@ const Page = () => {
                         buttonColor: 'inherit',
                         buttonText: (
                           <>
-                            <Typography variant="body2">View by:&nbsp;</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            <Typography variant='body2'>View by:&nbsp;</Typography>
+                            <Typography variant='body2' sx={{ fontWeight: 600 }}>
                               List
                             </Typography>
                           </>
@@ -4024,7 +4012,7 @@ const Page = () => {
               </div>
             </Card>
             <Menu
-              id="project-menu"
+              id='project-menu'
               anchorEl={projectMenu.anchorEl}
               open={projectMenu.open}
               onClose={() => {
@@ -4056,5 +4044,3 @@ const Page = () => {
 };
 
 export default Page;
-
-

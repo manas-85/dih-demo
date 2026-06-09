@@ -2631,14 +2631,15 @@ const Page = () => {
   const ticketPropertiesGridSx = useMemo(
     () => ({
       display: 'grid',
-      gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
+      gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
       '& .MuiStack-root': {
         '&:nth-of-type(2n)': {
           position: 'relative',
           '&::before': {
+            display: { xs: 'none', md: 'block' },
             content: '""',
             position: 'absolute',
-            backgroundColor: 'white',
+            backgroundColor: theme.palette.background.paper,
             width: '20px',
             height: 'calc(100% + 1px)',
             zIndex: 1,
@@ -2646,6 +2647,7 @@ const Page = () => {
             top: 0,
           },
           '&::after': {
+            display: { xs: 'none', md: 'block' },
             content: '""',
             position: 'absolute',
             backgroundColor: theme.palette.divider,
@@ -2918,9 +2920,10 @@ const Page = () => {
       <Grid container spacing={2}>
         <Grid
           lg={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          md={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
+          md={12}
           xl={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          sm={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
+          sm={12}
+          xs={12}
         >
           <Scrollbar
             sx={{
@@ -2947,12 +2950,12 @@ const Page = () => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      height: isFeatureEnabled && laptopSize ? '104px' : '70px',
+                      height: { md: '70px', xs: '104px', sm: '104px' },
                       pr: 2,
                       cursor: 'default !important',
                     }}
                   >
-                    <Stack direction={isFeatureEnabled && laptopSize ? 'column' : 'row'} sx={{ width: '100%' }}>
+                    <Stack direction={{ md: 'row', xs: 'column', sm: 'column' }} sx={{ width: '100%' }}>
                       <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
                         <Stack direction='row' alignItems='center' gap={1}>
                           <IconButton onClick={handleTogglePanel1}>
@@ -3973,9 +3976,10 @@ const Page = () => {
         </Grid>
         <Grid
           lg={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          md={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
+          md={12}
           xl={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          sm={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
+          sm={12}
+          xs={12}
         >
           <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100dvh - 132px)' }}>
             <Box
