@@ -344,10 +344,7 @@ const Page = () => {
    * Convert uploadedBy array to Set for O(1) lookups instead of O(n) array.some()
    * This optimization reduces filter complexity from O(n*m) to O(n)
    */
-  const uploadedBySet = useMemo(
-    () => new Set(appliedFilters?.uploadedBy ?? []),
-    [appliedFilters?.uploadedBy]
-  );
+  const uploadedBySet = useMemo(() => new Set(appliedFilters?.uploadedBy ?? []), [appliedFilters?.uploadedBy]);
 
   /**
    * Apply custom advanced filters to transformed data
@@ -398,21 +395,14 @@ const Page = () => {
         const rowDate = row.date;
 
         // Quick date comparison first (most likely to fail)
-        if (
-          rowDate.getFullYear() !== filterYear ||
-          rowDate.getMonth() !== filterMonth ||
-          rowDate.getDate() !== filterDate
-        ) {
+        if (rowDate.getFullYear() !== filterYear || rowDate.getMonth() !== filterMonth || rowDate.getDate() !== filterDate) {
           return false;
         }
 
         // Only parse time if date matches (expensive operation deferred)
         const time24 = formatCustomTime(row.time, 'HH:MM');
         const [hours, minutes] = time24.split(':');
-        if (
-          parseInt(hours, 10) !== filterHours ||
-          parseInt(minutes, 10) !== filterMinutes
-        ) {
+        if (parseInt(hours, 10) !== filterHours || parseInt(minutes, 10) !== filterMinutes) {
           return false;
         }
       }
@@ -657,8 +647,8 @@ const Page = () => {
    */
   const dynamicEl = useMemo(() => {
     return transformedMediaData
-      .filter((item) => (item.type === 'Image' || item.type === 'Video') && (item.downloadUrl || item.previewUrl))
-      .map((item) => {
+      .filter(item => (item.type === 'Image' || item.type === 'Video') && (item.downloadUrl || item.previewUrl))
+      .map(item => {
         const mediaUrl = imageApiBinderUrl(item.downloadUrl || item.previewUrl);
         const isVideo = item.type === 'Video';
 
@@ -1124,24 +1114,27 @@ const Page = () => {
   /**
    * Memoized chip styles to prevent new object references on every render
    */
-  const chipStyles = useMemo(() => ({
-    All: {
-      backgroundColor: selectedChip === 'All' ? theme.palette.primary.main : '',
-      color: selectedChip === 'All' ? theme.palette.primary.contrastText : '',
-    },
-    Document: {
-      backgroundColor: selectedChip === 'Document' ? theme.palette.primary.main : '',
-      color: selectedChip === 'Document' ? theme.palette.primary.contrastText : '',
-    },
-    Image: {
-      backgroundColor: selectedChip === 'Image' ? theme.palette.primary.main : '',
-      color: selectedChip === 'Image' ? theme.palette.primary.contrastText : '',
-    },
-    Video: {
-      backgroundColor: selectedChip === 'Video' ? theme.palette.primary.main : '',
-      color: selectedChip === 'Video' ? theme.palette.primary.contrastText : '',
-    },
-  }), [selectedChip, theme.palette.primary.main, theme.palette.primary.contrastText]);
+  const chipStyles = useMemo(
+    () => ({
+      All: {
+        backgroundColor: selectedChip === 'All' ? theme.palette.primary.main : '',
+        color: selectedChip === 'All' ? theme.palette.primary.contrastText : '',
+      },
+      Document: {
+        backgroundColor: selectedChip === 'Document' ? theme.palette.primary.main : '',
+        color: selectedChip === 'Document' ? theme.palette.primary.contrastText : '',
+      },
+      Image: {
+        backgroundColor: selectedChip === 'Image' ? theme.palette.primary.main : '',
+        color: selectedChip === 'Image' ? theme.palette.primary.contrastText : '',
+      },
+      Video: {
+        backgroundColor: selectedChip === 'Video' ? theme.palette.primary.main : '',
+        color: selectedChip === 'Video' ? theme.palette.primary.contrastText : '',
+      },
+    }),
+    [selectedChip, theme.palette.primary.main, theme.palette.primary.contrastText]
+  );
 
   /**
    * Count media files by type for badge display
@@ -1362,11 +1355,11 @@ const Page = () => {
   // Check if any filters/search are applied
   const hasFiltersApplied = Boolean(
     globalSearch ||
-      searchInputValue ||
-      filterModelApi.items.length > 0 ||
-      appliedFilters.uploadedBy.length > 0 ||
-      appliedFilters['uploadDate&Time'] !== null ||
-      selectedChip !== 'All'
+    searchInputValue ||
+    filterModelApi.items.length > 0 ||
+    appliedFilters.uploadedBy.length > 0 ||
+    appliedFilters['uploadDate&Time'] !== null ||
+    selectedChip !== 'All'
   );
 
   // Determine which overlay to show based on current state
@@ -1420,11 +1413,7 @@ const Page = () => {
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={40} height={32} />
             ) : (
-              <Chip
-                label='All'
-                style={chipStyles.All}
-                onClick={handleAllChipClick}
-              />
+              <Chip label='All' style={chipStyles.All} onClick={handleAllChipClick} />
             )}
             {mediaTypeCounts.Document > 0 && (
               <>
@@ -1432,11 +1421,7 @@ const Page = () => {
                   <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
                   <Badge badgeContent={mediaTypeCounts.Document} color='primary'>
-                    <Chip
-                      label='Documents'
-                      style={chipStyles.Document}
-                      onClick={handleDocumentChipClick}
-                    />
+                    <Chip label='Documents' style={chipStyles.Document} onClick={handleDocumentChipClick} />
                   </Badge>
                 )}
               </>
@@ -1447,11 +1432,7 @@ const Page = () => {
                   <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
                   <Badge badgeContent={mediaTypeCounts.Image} color='primary'>
-                    <Chip
-                      label='Images'
-                      style={chipStyles.Image}
-                      onClick={handleImageChipClick}
-                    />
+                    <Chip label='Images' style={chipStyles.Image} onClick={handleImageChipClick} />
                   </Badge>
                 )}
               </>
@@ -1462,11 +1443,7 @@ const Page = () => {
                   <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
                   <Badge badgeContent={mediaTypeCounts.Video} color='primary'>
-                    <Chip
-                      label='Videos'
-                      style={chipStyles.Video}
-                      onClick={handleVideoChipClick}
-                    />
+                    <Chip label='Videos' style={chipStyles.Video} onClick={handleVideoChipClick} />
                   </Badge>
                 )}
               </>
@@ -1756,7 +1733,7 @@ const Page = () => {
                 sx={{
                   display: 'grid',
                   gap: 2,
-                  gridTemplateColumns: 'repeat(6, 1fr)',
+                  gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' },
                 }}
               >
                 {cardFilteredItems.map(data => (

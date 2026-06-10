@@ -1102,7 +1102,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         }
 
         // Update the draft with the new API
-        const response: DataConfigurationDraftResponse = await APILocationTypeInstance.updateConfigurationDraft(draftId, selectedCategoryId ?? undefined, draftRequest);
+        const response: DataConfigurationDraftResponse = await APILocationTypeInstance.updateConfigurationDraft(
+          draftId,
+          selectedCategoryId ?? undefined,
+          draftRequest
+        );
 
         // Show success notification if enabled
         if (incomingSnackbarPrompt) {
@@ -2698,9 +2702,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             const nonGeneralSections = sections.filter(s => s.isSystemDefined !== true && !s.isDeleted);
             if (nonGeneralSections.length > 0) {
               // Get the section with the highest ID (newest)
-              const lastSection = nonGeneralSections.reduce((latest, current) =>
-                String(current.id ?? '') > String(latest.id ?? '') ? current : latest
-              );
+              const lastSection = nonGeneralSections.reduce((latest, current) => (String(current.id ?? '') > String(latest.id ?? '') ? current : latest));
               targetSectionId = lastSection.id;
             } else {
               // If no non-General section exists, create a default one
@@ -3248,7 +3250,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       </Grid>
 
       <Grid container spacing={2}>
-        <Grid xs={8} md={8} lg={8} xl={8}>
+        <Grid xs={12} md={8} lg={8} xl={8}>
           <Card>
             <CardContent sx={{ padding: '24px !important' }}>
               <Stack>
@@ -3282,7 +3284,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100dvh - 344px)',
+                    height: { xs: '100%', md: 'calc(100dvh - 344px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -3545,7 +3547,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                       section.isSystemDefined !== true && dragOverItem?.type === 'section' && dragOverItem?.id === section.id
                                         ? 'scale(1.02)'
                                         : 'scale(1)',
-                                    border: emptySectionIds.has(section.id ?? '') ? '2px solid' : dragOverSection?.id === section.id ? '2px dashed' : '1px solid',
+                                    border: emptySectionIds.has(section.id ?? '')
+                                      ? '2px solid'
+                                      : dragOverSection?.id === section.id
+                                        ? '2px dashed'
+                                        : '1px solid',
                                     borderColor: emptySectionIds.has(section.id ?? '')
                                       ? 'error.main'
                                       : dragOverSection?.id === section.id
@@ -3763,10 +3769,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                           onDragOver={isDisabled ? undefined : e => handlePreviewFieldDragOver(e, field)}
                                           onDragLeave={isDisabled ? undefined : handlePreviewFieldDragLeave}
                                           onDrop={isDisabled ? undefined : e => handlePreviewFieldDrop(e, field)}
-                                          sx={{
+                                          sx={theme => ({
                                             display: 'flex',
                                             flexDirection: 'column',
-                                            backgroundColor: isDisabled ? 'grey.50' : 'background.paper',
+                                            backgroundColor: isDisabled ? (theme.palette.mode === 'dark' ? 'neutral.900' : 'grey.50') : 'background.paper',
                                             border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
                                             borderColor: dragOverField?.id === field.id ? 'primary.main' : isDisabled ? 'grey.300' : 'divider',
                                             opacity: isDisabled ? 0.6 : draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
@@ -3781,7 +3787,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                                 opacity: isDisabled ? 0 : 1,
                                               },
                                             },
-                                          }}
+                                          })}
                                         >
                                           <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
                                             <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
@@ -3890,7 +3896,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           </Card>
         </Grid>
 
-        <Grid xs={4} md={4} lg={4} xl={4}>
+        <Grid xs={12} md={4} lg={4} xl={4}>
           <Card>
             <CardContent sx={{ padding: '24px !important' }}>
               <Stack>
@@ -3947,7 +3953,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
                 <Scrollbar
                   sx={{
-                    height: 'calc(100dvh - 400px)',
+                    height: { xs: '100%', md: 'calc(100dvh - 400px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',

@@ -58,8 +58,9 @@ const Page = () => {
     if (isMounted()) {
       setComponent(
         <NavInfo
-          title="Asset Type"
-          showProjectInfo={true} subTitle='Categories of assets that define their characteristics and management within the platform.'
+          title='Asset Type'
+          showProjectInfo={true}
+          subTitle='Categories of assets that define their characteristics and management within the platform.'
         />
       );
     }
@@ -68,7 +69,7 @@ const Page = () => {
   return (
     <>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: '1px solid',
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           mb: 2,
@@ -76,16 +77,16 @@ const Page = () => {
         })}
       >
         <Tabs
-          indicatorColor="primary"
-          scrollButtons="auto"
-          textColor="primary"
+          indicatorColor='primary'
+          scrollButtons='auto'
+          textColor='primary'
           value={currentTab}
-          variant="scrollable"
+          variant='scrollable'
           sx={{
             minHeight: '36px',
           }}
         >
-          {tabs.map((tab) => (
+          {tabs.map(tab => (
             <Tab
               onClick={() => {
                 router.push(tab.href);
@@ -102,26 +103,17 @@ const Page = () => {
           ))}
         </Tabs>
       </Box>
-      <Grid
-        container
-        spacing={0}
-        mt={'0 !important'}
-        marginLeft={2}
-        marginRight={2}
-      >
+      <Grid container spacing={0} mt={'0 !important'} marginLeft={2} marginRight={2}>
         <Grid
           xl={12}
           lg={12}
           md={12}
+          xs={12}
           sx={{
             margin: '0 auto',
           }}
         >
-          <Stack
-            direction="row"
-            spacing={2}
-            alignItems="center"
-          >
+          <Stack direction='row' spacing={2} alignItems='center'>
             <Box
               sx={{
                 mt: '0 !important',
@@ -129,12 +121,8 @@ const Page = () => {
                 '&:hover': { '.menu-button': { opacity: 1 } },
               }}
             >
-              <Stack
-                direction="row"
-                spacing={2}
-                alignItems="center"
-              >
-                {chipViews.map((view) => (
+              <Stack direction='row' spacing={2} alignItems='center'>
+                {chipViews.map(view => (
                   <Box
                     key={view.value}
                     sx={{
@@ -144,17 +132,15 @@ const Page = () => {
                   >
                     <Chip
                       label={view.label}
-                      size="small"
+                      size='small'
                       onClick={() => handleChipViewChange(view.value)}
                       variant={selectedChipView === view.value ? 'filled' : 'outlined'}
                       sx={{
-                        backgroundColor:
-                          selectedChipView === view.value ? 'primary.main' : 'transparent',
+                        backgroundColor: selectedChipView === view.value ? 'primary.main' : 'transparent',
                         color: selectedChipView === view.value ? 'white' : 'text.secondary',
                         borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
                         '&:hover': {
-                          backgroundColor:
-                            selectedChipView === view.value ? 'primary.dark' : 'grey.100',
+                          backgroundColor: selectedChipView === view.value ? 'primary.dark' : 'grey.100',
                         },
                         fontWeight: selectedChipView === view.value ? 600 : 400,
                         borderRadius: '20px',

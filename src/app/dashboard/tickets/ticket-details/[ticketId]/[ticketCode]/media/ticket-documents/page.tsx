@@ -994,7 +994,7 @@ const Page = () => {
                 px: 2,
                 paddingBottom: 2,
                 gap: 2,
-                gridTemplateColumns: 'repeat(6, 1fr)',
+                gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' },
               }}
             >
               {cardFilteredItems.map(data => (

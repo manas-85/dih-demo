@@ -91,31 +91,15 @@ import {
   stringAvatar,
 } from 'src/custom-components/reusable-functions/functions';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import {
-  GridColDef,
-  GridDensity,
-  GridFilterModel,
-  GridPaginationModel,
-  GridRowSelectionModel,
-  GridValidRowModel,
-} from '@mui/x-data-grid-premium';
+import { GridColDef, GridDensity, GridFilterModel, GridPaginationModel, GridRowSelectionModel, GridValidRowModel } from '@mui/x-data-grid-premium';
 import { SeverityPill } from 'src/components/severity-pill';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
 import { PMticketsData, ADticketsData, OVticketsData } from '../tickets-tree-data/treeData';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import {
-  faSquareExclamation,
-  faMagnifyingGlass,
-  faXmark,
-  faArrowUp,
-} from '@fortawesome/pro-regular-svg-icons';
+import { faSquareExclamation, faMagnifyingGlass, faXmark, faArrowUp } from '@fortawesome/pro-regular-svg-icons';
 import { useRouter } from 'next/navigation';
-import {
-  maintenanceType,
-  linkedAssetDrawerRows,
-  linkedMoveRequestDrawerRows,
-} from 'src/app/dashboard/tickets/table-data/ticket-table';
+import { maintenanceType, linkedAssetDrawerRows, linkedMoveRequestDrawerRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import { CoinsStacked04 } from '@untitled-ui/icons-react';
 import { LinkedTicketsDetailsDrawer } from 'src/sections/dashboard/tickets/linked-tickets-details-drawer';
 import { LinkedAssetsDetailsDrawer } from 'src/sections/dashboard/tickets/linked-assets-details-drawer';
@@ -183,8 +167,7 @@ const MoveRequestOverview2 = [
   {
     id: 3,
     title: 'Reason of Movement',
-    value:
-      'Older assets are replaced or upgraded with newer equipment to enhance network performance, support higher bandwidth',
+    value: 'Older assets are replaced or upgraded with newer equipment to enhance network performance, support higher bandwidth',
   },
 ];
 
@@ -325,7 +308,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorEl(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -334,43 +317,21 @@ const Page = () => {
 
   const TimelineItem: React.FC<TimelineItemProps> = ({ item, timelineLength }) => (
     <>
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{ minWidth: '233px', marginTop: '0px !important' }}
-      >
-        <Stack
-          direction="row"
-          spacing={2}
-          alignItems="center"
-        >
+      <Stack direction='row' justifyContent='space-between' alignItems='center' sx={{ minWidth: '233px', marginTop: '0px !important' }}>
+        <Stack direction='row' spacing={2} alignItems='center'>
           <SvgIcon sx={{ fontSize: '18px', color: 'success.main' }}>
             <FontAwesomeIcon icon={faCircleCheck} />
           </SvgIcon>
-          <Stack justifyContent="flex-start">
-            <Typography variant="body2">{item.title}</Typography>
-            <Stack
-              direction="row"
-              gap={1}
-              alignItems="center"
-            >
-              <Typography
-                variant="caption"
-                color={'text.secondary'}
-              >
+          <Stack justifyContent='flex-start'>
+            <Typography variant='body2'>{item.title}</Typography>
+            <Stack direction='row' gap={1} alignItems='center'>
+              <Typography variant='caption' color={'text.secondary'}>
                 {item.date}
               </Typography>
-              <Typography
-                variant="caption"
-                color={'text.secondary'}
-              >
+              <Typography variant='caption' color={'text.secondary'}>
                 -
               </Typography>
-              <Typography
-                variant="caption"
-                color={'text.secondary'}
-              >
+              <Typography variant='caption' color={'text.secondary'}>
                 {item.time}
               </Typography>
             </Stack>
@@ -445,37 +406,20 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
-                <Breadcrumbs
-                  maxItems={2}
-                  separator={<NavigateNextIcon fontSize="small" />}
-                >
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.assets.assetMovement.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' gap={1} alignItems='center'>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.assets.assetMovement.index} variant='h2'>
                     Move Request
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
                     }}
                   >
-                    <Stack
-                      direction="row"
-                      justifyItems="center"
-                      alignItems="center"
-                      gap={2}
-                    >
+                    <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
                       <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>MR00042</Typography>
                     </Stack>
                   </Link>
@@ -528,8 +472,7 @@ const Page = () => {
 
   // Notify top navigation about panel state changes
   useEffect(() => {
-    const hasAnyExpanded =
-      expandedPanel1 || expandedPanel2 || expandedPanel3 || expandedPanel4 || expandedPanel5;
+    const hasAnyExpanded = expandedPanel1 || expandedPanel2 || expandedPanel3 || expandedPanel4 || expandedPanel5;
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -542,21 +485,19 @@ const Page = () => {
 
   return (
     <Stack>
-      <Grid
-        container
-        spacing={2}
-      >
+      <Grid container spacing={2}>
         <Grid
           lg={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          md={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
+          md={12}
           xl={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          sm={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
+          sm={12}
+          xs={12}
           sx={{ transition: 'all 0.3s ease-in-out' }}
         >
           <Scrollbar
             sx={{
-              maxHeight: 'calc(100dvh - 132px)',
-              minHeight: 'calc(100dvh - 132px)',
+              maxHeight: { lg: 'calc(100dvh - 132px)', xs: '100%' },
+              minHeight: { lg: 'calc(100dvh - 132px)', xs: '100%' },
               overflowX: 'hidden',
             }}
             autoHide={true}
@@ -574,8 +515,8 @@ const Page = () => {
                   }}
                 >
                   <AccordionSummary
-                    aria-controls="panel1d-content"
-                    id="panel1d-header"
+                    aria-controls='panel1d-content'
+                    id='panel1d-header'
                     sx={{
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -585,36 +526,20 @@ const Page = () => {
                       cursor: 'default !important',
                     }}
                   >
-                    <Stack
-                      direction={isFeatureEnabled && laptopSize ? 'column' : 'row'}
-                      sx={{ width: '100%' }}
-                    >
-                      <Stack
-                        direction="row"
-                        justifyContent="space-between"
-                        sx={{ width: '100%' }}
-                      >
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          gap={1}
-                        >
+                    <Stack direction={{ md: 'row', xs: 'column', sm: 'column' }} sx={{ width: '100%' }}>
+                      <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
+                        <Stack direction='row' alignItems='center' gap={1}>
                           <IconButton
                             onClick={() => {
                               if (expandedPanel1 === true) setExpandedPanel1(false);
                               else if (expandedPanel1 === false) setExpandedPanel1(true);
                             }}
                           >
-                            <SvgIcon
-                              fontSize="small"
-                              sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}
-                            >
-                              <FontAwesomeIcon
-                                icon={expandedPanel1 === true ? faChevronUp : faChevronDown}
-                              />
+                            <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
+                              <FontAwesomeIcon icon={expandedPanel1 === true ? faChevronUp : faChevronDown} />
                             </SvgIcon>
                           </IconButton>
-                          <Typography variant="h6">MR00042 - Overview</Typography>
+                          <Typography variant='h6'>MR00042 - Overview</Typography>
                         </Stack>
                       </Stack>
                       {/* <Stack
@@ -697,40 +622,24 @@ const Page = () => {
                     </Stack>
                   </AccordionSummary>
                   <AccordionDetails>
-                    <Grid
-                      container
-                      spacing={2}
-                      py={1}
-                    >
-                      <Grid
-                        lg={6}
-                        md={6}
-                        xl={6}
-                        sm={6}
-                      >
+                    <Grid container spacing={2} py={1}>
+                      <Grid lg={6} md={6} xl={6} xs={12} sx={{ paddingBottom: { sm: 0, md: 1 } }}>
                         {' '}
                         <Table>
                           <TableBody>
                             {MoveRequestOverview1.map((item, index) => (
                               <TableRow key={index}>
-                                <Stack direction="row">
+                                <Stack direction={{ sm: 'row', xs: 'column' }}>
                                   <Stack sx={{ width: '100%' }}>
                                     <TableCell>
-                                      <Typography
-                                        variant="body2"
-                                        color={'text.secondary'}
-                                      >
+                                      <Typography variant='body2' color={'text.secondary'}>
                                         {loading ? <Skeleton width={200} /> : item.title}
                                       </Typography>
                                     </TableCell>
                                   </Stack>
                                   <Stack sx={{ width: '100%' }}>
                                     <TableCell>
-                                      <Stack
-                                        direction="row"
-                                        gap={1}
-                                        alignItems="center"
-                                      >
+                                      <Stack direction='row' gap={1} alignItems='center'>
                                         {(item.title === 'Created By' ||
                                           item.title === 'Assignee(s)' ||
                                           item.title === 'Driver' ||
@@ -749,16 +658,12 @@ const Page = () => {
                                           </>
                                         )}
 
-                                        {isWorkflowType === 'Asset Decommissioning' &&
-                                        item.title === 'Location(s)' ? (
+                                        {isWorkflowType === 'Asset Decommissioning' && item.title === 'Location(s)' ? (
                                           <>
                                             {loading ? (
                                               <Skeleton width={100} />
                                             ) : (
-                                              <Stack
-                                                flexDirection="row"
-                                                gap={1}
-                                              >
+                                              <Stack flexDirection='row' gap={1}>
                                                 {!laptopSize && (
                                                   <>
                                                     {locResult.slice(0, 1).map((item, index) => (
@@ -787,12 +692,8 @@ const Page = () => {
                                                       color: 'primary.main',
                                                       backgroundColor: 'transparent !important',
                                                     }}
-                                                    label={
-                                                      !laptopSize
-                                                        ? '+ ' + (locResult.length - 1) + ' more'
-                                                        : locResult.length + ' locations'
-                                                    }
-                                                    onClick={(e) => {
+                                                    label={!laptopSize ? '+ ' + (locResult.length - 1) + ' more' : locResult.length + ' locations'}
+                                                    onClick={e => {
                                                       handleLocMenuClick(e);
                                                     }}
                                                   />
@@ -805,11 +706,7 @@ const Page = () => {
                                             {loading ? (
                                               <Skeleton width={100} />
                                             ) : (
-                                              <Typography
-                                                variant="body2"
-                                                color="text.primary"
-                                                sx={{ fontWeight: 500 }}
-                                              >
+                                              <Typography variant='body2' color='text.primary' sx={{ fontWeight: 500 }}>
                                                 {item.value}
                                               </Typography>
                                             )}
@@ -828,8 +725,8 @@ const Page = () => {
                         lg={6}
                         md={6}
                         xl={6}
-                        sm={6}
-                        sx={{ borderLeft: '1px Solid #EFEFEF' }}
+                        xs={12}
+                        sx={{ borderLeft: '1px Solid', borderColor: 'divider', borderLeftStyle: { sm: 'none', md: 'solid' }, paddingTop: { sm: 0, md: 1 } }}
                       >
                         {' '}
                         <Table>
@@ -838,31 +735,21 @@ const Page = () => {
                               <>
                                 {item.title !== 'Visit Purpose' && item.title !== 'Reason' && (
                                   <TableRow key={index}>
-                                    <Stack direction="row">
+                                    <Stack direction={{ sm: 'row', xs: 'column' }}>
                                       <Stack
                                         sx={{
-                                          width:
-                                            isWorkflowType === 'Asset Decommissioning'
-                                              ? '80%'
-                                              : '100%',
+                                          width: isWorkflowType === 'Asset Decommissioning' ? '80%' : '100%',
                                         }}
                                       >
                                         <TableCell>
-                                          <Typography
-                                            variant="body2"
-                                            color={'text.secondary'}
-                                          >
+                                          <Typography variant='body2' color={'text.secondary'}>
                                             {loading ? <Skeleton width={200} /> : item.title}
                                           </Typography>
                                         </TableCell>
                                       </Stack>
                                       <Stack sx={{ width: '100%' }}>
                                         <TableCell>
-                                          <Stack
-                                            direction="row"
-                                            gap={1}
-                                            alignItems="center"
-                                          >
+                                          <Stack direction='row' gap={1} alignItems='center'>
                                             {(item.title === 'Created By' ||
                                               item.title === 'Assignee(s)' ||
                                               item.title === 'Driver' ||
@@ -877,13 +764,10 @@ const Page = () => {
                                               />
                                             )}
                                             <Typography
-                                              variant="body2"
+                                              variant='body2'
                                               sx={{
                                                 fontWeight: 500,
-                                                maxWidth:
-                                                  isWorkflowType === 'Operational Visit'
-                                                    ? '30ch'
-                                                    : '18ch',
+                                                maxWidth: isWorkflowType === 'Operational Visit' ? '30ch' : '18ch',
                                                 textOverflow: 'ellipsis',
                                                 overflow: 'hidden',
                                                 whiteSpace: 'nowrap',
@@ -1024,8 +908,8 @@ const Page = () => {
                   }}
                 >
                   <AccordionSummary
-                    aria-controls="panel1d-content"
-                    id="panel1d-header"
+                    aria-controls='panel1d-content'
+                    id='panel1d-header'
                     sx={{
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -1035,32 +919,19 @@ const Page = () => {
                       cursor: 'default !important',
                     }}
                   >
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                      sx={{ width: '100%' }}
-                    >
-                      <Stack
-                        direction="row"
-                        alignItems="center"
-                        gap={1}
-                      >
+                    <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
+                      <Stack direction='row' alignItems='center' gap={1}>
                         <IconButton
                           onClick={() => {
                             if (expandedPanel2 === true) setExpandedPanel2(false);
                             else setExpandedPanel2(true);
                           }}
                         >
-                          <SvgIcon
-                            fontSize="small"
-                            sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}
-                          >
-                            <FontAwesomeIcon
-                              icon={expandedPanel2 === true ? faChevronUp : faChevronDown}
-                            />
+                          <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
+                            <FontAwesomeIcon icon={expandedPanel2 === true ? faChevronUp : faChevronDown} />
                           </SvgIcon>
                         </IconButton>
-                        <Typography variant="h6">Map</Typography>
+                        <Typography variant='h6'>Map</Typography>
                       </Stack>
                     </Stack>
                   </AccordionSummary>
@@ -1076,15 +947,15 @@ const Page = () => {
                       onClick={handleClickMap}
                     >
                       <iframe
-                        src="https://maps.google.com/maps?width=100%25&amp;height=600&amp;hl=en&amp;q=4481%20County%20Rd%20suite%20772,%20Linden,%20FL+(My%20Business%20Name)&amp;t=&amp;z=14&amp;ie=UTF8&amp;iwloc=B&amp;output=embed"
+                        src='https://maps.google.com/maps?width=100%25&amp;height=600&amp;hl=en&amp;q=4481%20County%20Rd%20suite%20772,%20Linden,%20FL+(My%20Business%20Name)&amp;t=&amp;z=14&amp;ie=UTF8&amp;iwloc=B&amp;output=embed'
                         style={{
                           width: '100%',
                           height: '400px',
                           objectFit: 'cover',
                           display: 'block',
                         }}
-                        loading="eager"
-                        frameBorder="0"
+                        loading='eager'
+                        frameBorder='0'
                       />
                       {/* <Box
                         sx={{
@@ -1111,11 +982,12 @@ const Page = () => {
             overflow: timelineOpen ? 'hidden' : 'auto',
           }}
           lg={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          md={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
+          md={12}
           xl={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          sm={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
+          sm={12}
+          xs={12}
         >
-          <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100dvh - 132px)' }}>
+          <Card sx={{ width: '100%', padding: '0px !important', height: { lg: 'calc(100dvh - 132px)', xs: '100%' } }}>
             <Box
               mt={1}
               mx={1}
@@ -1132,7 +1004,7 @@ const Page = () => {
               <Tabs
                 value={currentTab}
                 onChange={handleTabChange}
-                aria-label="tabs"
+                aria-label='tabs'
                 sx={{
                   '& .Mui-selected .MuiStack-root .MuiAvatar-root': {
                     backgroundColor: 'primary.main',
@@ -1141,17 +1013,14 @@ const Page = () => {
                 }}
               >
                 <Tab
-                  label="Timeline"
+                  label='Timeline'
                   onClick={() => {
                     setCurrentTab(0);
                   }}
                 />
               </Tabs>
-              <Tooltip title="Hide Timeline">
-                <IconButton
-                  onClick={() => setTimelineOpen(!timelineOpen)}
-                  sx={{ height: '32px' }}
-                >
+              <Tooltip title='Hide Timeline'>
+                <IconButton onClick={() => setTimelineOpen(!timelineOpen)} sx={{ height: '32px', display: { xs: 'none', lg: 'inline-flex' } }}>
                   <SvgIcon sx={{ fontSize: '16px' }}>
                     <FontAwesomeIcon icon={faAngleRight} />
                   </SvgIcon>
@@ -1161,17 +1030,9 @@ const Page = () => {
             <CardContent sx={{ width: '100%', padding: '16px !important' }}>
               {currentTab === 0 && (
                 <>
-                  <Stack
-                    spacing={1}
-                    sx={{ height: 'calc(100dvh - 216px)', width: '100%' }}
-                    justifyContent="flex-start"
-                  >
+                  <Stack spacing={1} sx={{ height: { lg: 'calc(100dvh - 216px)', xs: '100%' }, width: '100%' }} justifyContent='flex-start'>
                     {MoveRequestTimeline.map((item, index) => (
-                      <TimelineItem
-                        item={item}
-                        key={index}
-                        timelineLength={MoveRequestTimeline.length}
-                      />
+                      <TimelineItem item={item} key={index} timelineLength={MoveRequestTimeline.length} />
                     ))}
                   </Stack>
                 </>
@@ -1180,18 +1041,16 @@ const Page = () => {
           </Card>
         </Grid>
       </Grid>
-      <Stack className="floater-comments">
+      <Stack className='floater-comments'>
         <IconButton
-          aria-label="Comments"
-          size="small"
+          aria-label='Comments'
+          size='small'
           onClick={handleCommentsOpen}
           sx={{
-            backgroundColor: (theme) =>
-              theme.palette.mode === 'dark' ? 'primary.main' : 'primary.main',
+            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'primary.main' : 'primary.main'),
             color: 'common.white',
             '&:hover': {
-              backgroundColor: (theme) =>
-                theme.palette.mode === 'dark' ? 'primary.main' : 'primary.main',
+              backgroundColor: theme => (theme.palette.mode === 'dark' ? 'primary.main' : 'primary.main'),
               color: 'common.white',
             },
           }}
@@ -1203,9 +1062,9 @@ const Page = () => {
       <CustomDrawer
         isOpen={openComments}
         onClose={handleCommentsClose}
-        title="Comments"
-        subTitle="Comments"
-        titleColor="text.primary"
+        title='Comments'
+        subTitle='Comments'
+        titleColor='text.primary'
         hideBackDrop={true}
         commentStyle={true}
         selectableBackground={true}
@@ -1220,24 +1079,15 @@ const Page = () => {
               }}
               fullWidth
               inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
-              placeholder="Search"
+              placeholder='Search'
               startAdornment={
-                <InputAdornment position="start">
-                  <FontAwesomeIcon
-                    icon={faMagnifyingGlass}
-                    color="palette.neutral[500]"
-                  />
+                <InputAdornment position='start'>
+                  <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                 </InputAdornment>
               }
               endAdornment={
-                <InputAdornment position="end">
-                  {searchTermComments && (
-                    <FontAwesomeIcon
-                      icon={faXmark}
-                      style={{ cursor: 'pointer' }}
-                      onClick={clearSearchComments}
-                    />
-                  )}
+                <InputAdornment position='end'>
+                  {searchTermComments && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={clearSearchComments} />}
                 </InputAdornment>
               }
               value={searchTermComments}
@@ -1252,10 +1102,7 @@ const Page = () => {
               autoHide={true}
             >
               <Stack spacing={2}>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1264,33 +1111,22 @@ const Page = () => {
                         backgroundColor: '#FEE4E2',
                       }}
                     >
-                      <Typography variant="caption">MA</Typography>
+                      <Typography variant='caption'>MA</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">Matthew Anthony</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>Matthew Anthony</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         40 mins ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly.
-                      </Typography>
+                      <Typography variant='caption'>The fan unit is operational. All fans are running smoothly.</Typography>
                     </Stack>
                   </Stack>
                 </Stack>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1299,39 +1135,25 @@ const Page = () => {
                         backgroundColor: 'rgba(75, 202, 160, 0.2)',
                       }}
                     >
-                      <Typography variant="caption">MC</Typography>
+                      <Typography variant='caption'>MC</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">Mark Cooper</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>Mark Cooper</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         13 hours ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly.
-                      </Typography>
-                      <Link
-                        href="javascript:void(0);"
-                        variant="caption"
-                      >
+                      <Typography variant='caption'>The fan unit is operational. All fans are running smoothly.</Typography>
+                      <Link href='javascript:void(0);' variant='caption'>
                         1 reply
                       </Link>
                     </Stack>
                   </Stack>
                 </Stack>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1340,40 +1162,27 @@ const Page = () => {
                         backgroundColor: '#CFF9FE',
                       }}
                     >
-                      <Typography variant="caption">SM</Typography>
+                      <Typography variant='caption'>SM</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">Simon Moore</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>Simon Moore</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         1 day ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly. Temperature and
-                        airflow are within normal operating parameters.
+                      <Typography variant='caption'>
+                        The fan unit is operational. All fans are running smoothly. Temperature and airflow are within normal operating parameters.
                       </Typography>
-                      <Link
-                        href="javascript:void(0);"
-                        variant="caption"
-                      >
+                      <Link href='javascript:void(0);' variant='caption'>
                         2 reply
                       </Link>
                     </Stack>
                   </Stack>
                 </Stack>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1382,33 +1191,22 @@ const Page = () => {
                         backgroundColor: '#FEF0C7',
                       }}
                     >
-                      <Typography variant="caption">EW</Typography>
+                      <Typography variant='caption'>EW</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">Eva Wilson</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>Eva Wilson</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         3 days ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly.
-                      </Typography>
+                      <Typography variant='caption'>The fan unit is operational. All fans are running smoothly.</Typography>
                     </Stack>
                   </Stack>
                 </Stack>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1417,33 +1215,22 @@ const Page = () => {
                         backgroundColor: '#EBEEFE',
                       }}
                     >
-                      <Typography variant="caption">ZJ</Typography>
+                      <Typography variant='caption'>ZJ</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">Zoe Jackson</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>Zoe Jackson</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         3 days ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly.
-                      </Typography>
+                      <Typography variant='caption'>The fan unit is operational. All fans are running smoothly.</Typography>
                     </Stack>
                   </Stack>
                 </Stack>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1452,40 +1239,27 @@ const Page = () => {
                         backgroundColor: '#FEE4E2',
                       }}
                     >
-                      <Typography variant="caption">DT</Typography>
+                      <Typography variant='caption'>DT</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">David Taylor</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>David Taylor</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         5 days ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly. Temperature and
-                        airflow are within normal operating parameters.
+                      <Typography variant='caption'>
+                        The fan unit is operational. All fans are running smoothly. Temperature and airflow are within normal operating parameters.
                       </Typography>
-                      <Link
-                        href="javascript:void(0);"
-                        variant="caption"
-                      >
+                      <Link href='javascript:void(0);' variant='caption'>
                         2 reply
                       </Link>
                     </Stack>
                   </Stack>
                 </Stack>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1494,33 +1268,22 @@ const Page = () => {
                         backgroundColor: 'rgba(75, 202, 160, 0.2)',
                       }}
                     >
-                      <Typography variant="caption">MC</Typography>
+                      <Typography variant='caption'>MC</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">Mark Cooper</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>Mark Cooper</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         6 days ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly.
-                      </Typography>
+                      <Typography variant='caption'>The fan unit is operational. All fans are running smoothly.</Typography>
                     </Stack>
                   </Stack>
                 </Stack>
-                <Stack
-                  flexDirection="row"
-                  gap={1}
-                >
+                <Stack flexDirection='row' gap={1}>
                   <Stack>
                     <Avatar
                       sx={{
@@ -1529,31 +1292,21 @@ const Page = () => {
                         backgroundColor: '#CFF9FE',
                       }}
                     >
-                      <Typography variant="caption">SM</Typography>
+                      <Typography variant='caption'>SM</Typography>
                     </Avatar>
                   </Stack>
                   <Stack>
-                    <Stack
-                      flexDirection="row"
-                      gap={1}
-                    >
-                      <Typography variant="body2">Simon Moore</Typography>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                      >
+                    <Stack flexDirection='row' gap={1}>
+                      <Typography variant='body2'>Simon Moore</Typography>
+                      <Typography variant='caption' color='text.secondary'>
                         10 days ago
                       </Typography>
                     </Stack>
                     <Stack>
-                      <Typography variant="caption">
-                        The fan unit is operational. All fans are running smoothly. Temperature and
-                        airflow are within normal operating parameters.
+                      <Typography variant='caption'>
+                        The fan unit is operational. All fans are running smoothly. Temperature and airflow are within normal operating parameters.
                       </Typography>
-                      <Link
-                        href="javascript:void(0);"
-                        variant="caption"
-                      >
+                      <Link href='javascript:void(0);' variant='caption'>
                         2 reply
                       </Link>
                     </Stack>
@@ -1561,11 +1314,7 @@ const Page = () => {
                 </Stack>
               </Stack>
             </Scrollbar>
-            <Stack
-              flexDirection="row"
-              gap={1}
-              alignItems="center"
-            >
+            <Stack flexDirection='row' gap={1} alignItems='center'>
               <Avatar
                 sx={{
                   height: 28,
@@ -1573,19 +1322,19 @@ const Page = () => {
                   backgroundColor: '#CCFBEF',
                 }}
               >
-                <Typography variant="caption">JB</Typography>
+                <Typography variant='caption'>JB</Typography>
               </Avatar>
               <OutlinedInput
                 value={searchCommentsInput}
                 fullWidth
                 inputProps={{ sx: { py: 1.375, ml: '4px' } }}
-                placeholder="Reply"
-                onChange={(e) => setSearchCommentsInput(e.target.value)}
+                placeholder='Reply'
+                onChange={e => setSearchCommentsInput(e.target.value)}
                 endAdornment={
-                  <InputAdornment position="end">
+                  <InputAdornment position='end'>
                     <Button
-                      size="small"
-                      variant="contained"
+                      size='small'
+                      variant='contained'
                       disabled={searchCommentsInput === ''}
                       sx={{
                         width: '32px',
@@ -1593,7 +1342,7 @@ const Page = () => {
                         minWidth: '0',
                         borderRadius: '50%',
                       }}
-                      color="primary"
+                      color='primary'
                     >
                       <FontAwesomeIcon icon={faArrowUp} />
                     </Button>
@@ -1605,11 +1354,8 @@ const Page = () => {
         }
       />
 
-      <TimelineButton
-        className={!timelineOpen ? 'hide' : ''}
-        onClick={() => setTimelineOpen(!timelineOpen)}
-      >
-        <Typography variant="h6">Timeline</Typography>
+      <TimelineButton className={!timelineOpen ? 'hide' : ''} onClick={() => setTimelineOpen(!timelineOpen)}>
+        <Typography variant='h6'>Timeline</Typography>
       </TimelineButton>
     </Stack>
   );

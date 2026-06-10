@@ -123,8 +123,7 @@ const Page = () => {
     [transformedMediaData]
   );
 
-  const filteredByType =
-    selectedChip === 'All' ? transformedMediaData : transformedMediaData.filter(item => item.type === selectedChip);
+  const filteredByType = selectedChip === 'All' ? transformedMediaData : transformedMediaData.filter(item => item.type === selectedChip);
   const filteredData = filteredByType.filter(item => item.title.toLowerCase().includes(searchInputValue.toLowerCase()));
   const cardFilteredItems = filteredByType.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()));
 
@@ -244,14 +243,7 @@ const Page = () => {
                     justifyContent: 'center',
                   }}
                 >
-                  <ContentImage
-                    src={params.row.galleryImg}
-                    alt='Preview'
-                    width={35}
-                    height={26}
-                    sizePreset='tableThumbnail'
-                    style={{ minHeight: '26px' }}
-                  />
+                  <ContentImage src={params.row.galleryImg} alt='Preview' width={35} height={26} sizePreset='tableThumbnail' style={{ minHeight: '26px' }} />
                 </Stack>
               )}
             </Box>
@@ -407,7 +399,9 @@ const Page = () => {
               hideFooter
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: () => <CustomNoRowsOverlay text='No files available' description='Files uploaded through the form fields will appear here automatically.' />,
+                noRowsOverlay: () => (
+                  <CustomNoRowsOverlay text='No files available' description='Files uploaded through the form fields will appear here automatically.' />
+                ),
                 noResultsOverlay: CustomNoResultOverlay,
               }}
               slotProps={{
@@ -590,7 +584,13 @@ const Page = () => {
               }}
               autoHide
             >
-              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(6, 1fr)' }}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gap: 2,
+                  gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' },
+                }}
+              >
                 {cardFilteredItems.map(data => (
                   <GalleryCard
                     key={data.id}
@@ -642,13 +642,7 @@ const Page = () => {
         </Card>
       )}
 
-      <Menu
-        id='project-menu'
-        anchorEl={anchorProjectBtn}
-        open={openProjectBtn}
-        onClose={handleClose}
-        MenuListProps={{ 'aria-labelledby': 'project-menu' }}
-      >
+      <Menu id='project-menu' anchorEl={anchorProjectBtn} open={openProjectBtn} onClose={handleClose} MenuListProps={{ 'aria-labelledby': 'project-menu' }}>
         <MenuItem
           onClick={() => {
             const selectedRow = transformedMediaData.find(row => row.id === selectedRowId);

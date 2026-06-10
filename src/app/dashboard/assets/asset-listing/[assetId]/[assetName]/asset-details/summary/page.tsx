@@ -1306,15 +1306,16 @@ const Page = () => {
       <Grid container spacing={2} sx={{ overflowX: 'hidden', overflowY: 'hidden', width: '100%' }}>
         <Grid
           lg={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
-          md={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
+          md={12}
           xl={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
-          sm={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
+          sm={12}
+          xs={12}
           sx={{ transition: 'all 0.3s ease-in-out', overflowX: 'hidden' }}
         >
           <Scrollbar
             sx={{
-              maxHeight: 'calc(100dvh - 132px)',
-              minHeight: 'calc(100dvh - 132px)',
+              maxHeight: { lg: 'calc(100dvh - 132px)', xs: '100%' },
+              minHeight: { lg: 'calc(100dvh - 132px)', xs: '100%' },
               overflowX: 'hidden',
               overflowY: 'auto',
             }}
@@ -1333,7 +1334,7 @@ const Page = () => {
                   >
                     <AccordionSummary
                       sx={{
-                        height: isFeatureEnabled && laptopSize ? '104px' : '70px',
+                        height: { md: '70px', xs: '104px', sm: '104px' },
                         pr: 2,
                       }}
                     >
@@ -1363,7 +1364,7 @@ const Page = () => {
                             cursor: 'default !important',
                           }}
                         >
-                          <Stack direction={isFeatureEnabled && laptopSize ? 'column' : 'row'} sx={{ width: '100%' }}>
+                          <Stack direction={{ md: 'row', xs: 'column', sm: 'column' }} sx={{ width: '100%' }}>
                             <Stack direction='row' justifyContent='space-between' alignItems='center' sx={{ width: '100%' }}>
                               <Stack direction='row' alignItems='center' gap={1}>
                                 <IconButton
@@ -1474,15 +1475,18 @@ const Page = () => {
                             <Stack
                               sx={{
                                 flex: 1,
-                                display: 'grid',
-                                gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
+                                display: { xs: 'block', md: 'grid' },
+                                gridTemplateColumns: isCompactView
+                                  ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%'
+                                  : { sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
                                 '& .MuiStack-root': {
                                   '&:nth-of-type(2n)': {
                                     position: 'relative',
                                     '&::before': {
+                                      display: { xs: 'none', md: 'block' },
                                       content: '""',
                                       position: 'absolute',
-                                      backgroundColor: 'white',
+                                      backgroundColor: theme.palette.background.paper,
                                       width: '20px',
                                       height: 'calc(100% + 1px)',
                                       zIndex: 1,
@@ -1491,6 +1495,7 @@ const Page = () => {
                                     },
 
                                     '&::after': {
+                                      display: { xs: 'none', md: 'block' },
                                       content: '""',
                                       position: 'absolute',
                                       backgroundColor: theme.palette.divider,
@@ -1940,9 +1945,10 @@ const Page = () => {
             overflowX: 'hidden',
           }}
           lg={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
-          md={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
+          md={12}
           xl={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
-          sm={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
+          sm={12}
+          xs={12}
         >
           <Stack gap={2} sx={{ width: '100%' }}>
             {/* // --------------------------------------------- Timeline Card ------------------------------------------------ */}
@@ -1979,7 +1985,7 @@ const Page = () => {
                   />
                 </Tabs>
                 <Tooltip title='Hide Timeline & Status'>
-                  <IconButton onClick={() => setTimelineOpen(!timelineOpen)} sx={{ height: '32px' }}>
+                  <IconButton onClick={() => setTimelineOpen(!timelineOpen)} sx={{ height: '32px', display: { md: 'none', lg: 'inline-flex' } }}>
                     <SvgIcon sx={{ fontSize: '16px' }}>
                       <FontAwesomeIcon icon={faAngleRight} />
                     </SvgIcon>

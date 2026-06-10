@@ -58,12 +58,11 @@ function PromptInputArea({
   const theme = useTheme();
   const showCsvDropzone = toggleOption === 'Insight' && isCsvAnalyzerUser;
   // For analyzer: disable "Ask anything" until at least one CSV is uploaded
-  const isInputDisabledForAnalyzer =
-    showCsvDropzone && (!uploadedCsvFile || uploadedCsvFile.length === 0);
+  const isInputDisabledForAnalyzer = showCsvDropzone && (!uploadedCsvFile || uploadedCsvFile.length === 0);
 
   const handleTextInputSubmit = () => {
     const q = searchInput.trim();
-    
+
     // For Lease option: allow submission with files even if no text
     if (toggleOption === 'Lease') {
       if (files.length > 0) {
@@ -81,7 +80,7 @@ function PromptInputArea({
       // Neither files nor text - don't submit
       return;
     }
-    
+
     // For other options: require text
     if (!q) return;
     onSubmit(q);
@@ -133,7 +132,8 @@ function PromptInputArea({
         width: '100%',
         maxWidth: '800px',
         position: 'relative',
-        px: isMobileScreen ? 2 : 0,
+        /* px: isMobileScreen ? 2 : 0, */
+        px: 2,
       }}
     >
       <Box
@@ -154,7 +154,7 @@ function PromptInputArea({
         {isFileUploadMode && (
           <Box
             sx={{
-              minHeight: isMobileScreen ? '140px' : '120px',
+              minHeight: isMobileScreen ? 'auto' : '120px',
               width: '100%',
               display: 'flex',
               alignItems: 'center',
@@ -180,8 +180,8 @@ function PromptInputArea({
                 toggleOption === 'Safety'
                   ? 'Upload an Image to Detect Safety with Augment'
                   : toggleOption === 'Asset'
-                  ? 'Upload an Image to Detect Assets with Augment'
-                  : 'Upload a document to analyze with Augment'
+                    ? 'Upload an Image to Detect Assets with Augment'
+                    : 'Upload a document to analyze with Augment'
               }
               accept={{
                 'image/*': [],
@@ -228,7 +228,7 @@ function PromptInputArea({
                   : []
               }
               onDrop={(accepted: File[]) => onCsvUpload?.(accepted)}
-              onRemove={(file) => onRemoveCsvFile?.(file.name)}
+              onRemove={file => onRemoveCsvFile?.(file.name)}
               maxFiles={10}
               width='100%'
               uploaderText='Drag CSV or Upload CSV here'
@@ -289,7 +289,7 @@ function PromptInputArea({
               maxRows={9}
               sx={{
                 fontSize: '16px',
-                backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
+                backgroundColor: showCsvDropzone ? 'transparent' : theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                 borderRadius: showCsvDropzone ? 0 : '18px 18px 0 0',
                 py: 2,
                 pb: 10,
@@ -305,10 +305,10 @@ function PromptInputArea({
                   border: 'none',
                 },
                 '&:hover': {
-                  backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
+                  backgroundColor: showCsvDropzone ? 'transparent' : theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                 },
                 '&.Mui-focused': {
-                  backgroundColor: showCsvDropzone ? 'transparent' : (theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white'),
+                  backgroundColor: showCsvDropzone ? 'transparent' : theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
                 },
                 '&:hover .MuiOutlinedInput-notchedOutline': {
                   border: 'none',
@@ -447,4 +447,3 @@ function PromptInputArea({
 }
 
 export default React.memo(PromptInputArea);
-

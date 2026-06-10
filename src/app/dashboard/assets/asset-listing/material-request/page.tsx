@@ -97,11 +97,7 @@ import {
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
@@ -261,11 +257,7 @@ const Page = () => {
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
   const [density, setDensity] = useGridDensity();
-  const {
-    filterButtonEl, setFilterButtonEl,
-    columnsButtonEl, setColumnsButtonEl,
-    isFilterActive, setFilterActive,
-  } = useFilterPanel();
+  const { filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl, isFilterActive, setFilterActive } = useFilterPanel();
   const showPagination = rows.length >= 100; // Determine if pagination should be shown
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
@@ -278,11 +270,7 @@ const Page = () => {
   const [multipleLocationDrawer, setMultipleLocationDrawer] = useState<boolean>(false);
   const [selectedBOM, setSelectedBOM] = useState<string[]>([]);
 
-  const getDrawerOpenWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 190;
     } else if (laptopSize && !laptopSmallSize) {
@@ -294,11 +282,7 @@ const Page = () => {
     }
   };
 
-  const getDrawerCloseWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 210;
     } else if (laptopSize && !laptopSmallSize) {
@@ -346,7 +330,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -374,16 +358,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location ID
               </Typography>
             )}
@@ -393,11 +370,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box
               sx={{
@@ -423,33 +396,14 @@ const Page = () => {
       minWidth: 150,
       flex: 0.3,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Entity Type
               </Typography>
             )}
@@ -467,35 +421,16 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 City
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
     },
     {
       field: 'region',
@@ -503,33 +438,14 @@ const Page = () => {
       minWidth: 120,
       flex: 0.3,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Region
               </Typography>
             )}
@@ -543,33 +459,14 @@ const Page = () => {
       minWidth: 120,
       flex: 0.3,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location Manager
               </Typography>
             )}
@@ -588,16 +485,9 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Material Request ID
             </Typography>
           )}
@@ -606,11 +496,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Box
               sx={{
@@ -627,10 +513,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link
-                component={RouterLink}
-                href={paths.dashboard.assets.materialRequest.bom.index}
-              >
+              <Link component={RouterLink} href={paths.dashboard.assets.materialRequest.bom.index}>
                 {params.value}
               </Link>
             </Box>
@@ -647,34 +530,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               BOM
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'project',
@@ -685,34 +549,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Project
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'locations',
@@ -723,34 +568,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Location(s)
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'createdOn',
@@ -761,16 +587,9 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Created On
             </Typography>
           )}
@@ -779,15 +598,10 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={160}
-            />
+            <Skeleton animation='wave' variant='rounded' width={160} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-              {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
             </Box>
           )}
         </>
@@ -803,16 +617,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Created By
               </Typography>
             )}
@@ -822,26 +629,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box>
-              <Stack
-                direction="row"
-                gap={0.5}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={0.5} alignItems='center'>
                 <Avatar
                   sx={{
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -869,25 +666,17 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              height={30}
-              width={30}
-            />
+            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
               disabled={mainGridSelectedRows.length > 1}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -897,9 +686,7 @@ const Page = () => {
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [mainGridSelectedRows, setMainGridSelectedRows] = React.useState<GridRowSelectionModel>([]);
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [createDrawer, setCreateDrawer] = React.useState(false);
 
@@ -922,9 +709,7 @@ const Page = () => {
             return generateAvatarInitials(item); // Recursively call generateAvatarInitials
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts
-              .map((part: any) => (part.trim() ? part[0].toUpperCase() : ''))
-              .join('');
+            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
@@ -949,9 +734,7 @@ const Page = () => {
   const [clearSelectionWarning, setClearSelectionWarning] = React.useState<boolean>(false);
   const [showAllRows, setShowAllRows] = React.useState(true);
   const [locationRowsAssign, setLocationRowsAssign] = React.useState(locationData);
-  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(
-    `Select all ${locationData.length} rows`
-  );
+  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${locationData.length} rows`);
   const [editedCells, setEditedCells] = React.useState<EditedCells>({});
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [selectedLocations, setSelectedLocations] = useState(false);
@@ -987,8 +770,8 @@ const Page = () => {
   };
 
   const allRowSelectionButtonClick = () => {
-    setSelectedRows(locationData.map((row) => row.id));
-    setSelectedLocationRows(locationData.map((row) => row.locationId));
+    setSelectedRows(locationData.map(row => row.id));
+    setSelectedLocationRows(locationData.map(row => row.locationId));
     setAllRowSelectionButtonText('Undo Selection');
     setClearAllRowSelection(true);
   };
@@ -1013,26 +796,18 @@ const Page = () => {
     const intoNum: any = Number(lastChar);
 
     return (
-      <li
-        key={key}
-        {...props}
-      >
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={1}
-        >
+      <li key={key} {...props}>
+        <Stack direction='row' alignItems='center' spacing={1}>
           <Avatar
             sx={{
               width: 24,
               height: 24,
-              backgroundColor:
-                avatarBackgroundColors.find((color) => color.id === intoNum)?.color || '#FFFFFF',
+              backgroundColor: avatarBackgroundColors.find(color => color.id === intoNum)?.color || '#FFFFFF',
             }}
           >
             {generateAvatarInitials(key)}
           </Avatar>
-          <Typography variant="body2">{key}</Typography>
+          <Typography variant='body2'>{key}</Typography>
         </Stack>
       </li>
     );
@@ -1091,11 +866,7 @@ const Page = () => {
 
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title="Material Request"
-          showProjectInfo={false}
-          subTitle="Efficiently manage and monitor all asset data within a centralized system"
-        />
+        <NavInfo title='Material Request' showProjectInfo={false} subTitle='Efficiently manage and monitor all asset data within a centralized system' />
       );
     }
   }, [isMounted, setComponent]);
@@ -1121,104 +892,76 @@ const Page = () => {
         pb={2}
         //  mt={2}
       >
-        <Grid
-          container
-          columnSpacing={2}
-          rowSpacing={0}
-        >
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+        <Grid container columnSpacing={2} rowSpacing={2}>
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              title="Warehouse"
-              amount="08"
+              title='Warehouse'
+              amount='08'
               avatarIcon={faWarehouseFull}
               showAvatarLeft={true}
-              cardHeight="88px"
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              cardHeight='88px'
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showCardContent={false}
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faWineGlassCrack}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Damaged"
+              title='Damaged'
               showAmount={true}
-              amount="11"
-              cardHeight="88px"
+              amount='11'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faTruckFast}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Assets in Transit"
+              title='Assets in Transit'
               showAmount={true}
-              amount="10"
-              cardHeight="88px"
+              amount='10'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faCheckToSlot}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Deployed"
+              title='Deployed'
               showAmount={true}
-              amount="12"
-              cardHeight="88px"
+              amount='12'
+              cardHeight='88px'
             />
           </Grid>
         </Grid>
@@ -1230,9 +973,9 @@ const Page = () => {
             width: '100%',
           }}
         > */}
-        <div
-          style={{
-            height: tabletSize ? 'calc(100dvh - 352px)' : 'calc(100dvh - 236px)',
+        <Stack
+          sx={{
+            height: { md: '100%', lg: 'calc(100dvh - 236px)' },
             width: '100%',
           }}
         >
@@ -1318,26 +1061,23 @@ const Page = () => {
               },
               columnsPanel: {
                 sx: {
-                  '& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child':
-                    {
-                      display: 'none',
-                    },
+                  '& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child': {
+                    display: 'none',
+                  },
                 },
               },
             }}
             onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);
               }
             }}
           />
-        </div>
+        </Stack>
       </Card>
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -1376,7 +1116,7 @@ const Page = () => {
               onClick={() => {
                 setCancelDialogOpen(true);
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -1386,16 +1126,9 @@ const Page = () => {
                 // createDrawerClose();
                 setSuccessDialogOpen(true);
               }}
-              disabled={
-                !(
-                  selectedLocationRows.length > 0 &&
-                  selectedLocationRows[0] !== '' &&
-                  selectedBOM.length > 0 &&
-                  selectedBOM[0] !== ''
-                )
-              }
-              color="primary"
-              variant="contained"
+              disabled={!(selectedLocationRows.length > 0 && selectedLocationRows[0] !== '' && selectedBOM.length > 0 && selectedBOM[0] !== '')}
+              color='primary'
+              variant='contained'
             >
               Create
             </Button>
@@ -1405,7 +1138,7 @@ const Page = () => {
           <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack>
               <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
+                className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
                   minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
@@ -1417,18 +1150,16 @@ const Page = () => {
                 <TableBody>
                   <TableRow>
                     <TableCell>
-                      BOM <sup className="required-asterisk">*</sup>
+                      BOM <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <Autocomplete
-                        id="BOM"
-                        className="no-label-autocomplete-field"
+                        id='BOM'
+                        className='no-label-autocomplete-field'
                         fullWidth
-                        options={BOM.map((type) => type.name).concat(selectedBOM)}
+                        options={BOM.map(type => type.name).concat(selectedBOM)}
                         onChange={handleBOMChange}
-                        value={
-                          selectedBOM.length > 0 && selectedBOM[0] !== '' ? selectedBOM[0] : null
-                        }
+                        value={selectedBOM.length > 0 && selectedBOM[0] !== '' ? selectedBOM[0] : null}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -1440,14 +1171,7 @@ const Page = () => {
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="BOM"
-                            required
-                          />
-                        )}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='BOM' required />}
                       />
                     </TableCell>
                   </TableRow>
@@ -1455,16 +1179,12 @@ const Page = () => {
                     <TableCell>Project</TableCell>
                     <TableCell>
                       <Autocomplete
-                        id="Project"
-                        className="no-label-autocomplete-field"
+                        id='Project'
+                        className='no-label-autocomplete-field'
                         fullWidth
-                        options={Project.map((type) => type.name).concat(selectedProject)}
+                        options={Project.map(type => type.name).concat(selectedProject)}
                         onChange={handleProjectChange}
-                        value={
-                          selectedProject.length > 0 && selectedProject[0] !== ''
-                            ? selectedProject[0]
-                            : null
-                        }
+                        value={selectedProject.length > 0 && selectedProject[0] !== '' ? selectedProject[0] : null}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -1476,27 +1196,20 @@ const Page = () => {
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Project"
-                            required
-                          />
-                        )}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Project' required />}
                       />
                     </TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell>
                       {' '}
-                      Location(s) <sup className="required-asterisk">*</sup>
+                      Location(s) <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       {!selectedLocations ? (
                         <Button
-                          variant="outlined"
-                          color="primary"
+                          variant='outlined'
+                          color='primary'
                           onClick={() => {
                             setMultipleLocationDrawer(true);
                           }}
@@ -1507,37 +1220,27 @@ const Page = () => {
                           Select Location(s)
                         </Button>
                       ) : (
-                        <Stack
-                          flexDirection="row"
-                          gap={2}
-                          justifyContent="space-between"
-                          alignItems="center"
-                        >
-                          <Stack
-                            flexDirection="row"
-                            gap={1}
-                          >
+                        <Stack flexDirection='row' gap={2} justifyContent='space-between' alignItems='center'>
+                          <Stack flexDirection='row' gap={1}>
                             {selectedLocationRows.length > 0 &&
-                              selectedLocationRows
-                                .slice(0, 3)
-                                .map((locationId: string, index: number) => (
-                                  <Chip
-                                    sx={{
-                                      backgroundColor: 'primary.light',
-                                      color: 'primary.main',
-                                      height: '28px',
-                                    }}
-                                    onClick={() => {
-                                      setMultipleLocationDrawer(true);
-                                      handleShowSelected();
-                                    }}
-                                    key={index}
-                                    label={locationId}
-                                  />
-                                ))}
+                              selectedLocationRows.slice(0, 3).map((locationId: string, index: number) => (
+                                <Chip
+                                  sx={{
+                                    backgroundColor: 'primary.light',
+                                    color: 'primary.main',
+                                    height: '28px',
+                                  }}
+                                  onClick={() => {
+                                    setMultipleLocationDrawer(true);
+                                    handleShowSelected();
+                                  }}
+                                  key={index}
+                                  label={locationId}
+                                />
+                              ))}
                             {selectedLocationRows.length > 3 && (
                               <Chip
-                                color="primary"
+                                color='primary'
                                 sx={{
                                   height: '28px',
                                 }}
@@ -1551,8 +1254,8 @@ const Page = () => {
                           </Stack>
                           <Stack>
                             <Button
-                              variant="text"
-                              color="primary"
+                              variant='text'
+                              color='primary'
                               onClick={() => {
                                 clearSelectionClose();
                                 setSelectedLocations(false);
@@ -1586,7 +1289,7 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Asset(s)'}
         content={'Are you sure you want to delete the selected asset(s)?'}
         button1Text={'No'}
@@ -1603,7 +1306,7 @@ const Page = () => {
         isOpen={isDeactivateDialogOpen}
         onClose={handleDialogClose}
         icon={faDoNotEnter}
-        iconBackgroundColor="#F79009"
+        iconBackgroundColor='#F79009'
         title={'Deactivate Asset(s)'}
         content={'Are you sure you want to deactivate the selected asset(s)?'}
         button1Text={'No'}
@@ -1620,11 +1323,9 @@ const Page = () => {
         isOpen={isCancelDialogOpen}
         onClose={handleCancelDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="warning.main"
+        iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={
-          'Are you sure you want to discard this asset creation. All entered information will be lost.'
-        }
+        content={'Are you sure you want to discard this asset creation. All entered information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -1651,17 +1352,17 @@ const Page = () => {
               onClick={() => {
                 handleMultipleLocationDrawerClose();
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
             </Button>
             <Button
               onClick={() => {
-                handleMultipleLocationDrawerClose(), checkLocationData();
+                (handleMultipleLocationDrawerClose(), checkLocationData());
                 //showSnackbar('success', 'Details configured successfully');
               }}
-              variant="contained"
+              variant='contained'
             >
               Continue
             </Button>
@@ -1671,34 +1372,28 @@ const Page = () => {
           <>
             {clearSelectionWarning && (
               <Stack
-                direction="row"
+                direction='row'
                 gap={2}
-                justifyContent="space-between"
-                alignItems="center"
+                justifyContent='space-between'
+                alignItems='center'
                 padding={2}
                 margin={2}
                 mb={0}
                 sx={{ backgroundColor: 'error.light', borderRadius: 1.5 }}
               >
                 <Stack>
-                  <Typography
-                    variant="body1"
-                    color="text.primary"
-                  >
+                  <Typography variant='body1' color='text.primary'>
                     Are you sure you want to clear the selection?
                   </Typography>
                 </Stack>
-                <Stack
-                  direction="row"
-                  gap={2}
-                >
+                <Stack direction='row' gap={2}>
                   <Button
                     onClick={() => {
                       setClearSelectionWarning(false);
                     }}
-                    variant="text"
+                    variant='text'
                     sx={{ color: 'inherit' }}
-                    size="small"
+                    size='small'
                   >
                     No
                   </Button>
@@ -1711,9 +1406,9 @@ const Page = () => {
                       }
                       clearSelectionClose();
                     }}
-                    variant="contained"
-                    color="error"
-                    size="small"
+                    variant='contained'
+                    color='error'
+                    size='small'
                   >
                     Clear
                   </Button>
@@ -1728,11 +1423,7 @@ const Page = () => {
               <StyledDataGrid
                 filterModel={filterModel}
                 onFilterModelChange={(model: any) => setFilterModel(model)}
-                rows={
-                  showAllRows
-                    ? locationRowsAssign
-                    : locationRowsAssign.filter((row) => selectedRows.includes(row.id))
-                }
+                rows={showAllRows ? locationRowsAssign : locationRowsAssign.filter(row => selectedRows.includes(row.id))}
                 sx={dataGridStylesListView}
                 columns={assignLocationColumns}
                 density={density}
@@ -1783,16 +1474,13 @@ const Page = () => {
                     onAllRowSelection: allRowDrawerSelection,
                     allRowSelectionText: (
                       <>
-                        All <strong>{selectedRows?.length}</strong> locations on this page are
-                        selected.
+                        All <strong>{selectedRows?.length}</strong> locations on this page are selected.
                       </>
                     ),
                     allRowSelectionButtonText: allRowSelectionButtonText,
                     allRowSelectionButtonVariant: 'text',
                     allRowSelectionButtonClick: () => {
-                      clearAllRowSelection
-                        ? clearAllRowSelectionButton()
-                        : allRowSelectionButtonClick();
+                      clearAllRowSelection ? clearAllRowSelectionButton() : allRowSelectionButtonClick();
                     },
                     showTrashButton: false,
                     showEllipsisMenuButton: false,
@@ -1837,21 +1525,16 @@ const Page = () => {
                     setCheckboxSelectionVisibleOnly(true);
                   }
                   {
-                    newRowSelectionModel.length > 0
-                      ? setRowDrawerSelectionModel(true)
-                      : setRowDrawerSelectionModel(false);
+                    newRowSelectionModel.length > 0 ? setRowDrawerSelectionModel(true) : setRowDrawerSelectionModel(false);
                     setMainGridSelectedRows(newRowSelectionModel);
                   }
-                  checkboxSelectionVisibleOnly &&
-                  newRowSelectionModel.length >= paginationModel.pageSize
+                  checkboxSelectionVisibleOnly && newRowSelectionModel.length >= paginationModel.pageSize
                     ? setAllRowDrawerSelection(true)
                     : setAllRowDrawerSelection(false);
 
                   setSelectedRows(newRowSelectionModel);
                   // Map the selected row IDs to their corresponding locationId
-                  const selectedLocationsIds = locationData
-                    .filter((row) => newRowSelectionModel.includes(row.id))
-                    .map((row) => row.locationId);
+                  const selectedLocationsIds = locationData.filter(row => newRowSelectionModel.includes(row.id)).map(row => row.locationId);
 
                   // Update the selected location IDs
                   setSelectedLocationRows(selectedLocationsIds);

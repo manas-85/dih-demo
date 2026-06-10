@@ -2,24 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import {
-  Box,
-  Button,
-  Menu,
-  MenuItem,
-  Typography,
-  Stack,
-  Chip,
-  Divider,
-} from '@mui/material';
+import { Box, Button, Menu, MenuItem, Typography, Stack, Chip, Divider } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faDatabase,
-  faBrain,
-  faHardHat,
-  faBox,
-  faChevronUp,
-} from '@fortawesome/pro-light-svg-icons';
+import { faDatabase, faBrain, faHardHat, faBox, faChevronUp } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 
 interface Module {
@@ -84,14 +69,17 @@ export const AIModuleSwitcher = () => {
   };
 
   // Group modules by category
-  const groupedModules = modules.reduce((acc, module) => {
-    const category = module.category || 'MAIN MODULES';
-    if (!acc[category]) {
-      acc[category] = [];
-    }
-    acc[category].push(module);
-    return acc;
-  }, {} as Record<string, Module[]>);
+  const groupedModules = modules.reduce(
+    (acc, module) => {
+      const category = module.category || 'MAIN MODULES';
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push(module);
+      return acc;
+    },
+    {} as Record<string, Module[]>
+  );
 
   return (
     <Box>
@@ -114,11 +102,8 @@ export const AIModuleSwitcher = () => {
           },
         }}
       >
-        <FontAwesomeIcon 
-          icon={currentModule.icon} 
-          style={{ fontSize: '16px', color: '#666' }} 
-        />
-        <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.primary' }}>
+        <FontAwesomeIcon icon={currentModule.icon} style={{ fontSize: '16px', color: '#666' }} />
+        <Typography variant='body2' sx={{ fontWeight: 500, color: 'text.primary' }}>
           {currentModule.title}
         </Typography>
         <Box
@@ -132,10 +117,7 @@ export const AIModuleSwitcher = () => {
             backgroundColor: 'grey.200',
           }}
         >
-          <FontAwesomeIcon 
-            icon={faChevronUp} 
-            style={{ fontSize: '10px', color: '#666' }} 
-          />
+          <FontAwesomeIcon icon={faChevronUp} style={{ fontSize: '10px', color: '#666' }} />
         </Box>
       </Button>
 
@@ -159,11 +141,11 @@ export const AIModuleSwitcher = () => {
         {Object.entries(groupedModules).map(([category, categoryModules], categoryIndex) => (
           <Box key={category}>
             {categoryIndex > 0 && <Divider sx={{ my: 1 }} />}
-            
+
             {category !== 'MAIN MODULES' && (
               <Box sx={{ px: 2, py: 1 }}>
                 <Typography
-                  variant="caption"
+                  variant='caption'
                   sx={{
                     color: 'text.secondary',
                     fontWeight: 600,
@@ -176,7 +158,7 @@ export const AIModuleSwitcher = () => {
               </Box>
             )}
 
-            {categoryModules.map((module) => (
+            {categoryModules.map(module => (
               <MenuItem
                 key={module.id}
                 onClick={() => handleModuleSelect(module)}
@@ -195,17 +177,14 @@ export const AIModuleSwitcher = () => {
                   },
                 }}
               >
-                <FontAwesomeIcon 
-                  icon={module.icon} 
-                  style={{ fontSize: '16px', color: '#666' }} 
-                />
-                <Typography variant="body2" sx={{ flexGrow: 1 }}>
+                <FontAwesomeIcon icon={module.icon} style={{ fontSize: '16px', color: '#666' }} />
+                <Typography variant='body2' sx={{ flexGrow: 1 }}>
                   {module.title}
                 </Typography>
                 {module.isPro && (
                   <Chip
-                    label="Pro+"
-                    size="small"
+                    label='Pro+'
+                    size='small'
                     sx={{
                       backgroundColor: '#820263',
                       color: 'white',
