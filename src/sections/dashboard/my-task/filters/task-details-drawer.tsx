@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { backdropClasses } from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer, { drawerClasses } from '@mui/material/Drawer';
@@ -260,13 +260,13 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
         sx: {
           [`& .${backdropClasses.root}`]: {
             background: 'rgba(17, 25, 39, 0.4)',
-            maxHeight: 'calc(100vh - 100px)',
+            maxHeight: 'calc(100dvh - 100px)',
             maxWidth: openDrawer ? 'calc(100vw - 300px)' : 'calc(100vw - 64px)',
             top: '112px',
             left: openDrawer ? '280px' : '64px',
           },
           '&.MuiDrawer-root': {
-            maxHeight: 'calc(100vh - 100px)',
+            maxHeight: 'calc(100dvh - 100px)',
             maxWidth: openDrawer ? 'calc(100vw - 300px)' : 'calc(100vw - 64px)',
             top: '112px',
             left: openDrawer ? '280px' : '64px',
@@ -280,7 +280,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
           maxWidth: '100%',
           width: 770,
           marginTop: 14,
-          maxHeight: `calc(100vh - ${14 * 8}px)`,
+          maxHeight: `calc(100dvh - ${14 * 8}px)`,
           borderTopLeftRadius: 0,
           borderBottomLeftRadius: 0,
         },
@@ -361,8 +361,8 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
             value={value}
             index={0}
           >
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 310px)' }}>
-              <Table sx={{ minWidth: 700 }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 310px)' }}>
+              <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
                 <TableBody>
                   <TableRow>
                     <TableCell>Assignee</TableCell>
@@ -539,7 +539,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                 Vendors
               </Typography>
 
-              <Table sx={{ minWidth: 700 }}>
+              <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
                 <TableBody>
                   <TableRow>
                     <TableCell>TMA Vendor</TableCell>
@@ -569,7 +569,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
             value={value}
             index={1}
           >
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 310px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 310px)' }}>
               <DocumentList
                 count={itemsStore.itemsCount}
                 items={itemsStore.items}
@@ -588,7 +588,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
             value={value}
             index={2}
           >
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 310px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 310px)' }}>
               <Typography
                 variant="subtitle2"
                 sx={{
@@ -846,7 +846,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
               >
                 11/20/2023
               </Typography>
-              <Table sx={{ minWidth: 700 }}>
+              <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
                 <TableBody>
                   <TableRow>
                     <TableCell width="80%">Status change to Approved</TableCell>
@@ -965,7 +965,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
               >
                 11/19/2023
               </Typography>
-              <Table sx={{ minWidth: 700 }}>
+              <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
                 <TableBody>
                   <TableRow>
                     <TableCell width="80%">Status change to Approved</TableCell>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -401,7 +401,7 @@ export function TelecomRolloutMockup() {
     // Fixed grid height so the page doesn't grow with row count.
     // The calc is tuned for this mock page anatomy (title + widgets + card chrome).
     return {
-      height: 'calc(100vh - 420px)',
+      height: 'calc(100dvh - 420px)',
       minHeight: 520,
       maxHeight: 760,
       '& .MuiDataGrid-virtualScroller': {

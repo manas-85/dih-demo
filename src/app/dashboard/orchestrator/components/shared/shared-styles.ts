@@ -1,22 +1,26 @@
 import { alpha, type Theme } from '@mui/material';
 import type { SxProps } from '@mui/system';
+import { fluid } from '@/lib/utils/fluid';
 
 export const cardWrapperSx = (theme: Theme): SxProps<Theme> => ({
   mt: 1.5,
-  borderRadius: 2.5,
+  borderRadius: { xs: 2, sm: 2.5 },
   border: `1px solid ${alpha(theme.palette.divider, 0.8)}`,
   overflow: 'hidden',
   background: theme.palette.background.paper,
+  maxWidth: '100%',
 });
 
 export const tableHeaderCellSx = (theme: Theme): SxProps<Theme> => ({
   fontWeight: 700,
-  fontSize: 14,
+  fontSize: fluid.font(12, 14),
   color: theme.palette.text.secondary,
   textTransform: 'uppercase',
   letterSpacing: 0.5,
   borderBottom: `2px solid ${theme.palette.divider}`,
   whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
   py: 1,
 });
 

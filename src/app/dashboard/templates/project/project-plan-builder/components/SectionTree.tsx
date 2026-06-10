@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import GenericAccordion from '../../project-details/template-details/GenericAccordion';
@@ -54,7 +54,7 @@ function SectionTreeComponent({
 }: SectionTreeProps) {
   if (isEditMode) {
     return (
-      <Scrollbar sx={{ maxHeight: 'calc(100vh - 224px)', overflowX: 'hidden' }}>
+      <Scrollbar sx={{ maxHeight: 'calc(100dvh - 224px)', overflowX: 'hidden' }}>
         <GenericAccordion
           data={data}
           viewRightPanel
@@ -82,7 +82,7 @@ function SectionTreeComponent({
 
   if (isViewModeOnly) {
     return (
-      <Scrollbar sx={{ maxHeight: 'calc(100vh - 224px)', overflowX: 'hidden' }}>
+      <Scrollbar sx={{ maxHeight: 'calc(100dvh - 224px)', overflowX: 'hidden' }}>
         <GenericAccordion
           data={accordionData}
           setData={setData}

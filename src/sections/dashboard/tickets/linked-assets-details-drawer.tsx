@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { backdropClasses } from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer, { drawerClasses } from '@mui/material/Drawer';
@@ -647,17 +647,17 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
               value={value}
               index={0}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 196px)', overflowX: 'hidden' }}>
                 <Table
                   className="editable-tasks-drawer noRowBorders"
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body': {
                       paddingTop: '11px',
                       paddingBottom: '11px',
                     },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: '100%', sm: '226px' },
                       color: 'text.secondary',
                     },
                     '& .MuiTableRow-root': {
@@ -771,7 +771,7 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                     </Stack>
                   </Grid>
                 </Grid>
-                <div style={{ height: 'calc(100vh - 210px)', margin: '0 -16px' }}>
+                <div style={{ height: 'calc(100dvh - 210px)', margin: '0 -16px' }}>
                   <StyledDataGrid
                     rows={filteredData}
                     columns={docColumns}
@@ -873,7 +873,7 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
               value={value}
               index={2}
             >
-              <div style={{ height: 'calc(100vh - 170px)', margin: '0 -16px' }}>
+              <div style={{ height: 'calc(100dvh - 170px)', margin: '0 -16px' }}>
                 <StyledDataGrid
                   rows={LinkedAssetsRowsData}
                   columns={columns}
@@ -946,8 +946,8 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
           margin: 'auto',
           '& .MuiPaper-root': {
             minHeight: '380px',
-            maxHeight: 'calc(100vh - 100px)',
-            minWidth: '600px',
+            maxHeight: 'calc(100dvh - 100px)',
+            minWidth: { xs: '90vw', sm: '600px' },
             maxWidth: 'fit-content',
             borderRadius: '20px',
           },
@@ -1011,7 +1011,7 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                 justifyContent: 'center',
               }}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 282px)' }}>
                 <ContentImage
                   src="/assets/doc-view.jpg"
                   alt="document view"

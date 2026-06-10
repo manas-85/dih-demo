@@ -25,13 +25,19 @@ import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ExecutionMode } from '../../types/orchestrator';
 import { ATTACH_LIMIT_MESSAGE, getFileTypeMeta, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { FileIcon } from '@/components/file-icon';
+import { MODE_LABEL_VISIBILITY_MS } from '../../constants';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 
-/** MIME types the orchestrator accepts in Phase 1. */
+/** MIME types the orchestrator document-QA feature accepts. */
 export const ORCHESTRATOR_ACCEPT = {
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/pdf': ['.pdf'],
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
   'text/csv': ['.csv'],
+  'text/plain': ['.txt'],
+  'text/markdown': ['.md'],
 };
 
 export interface PromptInputHandle {
@@ -117,7 +123,9 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
               : theme.palette.text.secondary,
           }}
         >
-          {meta.label}
+          {isError
+            ? (attachment.errorMessage ?? 'Upload failed')
+            : (attachment.result?.summary ?? meta.label)}
         </Typography>
       </Box>
       {onRemove && (
@@ -160,6 +168,14 @@ const AttachmentChip: React.FC<AttachmentChipProps> = ({ attachment, onRemove, t
     );
   }
 
+  if (attachment.result?.truncated) {
+    return (
+      <Tooltip title="Large document — only part was included. Consider uploading a narrower section.">
+        {card}
+      </Tooltip>
+    );
+  }
+
   return card;
 };
 
@@ -169,6 +185,8 @@ interface PromptInputProps {
   isStreaming: boolean;
   /** True while waiting for the backend cancel handshake to complete. */
   isCancelling?: boolean;
+  /** True when the plan is paused (Stop pressed mid-batch). */
+  isPlanPaused?: boolean;
   disabled?: boolean;
   theme: Theme;
   /** Current execution mode — hides the toggle if omitted. */
@@ -196,6 +214,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
   onStop,
   isStreaming,
   isCancelling,
+  isPlanPaused,
   disabled,
   theme,
   executionMode,
@@ -288,7 +307,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
     onExecutionModeChange(executionMode === 'orchestrate' ? 'copilot' : 'orchestrate');
     setShowModeLabel(true);
     if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
-    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), 3000);
+    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), MODE_LABEL_VISIBILITY_MS);
   }, [executionMode, executionModeLocked, onExecutionModeChange]);
 
   const submitBlockedByUploads = (pendingUploadCount ?? 0) > 0;
@@ -390,11 +409,11 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
     <Box
       sx={{
         position: 'relative',
-        p: 1.5,
-        pb: expanded ? '60px' : 1.5,
+        p: fluid.space(8, 12),
+        pb: expanded ? '60px' : fluid.space(8, 12),
         minHeight: expanded ? 140 : 0,
-        borderRadius: 3,
-        maxWidth: '85%',
+        borderRadius: fluid.size(20, 24),
+        maxWidth: chat.chatInputMax,
         mx: 'auto',
         border: `1px solid ${idleBorder}`,
         background: theme.palette.background.paper,
@@ -410,7 +429,6 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
       <input
         ref={fileInputRef}
         type="file"
-        multiple
         accept={acceptAttribute}
         onChange={handleFileInputChange}
         style={{ display: 'none' }}
@@ -438,8 +456,8 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
       )}
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        {/* {onAttachFiles && !expanded && (
-          <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+        {onAttachFiles && !expanded && (
+          <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
             <span>
               <IconButton
                 onClick={handlePaperclipClick}
@@ -463,7 +481,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
               </IconButton>
             </span>
           </Tooltip>
-        )} */}
+        )}
 
         <InputBase
           autoFocus
@@ -471,7 +489,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={isStreaming ? 'Queue another workflow' : 'Describe your workflow'}
+          placeholder={isStreaming ? 'Queue another workflow' : isPlanPaused ? 'Plan paused — use Resume or Drop above' : 'Describe your workflow'}
           multiline
           maxRows={10}
           disabled={disabled}
@@ -665,7 +683,7 @@ const PromptInput = React.forwardRef<PromptInputHandle, PromptInputProps>(({
           }}
         >
           {onAttachFiles ? (
-            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
               <span>
                 <IconButton
                   onClick={handlePaperclipClick}

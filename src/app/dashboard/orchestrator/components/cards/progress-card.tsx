@@ -13,7 +13,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/pro-regular-svg-icons';
 import { faSpinner } from '@fortawesome/pro-regular-svg-icons';
 import type { ExecutionMode, ProgressEventData } from '../../types/orchestrator';
+import { fluid } from '@/lib/utils/fluid';
 
+/** Props for the step-progress card showing the current execution pipeline. */
 interface ProgressCardProps {
   progress: ProgressEventData;
   theme: Theme;
@@ -60,7 +62,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme, executionM
             color: theme.palette.text.primary,
             letterSpacing: 0.8,
             textTransform: 'uppercase',
-            fontSize: 14,
+            fontSize: fluid.font(13, 14),
           }}
         >
           {title}
@@ -106,7 +108,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme, executionM
             display: 'block',
             textAlign: 'right',
             mt: 0.5,
-            fontSize: 14,
+            fontSize: fluid.font(13, 14),
                         color: theme.palette.text.secondary,
           }}
         >
@@ -182,7 +184,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme, executionM
                 <Typography
                   component="span"
                   sx={{
-                    fontSize: 14,
+                    fontSize: fluid.font(13, 14),
                     fontWeight: 600,
                     color: isDone || isActive
                       ? theme.palette.text.primary
@@ -195,7 +197,7 @@ const ProgressCard: React.FC<ProgressCardProps> = ({ progress, theme, executionM
                   <Typography
                     component="span"
                     sx={{
-                      fontSize: 14,
+                      fontSize: fluid.font(13, 14),
                                             color: theme.palette.text.secondary,
                       ml: 1,
                     }}

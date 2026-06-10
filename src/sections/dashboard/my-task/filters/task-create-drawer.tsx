@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { backdropClasses } from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
@@ -55,13 +55,13 @@ export const TaskCreateDrawer: FC<TaskCreateDrawerProps> = (props) => {
         sx: {
           [`& .${backdropClasses.root}`]: {
             background: 'rgba(17, 25, 39, 0.4)',
-            maxHeight: 'calc(100vh - 100px)',
+            maxHeight: 'calc(100dvh - 100px)',
             maxWidth: openDrawer ? 'calc(100vw - 300px)' : 'calc(100vw - 64px)',
             top: '112px',
             left: openDrawer ? '280px': '64px',
           },
           '&.MuiDrawer-root': {
-            maxHeight: 'calc(100vh - 100px)',
+            maxHeight: 'calc(100dvh - 100px)',
             maxWidth: openDrawer ? 'calc(100vw - 300px)' : 'calc(100vw - 64px)',
             top: '112px',
             left: openDrawer ? '280px': '64px',
@@ -75,7 +75,7 @@ export const TaskCreateDrawer: FC<TaskCreateDrawerProps> = (props) => {
           maxWidth: '100%',
           width: 770,
           marginTop: 14,
-          maxHeight: `calc(100vh - ${14 * 8}px)`,
+          maxHeight: `calc(100dvh - ${14 * 8}px)`,
           borderTopLeftRadius: 0,
           borderBottomLeftRadius: 0,
         },

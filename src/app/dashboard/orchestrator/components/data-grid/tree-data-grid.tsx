@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useCallback, useRef } from 'react';
-import { Box, alpha, useTheme } from '@mui/material';
+import { Box, alpha, useTheme, type SxProps, type Theme } from '@mui/material';
 import {
   DataGridPremium,
   useGridApiContext,
@@ -13,7 +13,7 @@ import {
   type GridValidRowModel,
 } from '@mui/x-data-grid-premium';
 import { useGridRootProps } from '@mui/x-data-grid-pro/hooks/utils/useGridRootProps';
-import { useChatAction } from '../shared/chat-action-context';
+import { useChatAction } from '../chat/chat-action-context';
 import { SearchToolbar, estimateColumnWidth } from './grid-shared';
 
 /**
@@ -125,8 +125,11 @@ function buildParentPathSet(
  * Replaces the default MUI grouping cell to show: native expand/collapse caret,
  * uppercase group label, and a hover-only descendant count ("TITLE — count").
  * Uses `useGridRootProps` to access MUI's slot icons so the caret stays native.
+ *
+ * Wrapped in `React.memo` so the cell only re-renders when its own props change,
+ * avoiding unnecessary re-renders when unrelated parent state updates.
  */
-function GroupingCell(params: GridRenderCellParams) {
+const GroupingCell = React.memo(function GroupingCell(params: GridRenderCellParams) {
   const { id, field, rowNode } = params;
   const apiRef = useGridApiContext();
   const rootProps = useGridRootProps();
@@ -182,7 +185,44 @@ function GroupingCell(params: GridRenderCellParams) {
       )}
     </Box>
   );
+});
+
+// ---------------------------------------------------------------------------
+// Clickable cell — extracted to module scope so the renderCell reference is
+// stable across useMemo recomputations. Receives the click handler and text
+// colour via props instead of closing over component state.
+// ---------------------------------------------------------------------------
+
+interface ClickableCellProps {
+  value: string;
+  textColor: string;
+  onSetInputValue: (v: string) => void;
 }
+
+const clickableCellSx: SxProps<Theme> = {
+  cursor: 'pointer',
+  '&:hover': { textDecoration: 'underline' },
+};
+
+const ClickableCell = React.memo(function ClickableCell({
+  value,
+  textColor,
+  onSetInputValue,
+}: ClickableCellProps) {
+  if (!value || value === '—') return <>{value}</>;
+  return (
+    <Box
+      component="span"
+      onClick={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        onSetInputValue(value);
+      }}
+      sx={{ ...clickableCellSx, color: textColor }}
+    >
+      {value}
+    </Box>
+  );
+});
 
 // ---------------------------------------------------------------------------
 // Ref-stabilise an array: return the previous reference when the content
@@ -275,6 +315,8 @@ const TreeDataGrid: React.FC<TreeDataGridProps> = ({
     [rows, uniqueHierarchies],
   );
 
+  const textColor = theme.palette.text.primary;
+
   const gridColumns = useMemo<GridColDef[]>(
     () =>
       columns.map((col) => {
@@ -288,30 +330,19 @@ const TreeDataGrid: React.FC<TreeDataGridProps> = ({
           sortable: true,
         };
         if (onSetInputValue) {
-          gridCol.renderCell = (params: GridRenderCellParams) => {
-            const val = String(params.value ?? '');
-            if (!val || val === '—') return val;
-            return (
-              <Box
-                component="span"
-                onClick={(e: React.MouseEvent) => {
-                  e.stopPropagation();
-                  onSetInputValue(val);
-                }}
-                sx={{
-                  color: theme.palette.text.primary,
-                  cursor: 'pointer',
-                  '&:hover': { textDecoration: 'underline' },
-                }}
-              >
-                {val}
-              </Box>
-            );
-          };
+          const setInput = onSetInputValue;
+          const color = textColor;
+          gridCol.renderCell = (params: GridRenderCellParams) => (
+            <ClickableCell
+              value={String(params.value ?? '')}
+              textColor={color}
+              onSetInputValue={setInput}
+            />
+          );
         }
         return gridCol;
       }),
-    [columns, rows, onSetInputValue, theme.palette.text.primary],
+    [columns, rows, onSetInputValue, textColor],
   );
 
   const groupingColDef = useMemo<GridGroupingColDefOverride>(

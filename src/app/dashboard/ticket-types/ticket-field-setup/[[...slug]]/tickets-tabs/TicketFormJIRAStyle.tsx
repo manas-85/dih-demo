@@ -61,7 +61,8 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { uuidv7 } from 'uuidv7';  
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
+import { uuidv7 } from 'uuidv7';
 
 interface Section {
   id: number;
@@ -1765,9 +1766,9 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
   return (
     <>
-      <Grid container spacing={2} mt={1}>
-        <Grid xs={8} md={8} lg={8} xl={8}>
-          <Card>
+      <Grid container spacing={2} mt={1} sx={{ alignItems: 'stretch' }}>
+        <Grid xs={12} md={8} sx={{ display: 'flex' }}>
+          <Card sx={{ flex: 1 }}>
             <CardContent sx={{ padding: '24px !important' }}>
               <Stack>
                 <Stack direction='row' alignItems='center' justifyContent='space-between'>
@@ -1794,7 +1795,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 290px)',
+                    height: { xs: '400px', md: 'calc(100dvh - 340px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -1938,8 +1939,8 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           </Card>
         </Grid>
 
-        <Grid xs={4} md={4} lg={4} xl={4}>
-          <Card>
+        <Grid xs={12} md={4} sx={{ display: 'flex' }}>
+          <Card sx={{ flex: 1 }}>
             <CardContent sx={{ padding: '24px !important' }}>
               <Stack>
                 <Stack direction='row' alignItems='center' justifyContent='space-between'>
@@ -1996,7 +1997,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 346px)',
+                    height: { xs: '300px', md: 'calc(100dvh - 426px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -2042,7 +2043,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            height: 'calc(100vh - 378px)',
+                            height: { xs: '200px', md: 'calc(100dvh - 458px)' },
                             py: 4,
                             px: 2,
                             textAlign: 'center',
@@ -2202,7 +2203,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             margin: '0 auto',
           }}
         >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+          <ConfigFooterBar>
             <Button
               variant='text'
               color='inherit'
@@ -2212,10 +2213,15 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             >
               Cancel
             </Button>
-            <Button variant='contained' color='primary' onClick={handleSave} disabled={loading || !hasUnsavedChanges}>
+            <Button
+              variant='contained'
+              color='primary'
+              onClick={handleSave}
+              disabled={loading || !hasUnsavedChanges}
+            >
               Save
             </Button>
-          </Stack>
+          </ConfigFooterBar>
         </Grid>
       </Grid>
 
@@ -2236,7 +2242,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -2492,7 +2498,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

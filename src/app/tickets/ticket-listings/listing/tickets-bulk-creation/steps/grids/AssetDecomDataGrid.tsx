@@ -895,7 +895,7 @@ export const AssetDecomDataGrid: FC<AssetDecomDataGridProps> = ({
           )}
           <div
             style={{
-              height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
+              height: clearSelectionWarning ? 'calc(100dvh - 181px)' : 'calc(100dvh - 96px)',
             }}
           >
             <StyledDataGrid
@@ -1043,7 +1043,7 @@ export const AssetDecomDataGrid: FC<AssetDecomDataGridProps> = ({
 
   return (
     <Stack sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ maxHeight: 'calc(100vh - 142px)', flex: 1, overflow: 'auto' }}>
+      <div style={{ maxHeight: 'calc(100dvh - 142px)', flex: 1, overflow: 'auto' }}>
         <StyledDataGrid
           className='editableDrawerTables'
           rows={rowsAssetDecom}

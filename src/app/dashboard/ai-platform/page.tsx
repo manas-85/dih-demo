@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Box, Typography, Paper, IconButton, Tooltip } from '@mui/material';
 import { useEffect, useState } from 'react';
@@ -62,7 +62,7 @@ const Page = () => {
       component='main'
       sx={{
         flexGrow: 1,
-        height: 'calc(100vh - 100px)',
+        height: 'calc(100dvh - 100px)',
         display: 'flex',
         flexDirection: 'column',
         position: 'relative',

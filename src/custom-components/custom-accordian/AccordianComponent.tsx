@@ -158,7 +158,7 @@ const AccordianComponent: React.FC<AccordianComponentProps> = ({
                 }
               />
             </Stack>
-            {content && <Scrollbar sx={{ maxHeight: 'calc(100vh - 400px)' }}>{content}</Scrollbar>}
+            {content && <Scrollbar sx={{ maxHeight: 'calc(100dvh - 400px)' }}>{content}</Scrollbar>}
           </Stack>
         </AccordionDetails>
       </Accordion>

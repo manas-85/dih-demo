@@ -42,6 +42,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import { TicketStatus, StatusCategoryWithStatuses, BulkUpdateStatusesRequest, StatusChange } from '@/types/ticket-types';
@@ -541,7 +542,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
       {({ values, setFieldValue, isSubmitting, dirty, isValid }) => (
         <Form>
           <>
-            <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+            <Scrollbar sx={{ height: 'calc(100dvh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
               <Grid container spacing={2} rowSpacing={2}>
                 <Grid
                   xl={10}
@@ -962,7 +963,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                   margin: '0 auto',
                 }}
               >
-                <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+                <ConfigFooterBar>
                   <Button
                     variant='text'
                     color='inherit'
@@ -975,7 +976,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                   <Button variant='contained' color='primary' type='submit' disabled={isSubmitting || !dirty}>
                     {isSubmitting ? 'Saving...' : 'Save'}
                   </Button>
-                </Stack>
+                </ConfigFooterBar>
               </Grid>
             </Grid>
 
@@ -995,7 +996,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                 <Stack gap={2}>
                   <Scrollbar
                     sx={{
-                      height: 'calc(100vh - 206px)',
+                      height: 'calc(100dvh - 206px)',
                       overflowX: 'hidden',
                     }}
                     autoHide={true}

@@ -96,7 +96,7 @@ export const GroupedList5: FC = () => (
         title="Profitable Products"
       />
       <Scrollbar>
-        <Table sx={{ minWidth: 700 }}>
+        <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
           <TableBody>
             {products.map((product) => {
               const sales = numeral(product.sales).format('0,0');

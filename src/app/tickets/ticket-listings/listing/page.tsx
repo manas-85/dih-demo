@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Avatar,
@@ -3038,7 +3038,7 @@ const Page = () => {
       <Card>
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+            height: tabletSize ? 'calc(100dvh - 348px)' : 'calc(100dvh - 232px)',
             width: '100%',
           }}
         >
@@ -3387,14 +3387,14 @@ const Page = () => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                   },
                 }}
@@ -3634,7 +3634,7 @@ const Page = () => {
         }
         content={
           <>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 90px)' }}>
               <BulkCreationDrawer
                 currentStep={activeStep}
                 setUploadDone={setUploadDone}

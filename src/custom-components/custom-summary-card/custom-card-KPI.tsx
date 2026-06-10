@@ -215,7 +215,7 @@ const CustomCard: React.FC<CustomCardProps> = ({
                 <Box sx={{ mt: 2.5 }}></Box>
               )}
               {tabsContent[selectedTab]?.gridData ? (
-                <Box sx={{ height: 'calc(100vh - 400px)' }}>
+                <Box sx={{ height: 'calc(100dvh - 400px)' }}>
                   <StyledDataGrid
                     rows={tabsContent[selectedTab]?.gridData?.rows || []}
                     columns={tabsContent[selectedTab]?.gridData?.columns || []}

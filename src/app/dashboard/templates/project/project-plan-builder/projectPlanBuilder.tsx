@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef, FC } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -1114,7 +1114,7 @@ export const ProjectPlanBuilder: FC<BulkUpdateDrawerProps> = ({
                 <Box
                   sx={{
                     width: '100%',
-                    height: 'calc(100vh - 200px)',
+                    height: 'calc(100dvh - 200px)',
                     marginBottom: '8px !important',
                   }}
                 >
@@ -1291,7 +1291,7 @@ export const ProjectPlanBuilder: FC<BulkUpdateDrawerProps> = ({
               <Box
                 py={2}
                 px={accordionX_Padding}
-                sx={{ height: 'calc(100vh - 84px)', width: '100%' }}
+                sx={{ height: 'calc(100dvh - 84px)', width: '100%' }}
               >
                 <Card sx={{ height: '100%' }}>
                   <CardContent>

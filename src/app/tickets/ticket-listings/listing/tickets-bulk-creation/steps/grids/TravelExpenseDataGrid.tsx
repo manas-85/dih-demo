@@ -349,7 +349,7 @@ export const TravelExpenseDataGrid: FC<TravelExpenseDataGridProps> = ({
 
   return (
     <Stack sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ maxHeight: 'calc(100vh - 142px)', flex: 1, overflow: 'auto' }}>
+      <div style={{ maxHeight: 'calc(100dvh - 142px)', flex: 1, overflow: 'auto' }}>
         <StyledDataGrid
           className='editableDrawerTables'
           rows={rowsTravelExpense}

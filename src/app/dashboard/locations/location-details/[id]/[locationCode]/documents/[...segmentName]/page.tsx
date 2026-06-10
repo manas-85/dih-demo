@@ -96,11 +96,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import AdvancedFiltersPanel, {
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel, { FilterCategoryMapping, QuickFilterType, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { storageApi } from '@/app/api/storage';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import dayjs from 'dayjs';
@@ -152,7 +148,7 @@ const Page = () => {
   const locationId = params.id as string;
   const locationCode = params.locationCode as string;
   const locationFolderParam = params.segmentName;
-  const locationFolderId = Array.isArray(locationFolderParam) ? locationFolderParam.join('/') : (locationFolderParam?.toString() || '');
+  const locationFolderId = Array.isArray(locationFolderParam) ? locationFolderParam.join('/') : locationFolderParam?.toString() || '';
 
   const loading = useLoadingDelay(1000);
   const { dateFormat: storedDateFormat, timeFormat: storedTimeFormat } = useDateTimeFormats();
@@ -520,7 +516,7 @@ const Page = () => {
                           </Typography>
                         </Tooltip>
                         {density !== 'compact' && (
-                        <Typography color='text.secondary' noWrap variant='body2'>
+                          <Typography color='text.secondary' noWrap variant='body2'>
                             {params.row.formattedSize || '--'}
                           </Typography>
                         )}
@@ -572,7 +568,7 @@ const Page = () => {
                           </Typography>
                         </Tooltip>
                         {density !== 'compact' && (
-                        <Typography color='text.secondary' noWrap variant='body2'>
+                          <Typography color='text.secondary' noWrap variant='body2'>
                             {params.row.formattedSize || params.row.size + ' KB' || '--'}
                           </Typography>
                         )}
@@ -603,8 +599,8 @@ const Page = () => {
                             {params.value || 'File'}
                           </Typography>
                         </Tooltip>
-                        {density !== 'compact' && ( 
-                        <Typography color='text.secondary' noWrap variant='body2'>
+                        {density !== 'compact' && (
+                          <Typography color='text.secondary' noWrap variant='body2'>
                             {params.row.formattedSize || '--'}
                           </Typography>
                         )}
@@ -1718,7 +1714,7 @@ const Page = () => {
       {}
       {!switchView ? (
         <Card>
-          <div style={{ height: tabletSize ? 'calc(100vh - 274px)' : 'calc(100vh - 176px)' }}>
+          <div style={{ height: tabletSize ? 'calc(100dvh - 274px)' : 'calc(100dvh - 176px)' }}>
             <StyledDataGrid
               rows={filteredData}
               columns={columns}
@@ -1898,19 +1894,19 @@ const Page = () => {
                           }}
                         >
                           <Tooltip title='Grid View'>
-                          <IconButton
-                            sx={{
-                              color: switchView ? 'common.black' : 'common.white',
-                              width: '50px',
-                            }}
-                            onClick={() => {
-                              setSwitchView(false);
-                            }}
-                          >
-                            <SvgIcon fontSize='small'>
-                              <FontAwesomeIcon icon={faList} />
-                            </SvgIcon>
-                          </IconButton>
+                            <IconButton
+                              sx={{
+                                color: switchView ? 'common.black' : 'common.white',
+                                width: '50px',
+                              }}
+                              onClick={() => {
+                                setSwitchView(false);
+                              }}
+                            >
+                              <SvgIcon fontSize='small'>
+                                <FontAwesomeIcon icon={faList} />
+                              </SvgIcon>
+                            </IconButton>
                           </Tooltip>
                         </Box>
                         <Box
@@ -1920,17 +1916,17 @@ const Page = () => {
                           }}
                         >
                           <Tooltip title='Gallery View'>
-                          <IconButton
-                            sx={{
-                              color: switchView ? 'common.white' : 'common.black',
-                              width: '50px',
-                            }}
-                            onClick={() => handleGridClick()}
-                          >
-                            <SvgIcon fontSize='small'>
-                              <FontAwesomeIcon icon={faGrid} />
-                            </SvgIcon>
-                          </IconButton>
+                            <IconButton
+                              sx={{
+                                color: switchView ? 'common.white' : 'common.black',
+                                width: '50px',
+                              }}
+                              onClick={() => handleGridClick()}
+                            >
+                              <SvgIcon fontSize='small'>
+                                <FontAwesomeIcon icon={faGrid} />
+                              </SvgIcon>
+                            </IconButton>
                           </Tooltip>
                         </Box>
                       </Box>
@@ -2072,7 +2068,7 @@ const Page = () => {
           </div>
         </Card>
       ) : (
-        <Card sx={{ height: 'calc(100vh - 176px)' }}>
+        <Card sx={{ height: 'calc(100dvh - 176px)' }}>
           <Grid container spacing={2} sx={{ padding: '21px 26px 21px 24px' }}>
             <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
               <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ md: 'row', xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
@@ -2214,19 +2210,19 @@ const Page = () => {
                   }}
                 >
                   <Tooltip title='Grid View'>
-                  <IconButton
-                    sx={{
-                      color: switchView ? 'common.black' : 'common.white',
-                      width: '50px',
-                    }}
-                    onClick={() => {
-                      setSwitchView(false);
-                    }}
-                  >
-                    <SvgIcon fontSize='small'>
-                      <FontAwesomeIcon icon={faList} />
-                    </SvgIcon>
-                  </IconButton>
+                    <IconButton
+                      sx={{
+                        color: switchView ? 'common.black' : 'common.white',
+                        width: '50px',
+                      }}
+                      onClick={() => {
+                        setSwitchView(false);
+                      }}
+                    >
+                      <SvgIcon fontSize='small'>
+                        <FontAwesomeIcon icon={faList} />
+                      </SvgIcon>
+                    </IconButton>
                   </Tooltip>
                 </Box>
                 <Box
@@ -2239,19 +2235,19 @@ const Page = () => {
                   }}
                 >
                   <Tooltip title='Gallery View'>
-                  <IconButton
-                    sx={{
-                      color: switchView ? 'common.white' : 'common.black',
-                      width: '50px',
-                    }}
-                    onClick={() => {
-                      setSwitchView(true);
-                    }}
-                  >
-                    <SvgIcon fontSize='small'>
-                      <FontAwesomeIcon icon={faGrid} />
-                    </SvgIcon>
-                  </IconButton>
+                    <IconButton
+                      sx={{
+                        color: switchView ? 'common.white' : 'common.black',
+                        width: '50px',
+                      }}
+                      onClick={() => {
+                        setSwitchView(true);
+                      }}
+                    >
+                      <SvgIcon fontSize='small'>
+                        <FontAwesomeIcon icon={faGrid} />
+                      </SvgIcon>
+                    </IconButton>
                   </Tooltip>
                 </Box>
               </Box>
@@ -2259,7 +2255,7 @@ const Page = () => {
           </Grid>
           <Scrollbar
             sx={{
-              height: 'calc(100vh - 244px)',
+              height: 'calc(100dvh - 244px)',
               overflowX: 'hidden',
             }}
           >
@@ -2270,7 +2266,7 @@ const Page = () => {
                   px: 2,
                   paddingBottom: 2,
                   gap: 2,
-                  gridTemplateColumns: 'repeat(6, 1fr)',
+                  gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' },
                 }}
               >
                 {cardFilteredItems.map(data => (
@@ -2312,7 +2308,7 @@ const Page = () => {
             ) : (
               <Stack
                 sx={{
-                  height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 256px)',
+                  height: tabletSize ? 'calc(100dvh - 342px)' : 'calc(100dvh - 256px)',
                   fontSize: '14px',
                 }}
               >

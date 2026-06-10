@@ -963,7 +963,7 @@ const Page = () => {
                   </Stack>
                   <Scrollbar
                     sx={{
-                      maxHeight: 'calc(100vh - 400px)',
+                      maxHeight: 'calc(100dvh - 400px)',
                       overflowX: 'hidden',
                     }}
                     autoHide={true}

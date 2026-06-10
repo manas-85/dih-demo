@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Avatar, Box, Chip, Stack, Tooltip, Typography } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -201,7 +201,7 @@ export const ApprovalMediaTab = ({ density, onDensityChange, avatarBackgroundCol
   ];
 
   return (
-    <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
+    <Box sx={{ maxHeight: 'calc(100dvh - 196px)', mt: '16px' }}>
       <Grid container>
         <Grid lg={12}>
           <Stack direction='row' spacing={1.5} mb={2}>
@@ -219,7 +219,7 @@ export const ApprovalMediaTab = ({ density, onDensityChange, avatarBackgroundCol
           </Stack>
         </Grid>
       </Grid>
-      <div style={{ height: 'calc(100vh - 212px)', margin: '0px' }}>
+      <div style={{ height: 'calc(100dvh - 212px)', margin: '0px' }}>
         <StyledDataGrid
           rows={filteredData}
           columns={docColumns}

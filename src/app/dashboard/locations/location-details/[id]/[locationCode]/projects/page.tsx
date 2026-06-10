@@ -64,20 +64,31 @@ const Page = () => {
   const [density, setDensity] = useGridDensity();
 
   const {
-    openAdvanceFilters, isDocktToLeft, advancedFiltersPanelRef,
-    filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl,
-    isFilterActive, setFilterActive,
-    onCustomFilterButtonClick, handleCloseAdvanceFilters, handleDockChange,
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
   } = useFilterPanel();
 
   const showPagination = projectRowsV2.length >= 100; // Determine if pagination should be shown
 
-  const PROJECT_FILTER_CATEGORIES = useMemo(() => [
-    { name: 'Type', fieldType: 'text' as const },
-    { name: 'Status', fieldType: 'text' as const },
-    { name: 'Start Date', fieldType: 'date' as const },
-    { name: 'End Date', fieldType: 'date' as const },
-  ], []);
+  const PROJECT_FILTER_CATEGORIES = useMemo(
+    () => [
+      { name: 'Type', fieldType: 'text' as const },
+      { name: 'Status', fieldType: 'text' as const },
+      { name: 'Start Date', fieldType: 'date' as const },
+      { name: 'End Date', fieldType: 'date' as const },
+    ],
+    []
+  );
 
   const {
     appliedFilters,
@@ -387,35 +398,35 @@ const Page = () => {
                   }}
                 >
                   {params.value.map((user: any, index: number) => (
-                        <Tooltip key={index} title={user}>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
+                    <Tooltip key={index} title={user}>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                    </Tooltip>
                   ))}
                 </AvatarGroup>
               ) : (
                 params.value.map((user: any, index: number) => (
-                    <Box key={index}>
-                        <Stack direction='row' gap={1} alignItems='center'>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
+                  <Box key={index}>
+                    <Stack direction='row' gap={1} alignItems='center'>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                        }}
+                        {...stringAvatar(user)}
+                      />
+                      {user}
+                    </Stack>
+                  </Box>
                 ))
               )}
             </>
@@ -564,8 +575,8 @@ const Page = () => {
 
     // Convert maps to arrays and initialize via hook
     initializeCategories({
-      'Type': mapToArray(typeCountMap),
-      'Status': mapToArray(statusCountMap),
+      Type: mapToArray(typeCountMap),
+      Status: mapToArray(statusCountMap),
     });
   }, []);
 
@@ -612,8 +623,8 @@ const Page = () => {
   return (
     <>
       <Stack mt={2}>
-        <Grid container columnSpacing={2} rowSpacing={0}>
-          <Grid xs={12} md={6} lg={4} xl={4} mb={tabletSize ? 2 : 0}>
+        <Grid container columnSpacing={2} rowSpacing={{ xs: 2, md: 2, lg: 0 }}>
+          <Grid xs={12} md={6} lg={4} xl={4}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
@@ -673,7 +684,7 @@ const Page = () => {
       >
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 470px)' : 'calc(100vh - 232px)' /* height: 'calc(100vh - 126px)' */,
+            height: tabletSize ? 'calc(100dvh - 350px)' : 'calc(100dvh - 232px)' /* height: 'calc(100dvh - 126px)' */,
           }}
         >
           <StyledDataGrid

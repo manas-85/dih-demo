@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { backdropClasses } from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer, { drawerClasses } from '@mui/material/Drawer';
@@ -573,7 +573,7 @@ export const ProjectDetailsDrawer: FC<ProjectDetailsDrawerProps> = props => {
                 {ProjectInformation[5].credential}
               </Typography>
             </Stack>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 348px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 348px)' }}>
               <Table>
                 <TableBody>
                   {ProjectInformation.map((item, index) => (

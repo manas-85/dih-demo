@@ -1723,7 +1723,7 @@ export const TemplateFieldsMulti = () => {
         </Grid>
       </Grid>
       <Scrollbar
-        sx={{ height: 'calc(100vh - 246px)', marginTop: '0 !important', overflowX: 'hidden' }}
+        sx={{ height: 'calc(100dvh - 246px)', marginTop: '0 !important', overflowX: 'hidden' }}
         autoHide={true}
       >
         <Grid
@@ -2446,7 +2446,7 @@ export const TemplateFieldsMulti = () => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 210px)',
+                height: 'calc(100dvh - 210px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -3349,7 +3349,7 @@ export const TemplateFieldsMulti = () => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 210px)',
+                height: 'calc(100dvh - 210px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -4326,12 +4326,12 @@ export const TemplateFieldsMulti = () => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack p={'2px'}>
               <Table
                 className="editable-tasks-drawer noRowBorders standardPadding"
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
                     width: '160px',
                     color: 'text.secondary',
@@ -4375,7 +4375,7 @@ export const TemplateFieldsMulti = () => {
                 </TableBody>
               </Table>
 
-              <div style={{ height: 'calc(100vh - 200px)' }}>
+              <div style={{ height: 'calc(100dvh - 200px)' }}>
                 <StyledDataGrid
                   rows={ticketTypeRows}
                   columns={cloneTicketTypeColumns}

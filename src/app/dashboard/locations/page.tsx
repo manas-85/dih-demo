@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Box,
@@ -1958,7 +1958,7 @@ const Page = () => {
             mt: 2,
           }}
         >
-          <div style={{ height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)' }}>
+          <div style={{ height: tabletSize ? 'calc(100dvh - 212px)' : 'calc(100dvh - 122px)' }}>
             <StyledDataGrid
               apiRef={apiRef}
               rows={customFilteredRows}
@@ -2303,7 +2303,7 @@ const Page = () => {
             sx={{
               overflow: 'hidden',
               position: 'relative',
-              height: 'calc(100vh - 192px)',
+              height: 'calc(100dvh - 192px)',
               mt: 1,
             }}
           >
@@ -2715,7 +2715,7 @@ const Page = () => {
                 </Stack>
               </Stack>
             )}
-            <Scrollbar sx={{ maxHeight: batchDrawerWarning ? 'calc(100vh - 206px)' : 'calc(100vh - 122px)' }}>
+            <Scrollbar sx={{ maxHeight: batchDrawerWarning ? 'calc(100dvh - 206px)' : 'calc(100dvh - 122px)' }}>
               <Grid container>
                 {drawerPanelOpen && (
                   <Grid lg={4}>
@@ -2728,7 +2728,7 @@ const Page = () => {
                         sx={{
                           padding: 2,
                           paddingBottom: '16px !important',
-                          height: 'calc(100vh - 122px)',
+                          height: 'calc(100dvh - 122px)',
                         }}
                       >
                         <Stack display='flex' flexDirection='column' justifyContent='space-between' sx={{ height: '100%' }}>
@@ -2863,7 +2863,7 @@ const Page = () => {
         contentPadding={'16px 0'}
         content={
           <>
-            <div style={{ height: 'calc(100vh - 115px)' }}>
+            <div style={{ height: 'calc(100dvh - 115px)' }}>
               <StyledDataGrid
                 rows={projectRows}
                 columns={projectColumns}

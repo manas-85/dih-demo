@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import { faEllipsisStrokeVertical, faPlus, faTrash, faDownload, faArrowsRotate, faXmark } from '@fortawesome/pro-light-svg-icons';
@@ -770,13 +770,15 @@ const Page = () => {
         {!orchestratorBannerDismissed && (
           <Box
             sx={{
-              mx: 2,
+              mx: { xs: 1, sm: 2 },
               mt: 2,
-              p: 2.25,
-              borderRadius: '16px',
+              px: { xs: 1.5, sm: 2.25 },
+              py: { xs: 1, sm: 2.25 },
+              borderRadius: { xs: '12px', sm: '16px' },
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: { xs: 1, sm: 2 },
               background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha('#a855f7', 0.06)} 50%, ${alpha('#ec4899', 0.04)} 100%)`,
               border: `1px solid ${alpha(theme.palette.primary.main, 0.5)}`,
               transition: 'all 0.3s ease',
@@ -786,27 +788,26 @@ const Page = () => {
               },
             }}
           >
-            <Stack direction="row" alignItems="center" gap={2}>
+            <Stack direction="row" alignItems="center" gap={1.5} sx={{ flex: 1, minWidth: 0 }}>
               <Box
                 sx={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '10px',
+                  width: { xs: 32, sm: 44 },
+                  height: { xs: 32, sm: 44 },
+                  borderRadius: { xs: '8px', sm: '10px' },
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-
                 }}
               >
                 <FontAwesomeIcon
                   icon={faConnectdevelop as IconProp}
                   spin
-                  style={{ fontSize: 26, color: '#fff', animationDuration: '6s' }}
+                  style={{ fontSize: 18, color: '#fff', animationDuration: '6s' }}
                 />
               </Box>
-              <Box>
+              <Box sx={{ minWidth: 0 }}>
                 <Stack direction="row" alignItems="center" gap={1}>
                   <Chip
                     label="NEW"
@@ -820,18 +821,48 @@ const Page = () => {
                       border: `1px solid ${theme.palette.primary.main}`,
                       backgroundColor: 'transparent',
                       '& .MuiChip-label': { px: 1 },
+                      display: { xs: 'none', sm: 'flex' },
                     }}
                   />
-                  <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary', lineHeight: 1.5 }}>
-                    Build ticket types in minutes with the AI Orchestrator
+                  <Typography
+                    noWrap
+                    sx={{
+                      fontSize: { xs: 13, sm: 16 },
+                      fontWeight: 600,
+                      color: 'text.primary',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    Build ticket types with AI
                   </Typography>
                 </Stack>
-                <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.4 }}>
+                <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.4, display: { xs: 'none', sm: 'block' } }}>
                   Describe your process in plain language — the orchestrator will configure fields, forms, workflows, and permissions for you.
                 </Typography>
               </Box>
             </Stack>
-            <Stack direction="row" alignItems="center" gap={1}>
+            <Stack direction="row" alignItems="center" gap={0.5} sx={{ flexShrink: 0 }}>
+              <Button
+                variant="text"
+                size="small"
+                onClick={() => router.push('/dashboard/orchestrator?context=ticket-types')}
+                sx={{
+                  fontSize: { xs: 12, sm: 14 },
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  borderRadius: 2,
+                  px: { xs: 1, sm: 2.5 },
+                  py: { xs: 0.5, sm: 1 },
+                  color: theme.palette.primary.main,
+                  whiteSpace: 'nowrap',
+                  display: { xs: 'inline-flex', sm: 'none' },
+                  '&:hover': {
+                    backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                  },
+                }}
+              >
+                Try it &rarr;
+              </Button>
               <Button
                 variant="contained"
                 disableElevation
@@ -851,6 +882,7 @@ const Page = () => {
                   borderRadius: 2,
                   px: 2.5,
                   py: 1,
+                  display: { xs: 'none', sm: 'inline-flex' },
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, #a855f7)`,
                   whiteSpace: 'nowrap',
                   '&:hover': {
@@ -866,10 +898,12 @@ const Page = () => {
                 onClick={handleDismissOrchestratorBanner}
                 sx={{
                   color: 'text.secondary',
+                  minWidth: 32,
+                  minHeight: 32,
                   '&:hover': { color: 'text.primary', backgroundColor: alpha(theme.palette.primary.main, 0.08) },
                 }}
               >
-                <FontAwesomeIcon icon={faXmark as IconProp} style={{ fontSize: 16 }} />
+                <FontAwesomeIcon icon={faXmark as IconProp} style={{ fontSize: 14 }} />
               </IconButton>
             </Stack>
           </Box>
@@ -878,13 +912,18 @@ const Page = () => {
         <Card
           sx={{
             mt: 2,
-            minHeight: orchestratorBannerDismissed ? 'calc(100vh - 134px)' : 'calc(100vh - 232px)',
+            minHeight: orchestratorBannerDismissed
+              ? { xs: 'calc(100dvh - 200px)', md: 'calc(100dvh - 134px)' }
+              : { xs: 'calc(100dvh - 280px)', md: 'calc(100dvh - 232px)' },
             position: 'relative',
-            marginLeft: 2,
-            marginRight: 2,
+            mx: { xs: 1, sm: 2 },
           }}
         >
-          <div style={{ height: orchestratorBannerDismissed ? 'calc(100vh - 118px)' : 'calc(100vh - 216px)' }}>
+          <Box sx={{
+            height: orchestratorBannerDismissed
+              ? { xs: 'calc(100dvh - 190px)', md: 'calc(100dvh - 118px)' }
+              : { xs: 'calc(100dvh - 270px)', md: 'calc(100dvh - 216px)' },
+          }}>
             <StyledDataGrid
               apiRef={apiRef}
               rows={rows}
@@ -1064,7 +1103,7 @@ const Page = () => {
                 setRowSelectionModel(newRowSelectionModel.length > 0);
               }}
             />
-          </div>
+          </Box>
         </Card>
         <Menu
           id='project-menu'
@@ -1178,14 +1217,14 @@ const Page = () => {
             </>
           }
           content={
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
               <Stack p={'2px'}>
                 <Table
                   className='editable-tasks-drawer noRowBorders standardPadding'
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: 'auto', sm: '226px' },
                       color: 'text.secondary',
                     },
                   }}

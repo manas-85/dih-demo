@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { backdropClasses } from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
@@ -34,9 +34,9 @@ export const FilterDrawer: FC<FilterDrawerProps> = (props) => {
         sx: {
           background: (theme) => theme.palette.neutral[50],
           maxWidth: '100%',
-          width: 400,
+          width: { xs: '100%', sm: 400 },
           marginTop: 9.5,
-          maxHeight: `calc(100vh - ${9.5 * 8}px)`,
+          maxHeight: `calc(100dvh - ${9.5 * 8}px)`,
           borderTopLeftRadius: 20,
           borderBottomLeftRadius: 20,
         },

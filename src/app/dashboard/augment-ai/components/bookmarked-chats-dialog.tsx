@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
@@ -163,7 +163,7 @@ export default function BookmarkedChatsDialog({
               borderRadius: 2,
               boxShadow: 1,
               height:
-                systemScale >= 125 ? 'calc(100vh - 240px)' : smallLaptop ? 'calc(100vh - 312px)' : 'calc(100vh - 460px)',
+                systemScale >= 125 ? 'calc(100dvh - 240px)' : smallLaptop ? 'calc(100dvh - 312px)' : 'calc(100dvh - 460px)',
               overflow: 'auto',
             }}
           >

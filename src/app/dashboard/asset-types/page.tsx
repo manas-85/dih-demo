@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { ElementRef, useEffect, useState, useCallback, ChangeEvent } from 'react';
 import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faTrash, faEdit, faArrowsRotate, faDownload } from '@fortawesome/pro-light-svg-icons';
@@ -753,13 +753,12 @@ const Page = () => {
         </Box>
         <Card
           sx={{
-            minHeight: 'calc(100vh - 158px)',
+            minHeight: 'calc(100dvh - 158px)',
             position: 'relative',
-            marginLeft: 2,
-            marginRight: 2,
+            mx: { xs: 1, sm: 2 },
           }}
         >
-          <div style={{ height: 'calc(100vh - 153px)' }}>
+          <div style={{ height: 'calc(100dvh - 153px)' }}>
             <StyledDataGrid
               apiRef={apiRef}
               rows={filteredAssetTypes}
@@ -995,14 +994,14 @@ const Page = () => {
             </>
           }
           content={
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
               <Stack p={'2px'}>
                 <Table
                   className='editable-tasks-drawer noRowBorders standardPadding'
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: 'auto', sm: '226px' },
                       color: 'text.secondary',
                     },
                   }}
@@ -1208,14 +1207,14 @@ const Page = () => {
             </>
           }
           content={
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
               <Stack p={'2px'}>
                 <Table
                   className='editable-tasks-drawer noRowBorders standardPadding'
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: 'auto', sm: '226px' },
                       color: 'text.secondary',
                     },
                   }}

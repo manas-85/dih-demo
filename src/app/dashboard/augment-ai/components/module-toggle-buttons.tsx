@@ -13,12 +13,7 @@ interface ModuleToggleButtonsProps {
   isDihDomain?: boolean;
 }
 
-function ModuleToggleButtons({
-  selectedModule,
-  onModuleChange,
-  isMobileScreen,
-  isDihDomain = false,
-}: ModuleToggleButtonsProps) {
+function ModuleToggleButtons({ selectedModule, onModuleChange, isMobileScreen, isDihDomain = false }: ModuleToggleButtonsProps) {
   const theme = useTheme();
 
   // All available modules
@@ -31,9 +26,7 @@ function ModuleToggleButtons({
   ];
 
   // Filter modules based on domain
-  const modules = isDihDomain
-    ? allModules.filter(m => ['Insight', 'Asset', 'Lease'].includes(m.name))
-    : allModules;
+  const modules = isDihDomain ? allModules.filter(m => ['Insight', 'Asset', 'Lease'].includes(m.name)) : allModules;
 
   const getButtonStyles = (moduleName: string) => ({
     minWidth: isMobileScreen ? '140px' : 'auto',
@@ -80,7 +73,7 @@ function ModuleToggleButtons({
           scrollbarWidth: 'none',
         }}
       >
-        {modules.map((module) => (
+        {modules.map(module => (
           <Button
             key={module.name}
             onClick={() => onModuleChange(module.name)}
@@ -97,4 +90,3 @@ function ModuleToggleButtons({
 }
 
 export default React.memo(ModuleToggleButtons);
-

@@ -16,6 +16,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import {
+  faArrowLeft,
   faXmark,
   faSidebar,
   faSidebarFlip,
@@ -27,6 +28,8 @@ import {
 import CustomMenuButton from '@/custom-components/custom-menu-button/custom-menu-button';
 import { buildConversationMenuItems } from '../panels/conversation-menu-utils';
 import type { ExecutionMode } from '../../types/orchestrator';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
 /** Module: ChatToolbar — top toolbar for the orchestrator chat with quota display, execution-mode toggle, history, context panel, and reset controls. */
 
@@ -66,6 +69,8 @@ interface ChatToolbarProps {
   onStarConversation?: () => void;
   /** Whether the current conversation is starred. */
   isStarred?: boolean;
+  /** Back navigation — shown as an arrow before the conversation title. */
+  onBack?: () => void;
 }
 
 /** Toolbar rendered above the chat message area. Displays quota chip, execution-mode toggle (Copilot/Orchestrate), and action buttons (history, context panel, reset, close). Memoized via React.memo. */
@@ -89,6 +94,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
   onDeleteConversation,
   onStarConversation,
   isStarred,
+  onBack,
 }) => {
   const resolvedMode = executionMode ?? activeExecutionMode;
   const isOrchestrate = resolvedMode === 'orchestrate';
@@ -143,14 +149,14 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        py: 2,
+        py: fluid.space(8, 16),
         flexShrink: 0,
+        gap: 0.5,
+        minHeight: fluid.size(44, 52),
       }}
     >
-      {/* Left slot: execution-mode chip (Copilot / Orchestrate) and/or
-          quota chip. The execution-mode chip lives here when the caller wants
-          it on the toolbar instead of inside the prompt input. */}
-      <Stack direction="row" gap={1.5} alignItems="center">
+      {/* Left slot: execution-mode chip and/or quota chip */}
+      <Stack direction="row" gap={chat.gap} alignItems="center" sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
         {showExecutionToggle && (
           <Tooltip
             title={
@@ -179,7 +185,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
               sx={{
                 height: 32,
                 px: 0.5,
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
                 cursor: executionModeLocked ? 'not-allowed' : 'pointer',
                 opacity: executionModeLocked ? 0.6 : 1,
@@ -210,6 +216,15 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
             />
           </Tooltip>
         )}
+        {onBack && (
+          <IconButton
+            size="small"
+            onClick={onBack}
+            sx={iconButtonSx}
+          >
+            <FontAwesomeIcon icon={faArrowLeft as IconProp} style={{ fontSize: 14 }} />
+          </IconButton>
+        )}
         {conversationTitle && (
           <Stack direction="row" alignItems="center" gap={0.25}>
             {isEditing ? (
@@ -228,7 +243,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                   color: 'text.primary',
                   width: titleWidth ?? 'auto',
                   minWidth: 60,
-                  maxWidth: 280,
+                  maxWidth: chat.toolbarTitleMax,
                   '& input': {
                     p: 0,
                     height: 'auto',
@@ -244,7 +259,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
                   fontSize: 14,
                   fontWeight: 600,
                   color: 'text.primary',
-                  maxWidth: 280,
+                  maxWidth: chat.toolbarTitleMax,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -308,7 +323,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
       </Stack>
 
       {/* Actions */}
-      <Stack direction="row" gap={1} alignItems="center">
+      <Stack direction="row" gap={fluid.space(4, 8)} alignItems="center" flexShrink={0}>
         {onReset && (
           <Tooltip title={resetTooltip}>
             <IconButton size="small" onClick={onReset} sx={iconButtonSx}>
@@ -355,6 +370,7 @@ const ChatToolbar: React.FC<ChatToolbarProps> = ({
           </Tooltip>
         )}
       </Stack>
+
     </Box>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Formik, Form, Field } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -97,8 +97,8 @@ export const WorkflowStatus = () => {
   const [initialFormValues, setInitialFormValues] = useState<WorkflowStatusFormValues>({
     statusCategories: [],
     durationTracking: {
-      selectedStatuses: []
-    }
+      selectedStatuses: [],
+    },
   });
 
   // Load data on component mount
@@ -108,8 +108,8 @@ export const WorkflowStatus = () => {
       setInitialFormValues({
         statusCategories: data,
         durationTracking: {
-          selectedStatuses: []
-        }
+          selectedStatuses: [],
+        },
       });
     };
     loadData();
@@ -119,17 +119,18 @@ export const WorkflowStatus = () => {
   const fetchStatusData = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch global asset statuses - this already includes categories
       const statusesResponse = await assetStatusesApi.getGlobalAssetStatuses();
 
       // Transform the response to include colors for statuses
       const categoriesWithStatuses: AssetStatusCategoryWithStatuses[] = statusesResponse.categories.map(category => ({
         ...category,
-        statuses: category.statuses?.map(status => ({
-          ...status,
-          color: status.color || '#00BCD4', // Use existing color or default
-        })) || []
+        statuses:
+          category.statuses?.map(status => ({
+            ...status,
+            color: status.color || '#00BCD4', // Use existing color or default
+          })) || [],
       }));
 
       return categoriesWithStatuses;
@@ -170,13 +171,9 @@ export const WorkflowStatus = () => {
 
     // Validate uniqueness - check all categories for existing status names (excluding deleted and current status if editing)
     const allStatuses = values.statusCategories.flatMap(category =>
-      (category.statuses || []).filter(
-        status => !(status as any).isDeleted && (!excludeStatusId || status.id !== excludeStatusId)
-      )
+      (category.statuses || []).filter(status => !(status as any).isDeleted && (!excludeStatusId || status.id !== excludeStatusId))
     );
-    const isDuplicate = allStatuses.some(
-      status => status.statusName.toLowerCase() === trimmedName.toLowerCase()
-    );
+    const isDuplicate = allStatuses.some(status => status.statusName.toLowerCase() === trimmedName.toLowerCase());
 
     if (isDuplicate) {
       return 'A status with this name already exists. Please use a unique name.';
@@ -208,13 +205,11 @@ export const WorkflowStatus = () => {
       sortOrder: 0,
       configurationVersion: 1,
       color: selectedColor,
-      isDeleted: false
+      isDeleted: false,
     };
 
-    const updatedCategories = values.statusCategories.map(category => 
-      category.categoryId === addingStatusCategory 
-        ? { ...category, statuses: [...(category.statuses || []), newStatus] }
-        : category
+    const updatedCategories = values.statusCategories.map(category =>
+      category.categoryId === addingStatusCategory ? { ...category, statuses: [...(category.statuses || []), newStatus] } : category
     );
 
     setFieldValue('statusCategories', updatedCategories);
@@ -253,15 +248,11 @@ export const WorkflowStatus = () => {
   };
 
   const handleDeleteStatus = (statusId: string, categoryId: number, setFieldValue: any, values: WorkflowStatusFormValues) => {
-    const updatedCategories = values.statusCategories.map(category => 
-      category.categoryId === categoryId 
-        ? { 
-            ...category, 
-            statuses: (category.statuses || []).map(status => 
-              status.id === statusId 
-                ? { ...status, isDeleted: true }
-                : status
-            )
+    const updatedCategories = values.statusCategories.map(category =>
+      category.categoryId === categoryId
+        ? {
+            ...category,
+            statuses: (category.statuses || []).map(status => (status.id === statusId ? { ...status, isDeleted: true } : status)),
           }
         : category
     );
@@ -288,12 +279,12 @@ export const WorkflowStatus = () => {
         ? {
             ...category,
             statuses: (category.statuses || []).map(status =>
-              status.id === editingStatus.statusId 
-                ? { 
-                    ...status, 
-                    statusName: trimmedName, 
-                    color: editingStatus.color 
-                  } 
+              status.id === editingStatus.statusId
+                ? {
+                    ...status,
+                    statusName: trimmedName,
+                    color: editingStatus.color,
+                  }
                 : status
             ),
           }
@@ -346,13 +337,13 @@ export const WorkflowStatus = () => {
           const [draggedItem] = activeStatuses.splice(draggedIndex, 1);
           // Insert it at the target position
           activeStatuses.splice(targetIndex, 0, draggedItem);
-          
+
           // Update sortOrder for all active statuses
           const updatedActiveStatuses = activeStatuses.map((status, index) => ({
             ...status,
             sortOrder: index,
           }));
-          
+
           // Merge back with deleted statuses
           const deletedStatuses = statuses.filter(s => (s as any).isDeleted);
           return { ...category, statuses: [...updatedActiveStatuses, ...deletedStatuses] };
@@ -396,20 +387,23 @@ export const WorkflowStatus = () => {
   };
 
   const handleStatusSelectionChange = (statusId: string, checked: boolean, setFieldValue: any, values: WorkflowStatusFormValues) => {
-    const updatedStatuses = checked 
+    const updatedStatuses = checked
       ? [...values.durationTracking.selectedStatuses, statusId]
       : values.durationTracking.selectedStatuses.filter(id => id !== statusId);
-    
+
     setFieldValue('durationTracking.selectedStatuses', updatedStatuses);
   };
 
   // Get all available statuses from all categories (excluding deleted ones)
   const getAllAvailableStatuses = (values: WorkflowStatusFormValues) => {
-    return values.statusCategories.flatMap(category =>
-      category.statuses?.filter(status => !(status as any).isDeleted).map(status => ({
-        ...status,
-        categoryName: category.categoryName,
-      })) || []
+    return values.statusCategories.flatMap(
+      category =>
+        category.statuses
+          ?.filter(status => !(status as any).isDeleted)
+          .map(status => ({
+            ...status,
+            categoryName: category.categoryName,
+          })) || []
     );
   };
 
@@ -418,7 +412,7 @@ export const WorkflowStatus = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '200px', gap: 2 }}>
         <CircularProgress size={40} />
-        <Typography variant="h6" color="text.secondary">
+        <Typography variant='h6' color='text.secondary'>
           Loading status categories...
         </Typography>
       </Box>
@@ -432,15 +426,15 @@ export const WorkflowStatus = () => {
       onSubmit={async (values, { setSubmitting }) => {
         try {
           setSubmitting(true);
-          
+
           // Prepare bulk update request
           const changes: AssetStatusChange[] = [];
-          
+
           // Process status categories and their statuses
           values.statusCategories.forEach(category => {
             const activeStatuses = category.statuses?.filter(status => !(status as any).isDeleted) || [];
             const deletedStatuses = category.statuses?.filter(status => (status as any).isDeleted) || [];
-            
+
             // Process active statuses
             activeStatuses.forEach((status, index) => {
               // If status has no ID or empty ID, it's a new status
@@ -450,7 +444,7 @@ export const WorkflowStatus = () => {
                   statusName: status.statusName,
                   sortOrder: index,
                   action: 'create',
-                  color: status.color
+                  color: status.color,
                 });
               } else {
                 // Check if status was modified (you might want to add more sophisticated change detection)
@@ -460,11 +454,11 @@ export const WorkflowStatus = () => {
                   statusName: status.statusName,
                   sortOrder: index,
                   action: 'update',
-                  color: status.color
+                  color: status.color,
                 });
               }
             });
-            
+
             // Process deleted statuses
             deletedStatuses.forEach(status => {
               if (status.id) {
@@ -474,7 +468,7 @@ export const WorkflowStatus = () => {
                   statusName: status.statusName,
                   sortOrder: status.sortOrder,
                   action: 'delete',
-                  isDeleted: true
+                  isDeleted: true,
                 });
               }
             });
@@ -486,16 +480,15 @@ export const WorkflowStatus = () => {
 
           console.log('Bulk update response:', response);
           showSnackbar('success', 'Configuration saved successfully.');
-          
+
           // Re-fetch statuses after successful save
           const updatedData = await fetchStatusData();
           setInitialFormValues({
             statusCategories: updatedData,
             durationTracking: {
-              selectedStatuses: values.durationTracking.selectedStatuses
-            }
+              selectedStatuses: values.durationTracking.selectedStatuses,
+            },
           });
-          
         } catch (error: any) {
           console.error('Error saving configuration:', error);
           showSnackbar('error', error?.error?.message || 'Failed to save configuration. Please try again.');
@@ -506,592 +499,596 @@ export const WorkflowStatus = () => {
     >
       {({ values, setFieldValue, isSubmitting, dirty, isValid }) => (
         <Form>
-    <>
-      <Scrollbar sx={{ height: 'calc(100vh - 260px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
-        <Grid container spacing={2} rowSpacing={2}>
-          <Grid
-            xl={10}
-            lg={10}
-            md={12}
-            sx={{
-              margin: '0 auto',
-            }}
-          >
-            <Card>
-              <CardHeader
-                sx={{
-                  padding: 3,
-                  '& .MuiCardHeader-action': {
-                    margin: 0,
-                    alignSelf: 'center',
-                  },
-                  '& .MuiCardHeader-content': {
-                    '& .MuiCardHeader-title': {
-                      marginBottom: '8px',
-                    },
-                  },
-                }}
-                // action={
-                //   <Button disabled={true} variant='contained' onClick={handleDurationTrackingOpen}>
-                //     Duration Tracking
-                //   </Button>
-                // }
-                title='Asset Lifecycle Stages'
-                subheader='Configure, organize, and customize statuses within system-defined categories to align with operational workflows.'
-                titleTypographyProps={{
-                  color: 'text.primary',
-                  fontWeight: '600',
-                  fontSize: '1.25rem',
-                  variant: 'h6',
-                }}
-                subheaderTypographyProps={{
-                  color: 'text.secondary',
-                  variant: 'h6',
-                }}
-              ></CardHeader>
-              {isCustomFieldsExpanded && <Divider />}
-
-              {isCustomFieldsExpanded && (
-                <CardContent sx={{ padding: '24px !important' }}>
-                  <Stack spacing={3}>
-                    {values.statusCategories.map(category => (
-                      <Box key={category.categoryId}>
-                        <Stack
-                          direction='row'
-                          alignItems='center'
-                          spacing={1}
-                          justifyContent='space-between'
-                          sx={{
-                            mb: 2,
-                            padding: '12px',
-                            backgroundColor: 'grey.100',
-                            borderRadius: '8px',
-                          }}
-                        >
-                          <Stack direction='row' alignItems='center' spacing={1}>
-                            <Typography variant='h6' fontWeight={600} fontSize='1.125rem' color='text.primary'>
-                              {category.categoryName}
-                            </Typography>
-                            <Tooltip title="Statuses represent stages within this category. You can add, edit, or reorder them.">
-                              <SvgIcon sx={{ fontSize: '16px', color: 'text.secondary' }}>
-                                <FontAwesomeIcon icon={faInfoCircle} />
-                              </SvgIcon>
-                            </Tooltip>
-                          </Stack>
-                          <Tooltip title="Add Status">
-                            <IconButton
-                              sx={{
-                                border: '2px dashed',
-                                borderColor: 'grey.300',
-                                borderRadius: '8px',
-                                width: '36px',
-                                height: '36px',
-                                color: 'grey.500',
-                                '&:hover': {
-                                  borderColor: 'primary.main',
-                                  color: 'primary.main',
-                                  backgroundColor: 'primary.50',
-                                },
-                              }}
-                              onClick={() => handleAddStatus(category.categoryId)}
-                            >
-                              <AddIcon />
-                            </IconButton>
-                          </Tooltip>
-                        </Stack>
-
-                        <Stack spacing={1}>
-                          {category.statuses?.filter(status => !(status as any).isDeleted).map(status => (
-                            <Card
-                              key={status.id}
-                              onDragOver={e => handleDragOver(e, status.id)}
-                              onDragLeave={handleDragLeave}
-                              onDrop={e => handleDrop(e, status.id, category.categoryId, setFieldValue, values)}
-                              sx={{
-                                p: 2,
-                                borderRadius: 2,
-                                border: '1px solid',
-                                borderColor: 'divider',
-                                backgroundColor: draggedStatus?.statusId === status.id ? 'action.hover' : 'background.paper',
-                                opacity: draggedStatus?.statusId === status.id ? 0.5 : 1,
-                                transition: 'all 0.2s ease-in-out',
-                                '& .actions-container': {
-                                  opacity: 0,
-                                  transition: 'opacity 0.2s ease-in-out',
-                                },
-                                '&:hover': {
-                                  '& .actions-container': {
-                                    opacity: 1,
-                                  },
-                                },
-                              }}
-                            >
-                              {editingStatus && editingStatus.statusId === status.id ? (
-                                <Stack spacing={2}>
-                                  <Stack direction='row' alignItems='flex-start' spacing={2}>
-                                    {(category.statuses?.length || 0) > 1 && (
-                                      <IconButton
-                                        size='small'
-                                        draggable
-                                        onDragStart={e => handleDragStart(e, status.id, category.categoryId)}
-                                        onDragEnd={handleDragEnd}
-                                        sx={{
-                                          color: 'text.secondary',
-                                          cursor: 'grab',
-                                          opacity: 0.7,
-                                          '&:hover': {
-                                            opacity: 1,
-                                            color: 'primary.main',
-                                          },
-                                          '&:active': {
-                                            cursor: 'grabbing',
-                                          },
-                                          mt: 0.5,
-                                        }}
-                                        onMouseDown={e => e.stopPropagation()}
-                                        onClick={e => e.stopPropagation()}
-                                      >
-                                        <FontAwesomeIcon icon={faGripDotsVertical} />
-                                      </IconButton>
-                                    )}
-
-                                    <Box
-                                      sx={{
-                                        width: 24,
-                                        height: 24,
-                                        borderRadius: '50%',
-                                        backgroundColor: editingStatus.color,
-                                        border: '2px solid',
-                                        borderColor: 'divider',
-                                        mt: 0.75,
-                                      }}
-                                    />
-
-                                    <TextField
-                                      value={editingStatus.name}
-                                      onChange={e => {
-                                        const newName = e.target.value;
-                                        if (newName.length <= 50) {
-                                          setEditingStatus({
-                                            ...editingStatus,
-                                            name: newName,
-                                          });
-                                          // Clear error when user starts typing
-                                          if (editStatusError) {
-                                            setEditStatusError('');
-                                          }
-                                        }
-                                      }}
-                                      onBlur={() => {
-                                        // Validate on blur
-                                        const error = validateStatusName(editingStatus.name, values, editingStatus.statusId);
-                                        setEditStatusError(error);
-                                      }}
-                                      variant='outlined'
-                                      size='small'
-                                      sx={{ flexGrow: 1 }}
-                                      autoFocus
-                                      error={!!editStatusError}
-                                      helperText={editStatusError || `${editingStatus.name.length}/50 characters`}
-                                      inputProps={{ maxLength: 50 }}
-                                    />
-
-                                    <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
-                                      <Button variant='text' size='small' onClick={handleCancelEdit} sx={{ color: 'text.secondary' }}>
-                                        Cancel
-                                      </Button>
-                                      <Button
-                                        variant='contained'
-                                        size='small'
-                                        onClick={() => handleSaveEdit(setFieldValue, values)}
-                                        disabled={!editingStatus.name.trim() || !!editStatusError}
-                                        sx={{
-                                          backgroundColor: 'primary.main',
-                                          '&:hover': { backgroundColor: 'primary.dark' },
-                                        }}
-                                      >
-                                        update
-                                      </Button>
-                                    </Stack>
-                                  </Stack>
-
-                                  <Stack direction='row' spacing={1} alignItems='center'>
-                                    {colorOptions.map(color => (
-                                      <Box
-                                        key={color}
-                                        onClick={() =>
-                                          setEditingStatus({
-                                            ...editingStatus,
-                                            color,
-                                          })
-                                        }
-                                        sx={{
-                                          width: 20,
-                                          height: 20,
-                                          borderRadius: '50%',
-                                          backgroundColor: color,
-                                          cursor: 'pointer',
-                                          border: '2px solid',
-                                          borderColor: editingStatus.color === color ? 'primary.main' : 'transparent',
-                                          '&:hover': {
-                                            transform: 'scale(1.1)',
-                                          },
-                                        }}
-                                      />
-                                    ))}
-                                  </Stack>
-                                </Stack>
-                              ) : (
-                                <Stack direction='row' alignItems='center' spacing={2}>
-                                  <Stack direction='row' alignItems='center' spacing={2} sx={{ flexGrow: 1 }}>
-                                    {(category.statuses?.length || 0) > 1 && (
-                                      <IconButton
-                                        size='small'
-                                        draggable
-                                        onDragStart={e => handleDragStart(e, status.id, category.categoryId)}
-                                        onDragEnd={handleDragEnd}
-                                        sx={{
-                                          color: 'text.secondary',
-                                          cursor: 'grab',
-                                          opacity: 0.7,
-                                          '&:hover': {
-                                            opacity: 1,
-                                          },
-                                          '&:active': {
-                                            cursor: 'grabbing',
-                                          },
-                                        }}
-                                        onMouseDown={e => e.stopPropagation()}
-                                        onClick={e => e.stopPropagation()}
-                                      >
-                                        <FontAwesomeIcon icon={faGripDotsVertical} />
-                                      </IconButton>
-                                    )}
-
-                                    <Box
-                                      sx={{
-                                        width: 16,
-                                        height: 16,
-                                        borderRadius: '50%',
-                                        border: '2px solid',
-                                        borderColor: status.color || 'text.secondary',
-                                        backgroundColor: status.color || 'transparent',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                      }}
-                                    />
-
-                                    <Typography variant='body1' color='text.primary'>
-                                      {status.statusName}
-                                    </Typography>
-
-                                    {status.isDefault && <Chip label='Default' size='small' color='error' variant='outlined' />}
-                                  </Stack>
-
-                                  <IconButton
-                                    size='small'
-                                    className='actions-container'
-                                    sx={{ color: 'text.secondary' }}
-                                    onClick={e => handleContextMenu(e, status.id, category.categoryId)}
-                                  >
-                                    <FontAwesomeIcon icon={faEllipsisVertical} />
-                                  </IconButton>
-                                </Stack>
-                              )}
-                            </Card>
-                          ))}
-
-                          {addingStatusCategory === category.categoryId && (
-                            <Card
-                              sx={{
-                                p: 2,
-                                borderRadius: 2,
-                                border: '1px solid',
-                                borderColor: 'divider',
-                                backgroundColor: 'background.paper',
-                              }}
-                            >
-                              <Stack spacing={2}>
-                                <Stack direction='row' alignItems='flex-start' spacing={2}>
-                                  <Box
-                                    sx={{
-                                      width: 24,
-                                      height: 24,
-                                      borderRadius: '50%',
-                                      backgroundColor: selectedColor,
-                                      border: '2px solid',
-                                      borderColor: 'divider',
-                                      mt: 0.75,
-                                    }}
-                                  />
-
-                                  <TextField
-                                    placeholder='Status name'
-                                    value={newStatusName}
-                                    onChange={e => {
-                                      const newName = e.target.value;
-                                      if (newName.length <= 50) {
-                                        setNewStatusName(newName);
-                                        // Clear error when user starts typing
-                                        if (addStatusError) {
-                                          setAddStatusError('');
-                                        }
-                                      }
-                                    }}
-                                    onBlur={() => {
-                                      // Validate on blur
-                                      const error = validateStatusName(newStatusName, values);
-                                      setAddStatusError(error);
-                                    }}
-                                    variant='outlined'
-                                    size='small'
-                                    sx={{ flexGrow: 1 }}
-                                    autoFocus
-                                    error={!!addStatusError}
-                                    helperText={addStatusError || `${newStatusName.length}/50 characters`}
-                                    inputProps={{ maxLength: 50 }}
-                                  />
-
-                                  <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
-                                    <Button variant='text' size='small' onClick={handleCancelAddStatus} sx={{ color: 'text.secondary' }}>
-                                      Cancel
-                                    </Button>
-                                    <Button
-                                      variant='contained'
-                                      size='small'
-                                      onClick={() => handleSaveStatus(setFieldValue, values)}
-                                      disabled={!newStatusName.trim() || !!addStatusError}
-                                      sx={{
-                                        backgroundColor: 'primary.main',
-                                        '&:hover': { backgroundColor: 'primary.dark' },
-                                      }}
-                                    >
-                                      Add
-                                    </Button>
-                                  </Stack>
-                                </Stack>
-
-                                <Stack direction='row' spacing={1} alignItems='center'>
-                                  {colorOptions.map(color => (
-                                    <Box
-                                      key={color}
-                                      onClick={() => setSelectedColor(color)}
-                                      sx={{
-                                        width: 20,
-                                        height: 20,
-                                        borderRadius: '50%',
-                                        backgroundColor: color,
-                                        cursor: 'pointer',
-                                        border: '2px solid',
-                                        borderColor: selectedColor === color ? 'primary.main' : 'transparent',
-                                        '&:hover': {
-                                          transform: 'scale(1.1)',
-                                        },
-                                      }}
-                                    />
-                                  ))}
-                                </Stack>
-                              </Stack>
-                            </Card>
-                          )}
-                        </Stack>
-                      </Box>
-                    ))}
-                  </Stack>
-                </CardContent>
-              )}
-            </Card>
-          </Grid>
-        </Grid>
-      </Scrollbar>
-      <Grid container spacing={0} mt={'16px !important'} marginRight={2}>
-        <Grid
-          xl={12}
-          md={12}
-          sx={{
-            margin: '0 auto',
-          }}
-        >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-            <Button
-              variant='text'
-              color='inherit'
-              onClick={() => {
-                router.push(paths.dashboard.assetTypes.index);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant='contained'
-              color='primary'
-              type='submit'
-              disabled={isSubmitting || !dirty}
-            >
-              {isSubmitting ? 'Saving...' : 'Save'}
-            </Button>
-          </Stack>
-        </Grid>
-      </Grid>
-
-      <CustomDrawer
-        isOpen={durationTrackingOpen}
-        onClose={handleDurationTrackingClose}
-        title='Duration Tracking'
-        subTitle='Track time spent across selected workflow statuses'
-        titleColor='text.primary'
-        subTitleVariant='subtitle1'
-        subTitleColor='text.secondary'
-        hideBackDrop={true}
-        commentStyle={true}
-        selectableBackground={true}
-        drawerWidth={'480px'}
-        content={
-          <Stack gap={2}>
-            <Scrollbar
-              sx={{
-                height: 'calc(100vh - 206px)',
-                overflowX: 'hidden',
-              }}
-              autoHide={true}
-            >
-              <Stack spacing={2} sx={{ mt: '5px', px: '2px' }}>
-                <Typography
-                  variant='h6'
+          <>
+            <Scrollbar sx={{ height: 'calc(100dvh - 260px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+              <Grid container spacing={2} rowSpacing={2}>
+                <Grid
+                  xl={10}
+                  lg={10}
+                  md={12}
                   sx={{
-                    fontWeight: 600,
-                    color: 'text.primary',
-                    mb: 1,
+                    margin: '0 auto',
                   }}
                 >
-                  Include these statuses in calculation
-                </Typography>
-
-                <Stack spacing={2}>
-                  {getAllAvailableStatuses(values).map(status => (
-                    <Box
-                      key={status.id}
+                  <Card>
+                    <CardHeader
                       sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        p: '8px 16px 8px 8px',
-                        borderRadius: 2,
-                        backgroundColor: 'grey.50',
-                        border: '1px solid',
-                        borderColor: 'grey.200',
-                        '&:hover': {
-                          backgroundColor: 'grey.100',
+                        padding: 3,
+                        '& .MuiCardHeader-action': {
+                          margin: 0,
+                          alignSelf: 'center',
+                        },
+                        '& .MuiCardHeader-content': {
+                          '& .MuiCardHeader-title': {
+                            marginBottom: '8px',
+                          },
                         },
                       }}
-                    >
-                      <Checkbox
-                        checked={values.durationTracking.selectedStatuses.includes(status.id)}
-                        onChange={e => handleStatusSelectionChange(status.id, e.target.checked, setFieldValue, values)}
-                        sx={{
-                          mr: 2,
-                          '&.Mui-checked': {
-                            color: 'primary.main',
-                          },
-                        }}
-                      />
+                      // action={
+                      //   <Button disabled={true} variant='contained' onClick={handleDurationTrackingOpen}>
+                      //     Duration Tracking
+                      //   </Button>
+                      // }
+                      title='Asset Lifecycle Stages'
+                      subheader='Configure, organize, and customize statuses within system-defined categories to align with operational workflows.'
+                      titleTypographyProps={{
+                        color: 'text.primary',
+                        fontWeight: '600',
+                        fontSize: '1.25rem',
+                        variant: 'h6',
+                      }}
+                      subheaderTypographyProps={{
+                        color: 'text.secondary',
+                        variant: 'h6',
+                      }}
+                    ></CardHeader>
+                    {isCustomFieldsExpanded && <Divider />}
 
-                      <Box
-                        sx={{
-                          width: 16,
-                          height: 16,
-                          borderRadius: '50%',
-                          border: '2px solid',
-                          borderColor: status.color || 'text.secondary',
-                          backgroundColor: status.color || 'transparent',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          mr: 2,
-                        }}
-                      />
+                    {isCustomFieldsExpanded && (
+                      <CardContent sx={{ padding: '24px !important' }}>
+                        <Stack spacing={3}>
+                          {values.statusCategories.map(category => (
+                            <Box key={category.categoryId}>
+                              <Stack
+                                direction='row'
+                                alignItems='center'
+                                spacing={1}
+                                justifyContent='space-between'
+                                sx={{
+                                  mb: 2,
+                                  padding: '12px',
+                                  backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.900' : 'grey.100'),
+                                  borderRadius: '8px',
+                                }}
+                              >
+                                <Stack direction='row' alignItems='center' spacing={1}>
+                                  <Typography variant='h6' fontWeight={600} fontSize='1.125rem' color='text.primary'>
+                                    {category.categoryName}
+                                  </Typography>
+                                  <Tooltip title='Statuses represent stages within this category. You can add, edit, or reorder them.'>
+                                    <SvgIcon sx={{ fontSize: '16px', color: 'text.secondary' }}>
+                                      <FontAwesomeIcon icon={faInfoCircle} />
+                                    </SvgIcon>
+                                  </Tooltip>
+                                </Stack>
+                                <Tooltip title='Add Status'>
+                                  <IconButton
+                                    sx={{
+                                      border: '2px dashed',
+                                      borderColor: 'grey.300',
+                                      borderRadius: '8px',
+                                      width: '36px',
+                                      height: '36px',
+                                      color: 'grey.500',
+                                      '&:hover': {
+                                        borderColor: 'primary.main',
+                                        color: 'primary.main',
+                                        backgroundColor: 'primary.50',
+                                      },
+                                    }}
+                                    onClick={() => handleAddStatus(category.categoryId)}
+                                  >
+                                    <AddIcon />
+                                  </IconButton>
+                                </Tooltip>
+                              </Stack>
 
+                              <Stack spacing={1}>
+                                {category.statuses
+                                  ?.filter(status => !(status as any).isDeleted)
+                                  .map(status => (
+                                    <Card
+                                      key={status.id}
+                                      onDragOver={e => handleDragOver(e, status.id)}
+                                      onDragLeave={handleDragLeave}
+                                      onDrop={e => handleDrop(e, status.id, category.categoryId, setFieldValue, values)}
+                                      sx={{
+                                        p: 2,
+                                        borderRadius: 2,
+                                        border: '1px solid',
+                                        borderColor: 'divider',
+                                        backgroundColor: draggedStatus?.statusId === status.id ? 'action.hover' : 'background.paper',
+                                        opacity: draggedStatus?.statusId === status.id ? 0.5 : 1,
+                                        transition: 'all 0.2s ease-in-out',
+                                        '& .actions-container': {
+                                          opacity: 0,
+                                          transition: 'opacity 0.2s ease-in-out',
+                                        },
+                                        '&:hover': {
+                                          '& .actions-container': {
+                                            opacity: 1,
+                                          },
+                                        },
+                                      }}
+                                    >
+                                      {editingStatus && editingStatus.statusId === status.id ? (
+                                        <Stack spacing={2}>
+                                          <Stack direction='row' alignItems='flex-start' spacing={2}>
+                                            {(category.statuses?.length || 0) > 1 && (
+                                              <IconButton
+                                                size='small'
+                                                draggable
+                                                onDragStart={e => handleDragStart(e, status.id, category.categoryId)}
+                                                onDragEnd={handleDragEnd}
+                                                sx={{
+                                                  color: 'text.secondary',
+                                                  cursor: 'grab',
+                                                  opacity: 0.7,
+                                                  '&:hover': {
+                                                    opacity: 1,
+                                                    color: 'primary.main',
+                                                  },
+                                                  '&:active': {
+                                                    cursor: 'grabbing',
+                                                  },
+                                                  mt: 0.5,
+                                                }}
+                                                onMouseDown={e => e.stopPropagation()}
+                                                onClick={e => e.stopPropagation()}
+                                              >
+                                                <FontAwesomeIcon icon={faGripDotsVertical} />
+                                              </IconButton>
+                                            )}
+
+                                            <Box
+                                              sx={{
+                                                width: 24,
+                                                height: 24,
+                                                borderRadius: '50%',
+                                                backgroundColor: editingStatus.color,
+                                                border: '2px solid',
+                                                borderColor: 'divider',
+                                                mt: 0.75,
+                                              }}
+                                            />
+
+                                            <TextField
+                                              value={editingStatus.name}
+                                              onChange={e => {
+                                                const newName = e.target.value;
+                                                if (newName.length <= 50) {
+                                                  setEditingStatus({
+                                                    ...editingStatus,
+                                                    name: newName,
+                                                  });
+                                                  // Clear error when user starts typing
+                                                  if (editStatusError) {
+                                                    setEditStatusError('');
+                                                  }
+                                                }
+                                              }}
+                                              onBlur={() => {
+                                                // Validate on blur
+                                                const error = validateStatusName(editingStatus.name, values, editingStatus.statusId);
+                                                setEditStatusError(error);
+                                              }}
+                                              variant='outlined'
+                                              size='small'
+                                              sx={{ flexGrow: 1 }}
+                                              autoFocus
+                                              error={!!editStatusError}
+                                              helperText={editStatusError || `${editingStatus.name.length}/50 characters`}
+                                              inputProps={{ maxLength: 50 }}
+                                            />
+
+                                            <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
+                                              <Button variant='text' size='small' onClick={handleCancelEdit} sx={{ color: 'text.secondary' }}>
+                                                Cancel
+                                              </Button>
+                                              <Button
+                                                variant='contained'
+                                                size='small'
+                                                onClick={() => handleSaveEdit(setFieldValue, values)}
+                                                disabled={!editingStatus.name.trim() || !!editStatusError}
+                                                sx={{
+                                                  backgroundColor: 'primary.main',
+                                                  '&:hover': { backgroundColor: 'primary.dark' },
+                                                }}
+                                              >
+                                                update
+                                              </Button>
+                                            </Stack>
+                                          </Stack>
+
+                                          <Stack direction='row' spacing={1} alignItems='center'>
+                                            {colorOptions.map(color => (
+                                              <Box
+                                                key={color}
+                                                onClick={() =>
+                                                  setEditingStatus({
+                                                    ...editingStatus,
+                                                    color,
+                                                  })
+                                                }
+                                                sx={{
+                                                  width: 20,
+                                                  height: 20,
+                                                  borderRadius: '50%',
+                                                  backgroundColor: color,
+                                                  cursor: 'pointer',
+                                                  border: '2px solid',
+                                                  borderColor: editingStatus.color === color ? 'primary.main' : 'transparent',
+                                                  '&:hover': {
+                                                    transform: 'scale(1.1)',
+                                                  },
+                                                }}
+                                              />
+                                            ))}
+                                          </Stack>
+                                        </Stack>
+                                      ) : (
+                                        <Stack direction='row' alignItems='center' spacing={2}>
+                                          <Stack direction='row' alignItems='center' spacing={2} sx={{ flexGrow: 1 }}>
+                                            {(category.statuses?.length || 0) > 1 && (
+                                              <IconButton
+                                                size='small'
+                                                draggable
+                                                onDragStart={e => handleDragStart(e, status.id, category.categoryId)}
+                                                onDragEnd={handleDragEnd}
+                                                sx={{
+                                                  color: 'text.secondary',
+                                                  cursor: 'grab',
+                                                  opacity: 0.7,
+                                                  '&:hover': {
+                                                    opacity: 1,
+                                                  },
+                                                  '&:active': {
+                                                    cursor: 'grabbing',
+                                                  },
+                                                }}
+                                                onMouseDown={e => e.stopPropagation()}
+                                                onClick={e => e.stopPropagation()}
+                                              >
+                                                <FontAwesomeIcon icon={faGripDotsVertical} />
+                                              </IconButton>
+                                            )}
+
+                                            <Box
+                                              sx={{
+                                                width: 16,
+                                                height: 16,
+                                                borderRadius: '50%',
+                                                border: '2px solid',
+                                                borderColor: status.color || 'text.secondary',
+                                                backgroundColor: status.color || 'transparent',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                              }}
+                                            />
+
+                                            <Typography variant='body1' color='text.primary'>
+                                              {status.statusName}
+                                            </Typography>
+
+                                            {status.isDefault && <Chip label='Default' size='small' color='error' variant='outlined' />}
+                                          </Stack>
+
+                                          <IconButton
+                                            size='small'
+                                            className='actions-container'
+                                            sx={{ color: 'text.secondary' }}
+                                            onClick={e => handleContextMenu(e, status.id, category.categoryId)}
+                                          >
+                                            <FontAwesomeIcon icon={faEllipsisVertical} />
+                                          </IconButton>
+                                        </Stack>
+                                      )}
+                                    </Card>
+                                  ))}
+
+                                {addingStatusCategory === category.categoryId && (
+                                  <Card
+                                    sx={{
+                                      p: 2,
+                                      borderRadius: 2,
+                                      border: '1px solid',
+                                      borderColor: 'divider',
+                                      backgroundColor: 'background.paper',
+                                    }}
+                                  >
+                                    <Stack spacing={2}>
+                                      <Stack direction='row' alignItems='flex-start' spacing={2}>
+                                        <Box
+                                          sx={{
+                                            width: 24,
+                                            height: 24,
+                                            borderRadius: '50%',
+                                            backgroundColor: selectedColor,
+                                            border: '2px solid',
+                                            borderColor: 'divider',
+                                            mt: 0.75,
+                                          }}
+                                        />
+
+                                        <TextField
+                                          placeholder='Status name'
+                                          value={newStatusName}
+                                          onChange={e => {
+                                            const newName = e.target.value;
+                                            if (newName.length <= 50) {
+                                              setNewStatusName(newName);
+                                              // Clear error when user starts typing
+                                              if (addStatusError) {
+                                                setAddStatusError('');
+                                              }
+                                            }
+                                          }}
+                                          onBlur={() => {
+                                            // Validate on blur
+                                            const error = validateStatusName(newStatusName, values);
+                                            setAddStatusError(error);
+                                          }}
+                                          variant='outlined'
+                                          size='small'
+                                          sx={{ flexGrow: 1 }}
+                                          autoFocus
+                                          error={!!addStatusError}
+                                          helperText={addStatusError || `${newStatusName.length}/50 characters`}
+                                          inputProps={{ maxLength: 50 }}
+                                        />
+
+                                        <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
+                                          <Button variant='text' size='small' onClick={handleCancelAddStatus} sx={{ color: 'text.secondary' }}>
+                                            Cancel
+                                          </Button>
+                                          <Button
+                                            variant='contained'
+                                            size='small'
+                                            onClick={() => handleSaveStatus(setFieldValue, values)}
+                                            disabled={!newStatusName.trim() || !!addStatusError}
+                                            sx={{
+                                              backgroundColor: 'primary.main',
+                                              '&:hover': { backgroundColor: 'primary.dark' },
+                                            }}
+                                          >
+                                            Add
+                                          </Button>
+                                        </Stack>
+                                      </Stack>
+
+                                      <Stack direction='row' spacing={1} alignItems='center'>
+                                        {colorOptions.map(color => (
+                                          <Box
+                                            key={color}
+                                            onClick={() => setSelectedColor(color)}
+                                            sx={{
+                                              width: 20,
+                                              height: 20,
+                                              borderRadius: '50%',
+                                              backgroundColor: color,
+                                              cursor: 'pointer',
+                                              border: '2px solid',
+                                              borderColor: selectedColor === color ? 'primary.main' : 'transparent',
+                                              '&:hover': {
+                                                transform: 'scale(1.1)',
+                                              },
+                                            }}
+                                          />
+                                        ))}
+                                      </Stack>
+                                    </Stack>
+                                  </Card>
+                                )}
+                              </Stack>
+                            </Box>
+                          ))}
+                        </Stack>
+                      </CardContent>
+                    )}
+                  </Card>
+                </Grid>
+              </Grid>
+            </Scrollbar>
+            <Grid container spacing={0} mt={'16px !important'} marginRight={2}>
+              <Grid
+                xl={12}
+                md={12}
+                sx={{
+                  margin: '0 auto',
+                }}
+              >
+                <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+                  <Button
+                    variant='text'
+                    color='inherit'
+                    onClick={() => {
+                      router.push(paths.dashboard.assetTypes.index);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button variant='contained' color='primary' type='submit' disabled={isSubmitting || !dirty}>
+                    {isSubmitting ? 'Saving...' : 'Save'}
+                  </Button>
+                </Stack>
+              </Grid>
+            </Grid>
+
+            <CustomDrawer
+              isOpen={durationTrackingOpen}
+              onClose={handleDurationTrackingClose}
+              title='Duration Tracking'
+              subTitle='Track time spent across selected workflow statuses'
+              titleColor='text.primary'
+              subTitleVariant='subtitle1'
+              subTitleColor='text.secondary'
+              hideBackDrop={true}
+              commentStyle={true}
+              selectableBackground={true}
+              drawerWidth={'480px'}
+              content={
+                <Stack gap={2}>
+                  <Scrollbar
+                    sx={{
+                      height: 'calc(100dvh - 206px)',
+                      overflowX: 'hidden',
+                    }}
+                    autoHide={true}
+                  >
+                    <Stack spacing={2} sx={{ mt: '5px', px: '2px' }}>
                       <Typography
-                        variant='body1'
+                        variant='h6'
                         sx={{
                           fontWeight: 600,
                           color: 'text.primary',
-                          flexGrow: 1,
+                          mb: 1,
                         }}
                       >
-                        {status.statusName}
+                        Include these statuses in calculation
                       </Typography>
 
-                      <Typography
-                        variant='body2'
-                        sx={{
-                          color: 'text.secondary',
-                          fontSize: '0.875rem',
-                        }}
-                      >
-                        {status.categoryName}
-                      </Typography>
-                    </Box>
-                  ))}
+                      <Stack spacing={2}>
+                        {getAllAvailableStatuses(values).map(status => (
+                          <Box
+                            key={status.id}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              p: '8px 16px 8px 8px',
+                              borderRadius: 2,
+                              backgroundColor: 'grey.50',
+                              border: '1px solid',
+                              borderColor: 'grey.200',
+                              '&:hover': {
+                                backgroundColor: 'grey.100',
+                              },
+                            }}
+                          >
+                            <Checkbox
+                              checked={values.durationTracking.selectedStatuses.includes(status.id)}
+                              onChange={e => handleStatusSelectionChange(status.id, e.target.checked, setFieldValue, values)}
+                              sx={{
+                                mr: 2,
+                                '&.Mui-checked': {
+                                  color: 'primary.main',
+                                },
+                              }}
+                            />
+
+                            <Box
+                              sx={{
+                                width: 16,
+                                height: 16,
+                                borderRadius: '50%',
+                                border: '2px solid',
+                                borderColor: status.color || 'text.secondary',
+                                backgroundColor: status.color || 'transparent',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                mr: 2,
+                              }}
+                            />
+
+                            <Typography
+                              variant='body1'
+                              sx={{
+                                fontWeight: 600,
+                                color: 'text.primary',
+                                flexGrow: 1,
+                              }}
+                            >
+                              {status.statusName}
+                            </Typography>
+
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                color: 'text.secondary',
+                                fontSize: '0.875rem',
+                              }}
+                            >
+                              {status.categoryName}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Stack>
+
+                      {values.durationTracking.selectedStatuses.length === 0 && (
+                        <Alert
+                          severity='warning'
+                          sx={{
+                            mt: 2,
+                            '& .MuiAlert-icon': {
+                              color: 'warning.main',
+                            },
+                          }}
+                        >
+                          Select at least one status to enable duration tracking
+                        </Alert>
+                      )}
+                    </Stack>
+                  </Scrollbar>
+                  <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+                    <Button onClick={handleDurationTrackingClose} variant='outlined'>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant='contained'
+                      onClick={() => handleSaveDurationTracking(values, setFieldValue)}
+                      disabled={values.durationTracking.selectedStatuses.length === 0}
+                    >
+                      Add
+                    </Button>
+                  </Stack>
                 </Stack>
+              }
+            />
 
-                {values.durationTracking.selectedStatuses.length === 0 && (
-                  <Alert
-                    severity='warning'
-                    sx={{
-                      mt: 2,
-                      '& .MuiAlert-icon': {
-                        color: 'warning.main',
-                      },
-                    }}
-                  >
-                    Select at least one status to enable duration tracking
-                  </Alert>
-                )}
-              </Stack>
-            </Scrollbar>
-            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-              <Button onClick={handleDurationTrackingClose} variant='outlined'>
-                Cancel
-              </Button>
-              <Button variant='contained' onClick={() => handleSaveDurationTracking(values, setFieldValue)} disabled={values.durationTracking.selectedStatuses.length === 0}>
-                Add
-              </Button>
-            </Stack>
-          </Stack>
-        }
-      />
-
-      {/* Context Menu */}
-      <Menu
-        open={contextMenu !== null}
-        onClose={handleCloseContextMenu}
-        anchorReference='anchorPosition'
-        anchorPosition={contextMenu !== null ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined}
-        PaperProps={{
-          sx: {
-            borderRadius: 2,
-            minWidth: 120,
-            boxShadow: 3,
-          },
-        }}
-      >
-        <MenuItem onClick={() => contextMenu && handleEditStatus(contextMenu.statusId, contextMenu.categoryId, values)}>
-          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
-          Edit Status
-        </MenuItem>
-        {(() => {
-          const category = contextMenu ? values.statusCategories.find(cat => cat.categoryId === contextMenu.categoryId) : null;
-          const status = category?.statuses.find(s => s.id === contextMenu?.statusId);
-          return contextMenu && status && !status.isDefault;
-        })() && (
-          <MenuItem onClick={() => contextMenu && handleDeleteStatus(contextMenu.statusId, contextMenu.categoryId, setFieldValue, values)} sx={{ color: 'error.main' }}>
-            <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
-            Delete Status
-          </MenuItem>
-        )}
-      </Menu>
-    </>
+            {/* Context Menu */}
+            <Menu
+              open={contextMenu !== null}
+              onClose={handleCloseContextMenu}
+              anchorReference='anchorPosition'
+              anchorPosition={contextMenu !== null ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined}
+              PaperProps={{
+                sx: {
+                  borderRadius: 2,
+                  minWidth: 120,
+                  boxShadow: 3,
+                },
+              }}
+            >
+              <MenuItem onClick={() => contextMenu && handleEditStatus(contextMenu.statusId, contextMenu.categoryId, values)}>
+                <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+                Edit Status
+              </MenuItem>
+              {(() => {
+                const category = contextMenu ? values.statusCategories.find(cat => cat.categoryId === contextMenu.categoryId) : null;
+                const status = category?.statuses.find(s => s.id === contextMenu?.statusId);
+                return contextMenu && status && !status.isDefault;
+              })() && (
+                <MenuItem
+                  onClick={() => contextMenu && handleDeleteStatus(contextMenu.statusId, contextMenu.categoryId, setFieldValue, values)}
+                  sx={{ color: 'error.main' }}
+                >
+                  <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+                  Delete Status
+                </MenuItem>
+              )}
+            </Menu>
+          </>
         </Form>
       )}
     </Formik>

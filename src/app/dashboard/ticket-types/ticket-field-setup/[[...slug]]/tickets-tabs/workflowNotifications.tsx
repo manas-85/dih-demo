@@ -41,6 +41,7 @@ import { RuleType, CreateTicketTypeRuleRequest, TicketTypeRule, UpdateTicketType
 import type { RbacRole } from '@/types/ticket-type-rules';
 import type { TicketStatus } from '@/types/ticket-types';
 import { useTheme } from '@mui/material/styles';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 interface WorkflowNotificationsProps {
   ticketTypeId: string;
@@ -675,7 +676,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
           borderColor: 'divider',
           borderRadius: 2.5,
           overflow: 'hidden',
-          height: 'calc(100vh - 238px)',
+          height: 'calc(100dvh - 240px)',
         }}
       >
         <CardHeader
@@ -707,7 +708,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
 
         <Divider />
 
-        <Scrollbar sx={{ height: 'calc(100vh - 340px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+        <Scrollbar sx={{ height: 'calc(100dvh - 340px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
           <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
             {isLoading ? (
               <Stack spacing={1.5}>
@@ -1120,7 +1121,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
             margin: '0 auto',
           }}
         >
-          <Stack display='flex' flexDirection='row' justifyContent='flex-end' gap={2}>
+          <ConfigFooterBar>
             <Button variant='text' color='inherit' onClick={handleCancel} disabled={isPublishing}>
               Cancel
             </Button>
@@ -1133,7 +1134,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
             >
               {isPublishing ? 'Saving...' : 'Save'}
             </Button>
-          </Stack>
+          </ConfigFooterBar>
         </Grid>
       </Grid>
 
@@ -1141,7 +1142,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
       <Dialog
         open={isPublishConfirmOpen}
         onClose={() => setIsPublishConfirmOpen(false)}
-        PaperProps={{ sx: { borderRadius: 3, minWidth: 400, maxWidth: 460, p: 4, textAlign: 'center' } }}
+        PaperProps={{ sx: { borderRadius: 3, minWidth: { xs: '90vw', sm: 400 }, maxWidth: { xs: '95vw', sm: 460 }, p: 4, textAlign: 'center' } }}
       >
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, p: 0 }}>
           <Box
@@ -1175,7 +1176,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
       </Dialog>
 
       {/* Publishing Progress Dialog */}
-      <Dialog open={isPublishing} PaperProps={{ sx: { borderRadius: 3, minWidth: 400, maxWidth: 460, p: 4, textAlign: 'center' } }}>
+      <Dialog open={isPublishing} PaperProps={{ sx: { borderRadius: 3, minWidth: { xs: '90vw', sm: 400 }, maxWidth: { xs: '95vw', sm: 460 }, p: 4, textAlign: 'center' } }}>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, p: 0 }}>
           <CircularProgress size={48} />
           <Typography variant='h6' fontWeight={600}>
@@ -1198,7 +1199,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
       <Dialog
         open={isSuccessDialogOpen}
         onClose={() => setIsSuccessDialogOpen(false)}
-        PaperProps={{ sx: { borderRadius: 3, minWidth: 400, maxWidth: 460, p: 4, textAlign: 'center' } }}
+        PaperProps={{ sx: { borderRadius: 3, minWidth: { xs: '90vw', sm: 400 }, maxWidth: { xs: '95vw', sm: 460 }, p: 4, textAlign: 'center' } }}
       >
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, p: 0 }}>
           <Box

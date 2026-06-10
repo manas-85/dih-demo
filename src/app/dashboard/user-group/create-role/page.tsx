@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import Stack from '@mui/material/Stack';
@@ -226,10 +226,10 @@ const Page = () => {
       <Scrollbar
         sx={{
           height: mobileSize
-            ? 'calc(100vh - 284px)'
+            ? 'calc(100dvh - 284px)'
             : tabletSize
-              ? 'calc(100vh - 240px)'
-              : 'calc(100vh - 164px)',
+              ? 'calc(100dvh - 240px)'
+              : 'calc(100dvh - 164px)',
           overflowX: 'hidden',
         }}
         autoHide={true}

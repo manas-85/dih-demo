@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Avatar from '@mui/material/Avatar';
 import AvatarGroup from '@mui/material/AvatarGroup';
@@ -1634,7 +1634,7 @@ const Page = () => {
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
+              height: tabletSize ? 'calc(100dvh - 242px)' : 'calc(100dvh - 126px)',
             }}
           >
             <LinearProgress sx={{ width: '200px' }} />
@@ -1649,7 +1649,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
+              height: tabletSize ? 'calc(100dvh - 242px)' : 'calc(100dvh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -1696,7 +1696,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
+              height: tabletSize ? 'calc(100dvh - 242px)' : 'calc(100dvh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -1732,7 +1732,7 @@ const Page = () => {
         <Card>
           <div
             style={{
-              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
+              height: tabletSize ? 'calc(100dvh - 242px)' : 'calc(100dvh - 126px)',
               width: '100%',
             }}
           >
@@ -2088,7 +2088,7 @@ const Page = () => {
         }
         content={
           <>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 90px)' }}>
               <BulkCreationDrawer
                 currentStep={activeStep}
                 setUploadDone={setUploadDone}

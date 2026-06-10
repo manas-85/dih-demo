@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { env } from '@/lib/utils/environment';
 import React, { useState, useCallback, useRef, useEffect, ChangeEvent } from 'react';
 import {
@@ -3052,14 +3052,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', pr: 1.5 }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)', pr: 1.5 }}>
             <Stack mt={1}>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                   },
                 }}

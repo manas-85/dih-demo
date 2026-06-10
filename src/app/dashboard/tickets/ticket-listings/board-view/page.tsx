@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import React, { useEffect, ElementRef, useState, useCallback } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -98,7 +98,7 @@ const Page = () => {
       <Stack>
         <Box>
           <Card>
-            <div style={{ height: 'calc(100vh - 116px)' }}>
+            <Stack sx={{ height: { xs: '100%', md: 'calc(100dvh - 126px)' } }}>
               <Grid
                 container
                 spacing={2}
@@ -108,7 +108,7 @@ const Page = () => {
                   borderBottom: `1px solid ${theme.palette.divider}`,
                 }}
               >
-                <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
+                <Grid xs={12} md={12} lg={9} xl={9} padding={0}>
                   <Stack
                     alignItems={{ xs: 'flex-start', lg: 'center' }}
                     direction={{ xs: 'column', lg: 'row' }}
@@ -127,7 +127,12 @@ const Page = () => {
                         width: '100%',
                       }}
                     >
-                      <Stack alignItems='center' direction='row' gap={2} sx={{ width: '100%' }}>
+                      <Stack
+                        alignItems={{ xs: 'flex-start', md: 'center', lg: 'center' }}
+                        direction={{ xs: 'column', md: 'row', lg: 'row' }}
+                        gap={2}
+                        sx={{ width: '100%' }}
+                      >
                         <CustomMenuButton
                           buttonText={'Create'}
                           startIcon={faPlus}
@@ -224,7 +229,7 @@ const Page = () => {
               <Stack mt={2}>
                 <TicketBoardView AllLocations={selectAllTickets} onValueChange={TicketDrawerOpen} onAttachmentClick={TaskDetailsDialog.handleOpen} />
               </Stack>
-            </div>
+            </Stack>
           </Card>
         </Box>
         <TaskDetailsDrawer onClose={TaskDetailsDialog.handleClose} open={TaskDetailsDialog.open} />

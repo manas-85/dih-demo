@@ -16,38 +16,111 @@ import {
   faClockRotateLeft,
 } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
-import type { WizardStep } from '../../utils/wizard-data';
+import type { WorkflowStep } from '../../utils/workflow-types';
 import {
-  WORKFLOW_STAGES,
   deriveStageStatuses,
   deriveChildStatuses,
   getStageItems,
   getHistoryItems,
   getHistoryStageStatus,
+  type WorkflowStage,
   type PlanHistoryItem,
   type StageStatus,
 } from '../../utils/workflow-stages';
 import type { ExecutionMode } from '../../types/orchestrator';
 
-/** Module: WizardStepsTracker — vertical step-progress panel driven by orchestrator SSE todo_update events. */
+/** Module: WorkflowTracker — vertical step-progress panel driven by orchestrator SSE todo_update events. */
 
 // ---------------------------------------------------------------------------
 // Vertical stepper with sub-step accordion.
 //
 // Two drivers, in priority order:
 //  1. `planHistory` (from SSE `todo_update`) — authoritative when non-empty.
-//     Each wizard step maps 1:1 to a WORKFLOW_STAGE, and its status
+//     Each workflow step maps 1:1 to a WORKFLOW_STAGE, and its status
 //     (pending / active / done / skipped) is derived from the merged plan
 //     history using the same rules as the reference `frontend.html`.
 //  2. Click-driven `currentStep` / `subStepState` / `skippedSteps` — fallback
 //     when the backend hasn't emitted any todos yet (pre-first-tool-call).
 // ---------------------------------------------------------------------------
 
+// ── Step circle style helpers ─────────────────────────────────────
+
+/**
+ * Returns background, border, and color CSS for a step circle based on its
+ * derived status. The `variant` parameter selects between the two sizing
+ * contexts — 'main' for top-level step & history circles (1.5px borders,
+ * lower alpha fills) and 'sub' for child sub-step circles (mixed 1/1.5px
+ * borders, higher alpha fills).
+ */
+function getStepCircleSx(
+  status: StageStatus,
+  theme: Theme,
+  accent: string,
+  variant: 'main' | 'sub' = 'main',
+): { background: string; border: string; color: string } {
+  if (variant === 'sub') {
+    switch (status) {
+      case 'skipped':
+        return {
+          background: 'transparent',
+          border: `1px dashed ${alpha(theme.palette.text.disabled, 0.4)}`,
+          color: theme.palette.text.disabled,
+        };
+      case 'done':
+        return {
+          background: alpha(theme.palette.success.main, 0.15),
+          border: `1.5px solid ${theme.palette.success.main}`,
+          color: theme.palette.success.main,
+        };
+      case 'active':
+        return {
+          background: alpha(accent, 0.15),
+          border: `1.5px solid ${accent}`,
+          color: accent,
+        };
+      default:
+        return {
+          background: 'transparent',
+          border: `1px solid ${alpha(theme.palette.text.secondary, 0.35)}`,
+          color: theme.palette.text.disabled,
+        };
+    }
+  }
+
+  // variant === 'main' (top-level steps & history)
+  switch (status) {
+    case 'skipped':
+      return {
+        background: 'transparent',
+        border: `1.5px dashed ${alpha(theme.palette.text.disabled, 0.5)}`,
+        color: theme.palette.text.disabled,
+      };
+    case 'done':
+      return {
+        background: alpha(theme.palette.success.main, 0.08),
+        border: `1.5px solid ${theme.palette.success.main}`,
+        color: theme.palette.success.main,
+      };
+    case 'active':
+      return {
+        background: alpha(accent, 0.08),
+        border: `1.5px solid ${accent}`,
+        color: accent,
+      };
+    default:
+      return {
+        background: 'transparent',
+        border: `1.5px solid ${alpha(theme.palette.text.secondary, 0.4)}`,
+        color: theme.palette.text.secondary,
+      };
+  }
+}
+
 // ── Helpers ────────────────────────────────────────────────────────
 
 const EMPTY_SKIPPED = new Set<number>();
 
-/** Maps each wizard step index to its corresponding FontAwesome icon. */
+/** Maps each workflow step index to its corresponding FontAwesome icon. */
 const STEP_ICONS: IconProp[] = [
   faRocket as IconProp,
   faPenField as IconProp,
@@ -68,12 +141,14 @@ export interface SubStepState {
   expanded: boolean;
 }
 
-/** Configuration for the wizard step tracker display. */
-interface WizardStepsTrackerProps {
+/** Configuration for the workflow step tracker display. */
+interface WorkflowTrackerProps {
   /** MUI theme instance used for palette colours and spacing. */
   theme: Theme;
-  /** Ordered list of wizard steps (labels, sub-steps) that define the stepper skeleton. */
-  steps: WizardStep[];
+  /** Ordered list of workflow steps (labels, sub-steps) that define the stepper skeleton. */
+  steps: WorkflowStep[];
+  /** Tool/rule-type → step mapping for the active workflow. */
+  workflowStages: WorkflowStage[];
   /** Zero-based index of the currently active step (click-driven fallback). */
   currentStep: number;
   /**
@@ -202,7 +277,7 @@ const PlanItemRow = React.memo<PlanItemRowProps>(
 // ── Component ──────────────────────────────────────────────────────
 
 /**
- * Renders a vertical step-progress tracker for the orchestrator wizard.
+ * Renders a vertical step-progress tracker for the orchestrator workstream.
  * Steps, sub-steps, and stage items reflect real-time plan execution status
  * derived from SSE todo_update events.
  *
@@ -210,16 +285,15 @@ const PlanItemRow = React.memo<PlanItemRowProps>(
  * for every step's status. Otherwise the component falls back to the
  * click-driven `currentStep` / `subStepState` / `skippedSteps` props.
  */
-const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
+const WorkflowTracker: React.FC<WorkflowTrackerProps> = ({
   theme,
   steps,
+  workflowStages,
   currentStep,
   skippedSteps = EMPTY_SKIPPED,
   subStepState,
   planHistory,
   executionMode,
-  // When false only steps with activity are rendered (minimal mode);
-  // when true every step is always visible (full stepper mode).
   showAllStages = false,
 }) => {
   const accent = (executionMode === 'copilot'
@@ -231,11 +305,9 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
 
   const [expandedSteps, setExpandedSteps] = useState<Set<number>>(new Set());
 
-  // ---- SSE-driven status rollups (memoised) -----------------------------
-  /** Per-step status array derived from SSE plan history. Empty when in click-driven mode. */
   const stageStatuses: StageStatus[] = useMemo(
-    () => (usePlan ? deriveStageStatuses(planHistory!) : []),
-    [usePlan, planHistory],
+    () => (usePlan ? deriveStageStatuses(planHistory!, workflowStages) : []),
+    [usePlan, planHistory, workflowStages],
   );
 
   /** Auto-expand the accordion for the step that owns the current sub-step. */
@@ -253,8 +325,8 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
     if (!usePlan) return;
     setExpandedSteps((prev) => {
       let next: Set<number> | null = null;
-      for (let i = 0; i < WORKFLOW_STAGES.length; i++) {
-        const stage = WORKFLOW_STAGES[i];
+      for (let i = 0; i < workflowStages.length; i++) {
+        const stage = workflowStages[i];
         if (!stage.children) continue;
         const childStatuses = deriveChildStatuses(stage, planHistory!);
         const anyActive = childStatuses.some((s) => s === 'active' || s === 'done');
@@ -282,17 +354,21 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
   // Otherwise only steps whose derived status is active/done *or* that have
   // at least one stage item are included — this keeps the tracker compact,
   // revealing steps progressively as the plan executes.
-  const visibleIndices = showAllStages
-    ? steps.map((_, i) => i)
-    : steps
-        .map((_, i) => i)
-        .filter((i) => {
-          const status = stageStatuses[i] ?? 'pending';
-          const items = usePlan
-            ? getStageItems(WORKFLOW_STAGES[i]?.id ?? '', planHistory!)
-            : [];
-          return status === 'active' || status === 'done' || items.length > 0;
-        });
+  const visibleIndices = useMemo(
+    () =>
+      showAllStages
+        ? steps.map((_, i) => i)
+        : steps
+            .map((_, i) => i)
+            .filter((i) => {
+              const status = stageStatuses[i] ?? 'pending';
+              const items = usePlan
+                ? getStageItems(workflowStages[i]?.id ?? '', planHistory!)
+                : [];
+              return status === 'active' || status === 'done' || items.length > 0;
+            }),
+    [showAllStages, steps, stageStatuses, usePlan, workflowStages, planHistory],
+  );
 
   /** Plan items that belong to the catch-all "History" stage (no matching workflow stage). */
   const historyItems = useMemo(
@@ -338,7 +414,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
 
         // ------ Stage-anchored items (SSE mode) ------
         const stageItems = usePlan
-          ? getStageItems(WORKFLOW_STAGES[i]?.id ?? '', planHistory!)
+          ? getStageItems(workflowStages[i]?.id ?? '', planHistory!)
           : [];
 
         const showStepConnector =
@@ -365,30 +441,12 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
-                    transition: 'all 0.3s ease',
-                    ...(isSkipped
-                      ? {
-                          background: 'transparent',
-                          color: theme.palette.text.disabled,
-                          border: `1.5px dashed ${alpha(theme.palette.text.disabled, 0.5)}`,
-                        }
-                      : isDone
-                        ? {
-                            background: alpha(theme.palette.success.main, 0.08),
-                            color: theme.palette.success.main,
-                            border: `1.5px solid ${theme.palette.success.main}`,
-                          }
-                        : isActive
-                          ? {
-                              background: alpha(accent, 0.08),
-                              color: accent,
-                              border: `1.5px solid ${accent}`,
-                            }
-                          : {
-                              background: 'transparent',
-                              color: theme.palette.text.secondary,
-                              border: `1.5px solid ${alpha(theme.palette.text.secondary, 0.4)}`,
-                            }),
+                    transition: 'background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease',
+                    ...getStepCircleSx(
+                      isSkipped ? 'skipped' : isDone ? 'done' : isActive ? 'active' : 'pending',
+                      theme,
+                      accent,
+                    ),
                   }}
                 >
                   <FontAwesomeIcon
@@ -502,7 +560,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     .map((_, si) => si)
                     .filter((si) => {
                       if (!usePlan) return true;
-                      const parentStage = WORKFLOW_STAGES[i];
+                      const parentStage = workflowStages[i];
                       const status =
                         parentStage?.children?.[si] && planHistory
                           ? deriveChildStatuses(parentStage, planHistory)[si]
@@ -529,7 +587,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     let subActive: boolean;
                     let subSkipped: boolean;
                     if (usePlan) {
-                      const parentStage = WORKFLOW_STAGES[i];
+                      const parentStage = workflowStages[i];
                       const childStatus =
                         parentStage?.children?.[si] && planHistory
                           ? deriveChildStatuses(parentStage, planHistory)[si]
@@ -557,7 +615,7 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     const isLastSub =
                       visibleSubIdx === visibleSubIndices.length - 1;
 
-                  const subStageId = WORKFLOW_STAGES[i]?.children?.[si]?.id ?? '';
+                  const subStageId = workflowStages[i]?.children?.[si]?.id ?? '';
                   const subItems =
                     usePlan && subStageId
                       ? getStageItems(subStageId, planHistory!)
@@ -592,30 +650,13 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                               alignItems: 'center',
                               justifyContent: 'center',
                               flexShrink: 0,
-                              transition: 'all 0.3s ease',
-                              ...(subSkipped
-                                ? {
-                                    background: 'transparent',
-                                    border: `1px dashed ${alpha(theme.palette.text.disabled, 0.4)}`,
-                                    color: theme.palette.text.disabled,
-                                  }
-                                : subDone
-                                  ? {
-                                      background: alpha(theme.palette.success.main, 0.15),
-                                      border: `1.5px solid ${theme.palette.success.main}`,
-                                      color: theme.palette.success.main,
-                                    }
-                                  : subActive
-                                    ? {
-                                        background: alpha(accent, 0.15),
-                                        border: `1.5px solid ${accent}`,
-                                        color: accent,
-                                      }
-                                    : {
-                                        background: 'transparent',
-                                        border: `1px solid ${alpha(theme.palette.text.secondary, 0.35)}`,
-                                        color: theme.palette.text.disabled,
-                                      }),
+                              transition: 'background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease',
+                              ...getStepCircleSx(
+                                subSkipped ? 'skipped' : subDone ? 'done' : subActive ? 'active' : 'pending',
+                                theme,
+                                accent,
+                                'sub',
+                              ),
                             }}
                           >
                             <Typography
@@ -716,12 +757,12 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
-                    transition: 'all 0.3s ease',
-                    ...(isDone
-                      ? { background: alpha(theme.palette.success.main, 0.08), color: theme.palette.success.main, border: `1.5px solid ${theme.palette.success.main}` }
-                      : isActive
-                        ? { background: alpha(accent, 0.08), color: accent, border: `1.5px solid ${accent}` }
-                        : { background: 'transparent', color: theme.palette.text.secondary, border: `1.5px solid ${alpha(theme.palette.text.secondary, 0.4)}` }),
+                    transition: 'background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease',
+                    ...getStepCircleSx(
+                      isDone ? 'done' : isActive ? 'active' : 'pending',
+                      theme,
+                      accent,
+                    ),
                   }}
                 >
                   <FontAwesomeIcon icon={faClockRotateLeft as IconProp} style={{ fontSize: 14 }} />
@@ -758,4 +799,4 @@ const WizardStepsTracker: React.FC<WizardStepsTrackerProps> = ({
 };
 
 /** Memoised export — re-renders only when props change by shallow comparison. */
-export default React.memo(WizardStepsTracker);
+export default React.memo(WorkflowTracker);

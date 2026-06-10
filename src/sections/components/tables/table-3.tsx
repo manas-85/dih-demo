@@ -233,7 +233,7 @@ export const Table3: FC = () => (
         </TextField>
       </Stack>
       <Scrollbar>
-        <Table sx={{ minWidth: 700 }}>
+        <Table sx={{ minWidth: { xs: 'auto', sm: 700 } }}>
           <TableHead>
             <TableRow>
               <TableCell padding="checkbox">

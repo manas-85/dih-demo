@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Component, ReactNode } from 'react';
 import { Box, Button, Typography, Stack } from '@mui/material';
@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             alignItems: 'center',
             justifyContent: 'center',
             minHeight: '400px',
-            height: 'calc(100vh - 200px)',
+            height: 'calc(100dvh - 200px)',
             gap: 2,
             p: 3,
           }}

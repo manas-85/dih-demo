@@ -103,23 +103,34 @@ const Page = () => {
   const [density, setDensity] = useGridDensity();
 
   const {
-    openAdvanceFilters, isDocktToLeft, advancedFiltersPanelRef,
-    filterButtonEl, setFilterButtonEl, columnsButtonEl, setColumnsButtonEl,
-    isFilterActive, setFilterActive,
-    onCustomFilterButtonClick, handleCloseAdvanceFilters, handleDockChange,
+    openAdvanceFilters,
+    isDocktToLeft,
+    advancedFiltersPanelRef,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
+    onCustomFilterButtonClick,
+    handleCloseAdvanceFilters,
+    handleDockChange,
   } = useFilterPanel();
 
   const showPagination = assetsV2.length >= 100; // Determine if pagination should be shown
 
-  const ASSETS_FILTER_CATEGORIES = useMemo(() => [
-    { name: 'Part Name', fieldType: 'dropdown' as const },
-    { name: 'PART No.', fieldType: 'dropdown' as const },
-    { name: 'Serial No.', fieldType: 'dropdown' as const },
-    { name: 'Category', fieldType: 'dropdown' as const },
-    { name: 'Manufacturer', fieldType: 'dropdown' as const },
-    { name: 'Serialized', fieldType: 'text' as const },
-    { name: 'In-Transit', fieldType: 'text' as const },
-  ], []);
+  const ASSETS_FILTER_CATEGORIES = useMemo(
+    () => [
+      { name: 'Part Name', fieldType: 'dropdown' as const },
+      { name: 'PART No.', fieldType: 'dropdown' as const },
+      { name: 'Serial No.', fieldType: 'dropdown' as const },
+      { name: 'Category', fieldType: 'dropdown' as const },
+      { name: 'Manufacturer', fieldType: 'dropdown' as const },
+      { name: 'Serialized', fieldType: 'text' as const },
+      { name: 'In-Transit', fieldType: 'text' as const },
+    ],
+    []
+  );
 
   const {
     appliedFilters,
@@ -602,9 +613,9 @@ const Page = () => {
       'Part Name': mapToArray(partNameCountMap),
       'PART No.': mapToArray(partNumberCountMap),
       'Serial No.': mapToArray(serialNumberCountMap),
-      'Category': mapToArray(categoryCountMap),
-      'Manufacturer': mapToArray(manufacturerCountMap),
-      'Serialized': mapToArray(serializedCountMap),
+      Category: mapToArray(categoryCountMap),
+      Manufacturer: mapToArray(manufacturerCountMap),
+      Serialized: mapToArray(serializedCountMap),
       'In-Transit': mapToArray(inTransitCountMap),
     });
   }, []);
@@ -645,8 +656,8 @@ const Page = () => {
   return (
     <>
       <Stack mt={2}>
-        <Grid container columnSpacing={2} rowSpacing={0}>
-          <Grid xs={12} md={6} lg={3} xl={3} mb={tabletSize ? 2 : 0}>
+        <Grid container columnSpacing={2} rowSpacing={{ xs: 2, md: 2, lg: 0 }}>
+          <Grid xs={12} md={6} lg={3} xl={3}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
@@ -880,7 +891,7 @@ const Page = () => {
       >
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 410px)' : 'calc(100vh - 232px)' /* height: 'calc(100vh - 126px)' */,
+            height: tabletSize ? 'calc(100dvh - 300px)' : 'calc(100dvh - 232px)' /* height: 'calc(100dvh - 126px)' */,
           }}
         >
           <StyledDataGrid

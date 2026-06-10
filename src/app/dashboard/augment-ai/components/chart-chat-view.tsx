@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
@@ -397,7 +397,7 @@ const ChartChatView: React.FC<ChartChatViewProps> = ({ chart, onBack }) => {
   const hasMessages = chatHistory.length > 0;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 90px)', width: '100%', overflow: 'hidden' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 90px)', width: '100%', overflow: 'hidden' }}>
       {/* Header with back button */}
       <Box
         sx={{

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Box,
@@ -423,11 +423,11 @@ const Page = () => {
               height:
                 storedBannerState || bannerState
                   ? tabletSize
-                    ? 'calc(100vh - 221px)'
-                    : 'calc(100vh - 132px)'
+                    ? 'calc(100dvh - 221px)'
+                    : 'calc(100dvh - 132px)'
                   : tabletSize
-                  ? 'calc(100vh - 345px)'
-                  : 'calc(100vh - 238px)',
+                  ? 'calc(100dvh - 345px)'
+                  : 'calc(100dvh - 238px)',
             }}
           >
             <StyledDataGrid

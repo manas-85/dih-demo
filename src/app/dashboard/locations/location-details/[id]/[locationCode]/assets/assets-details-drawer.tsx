@@ -489,7 +489,7 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
               </Tabs>
             </Box>
             <CustomTabPanel value={value} index={0}>
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 196px)' }}>
                 <Table
                   sx={{
                     minWidth: '90%',
@@ -498,7 +498,7 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                       paddingBottom: '11px',
                     },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: 'auto', sm: '226px' },
                       color: 'text.secondary',
                     },
                   }}
@@ -695,7 +695,7 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   </Stack>
                 </Grid>
               </Grid>
-              <div style={{ margin: '0 -24px', height: 'calc(100vh - 230px)' }}>
+              <div style={{ margin: '0 -24px', height: 'calc(100dvh - 230px)' }}>
                 <StyledDataGrid
                   rows={filteredData}
                   columns={docColumns}
@@ -860,7 +860,7 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
           margin: 'auto',
           '& .MuiPaper-root': {
             minHeight: '380px',
-            maxHeight: 'calc(100vh - 100px)',
+            maxHeight: 'calc(100dvh - 100px)',
             minWidth: '600px',
             maxWidth: 'fit-content',
             borderRadius: '20px',
@@ -903,7 +903,7 @@ export const AssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                 justifyContent: 'center',
               }}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 282px)' }}>
                 <ContentImage
                   src='/assets/doc-view.jpg'
                   alt='document view'

@@ -1,4 +1,4 @@
-import type { FC, useState } from 'react';
+﻿import type { FC, useState } from 'react';
 import { backdropClasses } from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer, { drawerClasses } from '@mui/material/Drawer';
@@ -677,17 +677,17 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
             </Tabs>
           </Box>
           <CustomTabPanel value={value} index={0}>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 196px)', overflowX: 'hidden' }}>
               <Table
                 className='editable-tasks-drawer noRowBorders'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body': {
                     paddingTop: '16px',
                     paddingBottom: '16px',
                   },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                     padding: '12px !important',
                   },
@@ -921,7 +921,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   </Stack>
                 </Grid>
               </Grid>
-              <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
+              <div style={{ height: 'calc(100dvh - 370px)', margin: '0 -16px' }}>
                 <StyledDataGrid
                   rows={filteredData1}
                   columns={docColumns}
@@ -997,17 +997,17 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
             </Tabs>
           </Box>
           <CustomTabPanel value={value} index={0}>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 196px)', overflowX: 'hidden' }}>
               <Table
                 className='editable-tasks-drawer noRowBorders'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body': {
                     paddingTop: '16px',
                     paddingBottom: '16px',
                   },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                     padding: '12px !important',
                   },
@@ -1173,7 +1173,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                   </Stack>
                 </Grid>
               </Grid>
-              <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
+              <div style={{ height: 'calc(100dvh - 370px)', margin: '0 -16px' }}>
                 <StyledDataGrid
                   rows={filteredData2}
                   columns={docColumns}
@@ -1442,17 +1442,17 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
               value={value}
               index={0}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 196px)', overflowX: 'hidden' }}>
                 <Table
                   className="editable-tasks-drawer"
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body': {
                       paddingTop: '16px',
                       paddingBottom: '16px',
                     },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: 'auto', sm: '226px' },
                       color: 'text.secondary',
                       padding: '12px !important',
                     },
@@ -1618,7 +1618,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                     onRemoveAll={handleFilesRemoveAll}
                   />
                 </Stack>
-                <div style={{ height: 'calc(100vh - 210px)', margin: '0 -16px' }}>
+                <div style={{ height: 'calc(100dvh - 210px)', margin: '0 -16px' }}>
                   <StyledDataGrid
                     rows={DocRows}
                     columns={docColumns}
@@ -1693,7 +1693,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
           margin: 'auto',
           '& .MuiPaper-root': {
             minHeight: '380px',
-            maxHeight: 'calc(100vh - 100px)',
+            maxHeight: 'calc(100dvh - 100px)',
             minWidth: '600px',
             maxWidth: 'fit-content',
             borderRadius: '20px',
@@ -1745,7 +1745,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
                 justifyContent: 'center',
               }}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 282px)' }}>
                 <Image src='/assets/doc-view.jpg' alt='document view' width={1200} height={800} style={{ width: '100%', height: 'auto' }} />
               </Scrollbar>
             </Stack>

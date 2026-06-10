@@ -30,10 +30,10 @@ export const Modal1: FC = () => (
         flexDirection: 'column',
         margin: 3,
         maxWidth: '100%',
-        minHeight: 500,
+        minHeight: { xs: 300, sm: 500 },
         mx: 'auto',
         outline: 'none',
-        width: 600,
+        width: { xs: '95vw', sm: 600 },
       }}
     >
       <Stack

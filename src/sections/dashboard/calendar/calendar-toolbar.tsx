@@ -50,9 +50,8 @@ interface CalendarToolbarProps {
   view: CalendarView;
 }
 
-export const CalendarToolbar: FC<CalendarToolbarProps> = (props) => {
-  const { date, onAddClick, onDateNext, onDatePrev, onDateToday, onViewChange, view, ...other } =
-    props;
+export const CalendarToolbar: FC<CalendarToolbarProps> = props => {
+  const { date, onAddClick, onDateNext, onDatePrev, onDateToday, onViewChange, view, ...other } = props;
   const mdUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'));
 
   const handleViewChange = useCallback(
@@ -68,43 +67,30 @@ export const CalendarToolbar: FC<CalendarToolbarProps> = (props) => {
   // On mobile allow only timeGridDay and agenda views
 
   const availableViewOptions = useMemo(() => {
-    return mdUp
-      ? viewOptions
-      : viewOptions.filter((option) => ['timeGridDay', 'listWeek'].includes(option.value));
+    return mdUp ? viewOptions : viewOptions.filter(option => ['timeGridDay', 'listWeek'].includes(option.value));
   }, [mdUp]);
 
   return (
     <Stack
-      alignItems="center"
-      flexWrap="wrap"
-      justifyContent="space-between"
+      alignItems='center'
+      flexWrap='wrap'
+      justifyContent='space-between'
       flexDirection={{
         xs: 'column',
         md: 'row',
       }}
       spacing={3}
+      gap={3}
       sx={{ px: 3 }}
       {...other}
     >
-      <Stack
-        alignItems="center"
-        direction="row"
-        spacing={1}
-      >
-        <Typography variant="h5">{dateMonth}</Typography>
-        <Typography
-          sx={{ fontWeight: 400 }}
-          variant="h5"
-        >
+      <Stack alignItems='center' direction='row' spacing={1}>
+        <Typography variant='h5'>{dateMonth}</Typography>
+        <Typography sx={{ fontWeight: 400 }} variant='h5'>
           {dateDay}
         </Typography>
       </Stack>
-      <Stack
-        alignItems="center"
-        direction="row"
-        spacing={1}
-        marginTop="0 !important"
-      >
+      <Stack alignItems='center' direction='row' spacing={1} marginTop='0 !important'>
         <IconButton onClick={onDatePrev}>
           <SvgIcon>
             <ChevronLeftIcon />
@@ -116,12 +102,12 @@ export const CalendarToolbar: FC<CalendarToolbarProps> = (props) => {
           </SvgIcon>
         </IconButton>
         <TextField
-          label="View"
-          name="view"
+          label='View'
+          name='view'
           onChange={handleViewChange}
           select
           SelectProps={{ native: true }}
-          size="small"
+          size='small'
           sx={{
             minWidth: 120,
             order: {
@@ -131,11 +117,8 @@ export const CalendarToolbar: FC<CalendarToolbarProps> = (props) => {
           }}
           value={view}
         >
-          {availableViewOptions.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-            >
+          {availableViewOptions.map(option => (
+            <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
@@ -153,7 +136,7 @@ export const CalendarToolbar: FC<CalendarToolbarProps> = (props) => {
               md: 'auto',
             },
           }}
-          variant="contained"
+          variant='contained'
         >
           New Event
         </Button>

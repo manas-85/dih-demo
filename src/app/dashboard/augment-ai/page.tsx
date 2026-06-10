@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
@@ -78,7 +78,7 @@ import {
   faBolt,
   faTrash,
 } from '@fortawesome/pro-light-svg-icons';
-import { faMagnifyingGlass, faFileArrowUp, faRefresh, } from '@fortawesome/pro-regular-svg-icons';
+import { faMagnifyingGlass, faFileArrowUp, faRefresh } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
 import { useTheme } from '@mui/material/styles';
 import { FileDropzone, type File } from './components/file-dropzone';
@@ -150,15 +150,24 @@ const Page = () => {
 
   // Conversation state, refs, and helpers
   const {
-    conversationHistory, setConversationHistory,
-    submittedQuery, setSubmittedQuery,
-    fullResponse, setFullResponse,
-    bottomInput, setBottomInput,
-    editingQuestionId, setEditingQuestionId,
-    currentChatId, setCurrentChatId,
-    conversationContext, setConversationContext,
-    hideHistory, setHideHistory,
-    isViewingLoadedHistory, setIsViewingLoadedHistory,
+    conversationHistory,
+    setConversationHistory,
+    submittedQuery,
+    setSubmittedQuery,
+    fullResponse,
+    setFullResponse,
+    bottomInput,
+    setBottomInput,
+    editingQuestionId,
+    setEditingQuestionId,
+    currentChatId,
+    setCurrentChatId,
+    conversationContext,
+    setConversationContext,
+    hideHistory,
+    setHideHistory,
+    isViewingLoadedHistory,
+    setIsViewingLoadedHistory,
     conversationHistoryRef,
     conversationRefs,
     bottomInputRef,
@@ -178,9 +187,9 @@ const Page = () => {
   const handleCSVUpload = useCallback(
     async (files: File[]) => {
       if (!files.length) return;
-      const invalid = files.filter((f) => !f.name.toLowerCase().endsWith('.csv'));
+      const invalid = files.filter(f => !f.name.toLowerCase().endsWith('.csv'));
       if (invalid.length > 0) {
-        showSnackbar('error', `Invalid file type. Only CSV allowed: ${invalid.map((f) => f.name).join(', ')}`);
+        showSnackbar('error', `Invalid file type. Only CSV allowed: ${invalid.map(f => f.name).join(', ')}`);
         return;
       }
       setIsUploadingCsv(true);
@@ -190,7 +199,7 @@ const Page = () => {
         setCsvUploadLabel(result.total_uploaded != null ? `${result.total_uploaded} file(s)` : `${files.length} file(s)`);
         let msg = `Uploaded ${result.total_uploaded ?? files.length} file(s)`;
         if (result.uploaded_files?.length) {
-          msg += `: ${result.uploaded_files.map((f) => f.filename).join(', ')}`;
+          msg += `: ${result.uploaded_files.map(f => f.filename).join(', ')}`;
         }
         if (result.total_failed && result.total_failed > 0) msg += `. ${result.total_failed} failed.`;
         showSnackbar('success', msg);
@@ -219,7 +228,7 @@ const Page = () => {
 
   const handleRemoveCsvFile = useCallback(
     async (filename: string) => {
-      const remaining = uploadedCsvFile?.filter((f) => f.filename !== filename) ?? [];
+      const remaining = uploadedCsvFile?.filter(f => f.filename !== filename) ?? [];
       if (remaining.length === 0) {
         // Last file removed — clear backend session
         await clearCSVData();
@@ -250,20 +259,29 @@ const Page = () => {
   const [bottomInputBoxHeight, setBottomInputBoxHeight] = useState<number>(88);
   const inputContainerRef = useRef<HTMLDivElement | null>(null);
   const {
-    assistantStepsDone, setAssistantStepsDone,
-    assistantStepsExpanded, setAssistantStepsExpanded,
-    assistantStepsDelayComplete, setAssistantStepsDelayComplete,
-    loadingProgress, setLoadingProgress,
+    assistantStepsDone,
+    setAssistantStepsDone,
+    assistantStepsExpanded,
+    setAssistantStepsExpanded,
+    assistantStepsDelayComplete,
+    setAssistantStepsDelayComplete,
+    loadingProgress,
+    setLoadingProgress,
     assistantCompletedRef,
     progressBarStartTimeRef,
     resetAssistantSteps,
   } = useAssistantSteps();
   const {
-    hubInsightResponse, setHubInsightResponse,
-    hubInsightThinking, setHubInsightThinking,
-    hubInsightVisualData, setHubInsightVisualData,
-    pendingHubQuestion, setPendingHubQuestion,
-    chartChatTarget, setChartChatTarget,
+    hubInsightResponse,
+    setHubInsightResponse,
+    hubInsightThinking,
+    setHubInsightThinking,
+    hubInsightVisualData,
+    setHubInsightVisualData,
+    pendingHubQuestion,
+    setPendingHubQuestion,
+    chartChatTarget,
+    setChartChatTarget,
     getCleanThinkingText,
     parseVisualScriptContent,
     extractVisualsStructure,
@@ -273,40 +291,53 @@ const Page = () => {
   const [showQuestionMore, setShowQuestionMore] = useState<boolean>(false);
   const [questionHasMultipleLines, setQuestionHasMultipleLines] = useState<boolean>(false);
   const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
-  const {
-    safety, clearSafety, processSafety,
-    asset, clearAsset, processAsset,
-    lease, clearLease, processLease,
-  } = useFileDetection();
+  const { safety, clearSafety, processSafety, asset, clearAsset, processAsset, lease, clearLease, processLease } = useFileDetection();
   const [isStreaming, setIsStreaming] = useState<boolean>(false); // Track streaming state for stop button
   const stopHandlerRef = useRef<(() => void) | null>(null); // Ref to stop handler from Response component
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   // Dashboard listing/viewing state (extracted to hook)
   const {
-    isDashboardMode, setIsDashboardMode,
-    selectedDashboard, setSelectedDashboard,
-    dashboardState, setDashboardState,
-    isLoadingDashboardState, setIsLoadingDashboardState,
-    dashboardUpdatedAt, setDashboardUpdatedAt,
-    dashboards, setDashboards,
+    isDashboardMode,
+    setIsDashboardMode,
+    selectedDashboard,
+    setSelectedDashboard,
+    dashboardState,
+    setDashboardState,
+    isLoadingDashboardState,
+    setIsLoadingDashboardState,
+    dashboardUpdatedAt,
+    setDashboardUpdatedAt,
+    dashboards,
+    setDashboards,
     isLoadingDashboards,
-    selectedCategoryFilter, setSelectedCategoryFilter,
-    expandedCategories, setExpandedCategories,
-    categoryCarouselIndices, setCategoryCarouselIndices,
-    categoryViewAllMode, setCategoryViewAllMode,
-    categoryAnimationDirection, setCategoryAnimationDirection,
-    dashboardSearchQuery, setDashboardSearchQuery,
-    dashboardSortFilter, setDashboardSortFilter,
-    dashboardViewMode, setDashboardViewMode,
+    selectedCategoryFilter,
+    setSelectedCategoryFilter,
+    expandedCategories,
+    setExpandedCategories,
+    categoryCarouselIndices,
+    setCategoryCarouselIndices,
+    categoryViewAllMode,
+    setCategoryViewAllMode,
+    categoryAnimationDirection,
+    setCategoryAnimationDirection,
+    dashboardSearchQuery,
+    setDashboardSearchQuery,
+    dashboardSortFilter,
+    setDashboardSortFilter,
+    dashboardViewMode,
+    setDashboardViewMode,
     dashboardSearchInputRef,
     categoryMenuItems,
   } = useDashboardState();
   // Saved dashboard filters (extracted to hook)
   const {
-    dashboardFilterDefs, setDashboardFilterDefs,
-    dashboardFilterState, setDashboardFilterState,
+    dashboardFilterDefs,
+    setDashboardFilterDefs,
+    dashboardFilterState,
+    setDashboardFilterState,
     isDashboardFilterApplying,
-    openFilterPanel, setOpenFilterPanel,
+    openFilterPanel,
+    setOpenFilterPanel,
     dashboardFilterItems,
     activeFilterCount,
     dashboardFilterCategories,
@@ -318,35 +349,56 @@ const Page = () => {
   } = useDashboardFilters(selectedDashboard, setDashboardState, setDashboardUpdatedAt, showSnackbar);
   // Dashboard editing/saving/restoring (extracted to hook)
   const {
-    showNewDashboardCategoryDialog, setShowNewDashboardCategoryDialog,
-    newDashboardCategoryName, setNewDashboardCategoryName,
-    autoSaveCategory, setAutoSaveCategory,
-    showEditQueriesModal, setShowEditQueriesModal,
-    editQueriesText, setEditQueriesText,
+    showNewDashboardCategoryDialog,
+    setShowNewDashboardCategoryDialog,
+    newDashboardCategoryName,
+    setNewDashboardCategoryName,
+    autoSaveCategory,
+    setAutoSaveCategory,
+    showEditQueriesModal,
+    setShowEditQueriesModal,
+    editQueriesText,
+    setEditQueriesText,
     isLoadingQueries,
     isSavingQueries,
-    showRestoreConfirmModal, setShowRestoreConfirmModal,
+    showRestoreConfirmModal,
+    setShowRestoreConfirmModal,
     isRestoringDashboard,
-    showEditMappingsModal, setShowEditMappingsModal,
-    editMappingsText, setEditMappingsText,
-    editMappingsStructure, setEditMappingsStructure,
+    showEditMappingsModal,
+    setShowEditMappingsModal,
+    editMappingsText,
+    setEditMappingsText,
+    editMappingsStructure,
+    setEditMappingsStructure,
     originalMappingsStructure,
     isLoadingMappings,
     isSavingMappings,
-    showViewJsonModal, setShowViewJsonModal,
-    jsonEditorExpanded, setJsonEditorExpanded,
-    columnMappingsExpanded, setColumnMappingsExpanded,
-    columnMappings, setColumnMappings,
+    showViewJsonModal,
+    setShowViewJsonModal,
+    jsonEditorExpanded,
+    setJsonEditorExpanded,
+    columnMappingsExpanded,
+    setColumnMappingsExpanded,
+    columnMappings,
+    setColumnMappings,
     isRefreshingDashboard,
-    showSaveDashboardModal, setShowSaveDashboardModal,
-    dashboardName, setDashboardName,
-    categoryName, setCategoryName,
-    categoryDescription, setCategoryDescription,
-    selectedCategory, setSelectedCategory,
-    selectedIcon, setSelectedIcon,
-    isNewCategoryMode, setIsNewCategoryMode,
+    showSaveDashboardModal,
+    setShowSaveDashboardModal,
+    dashboardName,
+    setDashboardName,
+    categoryName,
+    setCategoryName,
+    categoryDescription,
+    setCategoryDescription,
+    selectedCategory,
+    setSelectedCategory,
+    selectedIcon,
+    setSelectedIcon,
+    isNewCategoryMode,
+    setIsNewCategoryMode,
     isSavingDashboard,
-    currentVisualsStructure, setCurrentVisualsStructure,
+    currentVisualsStructure,
+    setCurrentVisualsStructure,
     categoryDescriptions,
     categoryMenuItemsWithActions,
     formatLastRefreshed,
@@ -394,7 +446,7 @@ const Page = () => {
   // Promo card minimize state
   const [isPromoCardMinimized, setIsPromoCardMinimized] = useState<boolean>(false);
 
-  const apiCallStartedSignal = useAugmentAiStore((s) => s.apiCallStartedSignal);
+  const apiCallStartedSignal = useAugmentAiStore(s => s.apiCallStartedSignal);
   useEffect(() => {
     if (apiCallStartedSignal) {
       setIsStreaming(true);
@@ -420,7 +472,6 @@ const Page = () => {
     };
   }, [isDashboardMode, selectedDashboard]);
 
-
   const { index: carouselIndex, trackRef: carouselTrackRef } = useCarousel(carouselTexts);
   const { index: dashboardCarouselIndex, trackRef: dashboardCarouselTrackRef } = useCarousel(dashboardCarouselTexts);
 
@@ -441,14 +492,19 @@ const Page = () => {
   });
 
   const {
-    searchDialogOpen, setSearchDialogOpen,
-    searchQuery, setSearchQuery,
-    chatHistory, setChatHistory,
+    searchDialogOpen,
+    setSearchDialogOpen,
+    searchQuery,
+    setSearchQuery,
+    chatHistory,
+    setChatHistory,
     isLoadingChatHistory,
     fetchChatHistoryForSearch,
     filteredChatHistory,
-    bookmarkDialogOpen, setBookmarkDialogOpen,
-    bookmarkSearchQuery, setBookmarkSearchQuery,
+    bookmarkDialogOpen,
+    setBookmarkDialogOpen,
+    bookmarkSearchQuery,
+    setBookmarkSearchQuery,
     bookmarkChatHistory,
     isLoadingBookmarkHistory,
     filteredBookmarkChatHistory,
@@ -463,12 +519,15 @@ const Page = () => {
       setIsCsvAnalyzerUser(isAnalyzer);
       setHasExecutiveAccess(access);
       if (isAnalyzer) {
-        augmentAiApi.clearCsvAnalyzer().then(() => {
-          if (!cancelled) {
-            setUploadedCsvFile(null);
-            setCsvUploadLabel(null);
-          }
-        }).catch(() => { });
+        augmentAiApi
+          .clearCsvAnalyzer()
+          .then(() => {
+            if (!cancelled) {
+              setUploadedCsvFile(null);
+              setCsvUploadLabel(null);
+            }
+          })
+          .catch(() => {});
       }
     });
     return () => {
@@ -652,7 +711,6 @@ const Page = () => {
     return activeItem?.query || submittedQuery || '';
   };
 
-
   const { quickActions, allAiAgents, aiAgents, allSuggestions, filteredSuggestions, suggestions } = useSuggestions({
     toggleOption,
     searchInput,
@@ -675,7 +733,7 @@ const Page = () => {
     'Fault Likelihood Score = (Fault Count / Total Faults) * 100\n\n' +
     'Using this equation, Rectifiers have a Fault Likelihood Score of approximately 86%, indicating they are significantly more likely to experience faults compared to other asset categories.';
 
-  const sidebarExpanded = useAugmentAiStore((s) => s.sidebarExpanded);
+  const sidebarExpanded = useAugmentAiStore(s => s.sidebarExpanded);
 
   useEffect(() => {
     shouldStartStreamingRef.current = shouldStartStreaming;
@@ -694,7 +752,6 @@ const Page = () => {
     };
   }, [showSuggestions]);
 
-
   useEffect(() => {
     if (!bottomInputBoxRef.current) return;
 
@@ -710,8 +767,6 @@ const Page = () => {
       resizeObserver.disconnect();
     };
   }, [bottomInput]);
-
-
 
   useEffect(() => {
     if (questionTextRef.current && submittedQuery) {
@@ -793,9 +848,9 @@ const Page = () => {
             prev.map(prevItem =>
               prevItem.id === item.id
                 ? {
-                  ...prevItem,
-                  showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
-                }
+                    ...prevItem,
+                    showQuestionMore: needsTruncation && !(prevItem.questionExpanded ?? false),
+                  }
                 : prevItem
             )
           );
@@ -857,7 +912,7 @@ const Page = () => {
     }
   }, [assistantStepsDelayComplete, toggleOption, files]);
 
-  const newChatSignal = useAugmentAiStore((s) => s.newChatSignal);
+  const newChatSignal = useAugmentAiStore(s => s.newChatSignal);
   useEffect(() => {
     if (newChatSignal === 0) return; // Skip initial render
     // Clear all state completely
@@ -891,7 +946,7 @@ const Page = () => {
     router.replace(paths.dashboard.augmentAi.index);
   }, [newChatSignal]);
 
-  const storeSearchDialogOpen = useAugmentAiStore((s) => s.searchDialogOpen);
+  const storeSearchDialogOpen = useAugmentAiStore(s => s.searchDialogOpen);
   useEffect(() => {
     if (storeSearchDialogOpen && isModuleWithAPI(toggleOption)) {
       setSearchDialogOpen(true);
@@ -899,7 +954,7 @@ const Page = () => {
     }
   }, [storeSearchDialogOpen, toggleOption]);
 
-  const storeBookmarkDialogOpen = useAugmentAiStore((s) => s.bookmarkDialogOpen);
+  const storeBookmarkDialogOpen = useAugmentAiStore(s => s.bookmarkDialogOpen);
   useEffect(() => {
     if (storeBookmarkDialogOpen) {
       setBookmarkDialogOpen(true);
@@ -914,7 +969,7 @@ const Page = () => {
     };
   }, []);
 
-  const showDashboardSignal = useAugmentAiStore((s) => s.showDashboardSignal);
+  const showDashboardSignal = useAugmentAiStore(s => s.showDashboardSignal);
   useEffect(() => {
     if (showDashboardSignal === 0) return; // Skip initial render
     setIsDashboardMode(true);
@@ -932,7 +987,7 @@ const Page = () => {
     router.replace(paths.dashboard.augmentAi.index, { scroll: false });
   }, [showDashboardSignal]);
 
-  const loadDashboardSignal = useAugmentAiStore((s) => s.loadDashboardSignal);
+  const loadDashboardSignal = useAugmentAiStore(s => s.loadDashboardSignal);
   useEffect(() => {
     if (!loadDashboardSignal) return;
     const { dashboard_id, dashboard_name } = loadDashboardSignal;
@@ -971,7 +1026,7 @@ const Page = () => {
 
         type FilterDef = { filter_id: string; label: string; options?: string[] };
         const rawFilterDefs: FilterDef[] = state?.state?.filter_definitions ?? (state?.state?.visuals_json as { filters?: FilterDef[] })?.filters ?? [];
-        const filterDefs = rawFilterDefs.filter((f) => (f?.options?.length ?? 0) > 0);
+        const filterDefs = rawFilterDefs.filter(f => (f?.options?.length ?? 0) > 0);
         setDashboardFilterDefs(filterDefs);
         setDashboardFilterState(state?.state?.filter_state ?? {});
         pendingDashboardFilterState.current = state?.state?.filter_state ?? {};
@@ -993,19 +1048,19 @@ const Page = () => {
     loadDashboard();
   }, [loadDashboardSignal]);
 
-  const filterCategorySignal = useAugmentAiStore((s) => s.filterCategorySignal);
+  const filterCategorySignal = useAugmentAiStore(s => s.filterCategorySignal);
   useEffect(() => {
     if (!filterCategorySignal) return;
     setSelectedCategoryFilter(filterCategorySignal.category);
   }, [filterCategorySignal]);
 
-  const saveDashboardSignal = useAugmentAiStore((s) => s.saveDashboardSignal);
+  const saveDashboardSignal = useAugmentAiStore(s => s.saveDashboardSignal);
   useEffect(() => {
     if (!saveDashboardSignal) return;
     handleSaveDashboardFromSideNav(saveDashboardSignal.category);
   }, [saveDashboardSignal]);
 
-  const loadChatDetailsSignal = useAugmentAiStore((s) => s.loadChatDetailsSignal);
+  const loadChatDetailsSignal = useAugmentAiStore(s => s.loadChatDetailsSignal);
   useEffect(() => {
     if (!loadChatDetailsSignal) return;
     const { chat_id, model } = loadChatDetailsSignal;
@@ -1278,7 +1333,17 @@ const Page = () => {
     const toggleValue = menuToToggleMap[option] || option.replace('Augment: ', '');
     handleToggleOptionChange(toggleValue);
 
-    const moduleOptions = ['Augment: Hub', 'Augment: Insight', 'Safety', 'Asset', 'Portfolio Compass', 'Resource Intelligence', 'Market Pulse', 'Mesec - CDD', 'Performance Inbox'];
+    const moduleOptions = [
+      'Augment: Hub',
+      'Augment: Insight',
+      'Safety',
+      'Asset',
+      'Portfolio Compass',
+      'Resource Intelligence',
+      'Market Pulse',
+      'Mesec - CDD',
+      'Performance Inbox',
+    ];
     if (viewMode === 'results' && moduleOptions.includes(option)) {
       setViewMode('prompt');
     }
@@ -1336,7 +1401,6 @@ const Page = () => {
         setSubmittedQuery(query);
         setViewMode('results');
         setActiveTab('response');
-
       }, 50);
     }
   };
@@ -1603,7 +1667,7 @@ const Page = () => {
 
                     {shouldShowAIAgents && [
                       <Divider
-                        key="agents-divider"
+                        key='agents-divider'
                         sx={{
                           borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
                         }}
@@ -1611,7 +1675,7 @@ const Page = () => {
 
                       /* AUGMENT Agents Separator - Only visible for allowed emails */
                       <Box
-                        key="agents-header"
+                        key='agents-header'
                         sx={{
                           px: 2,
                           py: 1,
@@ -1632,7 +1696,7 @@ const Page = () => {
                       </Box>,
 
                       /* AI Agents Menu Items */
-                      ...aiAgents.map((agent) => (
+                      ...aiAgents.map(agent => (
                         <MenuItem
                           key={agent.name}
                           onClick={() => handleAugmentMenuItemClick(agent.name)}
@@ -1752,7 +1816,7 @@ const Page = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 'calc(100vh - 100px)',
+          minHeight: 'calc(100dvh - 100px)',
           background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
         }}
       >
@@ -1791,7 +1855,7 @@ const Page = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 'calc(100vh - 100px)',
+          minHeight: 'calc(100dvh - 100px)',
           background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
         }}
       >
@@ -1831,7 +1895,7 @@ const Page = () => {
         data-toggle-option={toggleOption}
         sx={{
           flexGrow: 1,
-          height: 'calc(100vh - 180px)',
+          height: 'calc(100dvh - 180px)',
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '',
@@ -1839,11 +1903,11 @@ const Page = () => {
           minWidth: 0,
           marginLeft: {
             xs: 0, // No margin on mobile
-            lg: isAIModeOnly && sidebarExpanded ? '280px' : '0px'
+            lg: isAIModeOnly && sidebarExpanded ? '280px' : '0px',
           },
           width: {
             xs: '100%', // Full width on mobile
-            lg: isAIModeOnly && sidebarExpanded ? 'calc(100% - 280px)' : '100%'
+            lg: isAIModeOnly && sidebarExpanded ? 'calc(100% - 280px)' : '100%',
           },
           transition: 'margin-left 0.3s ease-in-out, width 0.3s ease-in-out',
         }}
@@ -1859,9 +1923,7 @@ const Page = () => {
             alignItems: 'center',
             justifyContent: viewMode === 'results' ? 'flex-start' : 'center',
             gap: 3,
-            px: isAIModeOnly
-              ? (sidebarExpanded ? { xs: 2, sm: 3, md: 4 } : { xs: 2, sm: 3, md: 4 })
-              : { xs: 2, sm: 0, md: 2, lg: 4 },
+            px: isAIModeOnly ? (sidebarExpanded ? { xs: 2, sm: 3, md: 4 } : { xs: 2, sm: 3, md: 4 }) : { xs: 2, sm: 0, md: 2, lg: 4 },
             py: 0,
           }}
           {...getRootProps()}
@@ -1870,10 +1932,7 @@ const Page = () => {
 
           {viewMode === 'chartChat' && chartChatTarget ? (
             <ErrorBoundary>
-              <ChartChatView
-                chart={chartChatTarget}
-                onBack={handleChartChatBack}
-              />
+              <ChartChatView chart={chartChatTarget} onBack={handleChartChatBack} />
             </ErrorBoundary>
           ) : viewMode === 'prompt' || (viewMode === 'results' && isDashboardMode) ? (
             <>
@@ -1989,10 +2048,8 @@ const Page = () => {
                           px: 3,
                         }}
                       >
-
                         {dashboardUpdatedAt && (
                           <Stack direction='row' gap={1} alignItems='center'>
-
                             <Tooltip title='Refresh'>
                               <IconButton
                                 size='medium'
@@ -2030,12 +2087,12 @@ const Page = () => {
                               color='inherit'
                               size='small'
                               startIcon={
-                                <SvgIcon sx={{ fontSize: '14px', }}>
+                                <SvgIcon sx={{ fontSize: '14px' }}>
                                   <FontAwesomeIcon icon={faFilter} />
                                 </SvgIcon>
                               }
                               disabled={isDashboardFilterApplying}
-                              onClick={() => setOpenFilterPanel((prev) => !prev)}
+                              onClick={() => setOpenFilterPanel(prev => !prev)}
                               sx={{
                                 textTransform: 'none',
                                 fontSize: '14px',
@@ -2044,7 +2101,10 @@ const Page = () => {
                             >
                               Filter
                               {activeFilterCount > 0 && (
-                                <Box component='span' sx={{ ml: 0.75, bgcolor: 'rgba(255,255,255,0.3)', borderRadius: '10px', px: 0.75, fontSize: 11, fontWeight: 700 }}>
+                                <Box
+                                  component='span'
+                                  sx={{ ml: 0.75, bgcolor: 'rgba(255,255,255,0.3)', borderRadius: '10px', px: 0.75, fontSize: 11, fontWeight: 700 }}
+                                >
                                   {activeFilterCount}
                                 </Box>
                               )}
@@ -2077,15 +2137,17 @@ const Page = () => {
                             ]}
                           />
                           {/* Last Refreshed Text */}
-
                         </Stack>
 
                         {/* Action Buttons: Filter (left), then Edit Query, Edit Mappings, Refresh */}
-
                       </Stack>
                       <Box sx={{ width: '100%', px: 2 }}>
                         <ErrorBoundary>
-                          <DynamicGraphs visualData={dashboardState} dashboardId={selectedDashboard?.dashboard_id || null} onChartChatClick={handleChartChatClick} />
+                          <DynamicGraphs
+                            visualData={dashboardState}
+                            dashboardId={selectedDashboard?.dashboard_id || null}
+                            onChartChatClick={handleChartChatClick}
+                          />
                         </ErrorBoundary>
                       </Box>
                     </Box>
@@ -2109,7 +2171,7 @@ const Page = () => {
                         alignItems='center'
                         gap={1}
                         sx={{
-                          pt: isMobileScreen ? 3 : 0
+                          pt: isMobileScreen ? 3 : 0,
                         }}
                       >
                         <Box>
@@ -2186,7 +2248,7 @@ const Page = () => {
 
                       <Scrollbar
                         sx={{
-                          height: isPromoCardMinimized ? 'calc(100vh - 400px)' : { lg: 'calc(100vh - 240px)', xs: 'calc(100vh - 390px)' },
+                          height: isPromoCardMinimized ? 'calc(100dvh - 400px)' : { lg: 'calc(100dvh - 240px)', xs: 'calc(100dvh - 390px)' },
                           overflowX: 'hidden',
                           width: '100%',
                           '& .simplebar-scrollbar:before': {
@@ -2218,8 +2280,8 @@ const Page = () => {
                               overflow: 'hidden',
                               position: 'relative',
                               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                              height: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
-                              minHeight: (isMobileScreen && isPromoCardMinimized) ? '60px' : 'auto',
+                              height: isMobileScreen && isPromoCardMinimized ? '60px' : 'auto',
+                              minHeight: isMobileScreen && isPromoCardMinimized ? '60px' : 'auto',
                             }}
                           >
                             {/* Minimize/Maximize Button - Mobile Only */}
@@ -2284,11 +2346,11 @@ const Page = () => {
                               sx={{
                                 flex: 1,
                                 zIndex: 1,
-                                opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
-                                transform: (isMobileScreen && isPromoCardMinimized) ? 'translateY(-10px)' : 'translateY(0)',
+                                opacity: isMobileScreen && isPromoCardMinimized ? 0 : 1,
+                                transform: isMobileScreen && isPromoCardMinimized ? 'translateY(-10px)' : 'translateY(0)',
                                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
-                                visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
+                                pointerEvents: isMobileScreen && isPromoCardMinimized ? 'none' : 'auto',
+                                visibility: isMobileScreen && isPromoCardMinimized ? 'hidden' : 'visible',
                               }}
                             >
                               {/* New Badge and Title */}
@@ -2411,11 +2473,11 @@ const Page = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                opacity: (isMobileScreen && isPromoCardMinimized) ? 0 : 1,
-                                transform: (isMobileScreen && isPromoCardMinimized) ? 'scale(0.8)' : 'scale(1)',
+                                opacity: isMobileScreen && isPromoCardMinimized ? 0 : 1,
+                                transform: isMobileScreen && isPromoCardMinimized ? 'scale(0.8)' : 'scale(1)',
                                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                pointerEvents: (isMobileScreen && isPromoCardMinimized) ? 'none' : 'auto',
-                                visibility: (isMobileScreen && isPromoCardMinimized) ? 'hidden' : 'visible',
+                                pointerEvents: isMobileScreen && isPromoCardMinimized ? 'none' : 'auto',
+                                visibility: isMobileScreen && isPromoCardMinimized ? 'hidden' : 'visible',
                               }}
                             >
                               {/* Play button overlay */}
@@ -2479,9 +2541,7 @@ const Page = () => {
                             sx={{
                               width: '100%',
                               px: isMobileScreen ? 0 : 0,
-                              backgroundColor: isMobileScreen
-                                ? 'transparent'
-                                : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                              backgroundColor: isMobileScreen ? 'transparent' : theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                               borderRadius: isMobileScreen ? '0px' : '12px',
                               boxShadow: isMobileScreen
                                 ? 'none'
@@ -2514,7 +2574,7 @@ const Page = () => {
                                   inputRef={dashboardSearchInputRef}
                                   placeholder='Search'
                                   value={dashboardSearchQuery}
-                                  onChange={(e) => setDashboardSearchQuery(e.target.value)}
+                                  onChange={e => setDashboardSearchQuery(e.target.value)}
                                   startAdornment={
                                     <FontAwesomeIcon
                                       icon={faMagnifyingGlass}
@@ -2915,7 +2975,6 @@ const Page = () => {
                               mx: 'auto',
                             }}
                           >
-
                             {/* Dashboard Cards */}
                             {isLoadingDashboards ? (
                               <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -2940,10 +2999,11 @@ const Page = () => {
 
                                   if (dashboardSearchQuery.trim()) {
                                     const searchLower = dashboardSearchQuery.toLowerCase().trim();
-                                    filteredDashboards = dashboards.filter(dashboard =>
-                                      dashboard.dashboard_name.toLowerCase().includes(searchLower) ||
-                                      dashboard.original_question?.toLowerCase().includes(searchLower) ||
-                                      dashboard.category?.toLowerCase().includes(searchLower)
+                                    filteredDashboards = dashboards.filter(
+                                      dashboard =>
+                                        dashboard.dashboard_name.toLowerCase().includes(searchLower) ||
+                                        dashboard.original_question?.toLowerCase().includes(searchLower) ||
+                                        dashboard.category?.toLowerCase().includes(searchLower)
                                     );
                                   }
 
@@ -3087,12 +3147,7 @@ const Page = () => {
                                             {/* Category Heading */}
                                             {isMobileScreen ? (
                                               // Mobile Layout - Vertical stacking
-                                              <Stack
-                                                px={2}
-                                                direction='column'
-                                                gap={1}
-                                                sx={{ mb: 2 }}
-                                              >
+                                              <Stack px={2} direction='column' gap={1} sx={{ mb: 2 }}>
                                                 {/* Category Title */}
                                                 <Typography
                                                   variant='body1'
@@ -3117,17 +3172,14 @@ const Page = () => {
                                                     lineHeight: 1.3,
                                                   }}
                                                 >
-                                                  {(categoryDashboards?.[0]?.category_description?.trim()) || categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
+                                                  {categoryDashboards?.[0]?.category_description?.trim() ||
+                                                    categoryDescriptions[category] ||
+                                                    'Insights and analytics for your business operations.'}
                                                 </Typography>
 
                                                 {/* Controls - View All and Navigation */}
                                                 {hasMoreThanFour && (
-                                                  <Stack
-                                                    direction='row'
-                                                    alignItems='center'
-                                                    justifyContent='space-between'
-                                                    sx={{ mt: 0.5 }}
-                                                  >
+                                                  <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mt: 0.5 }}>
                                                     {/* View All/Less Link */}
                                                     <Link
                                                       component='button'
@@ -3163,7 +3215,8 @@ const Page = () => {
                                                             backgroundColor: 'transparent',
                                                             borderRadius: '50%',
                                                             '&:hover': {
-                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                              backgroundColor:
+                                                                theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
                                                             },
                                                             '&.Mui-disabled': {
                                                               opacity: 0.3,
@@ -3190,7 +3243,8 @@ const Page = () => {
                                                             backgroundColor: 'transparent',
                                                             borderRadius: '50%',
                                                             '&:hover': {
-                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                              backgroundColor:
+                                                                theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
                                                             },
                                                             '&.Mui-disabled': {
                                                               opacity: 0.3,
@@ -3213,13 +3267,7 @@ const Page = () => {
                                               </Stack>
                                             ) : (
                                               // Desktop Layout - Original horizontal layout
-                                              <Stack
-                                                px={2}
-                                                direction='row'
-                                                alignItems='center'
-                                                justifyContent='space-between'
-                                                sx={{ mb: 2 }}
-                                              >
+                                              <Stack px={2} direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 2 }}>
                                                 <Stack direction='column' gap={0}>
                                                   <Typography
                                                     variant='body1'
@@ -3241,7 +3289,9 @@ const Page = () => {
                                                       textAlign: 'left',
                                                     }}
                                                   >
-                                                    {(categoryDashboards?.[0]?.category_description?.trim()) || categoryDescriptions[category] || 'Insights and analytics for your business operations.'}
+                                                    {categoryDashboards?.[0]?.category_description?.trim() ||
+                                                      categoryDescriptions[category] ||
+                                                      'Insights and analytics for your business operations.'}
                                                   </Typography>
                                                 </Stack>
 
@@ -3283,7 +3333,8 @@ const Page = () => {
                                                             backgroundColor: 'transparent',
                                                             borderRadius: '50%',
                                                             '&:hover': {
-                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                              backgroundColor:
+                                                                theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
                                                             },
                                                             '&.Mui-disabled': {
                                                               opacity: 0.3,
@@ -3310,7 +3361,8 @@ const Page = () => {
                                                             backgroundColor: 'transparent',
                                                             borderRadius: '50%',
                                                             '&:hover': {
-                                                              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                                                              backgroundColor:
+                                                                theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
                                                             },
                                                             '&.Mui-disabled': {
                                                               opacity: 0.3,
@@ -3372,16 +3424,14 @@ const Page = () => {
                                                 }}
                                               >
                                                 {visibleDashboards.map(dashboard => {
-                                                  const isSelected = (selectedDashboard as { dashboard_id?: string } | null)?.dashboard_id === dashboard.dashboard_id;
+                                                  const isSelected =
+                                                    (selectedDashboard as { dashboard_id?: string } | null)?.dashboard_id === dashboard.dashboard_id;
                                                   return (
                                                     <Grid item xs={12} sm={6} md={isMobileScreen ? 6 : 3} key={dashboard.dashboard_id}>
                                                       <Paper
                                                         elevation={0}
                                                         onClick={() => {
-                                                          useAugmentAiStore.getState().triggerLoadDashboard(
-                                                            dashboard.dashboard_id,
-                                                            dashboard.dashboard_name
-                                                          );
+                                                          useAugmentAiStore.getState().triggerLoadDashboard(dashboard.dashboard_id, dashboard.dashboard_name);
                                                         }}
                                                         sx={{
                                                           p: isMobileScreen ? 1.5 : 2,
@@ -3490,7 +3540,7 @@ const Page = () => {
                   filteredSuggestions={filteredSuggestions}
                   files={files}
                   setFiles={setFiles}
-                  onSubmit={(query) => {
+                  onSubmit={query => {
                     // Text input submission
                     if (submittedQuery && fullResponse) {
                       const newId = `conv-${Date.now()}-${Math.random()}`;
@@ -3520,10 +3570,9 @@ const Page = () => {
                       setViewMode('results');
                       setActiveTab('response');
                       setPendingHubQuestion(query);
-
                     }, 50);
                   }}
-                  onFileUpload={(uploadedFiles) => {
+                  onFileUpload={uploadedFiles => {
                     setFiles(uploadedFiles);
                     // File upload submission
                     if (submittedQuery && fullResponse) {
@@ -3565,7 +3614,6 @@ const Page = () => {
                       setSubmittedQuery(query);
                       setViewMode('results');
                       setActiveTab('response');
-
                     }, 50);
                   }}
                   isCsvAnalyzerUser={isCsvAnalyzerUser}
@@ -3922,12 +3970,7 @@ const Page = () => {
                                         isProcessing={asset.isProcessing}
                                       />
                                     )}
-                                    {toggleOption === 'Lease' && (
-                                      <LeaseResponse
-                                        extractedData={lease.results}
-                                        isProcessing={lease.isProcessing}
-                                      />
-                                    )}
+                                    {toggleOption === 'Lease' && <LeaseResponse extractedData={lease.results} isProcessing={lease.isProcessing} />}
                                   </>
                                 ) : isModuleWithAPI(toggleOption) ? (
                                   // For Hub, Insight, and Agents: Thinking comes from API, no static Assistant needed
@@ -3944,156 +3987,164 @@ const Page = () => {
                                       </Box>
                                     )}
                                     <ErrorBoundary>
-                                    <Response
-                                      moduleType={
-                                        toggleOption as 'Hub' | 'Insight' | 'Portfolio Compass' | 'Resource Intelligence' | 'Market Pulse' | 'Mesec - CDD' | 'Performance Inbox'
-                                      }
-                                      submittedQuery={submittedQuery}
-                                      currentChatId={currentChatId}
-                                      conversationHistory={conversationHistory}
-                                      conversationContext={conversationContext}
-                                      pendingQuestion={pendingHubQuestion}
-                                      assistantStepsDone={assistantStepsDone}
-                                      assistantStepsExpanded={assistantStepsExpanded}
-                                      onChatIdUpdate={setCurrentChatId}
-                                      onContextUpdate={setConversationContext}
-                                      onResponseUpdate={response => {
-                                        // Track response for Hub/Insight modules
-                                        setHubInsightResponse(response);
-                                      }}
-                                      onThinkingUpdate={thinking => {
-                                        // Track thinking content for Hub/Insight modules
-                                        setHubInsightThinking(thinking);
-                                      }}
-                                      onVisualDataUpdate={visualData => {
-                                        // Track visual data for Insight modules
-                                        setHubInsightVisualData(visualData);
+                                      <Response
+                                        moduleType={
+                                          toggleOption as
+                                            | 'Hub'
+                                            | 'Insight'
+                                            | 'Portfolio Compass'
+                                            | 'Resource Intelligence'
+                                            | 'Market Pulse'
+                                            | 'Mesec - CDD'
+                                            | 'Performance Inbox'
+                                        }
+                                        submittedQuery={submittedQuery}
+                                        currentChatId={currentChatId}
+                                        conversationHistory={conversationHistory}
+                                        conversationContext={conversationContext}
+                                        pendingQuestion={pendingHubQuestion}
+                                        assistantStepsDone={assistantStepsDone}
+                                        assistantStepsExpanded={assistantStepsExpanded}
+                                        onChatIdUpdate={setCurrentChatId}
+                                        onContextUpdate={setConversationContext}
+                                        onResponseUpdate={response => {
+                                          // Track response for Hub/Insight modules
+                                          setHubInsightResponse(response);
+                                        }}
+                                        onThinkingUpdate={thinking => {
+                                          // Track thinking content for Hub/Insight modules
+                                          setHubInsightThinking(thinking);
+                                        }}
+                                        onVisualDataUpdate={visualData => {
+                                          // Track visual data for Insight modules
+                                          setHubInsightVisualData(visualData);
 
-                                        // Auto-save to category if autoSaveCategory is set
-                                        if (autoSaveCategory && visualData && currentChatId && submittedQuery) {
-                                          // Auto-save after a short delay to ensure data is ready
-                                          setTimeout(async () => {
-                                            try {
-                                              const structure = extractVisualsStructure(visualData);
-                                              const dashboardName = submittedQuery.length > 50 ? submittedQuery.substring(0, 50) + '...' : submittedQuery;
+                                          // Auto-save to category if autoSaveCategory is set
+                                          if (autoSaveCategory && visualData && currentChatId && submittedQuery) {
+                                            // Auto-save after a short delay to ensure data is ready
+                                            setTimeout(async () => {
+                                              try {
+                                                const structure = extractVisualsStructure(visualData);
+                                                const dashboardName = submittedQuery.length > 50 ? submittedQuery.substring(0, 50) + '...' : submittedQuery;
 
-                                              const response = await augmentAiApi.saveDashboard({
-                                                dashboard_name: dashboardName,
-                                                category: autoSaveCategory || null,
-                                                category_description: null, // Auto-save doesn't have category description
-                                                selected_icon: null, // Auto-save uses default icon
-                                                chat_id: currentChatId,
-                                                original_question: submittedQuery,
-                                                structure: structure as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['structure'],
-                                                visuals_json: visualData as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['visuals_json'],
-                                                queries: null,
-                                              });
+                                                const response = await augmentAiApi.saveDashboard({
+                                                  dashboard_name: dashboardName,
+                                                  category: autoSaveCategory || null,
+                                                  category_description: null, // Auto-save doesn't have category description
+                                                  selected_icon: null, // Auto-save uses default icon
+                                                  chat_id: currentChatId,
+                                                  original_question: submittedQuery,
+                                                  structure: structure as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['structure'],
+                                                  visuals_json: visualData as unknown as Parameters<typeof augmentAiApi.saveDashboard>[0]['visuals_json'],
+                                                  queries: null,
+                                                });
 
-                                              if (response && response.success) {
-                                                // Clear auto-save category after successful save
-                                                setAutoSaveCategory(null);
+                                                if (response && response.success) {
+                                                  // Clear auto-save category after successful save
+                                                  setAutoSaveCategory(null);
 
-                                                // Refresh dashboards if in dashboard mode
-                                                if (isDashboardMode) {
-                                                  const fetchDashboards = async () => {
-                                                    try {
-                                                      const dashResponse = await augmentAiApi.listDashboards();
-                                                      let dashboardArray: Array<{
-                                                        dashboard_id: string;
-                                                        dashboard_name: string;
-                                                        original_question: string;
-                                                        created_at: string;
-                                                        category?: string | null;
-                                                      }> = [];
+                                                  // Refresh dashboards if in dashboard mode
+                                                  if (isDashboardMode) {
+                                                    const fetchDashboards = async () => {
+                                                      try {
+                                                        const dashResponse = await augmentAiApi.listDashboards();
+                                                        let dashboardArray: Array<{
+                                                          dashboard_id: string;
+                                                          dashboard_name: string;
+                                                          original_question: string;
+                                                          created_at: string;
+                                                          category?: string | null;
+                                                        }> = [];
 
-                                                      if (Array.isArray(dashResponse)) {
-                                                        dashboardArray = dashResponse;
-                                                      } else if (dashResponse && typeof dashResponse === 'object') {
-                                                        const resp = dashResponse as Record<string, unknown>;
-                                                        dashboardArray = (resp.dashboards as typeof dashboardArray) || (resp.data as typeof dashboardArray) || [];
+                                                        if (Array.isArray(dashResponse)) {
+                                                          dashboardArray = dashResponse;
+                                                        } else if (dashResponse && typeof dashResponse === 'object') {
+                                                          const resp = dashResponse as Record<string, unknown>;
+                                                          dashboardArray =
+                                                            (resp.dashboards as typeof dashboardArray) || (resp.data as typeof dashboardArray) || [];
+                                                        }
+
+                                                        dashboardArray = dashboardArray.map(dashboard => {
+                                                          // Only use category from API, default to "General" if not provided
+                                                          return {
+                                                            ...dashboard,
+                                                            category: dashboard.category || 'General', // Only use API category, default to "General" if not provided
+                                                          };
+                                                        });
+
+                                                        setDashboards(dashboardArray);
+                                                      } catch (error) {
+                                                        // silently handled
                                                       }
+                                                    };
+                                                    fetchDashboards();
+                                                  }
 
-                                                      dashboardArray = dashboardArray.map(dashboard => {
-                                                        // Only use category from API, default to "General" if not provided
-                                                        return {
-                                                          ...dashboard,
-                                                          category: dashboard.category || 'General', // Only use API category, default to "General" if not provided
-                                                        };
-                                                      });
-
-                                                      setDashboards(dashboardArray);
-                                                    } catch (error) {
-                                                      // silently handled
-                                                    }
-                                                  };
-                                                  fetchDashboards();
+                                                  showSnackbar('success', 'Dashboard saved automatically to ' + autoSaveCategory + ' category!');
                                                 }
-
-                                                showSnackbar('success', 'Dashboard saved automatically to ' + autoSaveCategory + ' category!');
+                                              } catch (error) {
+                                                // silently handled
                                               }
-                                            } catch (error) {
-                                              // silently handled
-                                            }
-                                          }, 1000); // Wait 1 second for data to be fully ready
-                                        }
-                                      }}
-                                      onThinkingStart={() => {
-                                        // Stop loader when thinking starts, but ensure progress bar showed for minimum time (500ms)
-                                        const minDisplayTime = 500; // Minimum time to show progress bar
-                                        const elapsed = progressBarStartTimeRef.current ? Date.now() - progressBarStartTimeRef.current : minDisplayTime;
-                                        const remainingTime = Math.max(0, minDisplayTime - elapsed);
+                                            }, 1000); // Wait 1 second for data to be fully ready
+                                          }
+                                        }}
+                                        onThinkingStart={() => {
+                                          // Stop loader when thinking starts, but ensure progress bar showed for minimum time (500ms)
+                                          const minDisplayTime = 500; // Minimum time to show progress bar
+                                          const elapsed = progressBarStartTimeRef.current ? Date.now() - progressBarStartTimeRef.current : minDisplayTime;
+                                          const remainingTime = Math.max(0, minDisplayTime - elapsed);
 
-                                        setTimeout(() => {
-                                          setAssistantStepsDelayComplete(true);
-                                          setLoadingProgress(100);
-                                          progressBarStartTimeRef.current = null;
-                                        }, remainingTime);
-                                        // Auto-expand when thinking starts ONLY if assistant hasn't completed (collapsed) yet
-                                        // Once onAssistantComplete is called, don't auto-expand even if more thinking arrives during streaming
-                                        if (!assistantCompletedRef.current) {
-                                          setAssistantStepsExpanded(true);
-                                        }
-                                        // Start streaming state - show stop button
-                                        setIsStreaming(true);
-                                      }}
-                                      onAssistantComplete={() => {
-                                        setAssistantStepsDone(true);
-                                        setAssistantStepsExpanded(false);
-                                        // Mark that assistant has completed (collapsed) - prevent future auto-expansion
-                                        assistantCompletedRef.current = true;
-                                      }}
-                                      onNewChatCreated={handleNewChatCreated}
-                                      onStreamingComplete={() => {
-                                        setHideHistory(false);
-                                        setIsStreaming(false);
-                                      }}
-                                      onStreamingStopped={wasInAssistantSteps => {
-                                        setHideHistory(false);
+                                          setTimeout(() => {
+                                            setAssistantStepsDelayComplete(true);
+                                            setLoadingProgress(100);
+                                            progressBarStartTimeRef.current = null;
+                                          }, remainingTime);
+                                          // Auto-expand when thinking starts ONLY if assistant hasn't completed (collapsed) yet
+                                          // Once onAssistantComplete is called, don't auto-expand even if more thinking arrives during streaming
+                                          if (!assistantCompletedRef.current) {
+                                            setAssistantStepsExpanded(true);
+                                          }
+                                          // Start streaming state - show stop button
+                                          setIsStreaming(true);
+                                        }}
+                                        onAssistantComplete={() => {
+                                          setAssistantStepsDone(true);
+                                          setAssistantStepsExpanded(false);
+                                          // Mark that assistant has completed (collapsed) - prevent future auto-expansion
+                                          assistantCompletedRef.current = true;
+                                        }}
+                                        onNewChatCreated={handleNewChatCreated}
+                                        onStreamingComplete={() => {
+                                          setHideHistory(false);
+                                          setIsStreaming(false);
+                                        }}
+                                        onStreamingStopped={wasInAssistantSteps => {
+                                          setHideHistory(false);
 
-                                        if (wasInAssistantSteps) {
-                                          setSubmittedQuery('');
-                                          setFullResponse('');
-                                          setHubInsightResponse('');
-                                          setHubInsightThinking('');
-                                          setHubInsightVisualData(null);
-                                          resetAssistantSteps();
+                                          if (wasInAssistantSteps) {
+                                            setSubmittedQuery('');
+                                            setFullResponse('');
+                                            setHubInsightResponse('');
+                                            setHubInsightThinking('');
+                                            setHubInsightVisualData(null);
+                                            resetAssistantSteps();
+                                          }
+                                        }}
+                                        onPendingQuestionClear={() => setPendingHubQuestion(null)}
+                                        showLikeDislike={true}
+                                        onStopHandlerReady={handler => {
+                                          stopHandlerRef.current = handler;
+                                        }}
+                                        showSaveDashboard={
+                                          toggleOption === 'Insight' &&
+                                          !!hubInsightVisualData?.charts &&
+                                          hubInsightVisualData.charts.length > 0 &&
+                                          !isStreaming &&
+                                          !!hubInsightResponse
                                         }
-                                      }}
-                                      onPendingQuestionClear={() => setPendingHubQuestion(null)}
-                                      showLikeDislike={true}
-                                      onStopHandlerReady={handler => {
-                                        stopHandlerRef.current = handler;
-                                      }}
-                                      showSaveDashboard={
-                                        toggleOption === 'Insight' &&
-                                        !!hubInsightVisualData?.charts &&
-                                        hubInsightVisualData.charts.length > 0 &&
-                                        !isStreaming &&
-                                        !!hubInsightResponse
-                                      }
-                                      onSaveDashboard={handleSaveDashboard}
-                                      onChartChatClick={handleChartChatClick}
-                                    />
+                                        onSaveDashboard={handleSaveDashboard}
+                                        onChartChatClick={handleChartChatClick}
+                                      />
                                     </ErrorBoundary>
                                   </>
                                 ) : (
@@ -4177,7 +4228,7 @@ const Page = () => {
                           <FileDropzone
                             onDrop={handleFileDrop}
                             files={files}
-                            onUpload={() => { }}
+                            onUpload={() => {}}
                             onRemove={file => {
                               setFiles(files.filter(f => f !== file));
                             }}
@@ -4250,11 +4301,11 @@ const Page = () => {
                                       prev.map(prevItem =>
                                         prevItem.id === editingQuestionId
                                           ? {
-                                            ...prevItem,
-                                            query: q,
-                                            response: fullDemoResponse,
-                                            shouldStart: true,
-                                          }
+                                              ...prevItem,
+                                              query: q,
+                                              response: fullDemoResponse,
+                                              shouldStart: true,
+                                            }
                                           : prevItem
                                       )
                                     );
@@ -4319,7 +4370,6 @@ const Page = () => {
                                       setPendingHubQuestion(q);
                                     }
                                   }, 0);
-
                                 } else {
                                   const currentResponse = isModuleWithAPI(toggleOption) ? hubInsightResponse : fullResponse;
 
@@ -4364,7 +4414,6 @@ const Page = () => {
                                     if (isModuleWithAPI(toggleOption)) {
                                       setPendingHubQuestion(q);
                                     }
-
                                   }, 50);
                                 }
                               }
@@ -4431,11 +4480,11 @@ const Page = () => {
                                   prev.map(prevItem =>
                                     prevItem.id === editingQuestionId
                                       ? {
-                                        ...prevItem,
-                                        query: q,
-                                        response: fullDemoResponse,
-                                        shouldStart: true,
-                                      }
+                                          ...prevItem,
+                                          query: q,
+                                          response: fullDemoResponse,
+                                          shouldStart: true,
+                                        }
                                       : prevItem
                                   )
                                 );
@@ -4499,7 +4548,6 @@ const Page = () => {
                                   setPendingHubQuestion(q);
                                 }
                               }, 0);
-
                             } else {
                               const currentResponse = isModuleWithAPI(toggleOption) ? hubInsightResponse : fullResponse;
 
@@ -4544,7 +4592,6 @@ const Page = () => {
                                 if (isModuleWithAPI(toggleOption)) {
                                   setPendingHubQuestion(q);
                                 }
-
                               }, 50);
                             }
                           }}
@@ -4601,7 +4648,7 @@ const Page = () => {
           isLoading={isLoadingChatHistory}
           filteredChatHistory={filteredChatHistory}
           onNewChat={handleNewChatClick}
-          onChatClick={() => { }}
+          onChatClick={() => {}}
           formatDate={formatDate}
           toggleOption={toggleOption}
         />
@@ -4614,7 +4661,7 @@ const Page = () => {
         setSearchQuery={setBookmarkSearchQuery}
         isLoading={isLoadingBookmarkHistory}
         filteredBookmarkChatHistory={filteredBookmarkChatHistory}
-        onChatClick={() => { }}
+        onChatClick={() => {}}
         formatDate={formatDate}
         toggleOption={toggleOption}
       />
@@ -4720,7 +4767,7 @@ const Page = () => {
           onClose={handleFilterPanelClose}
           onApplyFilters={handleDashboardFilterApply}
           filterCategories={dashboardFilterCategories}
-          onDockChange={() => { }}
+          onDockChange={() => {}}
           appliedFilters={dashboardAppliedFilters}
         />
       )}

@@ -633,7 +633,7 @@ const Page = () => {
       </Box>
       {!switchView ? (
         <Card>
-          <div style={{ height: 'calc(100vh - 216px)' }}>
+          <div style={{ height: 'calc(100dvh - 216px)' }}>
             <StyledDataGrid
               rows={filteredData}
               columns={columns}
@@ -994,7 +994,7 @@ const Page = () => {
                 px: 2,
                 paddingBottom: 2,
                 gap: 2,
-                gridTemplateColumns: 'repeat(6, 1fr)',
+                gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' },
               }}
             >
               {cardFilteredItems.map(data => (
@@ -1026,7 +1026,7 @@ const Page = () => {
           ) : (
             <Stack
               sx={{
-                height: tabletSize ? 'calc(100vh - 490px)' : 'calc(100vh - 294px)',
+                height: tabletSize ? 'calc(100dvh - 490px)' : 'calc(100dvh - 294px)',
                 fontSize: '14px',
               }}
             >

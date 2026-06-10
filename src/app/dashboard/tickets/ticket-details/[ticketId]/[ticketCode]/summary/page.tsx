@@ -2631,14 +2631,15 @@ const Page = () => {
   const ticketPropertiesGridSx = useMemo(
     () => ({
       display: 'grid',
-      gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
+      gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
       '& .MuiStack-root': {
         '&:nth-of-type(2n)': {
           position: 'relative',
           '&::before': {
+            display: { xs: 'none', md: 'block' },
             content: '""',
             position: 'absolute',
-            backgroundColor: 'white',
+            backgroundColor: theme.palette.background.paper,
             width: '20px',
             height: 'calc(100% + 1px)',
             zIndex: 1,
@@ -2646,6 +2647,7 @@ const Page = () => {
             top: 0,
           },
           '&::after': {
+            display: { xs: 'none', md: 'block' },
             content: '""',
             position: 'absolute',
             backgroundColor: theme.palette.divider,
@@ -2918,14 +2920,15 @@ const Page = () => {
       <Grid container spacing={2}>
         <Grid
           lg={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          md={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
+          md={12}
           xl={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          sm={!laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
+          sm={12}
+          xs={12}
         >
           <Scrollbar
             sx={{
-              maxHeight: 'calc(100vh - 132px)',
-              minHeight: 'calc(100vh - 132px)',
+              maxHeight: 'calc(100dvh - 132px)',
+              minHeight: 'calc(100dvh - 132px)',
               overflowX: 'hidden',
             }}
             autoHide={true}
@@ -2947,12 +2950,12 @@ const Page = () => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      height: isFeatureEnabled && laptopSize ? '104px' : '70px',
+                      height: { md: '70px', xs: '104px', sm: '104px' },
                       pr: 2,
                       cursor: 'default !important',
                     }}
                   >
-                    <Stack direction={isFeatureEnabled && laptopSize ? 'column' : 'row'} sx={{ width: '100%' }}>
+                    <Stack direction={{ md: 'row', xs: 'column', sm: 'column' }} sx={{ width: '100%' }}>
                       <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
                         <Stack direction='row' alignItems='center' gap={1}>
                           <IconButton onClick={handleTogglePanel1}>
@@ -3497,7 +3500,7 @@ const Page = () => {
                     <AccordionDetails sx={{ padding: '0px !important' }}>
                       <div
                         style={{
-                          maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 645px)',
+                          maxHeight: laptopSmallSize ? 'calc(100dvh - 435px)' : 'calc(100dvh - 645px)',
                         }}
                       >
                         <StyledDataGrid
@@ -3663,7 +3666,7 @@ const Page = () => {
                       </Stack>
                     </AccordionSummary>
                     <AccordionDetails sx={{ padding: '0px !important' }}>
-                      <div style={{ height: 'calc(100vh - 645px)' }}>
+                      <div style={{ height: 'calc(100dvh - 645px)' }}>
                         <StyledDataGrid
                           rows={linkedAssetsrowsEmpty}
                           columns={linkedAssetsColumns}
@@ -3787,7 +3790,7 @@ const Page = () => {
                     <AccordionDetails sx={{ padding: '0px !important' }}>
                       <div
                         style={{
-                          maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 645px)',
+                          maxHeight: laptopSmallSize ? 'calc(100dvh - 435px)' : 'calc(100dvh - 645px)',
                         }}
                       >
                         <StyledDataGrid
@@ -3939,7 +3942,7 @@ const Page = () => {
                       ) : (
                         <div
                           style={{
-                            maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 0px)',
+                            maxHeight: laptopSmallSize ? 'calc(100dvh - 435px)' : 'calc(100dvh - 0px)',
                           }}
                         >
                           {/* {JSON.stringify(transformedLinkedTicketsRows)} */}
@@ -3973,11 +3976,12 @@ const Page = () => {
         </Grid>
         <Grid
           lg={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          md={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
+          md={12}
           xl={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          sm={!laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
+          sm={12}
+          xs={12}
         >
-          <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100vh - 132px)' }}>
+          <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100dvh - 132px)' }}>
             <Box
               mt={1}
               mx={1}
@@ -4015,7 +4019,7 @@ const Page = () => {
             <CardContent sx={{ width: '100%', padding: '16px !important' }}>
               {currentTab === 0 && (
                 <>
-                  <Stack spacing={1} sx={{ height: 'calc(100vh - 216px)', width: '100%' }} justifyContent='flex-start'>
+                  <Stack spacing={1} sx={{ height: 'calc(100dvh - 216px)', width: '100%' }} justifyContent='flex-start'>
                     {(isStatus === 'Completed' || isStatus === 'Approved' || (isApprovalStatus === 'Rejected' && isStatus === 'In Progress')) && (
                       <>
                         <Typography mb={1} color='text.secondary' variant='subtitle2'>
@@ -4048,7 +4052,7 @@ const Page = () => {
               )}
               {currentTab === 1 && (
                 <>
-                  <Stack spacing={2} sx={{ height: 'calc(100vh - 216px)', width: '100%' }} justifyContent='flex-start'>
+                  <Stack spacing={2} sx={{ height: 'calc(100dvh - 216px)', width: '100%' }} justifyContent='flex-start'>
                     <Stack spacing={1.5}>
                       <Typography variant='h6'>Overall</Typography>
 
@@ -4068,7 +4072,7 @@ const Page = () => {
                         <Typography variant='h6'>Section</Typography>
                         <Scrollbar
                           sx={{
-                            maxHeight: 'calc(100vh - 450px)',
+                            maxHeight: 'calc(100dvh - 450px)',
                             overflowX: 'hidden',
                             my: 2,
                           }}
@@ -4435,7 +4439,7 @@ const Page = () => {
             />
             <Scrollbar
               sx={{
-                maxHeight: 'calc(100vh - 270px)',
+                maxHeight: 'calc(100dvh - 270px)',
                 overflowX: 'hidden',
                 my: 2,
               }}
@@ -4716,7 +4720,7 @@ const Page = () => {
             src='https://maps.google.com/maps?width=100%25&amp;height=600&amp;hl=en&amp;q=4481%20County%20Rd%20suite%20772,%20Linden,%20FL+(My%20Business%20Name)&amp;t=&amp;z=14&amp;ie=UTF8&amp;iwloc=B&amp;output=embed'
             style={{
               width: '100%',
-              height: 'calc(100vh - 83px)',
+              height: 'calc(100dvh - 83px)',
               display: 'block',
               objectFit: 'cover',
               borderRadius: '0',
@@ -4819,7 +4823,7 @@ const Page = () => {
             )}
             <div
               style={{
-                height: clearSelectionWarning ? 'calc(100vh - 178px)' : 'calc(100vh - 94px)',
+                height: clearSelectionWarning ? 'calc(100dvh - 178px)' : 'calc(100dvh - 94px)',
               }}
             >
               <StyledDataGrid
@@ -5073,7 +5077,7 @@ const Page = () => {
             <Box px={2} pt={1}>
               <Scrollbar
                 sx={{
-                  maxHeight: 'calc(100vh - 500px)',
+                  maxHeight: 'calc(100dvh - 500px)',
                   overflowX: 'hidden',
                 }}
                 autoHide={true}

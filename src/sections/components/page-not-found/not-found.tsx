@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { FC } from 'react';
 import Box from '@mui/material/Box';
@@ -25,7 +25,7 @@ const PageNotFound: FC<PageNotFoundProps> = (props) => {
           display: 'flex',
           flexGrow: 1,
           py: '80px',
-          minHeight: 'calc(100vh - 162px)',
+          minHeight: 'calc(100dvh - 162px)',
         }}
       >
         <Container maxWidth="lg">

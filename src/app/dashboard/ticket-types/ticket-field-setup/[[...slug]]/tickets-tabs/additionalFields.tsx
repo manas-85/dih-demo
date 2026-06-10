@@ -54,6 +54,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from '@/hooks/use-ui';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 import { TicketField, TicketTypeFieldBankResponse } from '@/types/ticket-types';
 import { ticketTypesApi } from '@/app/api/ticket-types';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
@@ -496,7 +497,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
         
         return (
         <Form>
-          <Scrollbar sx={{ height: 'calc(100vh - 188px)', marginTop: 2, overflowX: 'hidden' }} autoHide={true}>
+          <Scrollbar sx={{ height: 'calc(100dvh - 270px)', marginTop: 2, overflowX: 'hidden' }} autoHide={true}>
         <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={12}
@@ -829,7 +830,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
             margin: '0 auto',
           }}
         >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+          <ConfigFooterBar>
             <Button
               variant='text'
               color='inherit'
@@ -847,7 +848,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
             >
               {isSubmitting ? 'Saving...' : 'Save'}
             </Button>
-          </Stack>
+          </ConfigFooterBar>
         </Grid>
       </Grid>
 
@@ -871,7 +872,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

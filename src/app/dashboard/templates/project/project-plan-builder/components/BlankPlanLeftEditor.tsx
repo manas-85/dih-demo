@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /* eslint-disable no-unused-vars, @typescript-eslint/no-explicit-any */
 import React from 'react';
@@ -45,7 +45,7 @@ export function BlankPlanLeftEditor({ context }: BlankPlanLeftEditorProps) {
               <Box
                 py={6}
                 px={accordionX_Padding}
-                sx={{ height: 'calc(100vh - 112px)', width: '100%' }}
+                sx={{ height: 'calc(100dvh - 112px)', width: '100%' }}
               >
                 <Stack
                   alignItems="center"

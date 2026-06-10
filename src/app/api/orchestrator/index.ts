@@ -15,37 +15,15 @@ export interface OrchestratorSSEEvent {
 
 export type ExecutionMode = 'copilot' | 'orchestrate';
 
-/** One pre-parsed document carried inline on a chat request. */
-export interface ChatAttachment {
+/** Response from `POST /chat/uploads` — preview of a parsed document. */
+export interface DocumentParsePreview {
   filename: string;
-  /** Markdown rendering of the document, produced by POST /chat/uploads. */
-  content: string;
-  /**
-   * HMAC-signed upload token returned by POST /chat/uploads. The chat endpoint
-   * verifies this against `content` + tenant + user + expiry before any
-   * hydration happens. Forged or absent tokens fail with 401.
-   */
-  token: string;
-}
-
-/** Response from `POST /chat/uploads`. */
-export interface UploadResponse {
-  filename: string;
-  mime_type: string;
+  summary: string;
+  document_text: string;
   byte_count: number;
   page_count: number;
   row_count: number;
   truncated: boolean;
-  summary: string;
-  /** Markdown the orchestrator will inject into the next HumanMessage. */
-  rendered: string;
-  /**
-   * HMAC-signed token binding `rendered` to this tenant/user and an expiry.
-   * Echo this verbatim in `attachments[].token` on the next /chat request.
-   */
-  token: string;
-  /** Wall-clock UTC moment the document was parsed (ISO-8601). */
-  extracted_at: string;
 }
 
 /** Payload used by `POST /chat` to open an SSE stream. */
@@ -56,9 +34,12 @@ export interface StreamChatParams {
   executionMode?: ExecutionMode;
   confirmPlan?: boolean;
   cancelPlan?: boolean;
+  resumePlan?: boolean;
   removeFailedSteps?: boolean;
-  /** Pre-parsed documents from POST /chat/uploads. Hydrated into the HumanMessage server-side. */
-  attachments?: ChatAttachment[];
+  /** UUID-fenced document text from POST /chat/uploads — only on the first turn. */
+  documentText?: string;
+  /** Original filename for the document chip — only on the first turn. */
+  documentFilename?: string;
 }
 
 // ---- Conversation History types ---------------------------------------------
@@ -100,8 +81,10 @@ export interface HistoryMessageEntry {
   props?: Record<string, unknown>;
   /** Server-derived doc category (attachment entries only). */
   doc_type?: string;
-  /** Original filename (attachment entries only). */
+  /** Original filename (attachment entries or user_message with document). */
   filename?: string;
+  /** Original filename of a grounded document (user_message entries only). */
+  document_filename?: string | null;
 }
 
 export interface OlderMessagesResponse {
@@ -167,8 +150,10 @@ class OrchestratorApi {
       executionMode,
       confirmPlan,
       cancelPlan,
+      resumePlan,
       removeFailedSteps,
-      attachments,
+      documentText,
+      documentFilename,
     } = params;
 
     const headers: Record<string, string> = {
@@ -198,8 +183,10 @@ class OrchestratorApi {
           execution_mode: executionMode ?? 'orchestrate',
           confirm_plan: confirmPlan ?? false,
           cancel_plan: cancelPlan ?? false,
+          ...(resumePlan ? { resume_plan: true } : {}),
           ...(removeFailedSteps ? { remove_failed_steps: true } : {}),
-          ...(attachments && attachments.length > 0 ? { attachments } : {}),
+          ...(documentText ? { document_text: documentText } : {}),
+          ...(documentFilename ? { document_filename: documentFilename } : {}),
         }),
         signal: connectController.signal,
         openWhenHidden: true,
@@ -261,31 +248,49 @@ class OrchestratorApi {
   }
 
   /**
-   * POST /chat/uploads — parse a document and return its LLM-ready Markdown.
+   * POST /chat/uploads — parse a document and return a preview with the
+   * UUID-fenced `document_text` the FE holds in memory until the first chat
+   * turn.
    *
-   * The endpoint is stateless: bytes are parsed in-process and discarded.
-   * The returned `rendered` field is what the orchestrator will inject into
-   * the next HumanMessage when the file is referenced via `attachments` on
-   * the next streamChat call.
+   * Retries automatically on 503 with `Retry-After` (transient backpressure).
    */
   async uploadDocument(
     file: File,
     accessToken: string,
     signal?: AbortSignal,
-  ): Promise<UploadResponse> {
+  ): Promise<DocumentParsePreview> {
     const body = new FormData();
     body.append('file', file, file.name);
 
-    const res = await fetch(`${this.getBaseUrl()}/chat/uploads`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body,
-      signal,
-    });
+    const doFetch = () =>
+      fetch(`${this.getBaseUrl()}/chat/uploads`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body,
+        signal,
+      });
+
+    let res = await doFetch();
+
+    if (res.status === 503) {
+      const retryAfter = res.headers.get('Retry-After');
+      if (retryAfter) {
+        const delaySec = parseInt(retryAfter, 10);
+        if (Number.isFinite(delaySec) && delaySec > 0) {
+          await new Promise<void>((resolve, reject) => {
+            const timeoutId = setTimeout(resolve, delaySec * 1000);
+            signal?.addEventListener('abort', () => {
+              clearTimeout(timeoutId);
+              reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+            }, { once: true });
+          });
+          res = await doFetch();
+        }
+      }
+    }
+
     if (!res.ok) throw await this.parseError(res);
-    return (await res.json()) as UploadResponse;
+    return (await res.json()) as DocumentParsePreview;
   }
 
   // ---- Chat history endpoints -------------------------------------------

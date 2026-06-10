@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Box,
@@ -456,7 +456,7 @@ const TicketsApproval = () => {
         <Card>
           <div
             style={{
-              height: tabletSize ? 'calc(100vh - 218px)' : 'calc(100vh - 172px)',
+              height: tabletSize ? 'calc(100dvh - 218px)' : 'calc(100dvh - 172px)',
               width: '100%',
             }}
           >
@@ -745,7 +745,7 @@ const TicketsApproval = () => {
             </>
           }
           content={
-            <Grid container spacing={2} height={'calc(100vh - 104px)'} sx={{ marginX: 'auto' }}>
+            <Grid container spacing={2} height={'calc(100dvh - 104px)'} sx={{ marginX: 'auto' }}>
               <Grid lg={6} xl={6} md={6} xs={6}>
                 {!isAcceptDrawer ? (
                   <ApprovalDetailTabs
@@ -757,7 +757,7 @@ const TicketsApproval = () => {
                     avatarBackgroundColors={avatarBackgroundColors}
                   />
                 ) : (
-                  <div style={{ height: 'calc(100vh - 124px)', margin: '16px 0px 0px -16px' }}>
+                  <div style={{ height: 'calc(100dvh - 124px)', margin: '16px 0px 0px -16px' }}>
                     <StyledDataGrid
                       rows={rowsApprovalAccepted}
                       columns={columnsApprovalAccepted}
@@ -813,7 +813,7 @@ const TicketsApproval = () => {
                     <TextField fullWidth multiline label='Comments' rows={26} />
                   )}
                   {isDrawerButton === 'Accept' && (
-                    <Box sx={{ padding: '10px', border: '1px solid #ccc', borderRadius: '12px', height: 'calc(100vh - 240px)' }}>
+                    <Box sx={{ padding: '10px', border: '1px solid #ccc', borderRadius: '12px', height: 'calc(100dvh - 240px)' }}>
                       <Typography>
                         Verified that the{' '}
                         <Chip label='Battery Test Result' sx={{ backgroundColor: 'rgba(220, 226, 255, 1)', color: '#6366F1', fontSize: '12px', mr: '5px' }} />{' '}
@@ -826,7 +826,7 @@ const TicketsApproval = () => {
                     </Box>
                   )}
                   {isDrawerButton === 'Reject' && (
-                    <Box sx={{ padding: '10px', border: '1px solid #ccc', borderRadius: '12px', height: 'calc(100vh - 240px)' }}>
+                    <Box sx={{ padding: '10px', border: '1px solid #ccc', borderRadius: '12px', height: 'calc(100dvh - 240px)' }}>
                       <Typography>
                         <Chip label='Battery Test Result' sx={{ backgroundColor: 'rgba(220, 226, 255, 1)', color: '#6366F1', fontSize: '12px', mr: '5px' }} />{' '}
                         indicate that the{' '}
@@ -864,7 +864,7 @@ const TicketsApproval = () => {
             </SvgIcon>
           }
           content={
-            <Grid container height={'calc(100vh - 128px)'} sx={{ marginX: 'auto' }}>
+            <Grid container height={'calc(100dvh - 128px)'} sx={{ marginX: 'auto' }}>
               <Grid lg={12} xl={12} md={12} xs={12}>
                 <ApprovalDetailTabs
                   workflowType={isWorkflowType}

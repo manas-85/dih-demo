@@ -441,8 +441,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [searchValue, setSearchValue] = useState<string>('');
   const theme = useTheme();
-  const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
-  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTablet = useMediaQuery(theme.breakpoints.down(1025));
+  const isCompact = useMediaQuery(theme.breakpoints.down('lg'));
   // SSR-safe localStorage access
   const [isFeatureEnabled] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -539,11 +540,11 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const toolbarContainerSx = useMemo(
     () => ({
       ...TOOLBAR_CONTAINER_BASE_SX,
-      height: tabletSize ? 'auto' : '70px',
+      height: isTablet ? 'auto' : '70px',
       backgroundColor: drawerViewToolbarColor,
       borderBottom: `1px solid ${theme.palette.divider}`,
     }),
-    [tabletSize, drawerViewToolbarColor, theme.palette.divider]
+    [isTablet, drawerViewToolbarColor, theme.palette.divider]
   );
 
   const allRowSelectionSx = useMemo(
@@ -585,10 +586,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
         {/* ── Left panel: primary actions, search, filters, row-selection actions ── */}
         <Grid
           item
-          xs={tabletSize ? 12 : 9}
-          md={tabletSize ? 12 : 9}
-          lg={tabletSize ? 12 : 9}
-          xl={tabletSize ? 12 : 9}
+          xs={isTablet ? 12 : 9}
           sx={{ display: 'flex', justifyContent: 'flex-start' }}
         >
           <Stack
@@ -597,8 +595,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
             flexWrap='wrap'
             justifyContent='flex-start'
             sx={{ width: '100%' }}
-            spacing={tabletSize ? 0 : 1}
-            gap={tabletSize ? 2 : 0}
+            spacing={isTablet ? 0 : 1}
+            gap={isTablet ? (isMobile ? 0.75 : 1.5) : 0}
           >
             {/* Approvals buttons */}
 
@@ -723,7 +721,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                (value/onChange undefined) so DataGrid filters internally.
                When off, we control the value and only submit on Enter. */}
             {showSearchBar && (
-              <Box component='form' sx={{ borderRadius: '8px', flex: tabletSize ? 1 : 0 }}>
+              <Box component='form' sx={{ borderRadius: '8px', flex: isTablet ? 1 : 0, minWidth: isMobile ? 0 : 'auto' }}>
                 {loadingState ? (
                   <Skeleton animation='wave' variant='rounded' width={285} height={40} />
                 ) : (
@@ -736,10 +734,10 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     onKeyDown={handleSearchKeyDown}
                     sx={{
                       width: '100%',
-                      maxWidth: tabletSize ? '100%' : '300px',
+                      maxWidth: isTablet ? '100%' : '300px',
                       '& .MuiInputBase-input': {
                         py: 1.375,
-                        minWidth: '210px',
+                        minWidth: isMobile ? 0 : '210px',
                       },
                       '&.MuiFormControl-root': {
                         pb: 0,
@@ -777,37 +775,72 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
               </Box>
             )}
             {toolbarSlotAfterSearch ? <Box sx={{ display: 'flex', alignItems: 'center' }}>{toolbarSlotAfterSearch}</Box> : null}
-            <Stack alignItems='center' direction='row' gap={1}>
+            <Stack alignItems='center' direction='row' gap={1} sx={{ ...(RowSelectionModel && { width: { xs: '100%', sm: 'auto' } }) }}>
               {showFilterButton && (
                 <>
                   {loadingState ? (
-                    <Skeleton animation='wave' variant='rounded' width={108} height={40} />
+                    <Skeleton animation='wave' variant='rounded' width={40} height={40} sx={{ display: { xs: 'block', sm: 'none' } }} />
                   ) : (
-                    <GridToolbarFilterButton
-                      ref={setFilterButtonEl}
-                      slotProps={{
-                        button: {
-                          sx: FILTER_BUTTON_SX,
-                          className: 'toolbar-filter-button',
-                          startIcon: <FontAwesomeIcon icon={faBarsFilter} />,
-                          onClick: handleFilterButtonClick,
-                        },
+                    <IconButton
+                      className='toolbar-filter-button'
+                      onClick={handleFilterButtonClick}
+                      sx={{
+                        display: { xs: 'flex', sm: 'none' },
+                        color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                       }}
-                    />
+                    >
+                      <FontAwesomeIcon icon={faBarsFilter} fontSize='16px' />
+                    </IconButton>
+                  )}
+                  {loadingState ? (
+                    <Skeleton animation='wave' variant='rounded' width={108} height={40} sx={{ display: { xs: 'none', sm: 'block' } }} />
+                  ) : (
+                    <Box sx={{ display: { xs: 'none', sm: 'flex' } }}>
+                      <GridToolbarFilterButton
+                        ref={setFilterButtonEl}
+                        slotProps={{
+                          button: {
+                            sx: FILTER_BUTTON_SX,
+                            className: 'toolbar-filter-button',
+                            startIcon: <FontAwesomeIcon icon={faBarsFilter} />,
+                            onClick: handleFilterButtonClick,
+                          },
+                        }}
+                      />
+                    </Box>
                   )}
                 </>
               )}
               {showCustomFilterButton && (
                 <>
                   {loadingState ? (
-                    <Skeleton animation='wave' variant='rounded' width={108} height={40} />
+                    <Skeleton animation='wave' variant='rounded' width={40} height={40} sx={{ display: { xs: 'block', sm: 'none' } }} />
+                  ) : (
+                    <Badge
+                      color='primary'
+                      badgeContent={appliedFilterCount > 0 ? appliedFilterCount : null}
+                      sx={{ display: { xs: 'inline-flex', sm: 'none' } }}
+                    >
+                      <IconButton
+                        className='toolbar-filter-button'
+                        onClick={onCustomFilterButtonClick}
+                        sx={{
+                          color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faBarsFilter} fontSize='16px' />
+                      </IconButton>
+                    </Badge>
+                  )}
+                  {loadingState ? (
+                    <Skeleton animation='wave' variant='rounded' width={108} height={40} sx={{ display: { xs: 'none', sm: 'block' } }} />
                   ) : (
                     <Button
                       sx={{
                         fontSize: '14px',
                         fontWeight: 500,
                         marginLeft: 1,
-                        // color: 'black',
+                        display: { xs: 'none', sm: 'inline-flex' },
                       }}
                       color='inherit'
                       className='toolbar-filter-button'
@@ -834,14 +867,6 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           }}
                         />
                       )}
-                      {/* {`Filters${appliedFilterCount > 0 ? `: ${appliedFilterCount}` : ''}`}
-                      {appliedFilterCount > 0 && (
-                        <FontAwesomeIcon
-                          icon={faTimes}
-                          style={{ marginLeft: '8px', cursor: 'pointer' }}
-                          onClick={resetFilters} // Call the resetFilters function here
-                        />
-                      )} */}
                     </Button>
                   )}
                 </>
@@ -1259,20 +1284,43 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                   </Stack>
                 </Box>
               )}
+              {RowSelectionModel && showExportButton && (
+                <>
+                  <Box sx={{ flex: 1, display: { xs: 'block', sm: 'none' } }} />
+                  <Box sx={{ display: { xs: 'flex', sm: 'none' } }}>
+                    {exportMenuItems && exportMenuItems.length > 0 ? (
+                      <IconButton className='toolbar-export-button' sx={exportIconButtonSx} onClick={onExportButtonClick}>
+                        <FontAwesomeIcon icon={faFileArrowUp} fontSize='18px' />
+                      </IconButton>
+                    ) : (
+                      <GridToolbarExport
+                        excelOptions={excelOptions}
+                        printOptions={printOptions}
+                        csvOptions={csvOptions}
+                        slotProps={{
+                          button: {
+                            className: 'toolbar-export-button',
+                            startIcon: <FontAwesomeIcon icon={faFileArrowUp} />,
+                            sx: EXPORT_BUTTON_SX,
+                          },
+                          tooltip: { title: 'Export' },
+                        }}
+                      />
+                    )}
+                  </Box>
+                </>
+              )}
             </Stack>
           </Stack>
         </Grid>
         {/* ── Right panel: columns, density, export controls ── */}
         <Grid
           item
-          xs={tabletSize ? 12 : 3}
-          md={tabletSize ? 12 : 3}
-          lg={tabletSize ? 12 : 3}
-          xl={tabletSize ? 12 : 3}
+          xs={isTablet ? 12 : 3}
           sx={{
-            display: 'flex',
-            justifyContent: tabletSize ? 'flex-start' : 'flex-end',
-            marginTop: tabletSize ? '16px' : '0px',
+            display: RowSelectionModel && isMobile ? 'none' : 'flex',
+            justifyContent: isTablet ? 'flex-start' : 'flex-end',
+            mt: isTablet ? 2 : 0,
           }}
         >
           <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={2}>
@@ -1295,7 +1343,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
 
             <Stack direction='row' gap={1}>
               {showColumnsButton && (
-                <>
+                <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
                   {loadingState ? (
                     <Skeleton animation='wave' variant='rounded' width={115} height={40} />
                   ) : (
@@ -1306,17 +1354,16 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           className: 'toolbar-column-button',
                           startIcon: <FontAwesomeIcon icon={faTableColumns} />,
                           onClick: handleColumnsButtonClick,
-                          //onClick: onColumnsButtonClick,
                           sx: COLUMNS_BUTTON_SX,
                         },
                         tooltip: { title: 'Columns' },
                       }}
                     />
                   )}
-                </>
+                </Box>
               )}
               {showDensitySelector && (
-                <>
+                <Box sx={{ display: { xs: 'none', lg: 'flex' } }}>
                   {loadingState ? (
                     <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                   ) : (
@@ -1332,7 +1379,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                       }}
                     />
                   )}
-                </>
+                </Box>
               )}
               {showExportButton && (
                 <>

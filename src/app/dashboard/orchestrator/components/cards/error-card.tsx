@@ -12,10 +12,15 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRotateRight } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import type { ErrorEventData } from '../../types/orchestrator';
+import { COUNTDOWN_INTERVAL_MS } from '../../constants';
 
+/** Props for the error card that displays backend errors with an optional retry countdown. */
 interface ErrorCardProps {
+  /** Error payload from the SSE `error` event. */
   error: ErrorEventData;
+  /** MUI theme instance for palette access. */
   theme: Theme;
+  /** Callback fired when the user clicks Retry (disabled while countdown is active). */
   onRetry?: () => void;
 }
 
@@ -33,7 +38,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({ error, theme, onRetry }) => {
         }
         return prev - 1;
       });
-    }, 1000);
+    }, COUNTDOWN_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [hasRetry, countdown]);
 

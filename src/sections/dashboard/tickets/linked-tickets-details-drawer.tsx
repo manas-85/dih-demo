@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { backdropClasses } from '@mui/material/Backdrop';
 import Divider from '@mui/material/Divider';
 import Drawer, { drawerClasses } from '@mui/material/Drawer';
@@ -682,17 +682,17 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
               value={value}
               index={0}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 196px)', overflowX: 'hidden' }}>
                 <Table
                   className="editable-tasks-drawer noRowBorders"
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     '& .MuiTableCell-body': {
                       paddingTop: '11px',
                       paddingBottom: '11px',
                     },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: '100%', sm: '226px' },
                       color: 'text.secondary',
                     },
                   }}
@@ -1026,14 +1026,14 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                 {/* <Table
                   className="editable-tasks-drawer"
                   sx={{
-                    minWidth: 700,
+                    minWidth: { xs: 'auto', sm: 700 },
                     mt: 10,
                     '& .MuiTableCell-body': {
                       paddingTop: '11px',
                       paddingBottom: '11px',
                     },
                     '& .MuiTableCell-body:first-child': {
-                      width: '226px',
+                      width: { xs: '100%', sm: '226px' },
                       color: 'text.secondary',
                     },
                   }}
@@ -1175,7 +1175,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                     </Stack>
                   </Grid>
                 </Grid>
-                <div style={{ height: 'calc(100vh - 210px)', margin: '0 -16px' }}>
+                <div style={{ height: 'calc(100dvh - 210px)', margin: '0 -16px' }}>
                   <StyledDataGrid
                     rows={filteredData}
                     columns={docColumns}
@@ -1279,7 +1279,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
               index={2}
             >
               <Scrollbar
-                sx={{ maxHeight: 'calc(100vh - 370px)', minHeight: 'calc(100vh - 370px)' }}
+                sx={{ maxHeight: 'calc(100dvh - 370px)', minHeight: 'calc(100dvh - 370px)' }}
               >
                 <Typography
                   variant="subtitle2"
@@ -1564,7 +1564,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
               value={value}
               index={3}
             >
-              <div style={{ height: 'calc(100vh - 170px)', margin: '0 -16px' }}>
+              <div style={{ height: 'calc(100dvh - 170px)', margin: '0 -16px' }}>
                 <StyledDataGrid
                   rows={ActivitySummaryRowsData}
                   columns={columns}
@@ -1638,7 +1638,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
           margin: 'auto',
           '& .MuiPaper-root': {
             minHeight: '380px',
-            maxHeight: 'calc(100vh - 100px)',
+            maxHeight: 'calc(100dvh - 100px)',
             minWidth: '600px',
             maxWidth: 'fit-content',
             borderRadius: '20px',
@@ -1703,7 +1703,7 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
                 justifyContent: 'center',
               }}
             >
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
+              <Scrollbar sx={{ maxHeight: 'calc(100dvh - 282px)' }}>
                 <ContentImage
                   src="/assets/doc-view.jpg"
                   alt="document view"

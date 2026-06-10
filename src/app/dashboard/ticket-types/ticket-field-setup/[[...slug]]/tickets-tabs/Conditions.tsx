@@ -41,6 +41,7 @@ import { useConditionRules } from './helpers/ConditionRulesHooks';
 import type { ConditionItem, ConditionType, ConditionItemWithRuleId } from './helpers/ConditionRulesUtils';
 import { ConditionSidebar } from './ConditionSidebar';
 import { ConditionSummaryView } from './ConditionSummaryView';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 /**
  * Module: Conditions Tab
@@ -651,7 +652,8 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
           border: theme => `1px solid ${theme.palette.divider}`,
           // Extra 62px subtracted when conditions exist accounts for the
           // Save/Cancel button row rendered below the card.
-          height: hasConditions ? 'calc(100vh - 306px)' : 'calc(100vh - 244px)',
+          height: hasConditions ? 'calc(100dvh - 360px)' : 'calc(100dvh - 300px)',
+
         }}
       >
         <CardContent sx={{ p: 2, height: '100%', '&:last-child': { pb: 2 } }}>
@@ -745,7 +747,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                       </Stack>
 
                       <Stack spacing={2.5} sx={{ width: '100%' }}>
-                        <Scrollbar sx={{ maxHeight: 'calc(100vh - 408px)' }}>
+                        <Scrollbar sx={{ maxHeight: 'calc(100dvh - 408px)' }}>
                           {/* If/State/Value predicates — hidden for Calculate Field Value
                               because calculation rules derive results purely from the formula
                               expression, not from conditional "if field = X" predicates. */}
@@ -1435,14 +1437,23 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
               margin: '0 auto',
             }}
           >
-            <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-              <Button variant='text' color='inherit' onClick={() => confirmNavigationIfDirty(() => setIsSummaryView(true))}>
+            <ConfigFooterBar>
+              <Button
+                variant='text'
+                color='inherit'
+                onClick={() => confirmNavigationIfDirty(() => setIsSummaryView(true))}
+              >
                 Cancel
               </Button>
-              <Button variant='contained' color='primary' onClick={handleSaveCurrentCondition} disabled={isSaving || !isDirty || !isConditionValid}>
+              <Button
+                variant='contained'
+                color='primary'
+                onClick={handleSaveCurrentCondition}
+                disabled={isSaving || !isDirty || !isConditionValid}
+              >
                 {isSaving ? 'Saving...' : 'Save'}
               </Button>
-            </Stack>
+            </ConfigFooterBar>
           </Grid>
         </Grid>
       )}

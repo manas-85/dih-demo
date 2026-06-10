@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, {useState, useCallback, useMemo} from 'react';
 import {
@@ -915,7 +915,7 @@ export default function CreateUserBulkPage() {
                 </Box>
             </Box>
 
-            <Box sx={{flex: 1, minHeight: 0, height: 'calc(100vh - 400px)'}}>
+            <Box sx={{flex: 1, minHeight: 0, height: 'calc(100dvh - 400px)'}}>
                 <StyledDataGrid
                     className="editableDrawerTables"
                     disableVirtualization

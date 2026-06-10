@@ -1,79 +1,25 @@
 /**
- * Wizard journey step definitions — aligned with AI-Native Tickets Product Narrative.
+ * Ticket Type Configuration workflow — a 7-step guided workflow that
+ * walks admins through creating or editing a ticket type end-to-end:
  *
- * Steps:
- *   1. Type basics
- *   2. Fields
- *   3. Forms          → Conditions, Validations
- *   4. Workflow        → Statuses, Transitions
- *   5. Permissions     → Access Control, Field Visibility, Section Control
- *   6. Notifications
- *   7. Review & Publish
+ *  1. Type basics — create vs. edit selection
+ *  2. Field Bank — add/remove/reorder fields
+ *  3. Forms — conditional visibility + validation rules (sub-steps)
+ *  4. Workflow — statuses + transition rules (sub-steps)
+ *  5. Permissions — access control, field visibility, section control (sub-steps)
+ *  6. Notifications — trigger-based notification rules
+ *  7. Linking — final review and publish
+ *
+ * Each step defines demo `chat` messages (shown in the workflow preview)
+ * and a `panel` descriptor for the side-panel content. Sub-steps break
+ * complex stages into focusable chunks (e.g. Forms → Conditions + Validations).
  */
 
-// ---- Message types ----
+import type { WorkflowStep } from '../../utils/workflow-types';
+import type { WorkflowDefinition } from '../types';
+import { fieldforceWorkflowStages } from './workflow-stages';
 
-export type WizardMsgType = 'user' | 'assistant' | 'tool_call' | 'confirmation' | 'error' | 'action_buttons' | 'result_card';
-
-export interface ActionButton {
-  label: string;
-  value: string;
-}
-
-export interface WizardMsg {
-  type: WizardMsgType;
-  text?: string;
-  title?: string;
-  detail?: string;
-  confirmed?: boolean;
-  actions?: ActionButton[];
-}
-
-export interface WizardPanelConfig {
-  title: string;
-  content: string;
-}
-
-export interface WizardSubStep {
-  label: string;
-  chat: WizardMsg[];
-  panel: WizardPanelConfig;
-}
-
-export interface WizardStep {
-  title: string;
-  label: string;
-  chat: WizardMsg[];
-  panel: WizardPanelConfig;
-  subSteps?: WizardSubStep[];
-}
-
-// ---- Field banks ----
-
-export const SELECTED_FIELDS = [
-  'Site name',
-  'Priority',
-  'Assigned to',
-  'Due date',
-  'Cost estimate',
-  'Equipment type',
-  'Description',
-  'GPS coordinates',
-  'SLA tier',
-];
-
-export const AVAILABLE_FIELDS = [
-  'Serial number',
-  'Vendor',
-  'Contract ref',
-  'Region',
-  'Photos',
-];
-
-// ---- Steps ----
-
-export const WIZARD_STEPS: WizardStep[] = [
-  // ===== Step 1: Type basics =====
+const WORKFLOW_STEPS: WorkflowStep[] = [
   {
     title: 'Step 1: Type basics',
     label: 'Type basics',
@@ -89,8 +35,6 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Type basics', content: 'basics' },
   },
-
-  // ===== Step 2: Field Bank =====
   {
     title: 'Step 2: Field Bank',
     label: 'Field Bank',
@@ -111,8 +55,6 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Selected fields (9)', content: 'fields' },
   },
-
-  // ===== Step 3: Forms (Conditions + Validations) =====
   {
     title: 'Step 3: Forms',
     label: 'Forms',
@@ -124,13 +66,12 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Form behaviour', content: 'conditions' },
     subSteps: [
-      // ---- 3a: Conditions ----
       {
         label: 'Conditions',
         chat: [
           {
             type: 'assistant',
-            text: 'Conditions control which fields appear based on other field values. I’ve auto-detected some patterns from your field names:\n\n• When Equipment type is "Antenna", show antenna diagnostic fields\n• When Equipment type is "Electrical", show wiring fields instead\n• When Priority is "Critical", require SLA tier to be filled\n\nWant to enable these or add your own?',
+            text: 'Conditions control which fields appear based on other field values. I’ve auto-detected some patterns from your field names:\n\n• When Equipment type is “Antenna”, show antenna diagnostic fields\n• When Equipment type is “Electrical”, show wiring fields instead\n• When Priority is “Critical”, require SLA tier to be filled\n\nWant to enable these or add your own?',
           },
           {
             type: 'user',
@@ -151,7 +92,6 @@ export const WIZARD_STEPS: WizardStep[] = [
         ],
         panel: { title: 'Conditions (4)', content: 'conditions' },
       },
-      // ---- 3b: Validations ----
       {
         label: 'Validations',
         chat: [
@@ -180,8 +120,6 @@ export const WIZARD_STEPS: WizardStep[] = [
       },
     ],
   },
-
-  // ===== Step 4: Workflow (Statuses + Transitions) =====
   {
     title: 'Step 4: Workflow',
     label: 'Workflow',
@@ -193,7 +131,6 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Workflow', content: 'statuses' },
     subSteps: [
-      // ---- 4a: Statuses ----
       {
         label: 'Statuses',
         chat: [
@@ -220,7 +157,6 @@ export const WIZARD_STEPS: WizardStep[] = [
         ],
         panel: { title: 'Statuses (6)', content: 'statuses' },
       },
-      // ---- 4b: Transitions ----
       {
         label: 'Transitions',
         chat: [
@@ -249,8 +185,6 @@ export const WIZARD_STEPS: WizardStep[] = [
       },
     ],
   },
-
-  // ===== Step 5: Permissions (Access Control + Field Visibility + Section Control) =====
   {
     title: 'Step 5: Permissions',
     label: 'Permissions',
@@ -262,7 +196,6 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Permissions', content: 'permissions' },
     subSteps: [
-      // ---- 5a: Access Control ----
       {
         label: 'Access Control',
         chat: [
@@ -289,7 +222,6 @@ export const WIZARD_STEPS: WizardStep[] = [
         ],
         panel: { title: 'Access Control', content: 'permissions' },
       },
-      // ---- 5b: Field Visibility ----
       {
         label: 'Field Visibility',
         chat: [
@@ -312,7 +244,6 @@ export const WIZARD_STEPS: WizardStep[] = [
         ],
         panel: { title: 'Field Visibility', content: 'field_visibility' },
       },
-      // ---- 5c: Section Control ----
       {
         label: 'Section Control',
         chat: [
@@ -341,8 +272,6 @@ export const WIZARD_STEPS: WizardStep[] = [
       },
     ],
   },
-
-  // ===== Step 6: Notifications =====
   {
     title: 'Step 6: Notifications',
     label: 'Notifications',
@@ -384,8 +313,6 @@ export const WIZARD_STEPS: WizardStep[] = [
     ],
     panel: { title: 'Notification rules (3)', content: 'notifs' },
   },
-
-  // ===== Step 7: Review & Publish =====
   {
     title: 'Step 7: Link',
     label: 'Linking',
@@ -405,3 +332,10 @@ export const WIZARD_STEPS: WizardStep[] = [
     panel: { title: 'Configuration summary', content: 'summary' },
   },
 ];
+
+export const fieldforceTicketTypeWorkflow: WorkflowDefinition = {
+  id: 'ticket-type-config',
+  label: 'Ticket Type Configuration',
+  steps: WORKFLOW_STEPS,
+  stages: fieldforceWorkflowStages,
+};

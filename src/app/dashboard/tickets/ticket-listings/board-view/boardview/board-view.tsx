@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,13 +15,13 @@ import { useKanbanStore } from 'src/lib/stores';
 import { Scrollbar } from 'src/components/scrollbar';
 
 const useColumnsIds = (): string[] => {
-  const columns = useKanbanStore((state) => state.columns);
+  const columns = useKanbanStore(state => state.columns);
 
   return columns.allIds;
 };
 
 const useBoard = (): void => {
-  const getBoard = useKanbanStore((state) => state.getBoard);
+  const getBoard = useKanbanStore(state => state.getBoard);
 
   useEffect(
     () => {
@@ -39,18 +39,14 @@ interface TicketBoardViewProps {
   //onClose?: () => void;
 }
 
-const TicketBoardView: FC<TicketBoardViewProps> = ({
-  AllLocations,
-  onValueChange,
-  onAttachmentClick,
-}) => {
-  const columns = useKanbanStore((state) => state.columns);
-  const moveTask = useKanbanStore((state) => state.moveTask);
-  const createColumn = useKanbanStore((state) => state.createColumn);
-  const clearColumn = useKanbanStore((state) => state.clearColumn);
-  const deleteColumn = useKanbanStore((state) => state.deleteColumn);
-  const updateColumn = useKanbanStore((state) => state.updateColumn);
-  const createTask = useKanbanStore((state) => state.createTask);
+const TicketBoardView: FC<TicketBoardViewProps> = ({ AllLocations, onValueChange, onAttachmentClick }) => {
+  const columns = useKanbanStore(state => state.columns);
+  const moveTask = useKanbanStore(state => state.moveTask);
+  const createColumn = useKanbanStore(state => state.createColumn);
+  const clearColumn = useKanbanStore(state => state.clearColumn);
+  const deleteColumn = useKanbanStore(state => state.deleteColumn);
+  const updateColumn = useKanbanStore(state => state.updateColumn);
+  const createTask = useKanbanStore(state => state.createTask);
 
   const columnsIds = useColumnsIds();
   const [currentTaskId, setCurrentTaskId] = useState<string | null>(null);
@@ -195,7 +191,7 @@ const TicketBoardView: FC<TicketBoardViewProps> = ({
   return (
     <>
       <Box
-        component="main"
+        component='main'
         sx={{
           display: 'flex',
           flexDirection: 'column',
@@ -205,7 +201,7 @@ const TicketBoardView: FC<TicketBoardViewProps> = ({
         }}
       >
         <DragDropContext onDragEnd={handleDragEnd}>
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 216px)' }}>
+          <Scrollbar sx={{ maxHeight: { xs: '100%', md: 'calc(100dvh - 216px)' } }}>
             <Box
               sx={{
                 display: 'flex',
@@ -215,19 +211,15 @@ const TicketBoardView: FC<TicketBoardViewProps> = ({
                 py: 0,
               }}
             >
-              <Stack
-                alignItems="flex-start"
-                direction="row"
-                spacing={2}
-              >
+              <Stack alignItems='flex-start' direction='row' spacing={2}>
                 {columnsIds.map((columnId: string) => (
                   <ColumnCard
                     key={columnId}
                     columnId={columnId}
                     onClear={() => handleColumnClear(columnId)}
                     onDelete={() => handleColumnDelete(columnId)}
-                    onRename={(name) => handleColumnRename(columnId, name)}
-                    onTaskAdd={(name) => handleTaskAdd(columnId, name)}
+                    onRename={name => handleColumnRename(columnId, name)}
+                    onTaskAdd={name => handleTaskAdd(columnId, name)}
                     onTaskOpen={handleTaskOpen}
                     AllLocations={AllLocations}
                     onValueChange={onValueChange}
@@ -240,11 +232,7 @@ const TicketBoardView: FC<TicketBoardViewProps> = ({
           </Scrollbar>
         </DragDropContext>
       </Box>
-      <TaskModal
-        onClose={handleTaskClose}
-        open={!!currentTaskId}
-        taskId={currentTaskId || undefined}
-      />
+      <TaskModal onClose={handleTaskClose} open={!!currentTaskId} taskId={currentTaskId || undefined} />
     </>
   );
 };

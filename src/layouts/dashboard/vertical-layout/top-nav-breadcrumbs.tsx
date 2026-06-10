@@ -68,8 +68,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     paths === `${pathSchema.dashboard.augmentAi.index}/` ||
     paths.startsWith(`${pathSchema.dashboard.augmentAi.index}/`);
 
-  const isOrchestrator =
-    paths === pathSchema.dashboard.orchestrator || paths.startsWith(pathSchema.dashboard.orchestrator);
+  const isOrchestrator = paths === pathSchema.dashboard.orchestrator || paths.startsWith(pathSchema.dashboard.orchestrator);
   const settings = useSettings();
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(false);
@@ -104,7 +103,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     setplusEl(null);
   };
   // Get augment-ai sidebar state from Zustand store
-  const augmentAiSidebarExpanded = useAugmentAiStore((s) => s.sidebarExpanded);
+  const augmentAiSidebarExpanded = useAugmentAiStore(s => s.sidebarExpanded);
 
   // System sidebar state from open prop (which comes from openDrawer in vertical-layout)
   const systemSidebarExpanded = open ?? true;
@@ -173,7 +172,9 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
           lg: isAipage
             ? 0
             : uiMode?.toLowerCase() === 'ai'
-              ? (isAugmentAi ? `${augmentAiSidebarWidth}px` : 0)
+              ? isAugmentAi
+                ? `${augmentAiSidebarWidth}px`
+                : 0
               : isAugmentAi
                 ? `${systemSidebarWidth + augmentAiSidebarWidth}px`
                 : open
@@ -184,18 +185,21 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
           lg: isAipage
             ? '100%'
             : uiMode?.toLowerCase() === 'ai'
-              ? (isAugmentAi ? `calc(100% - ${augmentAiSidebarWidth}px)` : '100%')
+              ? isAugmentAi
+                ? `calc(100% - ${augmentAiSidebarWidth}px)`
+                : '100%'
               : isAugmentAi
                 ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
                 : open
                   ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
                   : `calc(100% - 64px)`,
         },
-        zIndex: theme => theme.zIndex.appBar,
+        zIndex: theme => theme.zIndex.appBar + 1,
         pt: isSmallScreen ? 1 : 2,
         px: isSmallScreen ? 1.5 : 2,
         pb: isSmallScreen && (isAugmentAi || isOrchestrator) ? 0 : !isSmallScreen && (isAugmentAi || isOrchestrator) ? 2 : 0,
-        borderBottom: (isAugmentAi || isOrchestrator) ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)') : 'none',
+        borderBottom:
+          isAugmentAi || isOrchestrator ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)') : 'none',
       }}
       {...other}
     >
@@ -247,7 +251,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                   variant='outlined'
                   size='small'
                   onClick={handleToggleCollapseAll}
-                  sx={{ fontSize: '14px' }}
+                  sx={{ fontSize: '14px', display: { xs: 'none', lg: 'inline-flex' } }}
                   endIcon={
                     <SvgIcon sx={{ fontSize: '14px !important' }}>
                       <FontAwesomeIcon icon={arePanelsCollapsed ? faChevronDown : faChevronUp} />
@@ -338,10 +342,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
               )}
               {!(uiMode?.toLowerCase() === 'ai') && (
                 <Tooltip title='Orchestrator'>
-                  <IconButton
-                    onClick={() => router.push('/dashboard/orchestrator')}
-                    sx={topBarIconButtonSx}
-                  >
+                  <IconButton onClick={() => router.push('/dashboard/orchestrator')} sx={topBarIconButtonSx}>
                     {/* Inline SVG so we can fill the glyph with a linear gradient — FontAwesome
                         glyphs don't accept CSS gradients on `color`. */}
                     <SvgIcon
@@ -403,7 +404,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
           <AccountButton />
         </Stack>
       </Stack>
-      {!lgUp && <Stack sx={{ py: 2 }}>{navComponent}</Stack>}
+      {!lgUp && navComponent && <Stack sx={{ py: 2 }}>{navComponent}</Stack>}
     </Box>
   );
 };

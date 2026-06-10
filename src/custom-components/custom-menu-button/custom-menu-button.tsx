@@ -187,7 +187,7 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
                 }}
                 disabled={item.disabled}
                 sx={{
-                  ...(menuMinWidth === undefined && { minWidth: '210px' }),
+                  ...(menuMinWidth === undefined && { minWidth: { xs: 'auto', sm: '210px' } }),
                   color: item.disabled ? 'gray' : 'primary',
                   cursor: item.disabled ? 'not-allowed' : 'pointer',
                 }}

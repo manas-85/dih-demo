@@ -3295,7 +3295,7 @@ const Page = () => {
             <Card>
               <div
                 style={{
-                  height: 'calc(100vh - 186px)',
+                  height: 'calc(100dvh - 186px)',
                   minHeight: '420px',
                   position: 'relative',
                   display: 'flex',

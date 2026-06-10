@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useReducer, useCallback } from 'react';
 import {
   Box,
   Typography,
@@ -15,133 +15,12 @@ import {
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faLocationDot,
-  faTicket,
-  faCube,
-  faArrowLeft,
-} from '@fortawesome/pro-regular-svg-icons';
-import type { IconProp, IconDefinition } from '@fortawesome/fontawesome-svg-core';
-
-// API imports
-import { assetTypesApi } from '@/app/api/assets/asset-types';
-import { assetsCreationAPI } from '@/app/api/assets/creation-editing';
-import { fetchTicketTypes, fetchTicketTypeConfiguration } from '@/app/api/tickets/createTicket';
-import { locationsApi } from '@/app/api/locations';
-import { LocationTypeAPI } from '@/app/api/locations/types';
+import { faArrowLeft } from '@fortawesome/pro-regular-svg-icons';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-
-// Type imports
-import type { AssetType } from '@/types/asset-types';
-import type { ConfiguredField } from '@/types/assets';
 import type { FormEventData } from '../../types/orchestrator';
-import type { TicketType, ConfiguredField as TicketConfiguredField } from '@/types/tickets';
-import type { LocationType, Field as LocationField, LocationLiteResponse } from '@/types/location-types';
-
-// ---------------------------------------------------------------------------
-// Module definitions
-// ---------------------------------------------------------------------------
-
-type ModuleKey = 'locations' | 'tickets' | 'assets';
-
-interface ModuleOption {
-  key: ModuleKey;
-  label: string;
-  icon: IconDefinition;
-  color: string;
-}
-
-const MODULES: ModuleOption[] = [
-  { key: 'locations', label: 'Locations', icon: faLocationDot, color: '#10b981' },
-  { key: 'tickets', label: 'Tickets', icon: faTicket, color: '#3b82f6' },
-  { key: 'assets', label: 'Assets', icon: faCube, color: '#8b5cf6' },
-];
-
-// ---------------------------------------------------------------------------
-// Unified field shape (normalized from all 3 APIs)
-// ---------------------------------------------------------------------------
-
-interface NormalizedField {
-  id: string;
-  name: string;
-  label: string;
-  dataTypeId: number;
-  dataTypeName: string;
-  isRequired: boolean;
-  options?: { id: string; text: string }[] | null;
-  sortOrder: number;
-  /** true = hardcoded general field, false/undefined = API-configured field */
-  isGeneral?: boolean;
-}
-
-// ---------------------------------------------------------------------------
-// Helpers — normalize API responses into a common field shape
-// ---------------------------------------------------------------------------
-
-/** General fields always present on asset forms (rendered outside configuredFields). Options populated at runtime. */
-function buildAssetGeneralFields(locationOptions: { id: string; text: string }[]): NormalizedField[] {
-  return [
-    { id: '_location', name: 'location', label: 'Location', dataTypeId: DataTypeEnum.Dropdown, dataTypeName: 'Dropdown', isRequired: false, options: locationOptions, sortOrder: -1, isGeneral: true },
-  ];
-}
-
-function normalizeAssetFields(fields: ConfiguredField[], locationOptions: { id: string; text: string }[]): NormalizedField[] {
-  // Include ALL fields — both system-defined (core) and custom
-  const mapped = fields
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((f) => ({
-      id: f.id,
-      name: f.fieldName,
-      label: f.displayName || f.fieldAlias || f.fieldName,
-      dataTypeId: f.dataTypeId,
-      dataTypeName: f.dataTypeName,
-      isRequired: f.isRequired,
-      options: f.initialOptions?.map((o) => ({ id: o.value || '', text: o.label || o.value || '' })) ?? null,
-      sortOrder: f.sortOrder,
-    }));
-
-  return [...buildAssetGeneralFields(locationOptions), ...mapped];
-}
-
-function normalizeTicketFields(fields: TicketConfiguredField[]): NormalizedField[] {
-  return fields
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map((f) => ({
-      id: f.id,
-      name: f.fieldName,
-      label: f.displayName || f.fieldAlias || f.fieldName,
-      dataTypeId: f.dataTypeId ?? DataTypeEnum.Text,
-      dataTypeName: f.dataTypeName || 'Text',
-      isRequired: f.isRequired ?? false,
-      options: (f.initialOptions || f.InitialOptions)?.map((o) => ({ id: o.value || '', text: o.label || o.value || '' })) ?? null,
-      sortOrder: f.sortOrder ?? 0,
-    }));
-}
-
-/** General fields always present on location forms. */
-const LOCATION_GENERAL_FIELDS: NormalizedField[] = [
-  { id: '_loc_name', name: 'name', label: 'Location Name', dataTypeId: DataTypeEnum.Text, dataTypeName: 'Text', isRequired: true, options: null, sortOrder: -2, isGeneral: true },
-  { id: '_loc_address', name: 'address', label: 'Address', dataTypeId: DataTypeEnum.Text, dataTypeName: 'Text', isRequired: false, options: null, sortOrder: -1, isGeneral: true },
-];
-
-function normalizeLocationFields(fields: LocationField[]): NormalizedField[] {
-  const mapped = fields
-    .filter((f) => f.isActive !== false)
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map((f) => ({
-      id: f.id ?? f.locationFieldTemplateId ?? '',
-      name: f.fieldName ?? '',
-      label: f.displayName || f.fieldAlias || f.fieldName || '',
-      dataTypeId: f.dataType?.id ? parseInt(f.dataType.id) : DataTypeEnum.Text,
-      dataTypeName: f.dataTypeName || f.dataType?.typeName || 'Text',
-      isRequired: f.isRequired ?? false,
-      options:
-        f.dropdownSelections?.map((o) => ({ id: o.id || o.value, text: o.displayText || o.value })) ?? null,
-      sortOrder: f.sortOrder ?? 0,
-    }));
-
-  return [...LOCATION_GENERAL_FIELDS, ...mapped];
-}
+import type { NormalizedField } from '../../domains/types';
+import { useDomainConfig } from '../../domains/context';
 
 // ---------------------------------------------------------------------------
 // Step type
@@ -153,10 +32,80 @@ type Step = 'module' | 'type' | 'form';
 // Props
 // ---------------------------------------------------------------------------
 
+/** Props for the multi-step form wizard that walks users through module → type → field entry. */
 interface FormCardProps {
+  /** Form definition from the SSE `form_data` event (title, fields, submit label). */
   formData: FormEventData;
+  /** MUI theme instance for palette access. */
   theme: Theme;
+  /** Callback fired with the assembled form submission text when the user clicks Submit. */
   onSubmit: (text: string) => void;
+}
+
+// ---------------------------------------------------------------------------
+// Reducer — replaces 11 individual useState calls for the multi-step wizard
+// ---------------------------------------------------------------------------
+
+interface FormState {
+  step: Step;
+  selectedModuleIdx: number | null;
+  types: { id: string; name: string }[];
+  typesLoading: boolean;
+  typesError: string | null;
+  selectedTypeId: string | null;
+  selectedTypeName: string;
+  fields: NormalizedField[];
+  fieldsLoading: boolean;
+  fieldsError: string | null;
+  values: Record<string, string>;
+}
+
+const INITIAL_STATE: FormState = {
+  step: 'module',
+  selectedModuleIdx: null,
+  types: [],
+  typesLoading: false,
+  typesError: null,
+  selectedTypeId: null,
+  selectedTypeName: '',
+  fields: [],
+  fieldsLoading: false,
+  fieldsError: null,
+  values: {},
+};
+
+type FormAction =
+  | { type: 'SELECT_MODULE'; idx: number }
+  | { type: 'TYPES_LOADED'; types: { id: string; name: string }[] }
+  | { type: 'TYPES_ERROR'; error: string }
+  | { type: 'SELECT_TYPE'; typeId: string; typeName: string }
+  | { type: 'FIELDS_LOADED'; fields: NormalizedField[] }
+  | { type: 'FIELDS_ERROR'; error: string }
+  | { type: 'SET_VALUE'; fieldId: string; value: string }
+  | { type: 'BACK_TO_TYPES' }
+  | { type: 'BACK_TO_MODULES' };
+
+function formReducer(state: FormState, action: FormAction): FormState {
+  switch (action.type) {
+    case 'SELECT_MODULE':
+      return { ...state, step: 'type', selectedModuleIdx: action.idx, typesLoading: true, typesError: null, types: [] };
+    case 'TYPES_LOADED':
+      return { ...state, typesLoading: false, types: action.types };
+    case 'TYPES_ERROR':
+      return { ...state, typesLoading: false, typesError: action.error };
+    case 'SELECT_TYPE':
+      return { ...state, step: 'form', selectedTypeId: action.typeId, selectedTypeName: action.typeName, fieldsLoading: true, fieldsError: null, fields: [], values: {} };
+    case 'FIELDS_LOADED':
+      return { ...state, fieldsLoading: false, fields: action.fields };
+    case 'FIELDS_ERROR':
+      return { ...state, fieldsLoading: false, fieldsError: action.error };
+    case 'SET_VALUE':
+      return { ...state, values: { ...state.values, [action.fieldId]: action.value } };
+    case 'BACK_TO_TYPES':
+      return { ...state, step: 'type', fields: [], values: {}, fieldsError: null };
+    case 'BACK_TO_MODULES':
+      return { ...state, step: 'module', selectedModuleIdx: null, types: [], typesError: null };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -164,120 +113,37 @@ interface FormCardProps {
 // ---------------------------------------------------------------------------
 
 const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
-  const [step, setStep] = useState<Step>('module');
-  const [selectedModule, setSelectedModule] = useState<ModuleKey | null>(null);
-
-  // Type selection
-  const [types, setTypes] = useState<{ id: string; name: string }[]>([]);
-  const [typesLoading, setTypesLoading] = useState(false);
-  const [typesError, setTypesError] = useState<string | null>(null);
-  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
-  const [selectedTypeName, setSelectedTypeName] = useState('');
-
-  // Form fields
-  const [fields, setFields] = useState<NormalizedField[]>([]);
-  const [fieldsLoading, setFieldsLoading] = useState(false);
-  const [fieldsError, setFieldsError] = useState<string | null>(null);
-  const [values, setValues] = useState<Record<string, string>>({});
+  const { modules } = useDomainConfig();
+  const [state, dispatch] = useReducer(formReducer, INITIAL_STATE);
+  const { step, selectedModuleIdx, types, typesLoading, typesError, selectedTypeId, selectedTypeName, fields, fieldsLoading, fieldsError, values } = state;
 
   const isDark = theme.palette.mode === 'dark';
 
+  const selectedModule = selectedModuleIdx !== null ? modules[selectedModuleIdx] : null;
+
   // ---- Step 1: Module selection → fetch types ----------------------------
 
-  const handleModuleSelect = useCallback(async (moduleKey: ModuleKey) => {
-    setSelectedModule(moduleKey);
-    setStep('type');
-    setTypesLoading(true);
-    setTypesError(null);
-    setTypes([]);
-
+  const handleModuleSelect = useCallback(async (idx: number) => {
+    dispatch({ type: 'SELECT_MODULE', idx });
     try {
-      let fetched: { id: string; name: string }[] = [];
-
-      switch (moduleKey) {
-        case 'assets': {
-          const assetTypes: AssetType[] = await assetTypesApi.getAllAssetTypes();
-          fetched = assetTypes.map((t) => ({ id: t.id, name: t.typeName }));
-          break;
-        }
-        case 'tickets': {
-          const ticketTypes: TicketType[] = await fetchTicketTypes();
-          fetched = ticketTypes.map((t) => ({ id: t.id, name: t.name }));
-          break;
-        }
-        case 'locations': {
-          const locationTypes: LocationType[] = await locationsApi.getAllLocationTypes();
-          fetched = locationTypes.flatMap((lt) =>
-            (lt.categories || []).map((cat) => ({
-              id: cat.id ?? '',
-              name: `${lt.name} — ${cat.name || cat.label || 'Default'}`,
-            })),
-          );
-          // If no categories, use type itself
-          if (fetched.length === 0) {
-            fetched = locationTypes.map((lt) => ({ id: lt.id, name: lt.name }));
-          }
-          break;
-        }
-      }
-
-      setTypes(fetched);
+      const fetched = await modules[idx].adapter.fetchTypes();
+      dispatch({ type: 'TYPES_LOADED', types: fetched });
     } catch (err: unknown) {
-      setTypesError(err instanceof Error ? err.message : 'Failed to load types');
-    } finally {
-      setTypesLoading(false);
+      dispatch({ type: 'TYPES_ERROR', error: err instanceof Error ? err.message : 'Failed to load types' });
     }
-  }, []);
+  }, [modules]);
 
   // ---- Step 2: Type selection → fetch form config ------------------------
 
   const handleTypeSelect = useCallback(
     async (typeId: string, typeName: string) => {
-      setSelectedTypeId(typeId);
-      setSelectedTypeName(typeName);
-      setStep('form');
-      setFieldsLoading(true);
-      setFieldsError(null);
-      setFields([]);
-      setValues({});
-
+      if (!selectedModule) return;
+      dispatch({ type: 'SELECT_TYPE', typeId, typeName });
       try {
-        let normalized: NormalizedField[] = [];
-
-        switch (selectedModule) {
-          case 'assets': {
-            const [config, locations] = await Promise.all([
-              assetsCreationAPI.getAssetTypeFormConfiguration(typeId),
-              locationsApi.FetchLocationBySearch().catch((): LocationLiteResponse[] => []),
-            ]);
-            const locationOpts = locations.map((l) => ({
-              id: l.locationId || '',
-              text: l.name || '',
-            }));
-            normalized = normalizeAssetFields(config.configuredFields, locationOpts);
-            break;
-          }
-          case 'tickets': {
-            const config = await fetchTicketTypeConfiguration(typeId);
-            normalized = normalizeTicketFields(config.configuredFields);
-            break;
-          }
-          case 'locations': {
-            const config = await LocationTypeAPI.FetchCategoryConfigurationData(typeId, true);
-            const allFields: LocationField[] = [
-              ...(config.standaloneFields ?? []),
-              ...(config.sections?.flatMap((s) => s.fields ?? []) ?? []),
-            ];
-            normalized = normalizeLocationFields(allFields);
-            break;
-          }
-        }
-
-        setFields(normalized);
+        const normalized = await selectedModule.adapter.fetchFormFields(typeId);
+        dispatch({ type: 'FIELDS_LOADED', fields: normalized });
       } catch (err: unknown) {
-        setFieldsError(err instanceof Error ? err.message : 'Failed to load form configuration');
-      } finally {
-        setFieldsLoading(false);
+        dispatch({ type: 'FIELDS_ERROR', error: err instanceof Error ? err.message : 'Failed to load form configuration' });
       }
     },
     [selectedModule],
@@ -286,23 +152,14 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
   // ---- Navigation --------------------------------------------------------
 
   const handleBack = useCallback(() => {
-    if (step === 'form') {
-      setStep('type');
-      setFields([]);
-      setValues({});
-      setFieldsError(null);
-    } else if (step === 'type') {
-      setStep('module');
-      setSelectedModule(null);
-      setTypes([]);
-      setTypesError(null);
-    }
+    if (step === 'form') dispatch({ type: 'BACK_TO_TYPES' });
+    else if (step === 'type') dispatch({ type: 'BACK_TO_MODULES' });
   }, [step]);
 
   // ---- Field value handling ----------------------------------------------
 
   const handleChange = useCallback((fieldId: string, value: string) => {
-    setValues((prev) => ({ ...prev, [fieldId]: value }));
+    dispatch({ type: 'SET_VALUE', fieldId, value });
   }, []);
 
   const requiredFields = fields.filter((f) => f.isRequired);
@@ -500,7 +357,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
 
   // ---- Module badge for header -------------------------------------------
 
-  const moduleInfo = MODULES.find((m) => m.key === selectedModule);
+  const moduleInfo = selectedModule?.meta ?? null;
 
   // ========================================================================
   // Render
@@ -567,10 +424,10 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
             Choose a module to load its schema-aware form
           </Typography>
           <Stack direction="row" gap={2} justifyContent="center">
-            {MODULES.map((mod) => (
+            {modules.map((mod, idx) => (
               <Box
-                key={mod.key}
-                onClick={() => handleModuleSelect(mod.key)}
+                key={mod.meta.key}
+                onClick={() => handleModuleSelect(idx)}
                 sx={{
                   flex: 1,
                   maxWidth: 160,
@@ -582,9 +439,9 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
                   textAlign: 'center',
                   transition: 'all 0.2s',
                   '&:hover': {
-                    borderColor: mod.color,
-                    background: alpha(mod.color, 0.06),
-                    boxShadow: `0 0 0 1px ${alpha(mod.color, 0.1)}`,
+                    borderColor: mod.meta.color,
+                    background: alpha(mod.meta.color, 0.06),
+                    boxShadow: `0 0 0 1px ${alpha(mod.meta.color, 0.1)}`,
                   },
                 }}
               >
@@ -598,14 +455,14 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: alpha(mod.color, 0.12),
-                    color: mod.color,
+                    background: alpha(mod.meta.color, 0.12),
+                    color: mod.meta.color,
                   }}
                 >
-                  <FontAwesomeIcon icon={mod.icon as IconProp} style={{ fontSize: 18 }} />
+                  <FontAwesomeIcon icon={mod.meta.icon as IconProp} style={{ fontSize: 18 }} />
                 </Box>
                 <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}>
-                  {mod.label}
+                  {mod.meta.label}
                 </Typography>
               </Box>
             ))}
@@ -628,7 +485,7 @@ const FormCard: React.FC<FormCardProps> = ({ formData, theme, onSubmit }) => {
           {typesError && (
             <Stack alignItems="center" gap={1} py={3}>
               <Typography sx={{ fontSize: 14, color: 'error.main' }}>{typesError}</Typography>
-              <Button size="small" onClick={() => selectedModule && handleModuleSelect(selectedModule)}>
+              <Button size="small" onClick={() => selectedModuleIdx !== null && handleModuleSelect(selectedModuleIdx)}>
                 Retry
               </Button>
             </Stack>

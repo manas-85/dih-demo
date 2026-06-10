@@ -98,6 +98,7 @@ import { boxShadow } from 'html2canvas/dist/types/css/property-descriptors/box-s
 import { Conditions, type ConditionsRef } from './Conditions';
 import { DropdownDependencies } from './DropdownDependencies';
 import { TicketRulesSectionControl } from './TicketRulesSectionControl';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 
 // Mapping from form dropdown values to DataTypeEnum
 const getDataTypeId = (dropdownSource: string): number => {
@@ -3198,7 +3199,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   </Tabs>
                 </Stack>
                 {activeTab === 'configuration' && (
-                  <Scrollbar sx={{ height: 'calc(100vh - 304px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+                  <Scrollbar sx={{ height: 'calc(100dvh - 310px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
                     <Card>
                       {isCustomFieldsExpanded && (
                         <CardContent sx={{ padding: '24px !important' }}>
@@ -3221,10 +3222,10 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                               <Stack sx={{ mb: 2, mt: '-8px' }}>
                                 <Typography variant='h2'>Custom Sections & Fields</Typography>
                               </Stack>
-                              <Stack direction='row' gap={2}>
+                              <Stack direction={{ xs: 'column', md: 'row' }} gap={2}>
                                 {sections.filter(s => !s.isDeleted).length > 0 || hideEmptyState ? (
                                   <>
-                                    <Stack width={'30%'}>
+                                    <Stack sx={{ width: { xs: '100%', md: '30%' } }}>
                                       <Card sx={{ p: 2, height: 'fit-content' }}>
                                         <Stack spacing={2}>
                                           <Stack direction='row' spacing={1} alignItems='center' justifyContent='space-between'>
@@ -3419,7 +3420,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                                         </Stack>
                                       </Card>
                                     </Stack>
-                                    <Stack width={'70%'}>
+                                    <Stack sx={{ width: { xs: '100%', md: '70%' } }}>
                                       {currentSection ? (
                                         <Card sx={{ p: 3 }}>
                                           <Stack spacing={3}>
@@ -3681,7 +3682,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           }}
         >
           {activeTab === 'configuration' && (
-            <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+            <ConfigFooterBar>
               <Button
                 variant='text'
                 color='inherit'
@@ -3697,7 +3698,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
               <Button variant='contained' color='success' onClick={handlePublish} disabled={!draftId || isSaving || isPublishing || hasEmptySections}>
                 {isPublishing ? <CircularProgress size={20} /> : 'Publish'}
               </Button>
-            </Stack>
+            </ConfigFooterBar>
           )}
         </Grid>
       </Grid>
@@ -3718,7 +3719,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -3755,7 +3756,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

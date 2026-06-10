@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { Draggable, Droppable } from '@hello-pangea/dnd';
 import Box from '@mui/material/Box';
 
@@ -11,7 +11,7 @@ import { ColumnHeader } from './column-header';
 import { Scrollbar } from 'src/components/scrollbar';
 
 const useColumn = (columnId: string): Column | undefined => {
-  return useKanbanStore((state) => state.columns.byId[columnId]);
+  return useKanbanStore(state => state.columns.byId[columnId]);
 };
 
 interface ColumnCardProps {
@@ -26,19 +26,8 @@ interface ColumnCardProps {
   onAttachmentClick: any;
 }
 
-export const ColumnCard: FC<ColumnCardProps> = (props) => {
-  const {
-    columnId,
-    onTaskAdd,
-    onTaskOpen,
-    onClear,
-    onDelete,
-    onRename,
-    AllLocations,
-    onValueChange,
-    onAttachmentClick,
-    ...other
-  } = props;
+export const ColumnCard: FC<ColumnCardProps> = props => {
+  const { columnId, onTaskAdd, onTaskOpen, onClear, onDelete, onRename, AllLocations, onValueChange, onAttachmentClick, ...other } = props;
   const column = useColumn(columnId);
 
   if (!column) {
@@ -62,26 +51,16 @@ export const ColumnCard: FC<ColumnCardProps> = (props) => {
       }}
       {...other}
     >
-      <ColumnHeader
-        name={column.name}
-        onClear={onClear}
-        onDelete={onDelete}
-        onRename={onRename}
-        tasksCount={tasksCount}
-      />
+      <ColumnHeader name={column.name} onClear={onClear} onDelete={onDelete} onRename={onRename} tasksCount={tasksCount} />
       <Box
         sx={{
-          backgroundColor: (theme) =>
-            theme.palette.mode === 'dark' ? 'neutral.900' : 'neutral.100',
+          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.900' : 'neutral.100'),
           borderRadius: 2.5,
-          minHeight: 'calc(100vh - 292px)',
+          minHeight: 'calc(100dvh - 292px)',
         }}
       >
-        <Scrollbar sx={{ maxHeight: 'calc(100vh - 292px)' }}>
-          <Droppable
-            droppableId={column.id}
-            type="task"
-          >
+        <Scrollbar sx={{ maxHeight: { xs: '100%', md: 'calc(100dvh - 292px)' } }}>
+          <Droppable droppableId={column.id} type='task'>
             {(droppableProvider): JSX.Element => (
               <Box
                 ref={droppableProvider.innerRef}
@@ -94,11 +73,7 @@ export const ColumnCard: FC<ColumnCardProps> = (props) => {
                 }}
               >
                 {column?.taskIds.map((taskId, index) => (
-                  <Draggable
-                    key={taskId}
-                    draggableId={taskId}
-                    index={index}
-                  >
+                  <Draggable key={taskId} draggableId={taskId} index={index}>
                     {(draggableProvided, snapshot): JSX.Element => (
                       <Box
                         ref={draggableProvided.innerRef}

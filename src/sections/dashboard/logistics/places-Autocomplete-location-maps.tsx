@@ -1,4 +1,4 @@
-import React, {FC, useCallback, useEffect, useRef, useState} from 'react';
+﻿import React, {FC, useCallback, useEffect, useRef, useState} from 'react';
 import usePlacesAutocomplete, {getGeocode, getLatLng} from 'use-places-autocomplete';
 import {Combobox, ComboboxInput, ComboboxPopover, ComboboxList, ComboboxOption} from '@reach/combobox';
 import '@reach/combobox/styles.css';
@@ -94,7 +94,7 @@ const FilterDrawer = styled.div.withConfig({
     position: absolute;
     top: 0;
     right: 0;
-    height: calc(100vh - 207px);
+    height: calc(100dvh - 207px);
     width: 330px;
     background-color: white;
     border-left: 1px solid #ccc;
@@ -143,7 +143,7 @@ const FilterTitleBar = styled.div`
 `;
 
 const FilterCheckList = styled.div`
-    max-height: calc(100vh - 177px);
+    max-height: calc(100dvh - 177px);
     overflow-y: auto;
 `;
 

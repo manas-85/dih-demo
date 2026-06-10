@@ -3,6 +3,7 @@ import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { Box } from '@mui/material';
 
 const ChartSLabels = [
   {
@@ -16,10 +17,10 @@ const useChartOptions = (): ApexOptions => {
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
   return {
     chart: {
-      fontFamily:
-        'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
+      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
       type: 'line',
       group: 'social',
+      width: '100%',
       toolbar: {
         show: false,
       },
@@ -41,8 +42,7 @@ const useChartOptions = (): ApexOptions => {
         vertical: 0,
       },
       labels: {
-        colors:
-          theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
+        colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         useSeriesColors: false,
       },
     },
@@ -62,19 +62,13 @@ const useChartOptions = (): ApexOptions => {
         style: {
           fontSize: '14px',
           fontWeight: 600,
-          color:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
       categories: ['Jan 24', 'Feb 24', 'Mar 24', 'Apr 24', 'May 24', 'Jun 24'],
       labels: {
         style: {
-          colors:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
     },
@@ -86,18 +80,12 @@ const useChartOptions = (): ApexOptions => {
         style: {
           fontSize: '14px',
           fontWeight: 600,
-          color:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
       labels: {
         style: {
-          colors:
-            theme.palette.mode === 'dark'
-              ? theme.palette.text.secondary
-              : theme.palette.common.black,
+          colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
         },
       },
     },
@@ -106,7 +94,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1930,
         options: {
           chart: {
-            width: isFeatureEnabled ? 750 : 870,
+            width: '100%',
           },
           plotOptions: {
             bar: {
@@ -125,7 +113,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1610,
         options: {
           chart: {
-            width: isFeatureEnabled ? 620 : 730,
+            width: '100%',
           },
           plotOptions: {
             bar: {
@@ -144,7 +132,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1450,
         options: {
           chart: {
-            width: isFeatureEnabled ? 540 : 640,
+            width: '100%',
           },
           plotOptions: {
             bar: {
@@ -164,7 +152,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1370,
         options: {
           chart: {
-            width: isFeatureEnabled ? 500 : 610,
+            width: '100%',
           },
           plotOptions: {
             bar: {
@@ -184,7 +172,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 450,
         options: {
           chart: {
-            width: 400,
+            width: '100%',
           },
           plotOptions: {
             bar: {
@@ -221,11 +209,7 @@ export const LocationGeneratorMonthlyChart: FC = () => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
   const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
-  const getDrawerOpenWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 620;
     } else if (laptopSize && !laptopSmallSize) {
@@ -237,11 +221,7 @@ export const LocationGeneratorMonthlyChart: FC = () => {
     }
   };
 
-  const getDrawerCloseWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 730;
     } else if (laptopSize && !laptopSmallSize) {
@@ -253,11 +233,7 @@ export const LocationGeneratorMonthlyChart: FC = () => {
     }
   };
 
-  const getDrawerOpenFullWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 1250;
     } else if (laptopSize && !laptopSmallSize) {
@@ -269,11 +245,7 @@ export const LocationGeneratorMonthlyChart: FC = () => {
     }
   };
 
-  const getDrawerCloseFullWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 1450;
     } else if (laptopSize && !laptopSmallSize) {
@@ -287,24 +259,20 @@ export const LocationGeneratorMonthlyChart: FC = () => {
 
   const drawerOpenResponsiveHalfWidth = getDrawerOpenWidth(macSize, laptopSize, laptopSmallSize);
   const drawerCloseResponsiveHalfWidth = getDrawerCloseWidth(macSize, laptopSize, laptopSmallSize);
-  const drawerOpenResponsiveFullWidth = getDrawerOpenFullWidth(
-    macSize,
-    laptopSize,
-    laptopSmallSize
-  );
-  const drawerCloseResponsiveFullWidth = getDrawerCloseFullWidth(
-    macSize,
-    laptopSize,
-    laptopSmallSize
-  );
+  const drawerOpenResponsiveFullWidth = getDrawerOpenFullWidth(macSize, laptopSize, laptopSmallSize);
+  const drawerCloseResponsiveFullWidth = getDrawerCloseFullWidth(macSize, laptopSize, laptopSmallSize);
 
   return (
-    <Chart
-      width={isFeatureEnabled ? drawerOpenResponsiveHalfWidth : drawerCloseResponsiveHalfWidth}
-      height={'auto'}
-      options={chartOptions}
-      series={ChartSLabels}
-      type="line"
-    />
+    <Box
+      sx={{
+        width: '100%',
+        height: { xl: 'calc(100% - 84px)', md: '474px', xs: '474px' },
+        '& .apexcharts-canvas': {
+          width: '100% !important',
+        },
+      }}
+    >
+      <Chart width='100%' height='100%' sx={{ width: '100%', height: '100%' }} options={chartOptions} series={ChartSLabels} type='line' />
+    </Box>
   );
 };

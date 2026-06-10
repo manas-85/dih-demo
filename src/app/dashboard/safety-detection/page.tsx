@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Box, Stack, Typography, Card, CardContent, Grid, Paper, Button, Alert, CircularProgress, Switch, FormControlLabel } from '@mui/material';
 import { useEffect, useState, useRef } from 'react';
@@ -233,7 +233,7 @@ const Page = () => {
   };
 
   return (
-    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, minHeight: 'calc(100vh - 100px)', position: 'relative' }}>
+    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, minHeight: 'calc(100dvh - 100px)', position: 'relative' }}>
       {/* Module Switcher */}
       <Box sx={{ position: 'absolute', top: 20, left: 20, zIndex: 1000 }}>
         <AIModuleSwitcher />

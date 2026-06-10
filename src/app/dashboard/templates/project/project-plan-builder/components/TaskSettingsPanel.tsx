@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /* eslint-disable no-unused-vars, @typescript-eslint/no-explicit-any */
 import React from 'react';
@@ -47,7 +47,7 @@ export function TaskSettingsPanel({ context }: TaskSettingsPanelProps) {
                       py={2}
                       px={2}
                       sx={{
-                        height: 'calc(100vh - 84px)',
+                        height: 'calc(100dvh - 84px)',
                         width: '100%',
                         backgroundColor: 'primary.light',
                       }}
@@ -89,7 +89,7 @@ export function TaskSettingsPanel({ context }: TaskSettingsPanelProps) {
                         </Stack>
                         <Scrollbar
                           sx={{
-                            maxHeight: 'calc(100vh - 265px)',
+                            maxHeight: 'calc(100dvh - 265px)',
                             overflowX: 'hidden',
                           }}
                         >

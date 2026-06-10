@@ -90,11 +90,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
-import AdvancedFiltersPanel, {
-  FilterCategoryMapping,
-  QuickFilterType,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel, { FilterCategoryMapping, QuickFilterType, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useParams } from 'next/navigation';
 
 type AppliedFilters = {
@@ -144,9 +140,12 @@ const Page = () => {
   const [switchView, setSwitchView] = useState(true); // Toggle between Grid (false) and Gallery (true) views
 
   const {
-    filterButtonEl, setFilterButtonEl,
-    columnsButtonEl, setColumnsButtonEl,
-    isFilterActive, setFilterActive,
+    filterButtonEl,
+    setFilterButtonEl,
+    columnsButtonEl,
+    setColumnsButtonEl,
+    isFilterActive,
+    setFilterActive,
     openAdvanceFilters,
     isDocktToLeft,
     advancedFiltersPanelRef,
@@ -896,15 +895,7 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={150} />
-          ) : (
-            <Box>
-              {formatLastModifiedDate(params.value)}
-            </Box>
-          )}
-        </>
+        <>{loading ? <Skeleton animation='wave' variant='rounded' width={150} /> : <Box>{formatLastModifiedDate(params.value)}</Box>}</>
       ),
     },
     {
@@ -1428,7 +1419,7 @@ const Page = () => {
       {!switchView ? (
         <Card>
           {/* {JSON.stringify(filteredData)} */}
-          <div style={{ height: 'calc(100vh - 180px)' }}>
+          <div style={{ height: 'calc(100dvh - 180px)' }}>
             <StyledDataGrid
               loading={isLoadingMedia}
               rows={filteredData}
@@ -1795,8 +1786,8 @@ const Page = () => {
           {cardFilteredItems.length > 0 ? (
             <Scrollbar
               sx={{
-                maxHeight: 'calc(100vh - 270px)',
-                minHeight: 'calc(100vh - 270px)',
+                maxHeight: 'calc(100dvh - 270px)',
+                minHeight: 'calc(100dvh - 270px)',
                 overflowX: 'hidden',
                 pb: 2,
                 px: 2,
@@ -1807,7 +1798,7 @@ const Page = () => {
                 sx={{
                   display: 'grid',
                   gap: 2,
-                  gridTemplateColumns: 'repeat(6, 1fr)',
+                  gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' },
                 }}
               >
                 {cardFilteredItems.map(data =>
@@ -1850,7 +1841,7 @@ const Page = () => {
           ) : (
             <Stack
               sx={{
-                height: tabletSize ? 'calc(100vh - 490px)' : 'calc(100vh - 294px)',
+                height: tabletSize ? 'calc(100dvh - 490px)' : 'calc(100dvh - 294px)',
                 fontSize: '14px',
               }}
             >

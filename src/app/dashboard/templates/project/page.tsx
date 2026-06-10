@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { ElementRef, useEffect, useState, useCallback, useMemo } from 'react';
 import {
@@ -849,11 +849,11 @@ const Page = () => {
       <Card
         sx={{
           mt: 2,
-          minHeight: 'calc(100vh - 134px)',
+          minHeight: 'calc(100dvh - 134px)',
           position: 'relative',
         }}
       >
-        <div style={{ height: 'calc(100vh - 118px)' }}>
+        <div style={{ height: 'calc(100dvh - 118px)' }}>
           <StyledDataGrid
             rows={customFilteredRows}
             columns={columns}
@@ -1064,7 +1064,7 @@ const Page = () => {
         }
         content={
           <>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 84px)', overflowX: 'hidden' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 84px)', overflowX: 'hidden' }}>
               <ProjectPlanBuilder
                 resetForm={isReset}
                 isStep={isStep}

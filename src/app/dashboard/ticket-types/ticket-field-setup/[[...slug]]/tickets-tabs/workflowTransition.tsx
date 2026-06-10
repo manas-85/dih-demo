@@ -45,6 +45,7 @@ import { accessControlApi } from '@/app/api/ticket-types/access-control';
 import { RuleType, CreateTicketTypeRuleRequest, UpdateTicketTypeRuleRequest, TicketTypeRule } from '@/types/ticket-type-rules';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
 import { rolesApi } from '@/app/api/roles';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 import { TransitionFlowView } from './TransitionflowView';
 import { TicketStatusesByTypeResponse } from '@/types/ticket-types';
 import type { RoleDTO } from '@/types/role';
@@ -121,7 +122,7 @@ const cardHeaderSx = {
 } as const;
 
 const transitionCardBaseSx = {
-  p: 2,
+  p: { xs: 1.5, sm: 2 },
   '& .actions-container': {
     opacity: 0,
     transition: 'opacity 0.2s ease-in-out',
@@ -131,7 +132,7 @@ const transitionCardBaseSx = {
       opacity: 1,
     },
   },
-} as const;
+};
 
 /**
  * Normalizes the rules API response into a flat array of TicketTypeRule.
@@ -1048,7 +1049,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
         return (
           <>
             <Form>
-              <Scrollbar sx={{ height: 'calc(100vh - 240px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
+              <Scrollbar sx={{ height: 'calc(100dvh - 240px)', mt: 0, overflowX: 'hidden' }} autoHide={true}>
                 <Grid container spacing={2} rowSpacing={2}>
                   <Grid
                     xl={pageView === 'table' ? 8 : 12}
@@ -1165,7 +1166,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                         {pageView === 'table' && values.transitions.length > 0 && (
                           <Stack sx={{ mt: 2 }}>
                             <Card>
-                              <CardContent sx={{ p: 3 }}>
+                              <CardContent sx={{ p: { xs: 0.75, sm: 3 } }}>
                                 <Stack spacing={2}>
                                   {values.transitions.map((transition, index) => {
                                     // Get status info from statusesData
@@ -1175,7 +1176,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                       .filter((status): status is NonNullable<typeof status> => Boolean(status));
 
                                     return (
-                                      <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : 4 }}>
+                                      <Box key={transition.fromStatusId} sx={{ mt: index === 0 ? 0 : { xs: 2, sm: 4 } }}>
                                         {/* Group Header */}
                                         <Box
                                           sx={{
@@ -1250,32 +1251,25 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                   borderColor: isDeleted ? 'grey.300' : 'divider',
                                                 }}
                                               >
-                                                <Stack direction='row' alignItems='center' justifyContent='space-between'>
-                                                  <Stack direction='row' alignItems='center' spacing={2} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+                                                <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+                                                  <Stack direction='row' alignItems='center' spacing={1} sx={{ flexWrap: 'nowrap' }}>
                                                     <Box
                                                       sx={{
                                                         width: 8,
                                                         height: 8,
                                                         borderRadius: '50%',
                                                         backgroundColor: fromStatus?.color || FALLBACK_STATUS_COLOR,
+                                                        flexShrink: 0,
                                                       }}
                                                     />
                                                     <Typography
                                                       variant='body2'
-                                                      sx={{
-                                                        fontWeight: 500,
-                                                        fontSize: '1rem',
-                                                        ml: 1,
-                                                      }}
+                                                      noWrap
+                                                      sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}
                                                     >
                                                       {fromStatus?.statusName}
                                                     </Typography>
-                                                    <SvgIcon
-                                                      sx={{
-                                                        fontSize: '16px',
-                                                        color: 'text.secondary',
-                                                      }}
-                                                    >
+                                                    <SvgIcon sx={{ fontSize: '14px', color: 'text.secondary', flexShrink: 0 }}>
                                                       <FontAwesomeIcon icon={faArrowRight} />
                                                     </SvgIcon>
                                                     <Box
@@ -1284,22 +1278,20 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                         height: 8,
                                                         borderRadius: '50%',
                                                         backgroundColor: toStatus?.color || FALLBACK_STATUS_COLOR,
+                                                        flexShrink: 0,
                                                       }}
                                                     />
                                                     <Typography
                                                       variant='body2'
-                                                      sx={{
-                                                        fontWeight: 500,
-                                                        fontSize: '1rem',
-                                                        ml: 1,
-                                                      }}
+                                                      noWrap
+                                                      sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}
                                                     >
                                                       {toStatus?.statusName}
                                                     </Typography>
                                                   </Stack>
                                                   {(assignedRoleNames.length > 0 || mandatoryFieldsChecked) && (
-                                                    <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end', px: 2 }}>
-                                                      <Stack direction='row' alignItems='center' spacing={1}>
+                                                    <Box sx={{ flex: { xs: '1 1 100%', sm: '1 1 auto' }, display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' }, px: { xs: 0, sm: 2 }, order: { xs: 3, sm: 0 } }}>
+                                                      <Stack direction='row' alignItems='center' spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
                                                         {visibleRoleNames.map(roleName => (
                                                           <Chip
                                                             key={`${transitionKey}-${roleName}`}
@@ -1324,8 +1316,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                       </Stack>
                                                     </Box>
                                                   )}
-
-                                                  <Stack direction='row' alignItems='center' spacing={1}>
+                                                  <Stack direction='row' alignItems='center' spacing={1} sx={{ flexShrink: 0 }}>
                                                     {isDeleted ? (
                                                       <Button
                                                         size='small'
@@ -1337,22 +1328,20 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                                                         Undo
                                                       </Button>
                                                     ) : (
-                                                      <>
-                                                        <IconButton
-                                                          size='small'
-                                                          className='actions-container'
-                                                          aria-label='Delete transition'
-                                                          onClick={() => handleDeleteTransition(transition.fromStatusId, toStatus.id)}
-                                                          sx={{
-                                                            color: 'text.secondary',
-                                                            '&:hover': { color: 'error.main' },
-                                                          }}
-                                                        >
-                                                          <SvgIcon sx={{ fontSize: '16px' }}>
-                                                            <FontAwesomeIcon icon={faTrash} />
-                                                          </SvgIcon>
-                                                        </IconButton>
-                                                      </>
+                                                      <IconButton
+                                                        size='small'
+                                                        className='actions-container'
+                                                        aria-label='Delete transition'
+                                                        onClick={() => handleDeleteTransition(transition.fromStatusId, toStatus.id)}
+                                                        sx={{
+                                                          color: 'text.secondary',
+                                                          '&:hover': { color: 'error.main' },
+                                                        }}
+                                                      >
+                                                        <SvgIcon sx={{ fontSize: '16px' }}>
+                                                          <FontAwesomeIcon icon={faTrash} />
+                                                        </SvgIcon>
+                                                      </IconButton>
                                                     )}
                                                   </Stack>
                                                 </Stack>
@@ -1383,7 +1372,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       margin: '0 auto',
                     }}
                   >
-                    <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+                    <ConfigFooterBar>
                       <Button
                         variant='text'
                         color='inherit'
@@ -1401,7 +1390,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       >
                         {saving ? 'Saving...' : 'Save'}
                       </Button>
-                    </Stack>
+                    </ConfigFooterBar>
                   </Grid>
                 </Grid>
               )}
@@ -1423,7 +1412,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                 <Stack gap={2}>
                   <Scrollbar
                     sx={{
-                      height: 'calc(100vh - 206px)',
+                      height: 'calc(100dvh - 206px)',
                       overflowX: 'hidden',
                     }}
                     autoHide={true}

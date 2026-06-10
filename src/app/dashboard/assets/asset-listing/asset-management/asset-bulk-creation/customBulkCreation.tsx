@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef, RefObject, FC } from 'react';
 import * as Yup from 'yup';
@@ -1696,7 +1696,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 <Box
                   sx={{
                     width: '100%',
-                    height: 'calc(100vh - 90px)',
+                    height: 'calc(100dvh - 90px)',
                     marginBottom: '8px !important',
                   }}
                 >
@@ -1719,7 +1719,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         sx={{ minWidth: '70%' }}
                       >
                         <Box
-                          sx={{ height: '500px', width: '500px', position: 'relative' }}
+                          sx={{ height: { xs: '300px', sm: '500px' }, width: { xs: '100%', sm: '500px' }, maxWidth: '100%', position: 'relative' }}
                           onMouseEnter={() => setHover2(true)}
                           onMouseLeave={() => setHover2(false)}
                         >
@@ -1934,8 +1934,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
                         <Box
                           sx={{
-                            height: '500px',
-                            width: '500px',
+                            height: { xs: '300px', sm: '500px' },
+                            width: { xs: '100%', sm: '500px' },
+                            maxWidth: '100%',
                             position: 'relative',
                           }}
                           onMouseEnter={() => setHover1(true)}
@@ -2095,8 +2096,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               <div
                                 style={{
                                   height: isErrorEditable
-                                    ? 'calc(100vh - 156px)'
-                                    : 'calc(100vh - 246px)',
+                                    ? 'calc(100dvh - 156px)'
+                                    : 'calc(100dvh - 246px)',
                                   width: '100%',
                                 }}
                               >
@@ -2206,8 +2207,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                               <div
                                 style={{
                                   height: isErrorEditable
-                                    ? 'calc(100vh - 156px)'
-                                    : 'calc(100vh - 246px)',
+                                    ? 'calc(100dvh - 156px)'
+                                    : 'calc(100dvh - 246px)',
                                   width: '100%',
                                 }}
                               >
@@ -2311,8 +2312,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                           {/* <div
                             style={{
                               height: isErrorEditable
-                                ? 'calc(100vh - 156px)'
-                                : 'calc(100vh - 246px)',
+                                ? 'calc(100dvh - 156px)'
+                                : 'calc(100dvh - 246px)',
                               width: '100%',
                             }}
                           >
@@ -2429,7 +2430,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         mt={2}
                         px={2}
                         sx={{
-                          height: 'calc(100vh - 100px)',
+                          height: 'calc(100dvh - 100px)',
                           margin: '0 auto',
                         }}
                       >
@@ -2662,7 +2663,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 )}
                 <div
                   style={{
-                    height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
+                    height: clearSelectionWarning ? 'calc(100dvh - 181px)' : 'calc(100dvh - 96px)',
                   }}
                 >
                   <StyledDataGrid

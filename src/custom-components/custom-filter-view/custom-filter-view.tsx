@@ -812,7 +812,7 @@ interface SearchInputProps {
 function SearchInput({ value, onChange, onClear }: SearchInputProps) {
   return (
     <OutlinedInput
-      sx={{ width: '100%', maxWidth: '100%', minWidth: '285px' }}
+      sx={{ width: '100%', maxWidth: '100%', minWidth: { xs: 0, md: '285px' } }}
       fullWidth
       inputProps={{ sx: { py: 1.375, ml: '4px' } }}
       placeholder="Search in filters"
@@ -1447,15 +1447,15 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
     // Scrollbar height varies by mode to account for different header/footer chrome heights
     const scrollbarHeight = isDrawer
       ? isEdit
-        ? 'calc(100vh - 349px)'
+        ? 'calc(100dvh - 349px)'
         : isView
-          ? 'calc(100vh - 327px)'
-          : 'calc(100vh - 290px)'
+          ? 'calc(100dvh - 327px)'
+          : 'calc(100dvh - 290px)'
       : isEdit
-        ? 'calc(100vh - 268px)'
+        ? 'calc(100dvh - 268px)'
         : isView
-          ? 'calc(100vh - 247px)'
-          : 'calc(100vh - 216px)';
+          ? 'calc(100dvh - 247px)'
+          : 'calc(100dvh - 216px)';
 
     // ── Render ─────────────────────────────────────────────────────
     const renderFilterContent = () => (
@@ -1605,7 +1605,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
             <Stack>
               <SearchInput value={searchTerm} onChange={handleSearchChange} onClear={clearSearch} />
               <FormControl
-                sx={{ width: '100%', maxWidth: '100%', minWidth: '285px', mt: 2 }}
+                sx={{ width: '100%', maxWidth: '100%', minWidth: { xs: 0, md: '285px' }, mt: 2 }}
               >
                 <InputLabel htmlFor="filter-name-input">Filter Name</InputLabel>
                 <OutlinedInput
@@ -1676,7 +1676,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                 sx={{
                   width: '100%',
                   maxWidth: '100%',
-                  minWidth: '285px',
+                  minWidth: { xs: 0, md: '285px' },
                   ml: '4px',
                   paddingTop: '16px',
                   backgroundColor: 'background.paper',
@@ -1794,7 +1794,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                   sx={{
                     width: '100%',
                     maxWidth: '100%',
-                    minWidth: '285px',
+                    minWidth: { xs: 0, md: '285px' },
                     marginBottom: '16px',
                   }}
                   fullWidth
@@ -1821,7 +1821,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                 />
                 <Scrollbar
                   sx={{
-                    height: isDrawer ? 'calc(100vh - 306px)' : 'calc(100vh - 226px)',
+                    height: isDrawer ? 'calc(100dvh - 306px)' : 'calc(100dvh - 226px)',
                     paddingRight: '10px',
                   }}
                 >
@@ -1934,8 +1934,8 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
         <Stack
           onClick={(e) => e.stopPropagation()}
           sx={{
-            width: '350px',
-            height: 'calc(100vh - 113px)',
+            width: { xs: '100vw', sm: '320px', md: '350px' },
+            height: 'calc(100dvh - 113px)',
             position: 'relative',
           }}
         >
@@ -1954,11 +1954,11 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
         <Stack
           onClick={(e) => e.stopPropagation()}
           sx={{
-            width: '350px',
-            height: 'calc(100vh - 33px)',
+            width: { xs: 'calc(100vw - 16px)', sm: '320px', md: '350px' },
+            height: 'calc(100dvh - 33px)',
             position: 'absolute',
-            right: '16px',
-            bottom: '16px',
+            right: { xs: '8px', sm: '16px' },
+            bottom: { xs: '8px', sm: '16px' },
           }}
         >
           <Slide direction="left" in={open}>

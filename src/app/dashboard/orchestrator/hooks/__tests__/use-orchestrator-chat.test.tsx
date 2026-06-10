@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { orchestratorApi } from '@/app/api/orchestrator';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useOrchestratorChat } from '../use-orchestrator-chat';
+import { DomainConfigProvider } from '../../domains/context';
+import type { DomainConfig } from '../../domains/types';
 
 jest.mock('@/app/api/orchestrator', () => ({
   orchestratorApi: {
@@ -37,6 +39,24 @@ const mockedFetchOlder = orchestratorApi.fetchOlderMessages as jest.MockedFuncti
 >;
 const mockedAuth = useAuthStore.getState as jest.MockedFunction<typeof useAuthStore.getState>;
 
+const stubDomainConfig: DomainConfig = {
+  identity: { id: 'test', displayName: 'Test' },
+  modules: [],
+  disambiguation: {
+    fieldMapping: { nameKey: 'name', subtitleTemplate: '{code}', keyField: 'code', typeKey: 'type' },
+    selectMessageFormat: '[SEL] {name} ({code})',
+    selectMessagePrefix: '[SEL]',
+  },
+  resultCard: {
+    fieldMapping: { idKey: 'id', titleKey: 'title', statusKey: 'status', timestampKey: 'ts', fallbackIdKey: 'id' },
+    priorityColors: {},
+    statusColors: {},
+  },
+  landing: { chatSuggestions: [], workstreamSuggestions: [], carouselTexts: [] },
+  workflows: [],
+  page: { contextRules: [] },
+};
+
 function createWrapper() {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -46,7 +66,11 @@ function createWrapper() {
   });
 
   return function Wrapper({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    return (
+      <DomainConfigProvider config={stubDomainConfig}>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      </DomainConfigProvider>
+    );
   };
 }
 

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import {
   Card,
   Stack,
@@ -17,9 +17,7 @@ import {
   Tooltip,
   IconButton,
 } from '@mui/material';
-import CustomChecklistButton, {
-  CustomChecklistButtonProps,
-} from 'src/custom-components/custom-checklist-button/custom-checklist-button';
+import CustomChecklistButton, { CustomChecklistButtonProps } from 'src/custom-components/custom-checklist-button/custom-checklist-button';
 import React, { ElementRef, useEffect, useState } from 'react';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
@@ -119,8 +117,7 @@ const SpaceAvailabilityBars = () => {
             width: '70px',
             height: '90px',
             flexGrow: 1,
-            backgroundColor: (theme) =>
-              theme.palette.mode === 'dark' ? 'neutral.600' : 'neutral.300',
+            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.600' : 'neutral.300'),
           }}
         />
         <Box
@@ -128,8 +125,7 @@ const SpaceAvailabilityBars = () => {
             width: '70px',
             height: '90px',
             flexGrow: 1,
-            backgroundColor: (theme) =>
-              theme.palette.mode === 'dark' ? 'neutral.600' : 'neutral.300',
+            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.600' : 'neutral.300'),
           }}
         />
         <Box
@@ -137,8 +133,7 @@ const SpaceAvailabilityBars = () => {
             width: '70px',
             height: '90px',
             flexGrow: 1,
-            backgroundColor: (theme) =>
-              theme.palette.mode === 'dark' ? 'neutral.600' : 'neutral.300',
+            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.600' : 'neutral.300'),
           }}
         />
       </Stack>
@@ -153,12 +148,11 @@ const Page = () => {
   const [isView, setView] = useState<number>(0);
   const [toggleButtonOption, setToggleButtonOption] = useState<string | null>('Statistics');
   const [selectedTimeline, setSelectedTimeline] = useState<string[]>([]);
-  
-  
+
   const handleChange = (event: React.MouseEvent<HTMLElement>, newOption: string) => {
     setToggleButtonOption(newOption);
   };
-  
+
   const theme = useTheme();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -167,11 +161,7 @@ const Page = () => {
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
   const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
-  const getDrawerOpenWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 620;
     } else if (laptopSize && !laptopSmallSize) {
@@ -183,11 +173,7 @@ const Page = () => {
     }
   };
 
-  const getDrawerCloseWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 730;
     } else if (laptopSize && !laptopSmallSize) {
@@ -199,11 +185,7 @@ const Page = () => {
     }
   };
 
-  const getDrawerOpenFullWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 1250;
     } else if (laptopSize && !laptopSmallSize) {
@@ -215,11 +197,7 @@ const Page = () => {
     }
   };
 
-  const getDrawerCloseFullWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseFullWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 1450;
     } else if (laptopSize && !laptopSmallSize) {
@@ -233,36 +211,19 @@ const Page = () => {
 
   const drawerOpenResponsiveHalfWidth = getDrawerOpenWidth(macSize, laptopSize, laptopSmallSize);
   const drawerCloseResponsiveHalfWidth = getDrawerCloseWidth(macSize, laptopSize, laptopSmallSize);
-  const drawerOpenResponsiveFullWidth = getDrawerOpenFullWidth(
-    macSize,
-    laptopSize,
-    laptopSmallSize
-  );
-  const drawerCloseResponsiveFullWidth = getDrawerCloseFullWidth(
-    macSize,
-    laptopSize,
-    laptopSmallSize
-  );
+  const drawerOpenResponsiveFullWidth = getDrawerOpenFullWidth(macSize, laptopSize, laptopSmallSize);
+  const drawerCloseResponsiveFullWidth = getDrawerCloseFullWidth(macSize, laptopSize, laptopSmallSize);
 
   useEffect(() => {
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title="Tickets"
-          showProjectInfo={false}
-          subTitle="Efficiently manage and monitor all ticket data within a centralized system"
-        />
-      );
+      setComponent(<NavInfo title='Tickets' showProjectInfo={false} subTitle='Efficiently manage and monitor all ticket data within a centralized system' />);
     }
   }, [isMounted, setComponent]);
 
   return (
     <>
       <Stack>
-        <Stack
-          pb={1.5}
-          display="flex"
-        >
+        <Stack pb={1.5} display='flex'>
           <Card>
             <CardContent
               sx={{
@@ -272,34 +233,21 @@ const Page = () => {
                 paddingY: '16px !important',
               }}
             >
-              <Stack
-                direction="row"
-                gap={2}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={2} alignItems='center'>
                 <Autocomplete
-                  id="timeline"
+                  id='timeline'
                   sx={{
                     width: '200px',
                     height: 'auto',
                   }}
-                  options={timeline.map((type) => type.name)}
+                  options={timeline.map(type => type.name)}
                   value={selectedTimeline[0]}
                   onChange={(_, newValue) => setSelectedTimeline([(newValue ?? '') as string])}
                   filterSelectedOptions
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      fullWidth
-                      name="time"
-                      label="Time Range"
-                      helperText=""
-                      variant="outlined"
-                    />
-                  )}
+                  renderInput={params => <TextField {...params} fullWidth name='time' label='Time Range' helperText='' variant='outlined' />}
                 />
                 <CustomChecklistButton
-                  buttonText="Ticket Type"
+                  buttonText='Ticket Type'
                   startIcon={faBarsFilter}
                   buttonColor={'inherit'}
                   buttonVariant={'text'}
@@ -351,188 +299,122 @@ const Page = () => {
         </Stack>
         {/* <Scrollbar
           sx={{
-            height: tabletSize ? 'calc(100vh - 200px)' : 'calc(100vh - 228px)',
+            height: tabletSize ? 'calc(100dvh - 200px)' : 'calc(100dvh - 228px)',
             overflowX: 'hidden',
           }}
         > */}
-        <Grid
-          container
-          columnSpacing={2}
-          rowSpacing={0}
-          mb={1}
-        >
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            mb={{ xs: 2, sm: 2, md: 2, lg: 0 }}
-            sx={{ flex: '0 0 auto' }}
-          >
+        <Grid container columnSpacing={2} rowSpacing={0} mb={1}>
+          <Grid xs={12} md={6} lg={3} xl={3} mb={{ xs: 2, sm: 2, md: 2, lg: 0 }} sx={{ flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faListCheck}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Not Started"
+              title='Not Started'
               showAmount={true}
-              amount="08"
-              cardHeight="88px"
+              amount='08'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            mb={{ xs: 2, sm: 2, md: 2, lg: 0 }}
-            sx={{ flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} mb={{ xs: 2, sm: 2, md: 2, lg: 0 }} sx={{ flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faClock}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="In Progress"
+              title='In Progress'
               showAmount={true}
-              amount="11"
-              cardHeight="88px"
+              amount='11'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            mb={{ xs: 2, sm: 2, md: 0 }}
-            sx={{ flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} mb={{ xs: 2, sm: 2, md: 0 }} sx={{ flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faFileCircleQuestion}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Pending Review"
+              title='Pending Review'
               showAmount={true}
-              amount="10"
-              cardHeight="88px"
+              amount='10'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            mb={{ sm: 0, md: 0 }}
-            sx={{ flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} mb={{ sm: 0, md: 0 }} sx={{ flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faCircleCheck}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Closed"
+              title='Closed'
               showAmount={true}
-              amount="12"
-              cardHeight="88px"
+              amount='12'
+              cardHeight='88px'
             />
           </Grid>
         </Grid>
-        <Grid
-          container
-          spacing={2}
-        >
-          <Grid
-            sm={12}
-            md={6}
-            lg={6}
-            pt={2}
-            mb={1}
-          >
+        <Grid container spacing={2}>
+          <Grid xs={12} sm={12} md={6} lg={6} pt={2} mb={1}>
             <CustomChartCard
-              title="Type Based Status Overview"
+              title='Type Based Status Overview'
               showStatus={false}
               showContent={true}
               contentPaddingY={0}
               showHeaderContent={false}
               headerContent={
                 <>
-                  <Stack
-                    direction="row"
-                    gap={0}
-                    alignItems="center"
-                    justifyContent="center"
-                    sx={{ height: '100%' }}
-                  >
-                    <Tooltip title="Zoom In">
+                  <Stack direction='row' gap={0} alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                    <Tooltip title='Zoom In'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCirclePlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCirclePlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Zoom Out">
+                    <Tooltip title='Zoom Out'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCircleMinus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCircleMinus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Selection Zoom">
+                    <Tooltip title='Selection Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faMagnifyingGlassPlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faMagnifyingGlassPlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Panning">
+                    <Tooltip title='Panning'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHand}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHand} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Reset Zoom">
+                    <Tooltip title='Reset Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHouse}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHouse} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Menu">
+                    <Tooltip title='Menu'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px', marginBottom: '-4px' }}
-                          icon={faBars}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px', marginBottom: '-4px' }} icon={faBars} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -541,10 +423,7 @@ const Page = () => {
               content={
                 <>
                   {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
+                    <Skeleton width={'100%'} height={600} />
                   ) : (
                     <Stack alignItems={'center'}>
                       <BarCharts
@@ -573,11 +452,7 @@ const Page = () => {
                             data: [3, 5, 5, 3],
                           },
                         ]}
-                        Width={
-                          isFeatureEnabled
-                            ? drawerCloseResponsiveHalfWidth
-                            : drawerOpenResponsiveHalfWidth
-                        }
+                        Width={'100%'}
                         Height={'auto'}
                         YaxisTitle={'Tickets Count'}
                         BarNumberColor={'white'}
@@ -588,7 +463,7 @@ const Page = () => {
                             breakpoint: 1930,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 750 : 870,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -607,7 +482,7 @@ const Page = () => {
                             breakpoint: 1610,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 620 : 730,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -626,7 +501,7 @@ const Page = () => {
                             breakpoint: 1450,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 540 : 640,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -646,7 +521,7 @@ const Page = () => {
                             breakpoint: 1370,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 500 : 610,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -666,7 +541,7 @@ const Page = () => {
                             breakpoint: 450,
                             options: {
                               chart: {
-                                width: 400,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -690,33 +565,18 @@ const Page = () => {
               }
             />
           </Grid>
-          <Grid
-            sm={12}
-            md={6}
-            lg={6}
-            pt={{ xs: 0, sm: 0, md: 2 }}
-            mb={1}
-          >
+          <Grid sm={12} md={6} lg={6} pt={{ xs: 0, sm: 0, md: 2 }} mb={1}>
             <CustomChartCard
-              title="Tickets by Priority"
+              title='Tickets by Priority'
               showStatus={false}
               showContent={true}
               showHeaderContent={false}
               headerContent={
                 <>
-                  <Stack
-                    direction="row"
-                    gap={0}
-                    alignItems="center"
-                    justifyContent="center"
-                    sx={{ height: '100%' }}
-                  >
-                    <Tooltip title="Menu">
+                  <Stack direction='row' gap={0} alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                    <Tooltip title='Menu'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px', marginBottom: '-4px' }}
-                          icon={faBars}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px', marginBottom: '-4px' }} icon={faBars} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -725,10 +585,7 @@ const Page = () => {
               content={
                 <>
                   {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
+                    <Skeleton width={'100%'} height={600} />
                   ) : (
                     <Stack>
                       <TicketsFixedChart />
@@ -740,78 +597,45 @@ const Page = () => {
           </Grid>
         </Grid>
 
-        <Grid
-          container
-          spacing={2}
-        >
-          <Grid
-            sm={12}
-            md={6}
-            lg={6}
-            pt={2}
-            mb={1}
-          >
+        <Grid container spacing={2}>
+          <Grid xs={12} sm={12} md={6} lg={6} pt={2} mb={1}>
             <CustomChartCard
-              title="Average Resolution Time"
+              title='Average Resolution Time'
               showStatus={false}
               showContent={true}
               contentPaddingY={0}
               showHeaderContent={false}
               headerContent={
                 <>
-                  <Stack
-                    direction="row"
-                    gap={0}
-                    alignItems="center"
-                    justifyContent="center"
-                    sx={{ height: '100%' }}
-                  >
-                    <Tooltip title="Zoom In">
+                  <Stack direction='row' gap={0} alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                    <Tooltip title='Zoom In'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCirclePlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCirclePlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Zoom Out">
+                    <Tooltip title='Zoom Out'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCircleMinus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCircleMinus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Selection Zoom">
+                    <Tooltip title='Selection Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faMagnifyingGlassPlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faMagnifyingGlassPlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Panning">
+                    <Tooltip title='Panning'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHand}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHand} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Reset Zoom">
+                    <Tooltip title='Reset Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHouse}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHouse} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Menu">
+                    <Tooltip title='Menu'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px', marginBottom: '-4px' }}
-                          icon={faBars}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px', marginBottom: '-4px' }} icon={faBars} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -820,19 +644,11 @@ const Page = () => {
               content={
                 <>
                   {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
+                    <Skeleton width={'100%'} height={600} />
                   ) : (
                     <Stack alignItems={'center'}>
                       <BarCharts
-                        Categories={[
-                          'Travel Expense',
-                          'Preventive Maintenance',
-                          'Site Access',
-                          'Asset Decommissioning',
-                        ]}
+                        Categories={['Travel Expense', 'Preventive Maintenance', 'Site Access', 'Asset Decommissioning']}
                         BarColors={['#DC6E4B', '#41CB91', '#EBB426', '#4D84F0']}
                         StackedBars={true}
                         ShowBarNumber={true}
@@ -847,12 +663,8 @@ const Page = () => {
                             data: [14, 13, 11, 7],
                           },
                         ]}
-                        Width={
-                          isFeatureEnabled
-                            ? drawerOpenResponsiveHalfWidth
-                            : drawerCloseResponsiveHalfWidth
-                        }
                         Height={'auto'}
+                        Width={'100%'}
                         YaxisTitle={'Hours'}
                         BarNumberColor={'white'}
                         YaxisMin={0}
@@ -863,7 +675,7 @@ const Page = () => {
                             breakpoint: 1930,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 770 : 870,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -882,7 +694,7 @@ const Page = () => {
                             breakpoint: 1610,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 620 : 730,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -901,7 +713,7 @@ const Page = () => {
                             breakpoint: 1450,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 540 : 640,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -921,7 +733,7 @@ const Page = () => {
                             breakpoint: 1370,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 500 : 610,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -941,7 +753,7 @@ const Page = () => {
                             breakpoint: 450,
                             options: {
                               chart: {
-                                width: 400,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -965,74 +777,44 @@ const Page = () => {
               }
             />
           </Grid>
-          <Grid
-            sm={12}
-            md={6}
-            lg={6}
-            pt={{ xs: 0, sm: 0, md: 2 }}
-            mb={1}
-          >
+          <Grid xs={12} sm={12} md={6} lg={6} pt={{ xs: 0, sm: 0, md: 2 }} mb={1}>
             <CustomChartCard
-              title="Reopened Tickets"
+              title='Reopened Tickets'
               showStatus={false}
               showContent={true}
               contentPaddingY={0}
               showHeaderContent={false}
               headerContent={
                 <>
-                  <Stack
-                    direction="row"
-                    gap={0}
-                    alignItems="center"
-                    justifyContent="center"
-                    sx={{ height: '100%' }}
-                  >
-                    <Tooltip title="Zoom In">
+                  <Stack direction='row' gap={0} alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                    <Tooltip title='Zoom In'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCirclePlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCirclePlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Zoom Out">
+                    <Tooltip title='Zoom Out'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCircleMinus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCircleMinus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Selection Zoom">
+                    <Tooltip title='Selection Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faMagnifyingGlassPlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faMagnifyingGlassPlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Panning">
+                    <Tooltip title='Panning'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHand}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHand} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Reset Zoom">
+                    <Tooltip title='Reset Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHouse}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHouse} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Menu">
+                    <Tooltip title='Menu'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px', marginBottom: '-4px' }}
-                          icon={faBars}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px', marginBottom: '-4px' }} icon={faBars} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -1041,19 +823,11 @@ const Page = () => {
               content={
                 <>
                   {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
+                    <Skeleton width={'100%'} height={600} />
                   ) : (
                     <Stack alignItems={'center'}>
                       <BarCharts
-                        Categories={[
-                          'Travel Expense',
-                          'Site Access',
-                          'Preventive Maintenance',
-                          'Asset Decommissioning',
-                        ]}
+                        Categories={['Travel Expense', 'Site Access', 'Preventive Maintenance', 'Asset Decommissioning']}
                         BarColors={['#41CB91', '#DC6E4B', '#4D84F0', '#EBB426']}
                         StackedBars={true}
                         ShowBarNumber={true}
@@ -1068,11 +842,7 @@ const Page = () => {
                             data: [130, 90, 60, 40],
                           },
                         ]}
-                        Width={
-                          isFeatureEnabled
-                            ? drawerOpenResponsiveHalfWidth
-                            : drawerCloseResponsiveHalfWidth
-                        }
+                        Width={'100%'}
                         Height={'auto'}
                         YaxisTitle={'Tickets Count'}
                         BarNumberColor={'white'}
@@ -1084,7 +854,7 @@ const Page = () => {
                             breakpoint: 1930,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 770 : 870,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1103,7 +873,7 @@ const Page = () => {
                             breakpoint: 1610,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 620 : 730,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1122,7 +892,7 @@ const Page = () => {
                             breakpoint: 1450,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 540 : 640,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1142,7 +912,7 @@ const Page = () => {
                             breakpoint: 1370,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 500 : 610,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1162,7 +932,7 @@ const Page = () => {
                             breakpoint: 450,
                             options: {
                               chart: {
-                                width: 400,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1188,78 +958,45 @@ const Page = () => {
           </Grid>
         </Grid>
 
-        <Grid
-          container
-          spacing={2}
-        >
-          <Grid
-            sm={12}
-            md={6}
-            lg={6}
-            pt={2}
-            mb={1}
-          >
+        <Grid container spacing={2}>
+          <Grid xs={12} sm={12} md={6} lg={6} pt={2} mb={1}>
             <CustomChartCard
-              title="Average First Response Time"
+              title='Average First Response Time'
               showStatus={false}
               showContent={true}
               contentPaddingY={0}
               showHeaderContent={false}
               headerContent={
                 <>
-                  <Stack
-                    direction="row"
-                    gap={0}
-                    alignItems="center"
-                    justifyContent="center"
-                    sx={{ height: '100%' }}
-                  >
-                    <Tooltip title="Zoom In">
+                  <Stack direction='row' gap={0} alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                    <Tooltip title='Zoom In'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCirclePlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCirclePlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Zoom Out">
+                    <Tooltip title='Zoom Out'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCircleMinus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCircleMinus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Selection Zoom">
+                    <Tooltip title='Selection Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faMagnifyingGlassPlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faMagnifyingGlassPlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Panning">
+                    <Tooltip title='Panning'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHand}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHand} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Reset Zoom">
+                    <Tooltip title='Reset Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHouse}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHouse} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Menu">
+                    <Tooltip title='Menu'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px', marginBottom: '-4px' }}
-                          icon={faBars}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px', marginBottom: '-4px' }} icon={faBars} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -1268,19 +1005,11 @@ const Page = () => {
               content={
                 <>
                   {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
+                    <Skeleton width={'100%'} height={600} />
                   ) : (
-                    <Stack alignItems="center">
+                    <Stack alignItems='center'>
                       <BarCharts
-                        Categories={[
-                          'Travel Expense',
-                          'Site Access',
-                          'Preventive Maintenance',
-                          'Asset Decommissioning',
-                        ]}
+                        Categories={['Travel Expense', 'Site Access', 'Preventive Maintenance', 'Asset Decommissioning']}
                         BarColors={['#41CB91', '#DC6E4B', '#4D84F0', '#EBB426']}
                         StackedBars={false}
                         ShowBarNumber={true}
@@ -1295,11 +1024,7 @@ const Page = () => {
                             data: [14, 13, 11, 7],
                           },
                         ]}
-                        Width={
-                          isFeatureEnabled
-                            ? drawerOpenResponsiveHalfWidth
-                            : drawerCloseResponsiveHalfWidth
-                        }
+                        Width={'100%'}
                         Height={'auto'}
                         YaxisTitle={'Minutes'}
                         BarNumberColor={'white'}
@@ -1311,7 +1036,7 @@ const Page = () => {
                             breakpoint: 1930,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 770 : 870,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1330,7 +1055,7 @@ const Page = () => {
                             breakpoint: 1610,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 620 : 730,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1349,7 +1074,7 @@ const Page = () => {
                             breakpoint: 1450,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 540 : 640,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1369,7 +1094,7 @@ const Page = () => {
                             breakpoint: 1370,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 500 : 610,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1389,7 +1114,7 @@ const Page = () => {
                             breakpoint: 450,
                             options: {
                               chart: {
-                                width: 400,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1413,33 +1138,18 @@ const Page = () => {
               }
             />
           </Grid>
-          <Grid
-            sm={12}
-            md={6}
-            lg={6}
-            pt={{ xs: 0, sm: 0, md: 2 }}
-            mb={1}
-          >
+          <Grid xs={12} sm={12} md={6} lg={6} pt={{ xs: 0, sm: 0, md: 2 }} mb={1}>
             <CustomChartCard
-              title="Pending Approvals"
+              title='Pending Approvals'
               showStatus={false}
               showContent={true}
               showHeaderContent={false}
               headerContent={
                 <>
-                  <Stack
-                    direction="row"
-                    gap={2}
-                    alignItems="center"
-                    justifyContent="center"
-                    sx={{ height: '100%' }}
-                  >
-                    <Tooltip title="Menu">
+                  <Stack direction='row' gap={2} alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                    <Tooltip title='Menu'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px', marginBottom: '-4px' }}
-                          icon={faBars}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px', marginBottom: '-4px' }} icon={faBars} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -1448,10 +1158,7 @@ const Page = () => {
               content={
                 <>
                   {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
+                    <Skeleton width={'100%'} height={600} />
                   ) : (
                     <Stack>
                       <TicketsDashboardPieChart />
@@ -1463,78 +1170,45 @@ const Page = () => {
           </Grid>
         </Grid>
 
-        <Grid
-          container
-          spacing={2}
-        >
-          <Grid
-            sm={12}
-            md={12}
-            lg={12}
-            mb={1}
-            pt={2}
-          >
+        <Grid container spacing={2}>
+          <Grid xs={12} sm={12} md={12} lg={12} mb={1} pt={2}>
             <CustomChartCard
-              title="Ticket Aging (In-Progress to Completed)"
+              title='Ticket Aging (In-Progress to Completed)'
               showStatus={false}
               showContent={true}
               contentPaddingY={0}
               showHeaderContent={false}
               headerContent={
                 <>
-                  <Stack
-                    direction="row"
-                    gap={0}
-                    alignItems="center"
-                    justifyContent="center"
-                    sx={{ height: '100%' }}
-                  >
-                    <Tooltip title="Zoom In">
+                  <Stack direction='row' gap={0} alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                    <Tooltip title='Zoom In'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCirclePlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCirclePlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Zoom Out">
+                    <Tooltip title='Zoom Out'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faCircleMinus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faCircleMinus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Selection Zoom">
+                    <Tooltip title='Selection Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faMagnifyingGlassPlus}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faMagnifyingGlassPlus} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Panning">
+                    <Tooltip title='Panning'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHand}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHand} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Reset Zoom">
+                    <Tooltip title='Reset Zoom'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px' }}
-                          icon={faHouse}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faHouse} />
                       </IconButton>
                     </Tooltip>
-                    <Tooltip title="Menu">
+                    <Tooltip title='Menu'>
                       <IconButton>
-                        <FontAwesomeIcon
-                          style={{ fontSize: '18px', marginBottom: '-4px' }}
-                          icon={faBars}
-                        />
+                        <FontAwesomeIcon style={{ fontSize: '18px', marginBottom: '-4px' }} icon={faBars} />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -1543,12 +1217,9 @@ const Page = () => {
               content={
                 <>
                   {loading ? (
-                    <Skeleton
-                      width={'100%'}
-                      height={600}
-                    />
+                    <Skeleton width={'100%'} height={600} />
                   ) : (
-                    <Stack alignItems={'center'}>
+                    <Stack alignItems={'center'} sx={{ width: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
                       <BarCharts
                         Categories={[
                           '0 - 1  Days',
@@ -1586,11 +1257,7 @@ const Page = () => {
                             data: [8, 7, 6, 5, 4, 3, 2, 2, 2],
                           },
                         ]}
-                        Width={
-                          isFeatureEnabled
-                            ? drawerOpenResponsiveFullWidth
-                            : drawerCloseResponsiveFullWidth
-                        }
+                        Width={'100%'}
                         Height={450}
                         BarNumberColor={'white'}
                         YaxisMin={0}
@@ -1600,7 +1267,7 @@ const Page = () => {
                             breakpoint: 1930,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 1570 : 1780,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1619,7 +1286,7 @@ const Page = () => {
                             breakpoint: 1610,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 1250 : 1470,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1638,7 +1305,7 @@ const Page = () => {
                             breakpoint: 1450,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 1100 : 1300,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
@@ -1658,12 +1325,12 @@ const Page = () => {
                             breakpoint: 1370,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 1000 : 1240,
+                                width: '100%',
                               },
                               plotOptions: {
                                 bar: {
                                   borderRadius: 4,
-                                  columnWidth: 60,
+                                  columnWidth: 40,
                                 },
                               },
                               legend: {
@@ -1675,10 +1342,10 @@ const Page = () => {
                             },
                           },
                           {
-                            breakpoint: 450,
+                            breakpoint: 600,
                             options: {
                               chart: {
-                                width: 400,
+                                width: 550,
                               },
                               plotOptions: {
                                 bar: {

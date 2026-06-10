@@ -1,4 +1,4 @@
-import { inputLabelClasses } from '@mui/material/InputLabel';
+﻿import { inputLabelClasses } from '@mui/material/InputLabel';
 import { tableCellClasses } from '@mui/material/TableCell';
 import type { Components } from '@mui/material/styles/components';
 import { createTheme } from '@mui/material/styles';
@@ -167,17 +167,25 @@ export const createComponents = (): Components => {
         root: {
           '& .MuiAlert-root': {
             alignItems: 'center',
-            /* minWidth: '400px', */
             color: 'white',
-            height: '60px',
+            height: 'auto',
+            minHeight: '48px',
+            padding: '8px 16px',
             fontSize: '16px',
-            /* px: 2,
-            top: '70px', */
             position: 'relative',
           },
-          '& .MuiAlert-icon': { fontSize: '30px' },
-          '& .MuiAlert-action ': {
+          '& .MuiAlert-icon': {
+            fontSize: '24px',
+            '@media (min-width: 600px)': {
+              fontSize: '30px',
+            },
+          },
+          '& .MuiAlert-action': {
             paddingTop: 0,
+            '& .MuiIconButton-root': {
+              minWidth: '44px',
+              minHeight: '44px',
+            },
             '& .MuiSvgIcon-root': {
               fontSize: '20px',
             },
@@ -735,7 +743,7 @@ export const createComponents = (): Components => {
             //overflow: 'unset',
 
             '& .MuiDataGrid-overlayWrapper': {
-              //height: 'calc(100vh - 310px)',
+              //height: 'calc(100dvh - 310px)',
             },
             '& .MuiDataGrid-row': {
               '& .descriptionIcon': {

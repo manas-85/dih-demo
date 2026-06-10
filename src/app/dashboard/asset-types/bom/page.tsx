@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import { faEllipsisStrokeVertical, faPlus, faTrash, faArrowsRotate, faDownload } from '@fortawesome/pro-light-svg-icons';
@@ -678,13 +678,12 @@ const Page = () => {
       </Box>
       <Card
         sx={{
-          minHeight: 'calc(100vh - 148px)',
+          minHeight: 'calc(100dvh - 148px)',
           position: 'relative',
-          marginLeft: 2,
-          marginRight: 2,
+          mx: { xs: 1, sm: 2 },
         }}
       >
-        <div style={{ height: 'calc(100vh - 148px)' }}>
+        <div style={{ height: 'calc(100dvh - 148px)' }}>
             <StyledDataGrid
             apiRef={apiRef}
             rows={filteredBomList}
@@ -988,14 +987,14 @@ const Page = () => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack p={'2px'}>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                   },
                 }}

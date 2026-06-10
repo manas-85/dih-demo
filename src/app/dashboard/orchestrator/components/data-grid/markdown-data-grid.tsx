@@ -1,13 +1,21 @@
 'use client';
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { Box, Typography, alpha, useTheme } from '@mui/material';
+import { Box, Typography, alpha, useTheme, type SxProps, type Theme } from '@mui/material';
 import {
   DataGridPremium,
   type GridColDef,
 } from '@mui/x-data-grid-premium';
-import { useChatAction } from '../shared/chat-action-context';
+import { useChatAction } from '../chat/chat-action-context';
 import { SearchToolbar, estimateColumnWidth } from './grid-shared';
+import {
+  GRID_ROW_HEIGHT,
+  GRID_TOOLBAR_HEIGHT,
+  GRID_HEADER_HEIGHT,
+  GRID_MAX_HEIGHT,
+  ROW_REVEAL_MIN_FRAME_MS,
+  ROW_REVEAL_BUDGET_MS,
+} from '../../constants';
 
 // ---------------------------------------------------------------------------
 // React-element extraction (used when rendered as a markdown table override)
@@ -82,6 +90,41 @@ function extractTableData(children: React.ReactNode): {
 }
 
 // ---------------------------------------------------------------------------
+// Clickable cell — extracted to module scope so renderCell references are
+// stable across useMemo recomputations.
+// ---------------------------------------------------------------------------
+
+interface ClickableCellProps {
+  value: string;
+  textColor: string;
+  onSetInputValue: (v: string) => void;
+}
+
+const clickableCellSx: SxProps<Theme> = {
+  cursor: 'pointer',
+  '&:hover': { textDecoration: 'underline' },
+};
+
+const ClickableCell = React.memo(function ClickableCell({
+  value,
+  textColor,
+  onSetInputValue,
+}: ClickableCellProps) {
+  return (
+    <Box
+      component="span"
+      onClick={(e: React.MouseEvent) => {
+        e.stopPropagation();
+        onSetInputValue(String(value));
+      }}
+      sx={{ ...clickableCellSx, color: textColor }}
+    >
+      {String(value)}
+    </Box>
+  );
+});
+
+// ---------------------------------------------------------------------------
 // Component — dual-mode: accepts React children OR structured props
 // ---------------------------------------------------------------------------
 
@@ -134,6 +177,8 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
     [headers, dataRows],
   );
 
+  const textColor = theme.palette.text.primary;
+
   const gridColumns = useMemo<GridColDef[]>(
     () =>
       headers.map((header, idx) => {
@@ -146,28 +191,19 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
           sortable: true,
         };
         if (onSetInputValue) {
+          const setInput = onSetInputValue;
+          const color = textColor;
           col.renderCell = (params) => (
-            <Box
-              component="span"
-              onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                onSetInputValue(String(params.value));
-              }}
-              sx={{
-                color: theme.palette.text.primary,
-                cursor: 'pointer',
-                '&:hover': {
-                  textDecoration: 'underline',
-                },
-              }}
-            >
-              {String(params.value)}
-            </Box>
+            <ClickableCell
+              value={String(params.value)}
+              textColor={color}
+              onSetInputValue={setInput}
+            />
           );
         }
         return col;
       }),
-    [headers, colWidths, onSetInputValue, theme.palette.text.primary],
+    [headers, colWidths, onSetInputValue, textColor],
   );
 
   const gridRows = useMemo(
@@ -194,7 +230,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
     }
     const total = gridRows.length;
     if (total === 0) return;
-    const ms = Math.max(30, Math.floor(800 / total));
+    const ms = Math.max(ROW_REVEAL_MIN_FRAME_MS, Math.floor(ROW_REVEAL_BUDGET_MS / total));
     const timer = setInterval(() => {
       setVisibleRowCount((prev) => {
         if (prev + 1 >= total) {
@@ -209,14 +245,9 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
 
   const displayedRows = gridRows.slice(0, visibleRowCount);
 
-  const ROW_HEIGHT = 52;
-  const TOOLBAR_HEIGHT = 56;
-  const HEADER_HEIGHT = 56;
-  const MAX_GRID_HEIGHT = 500;
-
   const gridHeight = Math.min(
-    TOOLBAR_HEIGHT + HEADER_HEIGHT + displayedRows.length * ROW_HEIGHT + 16,
-    MAX_GRID_HEIGHT,
+    GRID_TOOLBAR_HEIGHT + GRID_HEADER_HEIGHT + displayedRows.length * GRID_ROW_HEIGHT + 16,
+    GRID_MAX_HEIGHT,
   );
 
   if (headers.length === 0 || gridRows.length === 0) return null;
@@ -228,7 +259,7 @@ const MarkdownDataGrid: React.FC<MarkdownDataGridProps> = ({
           {title}
         </Typography>
       )}
-      <Box sx={{ height: gridHeight, transition: animate ? 'height 0.15s ease-out' : undefined }}>
+      <Box sx={{ height: gridHeight, maxHeight: 'min(500px, 60dvh)', transition: animate ? 'height 0.15s ease-out' : undefined }}>
         <DataGridPremium
           rows={displayedRows}
           columns={gridColumns}

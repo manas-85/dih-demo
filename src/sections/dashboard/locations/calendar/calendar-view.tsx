@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DateSelectArg, EventClickArg, EventDropArg } from '@fullcalendar/core';
@@ -36,8 +36,8 @@ interface UpdateDialogData {
 }
 
 const useEvents = (): CalendarEvent[] => {
-  const events = useCalendarStore((state) => state.events);
-  const getEvents = useCalendarStore((state) => state.getEvents);
+  const events = useCalendarStore(state => state.events);
+  const getEvents = useCalendarStore(state => state.getEvents);
 
   useEffect(() => {
     getEvents();
@@ -46,21 +46,18 @@ const useEvents = (): CalendarEvent[] => {
   return events;
 };
 
-const useCurrentEvent = (
-  events: CalendarEvent[],
-  dialogData?: UpdateDialogData,
-): CalendarEvent | undefined => {
+const useCurrentEvent = (events: CalendarEvent[], dialogData?: UpdateDialogData): CalendarEvent | undefined => {
   return useMemo((): CalendarEvent | undefined => {
     if (!dialogData) {
       return undefined;
     }
 
-    return events.find((event) => event.id === dialogData!.eventId);
+    return events.find(event => event.id === dialogData!.eventId);
   }, [dialogData, events]);
 };
 
 const TaskCalendarView = () => {
-  const updateEvent = useCalendarStore((state) => state.updateEvent);
+  const updateEvent = useCalendarStore(state => state.updateEvent);
   const calendarRef = useRef<Calendar | null>(null);
   const events = useEvents();
   const mdUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('md'));
@@ -89,7 +86,7 @@ const TaskCalendarView = () => {
       handleScreenResize();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mdUp],
+    [mdUp]
   );
 
   const handleViewChange = useCallback((view: CalendarView): void => {
@@ -157,7 +154,7 @@ const TaskCalendarView = () => {
         },
       });
     },
-    [createDialog],
+    [createDialog]
   );
 
   const handleEventSelect = useCallback(
@@ -166,7 +163,7 @@ const TaskCalendarView = () => {
         eventId: arg.event.id,
       });
     },
-    [updateDialog],
+    [updateDialog]
   );
 
   const handleEventResize = useCallback(
@@ -186,7 +183,7 @@ const TaskCalendarView = () => {
         console.error(err);
       }
     },
-    [updateEvent],
+    [updateEvent]
   );
 
   const handleEventDrop = useCallback(
@@ -206,7 +203,7 @@ const TaskCalendarView = () => {
         console.error(err);
       }
     },
-    [updateEvent],
+    [updateEvent]
   );
 
   const [Filteropen, setFilteropen] = useState<boolean>(false);
@@ -222,7 +219,7 @@ const TaskCalendarView = () => {
   return (
     <>
       <Box
-        component="main"
+        component='main'
         sx={{
           flexGrow: 1,
         }}
@@ -238,7 +235,7 @@ const TaskCalendarView = () => {
             view={view}
           />
           <Card sx={{ mt: 2 }}>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 270px)' }}>
+            <Scrollbar sx={{ maxHeight: { xs: 'calc(100dvh - 506px)', md: 'calc(100dvh - 358px)', lg: 'calc(100dvh - 296px)' } }}>
               <CalendarContainer>
                 <Calendar
                   allDayMaintainDuration
@@ -246,7 +243,7 @@ const TaskCalendarView = () => {
                   droppable
                   editable
                   eventClick={handleEventSelect}
-                  eventDisplay="block"
+                  eventDisplay='block'
                   eventDrop={handleEventDrop}
                   eventResizableFromStart
                   eventResize={handleEventResize}
@@ -255,13 +252,7 @@ const TaskCalendarView = () => {
                   height={800}
                   initialDate={date}
                   initialView={view}
-                  plugins={[
-                    dayGridPlugin,
-                    interactionPlugin,
-                    listPlugin,
-                    timeGridPlugin,
-                    timelinePlugin,
-                  ]}
+                  plugins={[dayGridPlugin, interactionPlugin, listPlugin, timeGridPlugin, timelinePlugin]}
                   ref={calendarRef}
                   rerenderDelay={10}
                   select={handleRangeSelect}
@@ -274,14 +265,14 @@ const TaskCalendarView = () => {
         </Stack>
       </Box>
       <CalendarEventDialog
-        action="create"
+        action='create'
         onAddComplete={createDialog.handleClose}
         onClose={createDialog.handleClose}
         open={createDialog.open}
         range={createDialog.data?.range}
       />
       <CalendarEventDialog
-        action="update"
+        action='update'
         event={updatingEvent}
         onClose={updateDialog.handleClose}
         onDeleteComplete={updateDialog.handleClose}

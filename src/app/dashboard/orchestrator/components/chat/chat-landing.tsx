@@ -12,17 +12,12 @@ import {
   Tooltip,
   CircularProgress,
   alpha,
+  lighten,
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowUp,
-  faBolt,
-  faCube,
-  faLocationDot,
-  faWrench,
-  faLightbulb,
-  faClipboardList,
   faRobot,
   faPlus,
   faXmark,
@@ -34,15 +29,16 @@ import type { ExecutionMode } from '../../types/orchestrator';
 import { ATTACH_LIMIT_MESSAGE, getFileTypeMeta, type PendingAttachment } from '../../hooks/use-orchestrator-uploads';
 import { ORCHESTRATOR_ACCEPT } from './prompt-input';
 import { FileIcon } from '@/components/file-icon';
+import { useDomainConfig } from '../../domains/context';
+import type { Suggestion } from '../../domains/types';
+import {
+  MODE_LABEL_VISIBILITY_MS,
+  CAROUSEL_ROTATION_MS,
+} from '../../constants';
+import { chat } from '../shared/responsive-containers';
+import { fluid } from '@/lib/utils/fluid';
 
-export interface Suggestion {
-  label: string;
-  icon?: IconDefinition;
-  query: string;
-  /** Optional discriminator forwarded to onSubmit so the host can react
-   *  differently to specific chips (e.g. wizard create/edit entry points). */
-  actionValue?: string;
-}
+export type { Suggestion };
 
 
 interface LandingAttachmentCardProps {
@@ -126,7 +122,9 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
               : theme.palette.text.secondary,
           }}
         >
-          {meta.label}
+          {isError
+            ? (attachment.errorMessage ?? 'Upload failed')
+            : (attachment.result?.summary ?? meta.label)}
         </Typography>
       </Box>
       <IconButton
@@ -167,26 +165,20 @@ const LandingAttachmentCard: React.FC<LandingAttachmentCardProps> = ({
     );
   }
 
+  if (attachment.result?.truncated) {
+    return (
+      <Tooltip title="Large document — only part was included. Consider uploading a narrower section.">
+        {card}
+      </Tooltip>
+    );
+  }
+
   return card;
 };
 
-const CAROUSEL_TEXTS = ['workflows', 'operations', 'command'];
-const CAROUSEL_ITEM_HEIGHT_SM = 30;
-const CAROUSEL_ITEM_HEIGHT_LG = 48;
-
-const SUGGESTIONS: Suggestion[] = [
-  { label: 'Show emergency tickets', icon: faBolt, query: 'Show me open emergency tickets at Anaheim' },
-  { label: 'Create a digital media asset', icon: faCube, query: 'Create a digital media asset called Test Router at Anaheim' },
-  { label: 'Browse Anaheim locations', icon: faLocationDot, query: 'Show me all Anaheim locations' },
-  { label: 'Overdue maintenance', icon: faWrench, query: 'Show overdue maintenance tasks' },
-  { label: 'Schema Aware Form', icon: faClipboardList, query: 'I need to create a new digital media asset schema aware form' },
-  { label: 'Mock Up', icon: faLightbulb, query: 'Mock Ups' },
-];
-
-interface LandingHeroProps {
+interface ChatLandingProps {
   onSubmit: (text: string, actionValue?: string) => void;
   theme: Theme;
-  isMobile: boolean;
   headline?: React.ReactNode;
   suggestions?: Suggestion[];
   executionMode?: ExecutionMode;
@@ -199,10 +191,9 @@ interface LandingHeroProps {
   attachLimitReached?: boolean;
 }
 
-const LandingHero: React.FC<LandingHeroProps> = ({
+const ChatLanding: React.FC<ChatLandingProps> = ({
   onSubmit,
   theme,
-  isMobile,
   headline,
   suggestions,
   executionMode,
@@ -214,8 +205,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
   onRemoveAttachment,
   attachLimitReached,
 }) => {
-  // Mode-driven palette matches PromptInput: pink (primary) for Orchestrate,
-  // blue (info) for Copilot. Falls back to primary when no mode is supplied.
+  const { landing } = useDomainConfig();
   const isOrchestrate = executionMode !== 'copilot';
   const modePalette =
     executionMode === 'copilot' ? theme.palette.info : theme.palette.primary;
@@ -235,7 +225,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
     onExecutionModeChange(isOrchestrate ? 'copilot' : 'orchestrate');
     setShowModeLabel(true);
     if (modeLabelTimerRef.current) clearTimeout(modeLabelTimerRef.current);
-    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), 3000);
+    modeLabelTimerRef.current = setTimeout(() => setShowModeLabel(false), MODE_LABEL_VISIBILITY_MS);
   }, [executionModeLocked, isOrchestrate, onExecutionModeChange]);
 
   const [value, setValue] = useState('');
@@ -264,8 +254,8 @@ const LandingHero: React.FC<LandingHeroProps> = ({
     if (el.scrollHeight - paddingY > lineHeight * 1.5) setIsMultiLine(true);
   }, [value, isMultiLine]);
 
-  const itemHeight = isMobile ? CAROUSEL_ITEM_HEIGHT_SM : CAROUSEL_ITEM_HEIGHT_LG;
-  const { trackRef } = useCarousel(CAROUSEL_TEXTS, 3000, itemHeight);
+  const CAROUSEL_ITEM_HEIGHT = 48;
+  const { trackRef } = useCarousel(landing.carouselTexts, CAROUSEL_ROTATION_MS, CAROUSEL_ITEM_HEIGHT);
 
   const acceptAttribute = Object.values(ORCHESTRATOR_ACCEPT).flat().join(',');
   const handleAttachClick = useCallback(() => {
@@ -308,22 +298,28 @@ const LandingHero: React.FC<LandingHeroProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         flex: 1,
-        px: isMobile ? 2 : 3,
-        pb: 8,
+        px: chat.padding,
+        pb: 'clamp(32px, 5vw, 64px)',
       }}
     >
       {/* Headline — caller-supplied override, or default morphing carousel */}
       {headline ? (
-        <Box sx={{ mb: 4, textAlign: 'center' }}>{headline}</Box>
+        <Box sx={{ mb: 'clamp(16px, 2.5vw, 32px)', textAlign: 'center' }}>{headline}</Box>
       ) : (
-        <Stack direction="row" justifyContent="center" alignItems="center" gap={1.5} sx={{ mb: 4 }}>
+        <Stack
+          direction="row"
+          justifyContent="center"
+          alignItems="center"
+          gap={chat.gap}
+          sx={{ mb: 'clamp(16px, 2.5vw, 32px)', flexWrap: 'nowrap', maxWidth: '100%', overflow: 'hidden' }}
+        >
           <Typography
-            variant={isMobile ? 'h5' : 'h3'}
             sx={{
+              fontSize: chat.headlineFont,
               fontWeight: 400,
               lineHeight: 1.25,
               background: isOrchestrate
-                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`
                 : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
               backgroundClip: 'text',
               WebkitBackgroundClip: 'text',
@@ -334,7 +330,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
           </Typography>
           <Box
             sx={{
-              height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+              height: chat.carouselHeight,
               overflow: 'hidden',
               position: 'relative',
             }}
@@ -347,23 +343,23 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                 transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
             >
-              {[...CAROUSEL_TEXTS, ...CAROUSEL_TEXTS].map((text, index) => (
+              {[...landing.carouselTexts, ...landing.carouselTexts].map((text, index) => (
                 <Box
                   key={index}
                   sx={{
-                    height: isMobile ? `${CAROUSEL_ITEM_HEIGHT_SM}px` : `${CAROUSEL_ITEM_HEIGHT_LG}px`,
+                    height: `${CAROUSEL_ITEM_HEIGHT}px`,
                     display: 'flex',
                     alignItems: 'center',
                     flexShrink: 0,
                   }}
                 >
                   <Typography
-                    variant={isMobile ? 'h5' : 'h3'}
                     sx={{
+                      fontSize: chat.headlineFont,
                       fontWeight: 400,
                       lineHeight: 1.25,
                       background: isOrchestrate
-                ? `linear-gradient(90deg, ${theme.palette.primary.main}, #a855f7)`
+                ? `linear-gradient(90deg, ${theme.palette.primary.main}, ${lighten(theme.palette.primary.main, 0.35)})`
                 : `linear-gradient(90deg, #3b82f6, #06b6d4)`,
                       backgroundClip: 'text',
                       WebkitBackgroundClip: 'text',
@@ -387,9 +383,9 @@ const LandingHero: React.FC<LandingHeroProps> = ({
         sx={{
           position: 'relative',
           width: '100%',
-          maxWidth: 680,
-          p: 1.5,
-          pb: isMultiLine ? '60px' : 1.5,
+          maxWidth: chat.landingInputMax,
+          p: fluid.space(8, 12),
+          ...(isMultiLine && { pb: '60px' }),
           borderRadius: 3,
           border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
           background: theme.palette.background.paper,
@@ -400,14 +396,13 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             borderColor: modePalette.main,
             boxShadow: `0 4px 24px ${alpha(modePalette.main, 0.10)}`,
           },
-          mb: 4,
+          mb: 'clamp(16px, 2.5vw, 32px)',
         }}
       >
         {/* Hidden file input — opened by the + button. */}
         <input
           ref={fileInputRef}
           type="file"
-          multiple
           accept={acceptAttribute}
           onChange={handleFileInputChange}
           style={{ display: 'none' }}
@@ -438,8 +433,8 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             Multi-line: input takes full width, buttons drop to an absolute
             bottom bar. */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-          {/* {onAttachFiles && !isMultiLine && (
-            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+          {onAttachFiles && !isMultiLine && (
+            <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
               <span>
               <IconButton
                 onClick={handleAttachClick}
@@ -463,36 +458,55 @@ const LandingHero: React.FC<LandingHeroProps> = ({
               </IconButton>
               </span>
             </Tooltip>
-          )} */}
+          )}
 
-          <InputBase
-            autoFocus
-            inputRef={textareaRef}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Describe your workflow"
-            multiline
-            maxRows={6}
-            sx={{
-              flex: 1,
-              fontSize: 16,
-              lineHeight: 1.6,
-              '& .MuiInputBase-input': {
-                p: '4px 8px',
-                '&::placeholder': { color: theme.palette.text.disabled, opacity: 1 },
-                '&::-webkit-scrollbar': { width: 6 },
-                '&::-webkit-scrollbar-thumb': {
-                  borderRadius: 3,
-                  background: alpha(theme.palette.text.primary, 0.2),
-                  '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+          <Box sx={{ flex: 1, minWidth: 0, position: 'relative' }}>
+            <InputBase
+              autoFocus
+              inputRef={textareaRef}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={handleKeyDown}
+              multiline
+              maxRows={value ? 6 : 1}
+              sx={{
+                width: '100%',
+                fontSize: 16,
+                lineHeight: 1.6,
+                '& .MuiInputBase-input': {
+                  p: '4px 8px',
+                  '&::-webkit-scrollbar': { width: 6 },
+                  '&::-webkit-scrollbar-thumb': {
+                    borderRadius: 3,
+                    background: alpha(theme.palette.text.primary, 0.2),
+                    '&:hover': { background: alpha(theme.palette.text.primary, 0.32) },
+                  },
+                  '&::-webkit-scrollbar-track': { background: 'transparent' },
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
                 },
-                '&::-webkit-scrollbar-track': { background: 'transparent' },
-                scrollbarWidth: 'thin',
-                scrollbarColor: `${alpha(theme.palette.text.primary, 0.2)} transparent`,
-              },
-            }}
-          />
+              }}
+            />
+            {!value && (
+              <Typography
+                noWrap
+                component="span"
+                sx={{
+                  position: 'absolute',
+                  left: 8,
+                  right: 0,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  pointerEvents: 'none',
+                  color: theme.palette.text.disabled,
+                  fontSize: 16,
+                  lineHeight: 1.6,
+                }}
+              >
+                Describe your workflow
+              </Typography>
+            )}
+          </Box>
 
           {!isMultiLine && (
             <>
@@ -511,7 +525,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                         icon={(isOrchestrate ? faConnectdevelop : faRobot) as IconProp}
                         spin={isOrchestrate}
                         style={{
-                          fontSize: showModeLabel ? 12 : 20,
+                          fontSize: showModeLabel ? 14 : 20,
                           transition: 'font-size 0.25s ease',
                           animationDuration: '6s',
                         }}
@@ -619,7 +633,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             }}
           >
             {onAttachFiles ? (
-              <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (xlsx, docx, csv)'}>
+              <Tooltip title={attachLimitReached ? ATTACH_LIMIT_MESSAGE : 'Attach a document (PDF, Word, Excel, CSV, Text)'}>
                 <span>
                 <IconButton
                   onClick={handleAttachClick}
@@ -759,12 +773,13 @@ const LandingHero: React.FC<LandingHeroProps> = ({
         sx={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: 1,
+          gap: chat.gap,
           justifyContent: 'center',
-          maxWidth: 720,
+          maxWidth: chat.suggestionsMax,
+          px: fluid.space(4, 0),
         }}
       >
-        {(suggestions ?? SUGGESTIONS).map((s) => (
+        {(suggestions ?? landing.chatSuggestions).map((s) => (
           <Box
             key={s.label}
             onClick={() => onSubmit(s.query, s.actionValue)}
@@ -772,12 +787,13 @@ const LandingHero: React.FC<LandingHeroProps> = ({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 0.25,
-              px: 1,
-              py: 1,
+              px: fluid.space(6, 8),
+              py: fluid.space(6, 8),
               borderRadius: 2,
               border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
               background: theme.palette.background.paper,
               cursor: 'pointer',
+              flexShrink: 0,
               transition: 'all 0.15s ease',
               '&:hover': {
                 background: alpha(theme.palette.text.secondary, 0.2),
@@ -800,7 +816,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
             </Box>
             <Typography
               variant="body2"
-              sx={{ fontSize: 14, fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
+              sx={{ fontSize: fluid.font(13, 14), fontWeight: 500, color: theme.palette.text.secondary, whiteSpace: 'nowrap' }}
             >
               {s.label}
             </Typography>
@@ -811,4 +827,4 @@ const LandingHero: React.FC<LandingHeroProps> = ({
   );
 };
 
-export default React.memo(LandingHero);
+export default React.memo(ChatLanding);

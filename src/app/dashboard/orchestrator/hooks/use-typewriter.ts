@@ -2,6 +2,12 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { ChatBlock } from '../types/orchestrator';
+import {
+  TYPEWRITER_FRAME_MS,
+  TYPEWRITER_STREAMING_DIVISOR,
+  TYPEWRITER_DRAINING_DIVISOR,
+  TYPEWRITER_MIN_STEP,
+} from '../constants';
 
 /**
  * Gradually reveals markdown text in chat blocks character by character,
@@ -42,11 +48,11 @@ export function useTypewriter(
         const target = targetRef.current;
         if (prev >= target) return prev;
         const gap = target - prev;
-        const divisor = isStreamingRef.current ? 5 : 3;
-        const step = Math.max(2, Math.ceil(gap / divisor));
+        const divisor = isStreamingRef.current ? TYPEWRITER_STREAMING_DIVISOR : TYPEWRITER_DRAINING_DIVISOR;
+        const step = Math.max(TYPEWRITER_MIN_STEP, Math.ceil(gap / divisor));
         return Math.min(prev + step, target);
       });
-    }, 30);
+    }, TYPEWRITER_FRAME_MS);
 
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps — refs and

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import CircularProgress from '@mui/material/CircularProgress';
 import Box from '@mui/material/Box';
@@ -8,7 +8,7 @@ export function SectionLoading() {
     <Box
       sx={{
         display: 'flex',
-        height: 'calc(100vh - 146px)',
+        height: 'calc(100dvh - 146px)',
         justifyContent: 'center',
         alignItems: 'center',
       }}

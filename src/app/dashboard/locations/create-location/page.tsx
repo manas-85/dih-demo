@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { uuidv7 } from 'uuidv7';
 import React, { useCallback, useEffect, useState, useRef, RefObject, useMemo } from 'react';
 import * as Yup from 'yup';
@@ -1812,7 +1812,7 @@ const Page = () => {
                                   </Stack>
                                   <Scrollbar
                                       sx={{
-                                        maxHeight: 'calc(100vh - 400px)',
+                                        maxHeight: 'calc(100dvh - 400px)',
                                         overflowX: 'hidden',
                                       }}
                                       autoHide={true}

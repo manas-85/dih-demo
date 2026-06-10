@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Box,
@@ -738,11 +738,11 @@ const Page = () => {
               height:
                 storedBannerState || bannerState
                   ? tabletSize
-                    ? 'calc(100vh - 220px)'
-                    : 'calc(100vh - 100px)'
+                    ? 'calc(100dvh - 220px)'
+                    : 'calc(100dvh - 100px)'
                   : tabletSize
-                  ? 'calc(100vh - 312px)'
-                  : 'calc(100vh - 172px)',
+                  ? 'calc(100dvh - 312px)'
+                  : 'calc(100dvh - 172px)',
             }}
           >
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}

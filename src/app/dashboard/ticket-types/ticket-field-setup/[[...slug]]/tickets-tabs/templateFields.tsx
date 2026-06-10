@@ -55,6 +55,7 @@ import { SvgIcon, Switch, Tooltip, Menu, CardContent } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
+import { ConfigFooterBar } from '../components/ConfigFooterBar';
 import { SeverityPill } from 'src/components/severity-pill';
 
 interface Field {
@@ -1038,7 +1039,7 @@ export const TemplateFields = () => {
           </Stack>
         </Grid>
       </Grid>
-      <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+      <Scrollbar sx={{ height: 'calc(100dvh - 310px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
         <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={12}
@@ -1512,7 +1513,7 @@ export const TemplateFields = () => {
             margin: '0 auto',
           }}
         >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+          <ConfigFooterBar>
             <Button
               variant='text'
               color='inherit'
@@ -1531,7 +1532,7 @@ export const TemplateFields = () => {
             >
               Save
             </Button>
-          </Stack>
+          </ConfigFooterBar>
         </Grid>
       </Grid>
 
@@ -1551,7 +1552,7 @@ export const TemplateFields = () => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}
@@ -1774,7 +1775,7 @@ export const TemplateFields = () => {
           <Stack gap={2}>
             <Scrollbar
               sx={{
-                height: 'calc(100vh - 206px)',
+                height: 'calc(100dvh - 206px)',
                 overflowX: 'hidden',
               }}
               autoHide={true}

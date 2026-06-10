@@ -17,70 +17,39 @@ import {
   type Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLocationDot, faTicket, faCube } from '@fortawesome/pro-regular-svg-icons';
-import type { IconProp, IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import type { IconProp } from '@fortawesome/fontawesome-svg-core';
 
-import { assetTypesApi } from '@/app/api/assets/asset-types';
-import { assetsCreationAPI } from '@/app/api/assets/creation-editing';
-import { fetchTicketTypes, fetchTicketTypeConfiguration } from '@/app/api/tickets/createTicket';
-import { locationsApi } from '@/app/api/locations';
-import { LocationTypeAPI } from '@/app/api/locations/types';
-import { DataTypeEnum } from '@/types/dataTypeEnum';
 import type { FieldInfoModule } from '../../types/orchestrator';
-import type { Field as LocationField } from '@/types/location-types';
+import type { FieldInfoRow } from '../../domains/types';
+import { useDomainConfig } from '../../domains/context';
 import { cardWrapperSx, tableHeaderCellSx } from '../shared/shared-styles';
-
-// ---------------------------------------------------------------------------
-// Normalized field row for the table
-// ---------------------------------------------------------------------------
-
-interface FieldRow {
-  name: string;
-  dataType: string;
-  required: boolean;
-  options: string;
-}
-
-const DATA_TYPE_LABELS: Record<number, string> = {
-  [DataTypeEnum.Text]: 'Text',
-  [DataTypeEnum.Date]: 'Date',
-  [DataTypeEnum.DateTime]: 'Date & Time',
-  [DataTypeEnum.Dropdown]: 'Dropdown',
-  [DataTypeEnum.Image]: 'Image',
-  [DataTypeEnum.Document]: 'Document',
-  [DataTypeEnum.Decimal]: 'Decimal',
-  [DataTypeEnum.PhoneNumber]: 'Phone',
-  [DataTypeEnum.WholeNumber]: 'Number',
-  [DataTypeEnum.Media]: 'Media',
-  [DataTypeEnum.Notes]: 'Notes',
-  [DataTypeEnum.Longitude]: 'Longitude',
-  [DataTypeEnum.Latitude]: 'Latitude',
-  [DataTypeEnum.Email]: 'Email',
-  [DataTypeEnum.BarCode]: 'Barcode',
-};
-
-const MODULE_META: Record<FieldInfoModule, { label: string; color: string; icon: IconDefinition }> = {
-  assets: { label: 'Assets', color: '#8b5cf6', icon: faCube },
-  tickets: { label: 'Tickets', color: '#3b82f6', icon: faTicket },
-  locations: { label: 'Locations', color: '#10b981', icon: faLocationDot },
-};
+import { MODULE_FALLBACK_COLOR } from '../../constants';
+import { fluid } from '@/lib/utils/fluid';
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
+/** Props for the field metadata card showing data types, requirements, and options for a domain module. */
 interface FieldInfoCardProps {
+  /** Module identifier used to look up the adapter in domain config. */
   module: FieldInfoModule;
+  /** MUI theme instance for palette access. */
   theme: Theme;
 }
 
 const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
+  const { modules: domainModules } = useDomainConfig();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [fields, setFields] = useState<FieldRow[]>([]);
+  const [fields, setFields] = useState<FieldInfoRow[]>([]);
   const [typeName, setTypeName] = useState('');
 
+  const moduleConfig = domainModules.find((m) => m.meta.key === module);
+  const meta = moduleConfig?.meta ?? { label: module, color: MODULE_FALLBACK_COLOR, icon: null as never };
+
   useEffect(() => {
+    if (!moduleConfig) return;
     let cancelled = false;
 
     async function load() {
@@ -88,70 +57,11 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       setError(null);
 
       try {
-        let rows: FieldRow[] = [];
-        let name = '';
-
-        switch (module) {
-          case 'assets': {
-            const types = await assetTypesApi.getAllAssetTypes();
-            if (types.length === 0) throw new Error('No asset types found');
-            const firstType = types[0];
-            name = firstType.typeName;
-            const config = await assetsCreationAPI.getAssetTypeFormConfiguration(firstType.id);
-            rows = config.configuredFields
-              .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map((f) => ({
-                name: f.displayName || f.fieldName,
-                dataType: DATA_TYPE_LABELS[f.dataTypeId] || f.dataTypeName || 'Text',
-                required: f.isRequired,
-                options: f.initialOptions?.map((o) => o.label || o.value).join(', ') || '—',
-              }));
-            break;
-          }
-          case 'tickets': {
-            const types = await fetchTicketTypes();
-            if (types.length === 0) throw new Error('No ticket types found');
-            const firstType = types[0];
-            name = firstType.name;
-            const config = await fetchTicketTypeConfiguration(firstType.id);
-            rows = config.configuredFields
-              .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-              .map((f) => ({
-                name: f.displayName || f.fieldName,
-                dataType: DATA_TYPE_LABELS[f.dataTypeId ?? DataTypeEnum.Text] || f.dataTypeName || 'Text',
-                required: f.isRequired ?? false,
-                options: (f.initialOptions || f.InitialOptions)?.map((o) => o.label || o.value).join(', ') || '—',
-              }));
-            break;
-          }
-          case 'locations': {
-            const types = await locationsApi.getAllLocationTypes();
-            if (types.length === 0) throw new Error('No location types found');
-            const firstType = types[0];
-            const category = firstType.categories?.[0];
-            if (!category?.id) throw new Error('No category configuration found');
-            name = `${firstType.name} — ${category.name || category.label || 'Default'}`;
-            const config = await LocationTypeAPI.FetchCategoryConfigurationData(category.id, true);
-            const allFields: LocationField[] = [
-              ...(config.standaloneFields ?? []),
-              ...(config.sections?.flatMap((s) => s.fields ?? []) ?? []),
-            ];
-            rows = allFields
-              .filter((f) => f.isActive !== false)
-              .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-              .map((f) => ({
-                name: f.displayName || f.fieldName || '',
-                dataType: DATA_TYPE_LABELS[f.dataType?.id ? parseInt(f.dataType.id) : DataTypeEnum.Text] || f.dataTypeName || 'Text',
-                required: f.isRequired ?? false,
-                options: f.dropdownSelections?.map((o) => o.displayText || o.value).join(', ') || '—',
-              }));
-            break;
-          }
-        }
+        const result = await moduleConfig!.adapter.fetchFieldInfoRows();
 
         if (!cancelled) {
-          setFields(rows);
-          setTypeName(name);
+          setFields(result.rows);
+          setTypeName(result.typeName);
         }
       } catch (err: unknown) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load fields');
@@ -162,9 +72,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
 
     load();
     return () => { cancelled = true; };
-  }, [module]);
-
-  const meta = MODULE_META[module];
+  }, [module, moduleConfig]);
 
   return (
     <Box sx={cardWrapperSx(theme)}>
@@ -176,10 +84,12 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
         sx={{ px: 2, py: 1.25, borderBottom: `1px solid ${theme.palette.divider}` }}
       >
         <Stack direction="row" alignItems="center" gap={1}>
-          <FontAwesomeIcon
-            icon={meta.icon as IconProp}
-            style={{ fontSize: 14, color: meta.color }}
-          />
+          {moduleConfig && (
+            <FontAwesomeIcon
+              icon={meta.icon as IconProp}
+              style={{ fontSize: fluid.font(13, 14), color: meta.color }}
+            />
+          )}
           <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary' }}>
             {typeName || `${meta.label} Fields`}
           </Typography>
@@ -202,7 +112,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       {loading && (
         <Stack alignItems="center" gap={1.5} py={4}>
           <CircularProgress size={24} />
-          <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'text.secondary' }}>
             Loading {meta.label.toLowerCase()} fields...
           </Typography>
         </Stack>
@@ -211,7 +121,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       {/* Error */}
       {error && (
         <Box sx={{ px: 2, py: 3, textAlign: 'center' }}>
-          <Typography sx={{ fontSize: 14, color: 'error.main' }}>{error}</Typography>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'error.main' }}>{error}</Typography>
         </Box>
       )}
 
@@ -244,10 +154,10 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
                     '&:hover': { background: alpha(theme.palette.action.hover, 0.04) },
                   }}
                 >
-                  <TableCell sx={{ fontSize: 14, color: 'text.primary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
+                  <TableCell sx={{ fontSize: fluid.font(13, 14), color: 'text.primary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
                     {f.name}
                   </TableCell>
-                  <TableCell sx={{ fontSize: 14, color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
+                  <TableCell sx={{ fontSize: fluid.font(13, 14), color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
                     {f.dataType}
                   </TableCell>
                   <TableCell sx={{ py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
@@ -267,7 +177,7 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
                       }}
                     />
                   </TableCell>
-                  <TableCell sx={{ fontSize: 14, color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontSize: fluid.font(13, 14), color: 'text.secondary', py: 0.9, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`, maxWidth: { xs: 120, sm: 200 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {f.options}
                   </TableCell>
                 </TableRow>
@@ -280,14 +190,14 @@ const FieldInfoCard: React.FC<FieldInfoCardProps> = ({ module, theme }) => {
       {/* Empty */}
       {!loading && !error && fields.length === 0 && (
         <Box sx={{ px: 2, py: 3, textAlign: 'center' }}>
-          <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>No fields configured</Typography>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'text.disabled' }}>No fields configured</Typography>
         </Box>
       )}
 
       {/* Footer */}
       {!loading && !error && fields.length > 0 && (
         <Box sx={{ px: 2, py: 1, borderTop: `1px solid ${theme.palette.divider}` }}>
-          <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>
+          <Typography sx={{ fontSize: fluid.font(13, 14), color: 'text.disabled' }}>
             {fields.length} fields — {fields.filter((f) => f.required).length} required
           </Typography>
         </Box>

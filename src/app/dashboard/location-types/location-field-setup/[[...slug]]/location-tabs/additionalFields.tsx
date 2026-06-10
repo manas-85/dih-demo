@@ -2015,7 +2015,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           </Box>
         </Grid>
       </Grid>
-      <Scrollbar sx={{ height: 'calc(100vh - 238px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+      <Scrollbar sx={{ height: 'calc(100dvh - 238px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
         <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={12}
@@ -2320,7 +2320,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 296px)',
+                    height: 'calc(100dvh - 296px)',
                     overflowX: 'hidden',
                   }}
                   autoHide={true}
@@ -2468,7 +2468,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               <Stack gap={2}>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 206px)',
+                    height: 'calc(100dvh - 206px)',
                     overflowX: 'hidden',
                   }}
                   autoHide={true}

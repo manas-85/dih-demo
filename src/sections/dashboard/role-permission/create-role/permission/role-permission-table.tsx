@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+﻿import React, { useEffect, useMemo } from 'react';
 import type { FC } from 'react';
 import { useState } from 'react';
 import Card from '@mui/material/Card';
@@ -1471,7 +1471,7 @@ export const RolePermissionTable: FC<RolePermissionTableProps> = (props) => {
                         }
                       />
                     </Stack>
-                    <Scrollbar sx={{ maxHeight: 'calc(100vh - 400px)' }}>
+                    <Scrollbar sx={{ maxHeight: 'calc(100dvh - 400px)' }}>
                       <Accordion>
                         <AccordionSummary
                           expandIcon={<ExpandMoreIcon />}

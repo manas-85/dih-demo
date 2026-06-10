@@ -89,6 +89,8 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
   hideHeader = false,
   headerContent,
 }) => {
+  const drawerWidthCss = typeof drawerWidth === 'number' ? `${drawerWidth}px` : drawerWidth;
+
   return (
     <Drawer
       anchor="right"
@@ -100,15 +102,22 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
       }}
       PaperProps={{
         sx: {
-          maxWidth: fullWidthDrawer ? '100%' : drawerWidth,
-          width: { xs: '100%', sm: '100%', lg: fullWidthDrawer ? 'calc(100vw - 60px)' : '100%' },
-          borderTopLeftRadius: { xs: 0, lg: 20 },
-          borderTopRightRadius: { xs: 0, lg: commentStyle ? 20 : 0 },
-          borderBottomLeftRadius: { xs: 0, lg: 20 },
-          borderBottomRightRadius: { xs: 0, lg: commentStyle ? 20 : 0 },
-          height: commentStyle ? 'calc(100% - 32px)' : '100%',
-          top: commentStyle ? '16px' : '0',
-          right: commentStyle ? '16px' : '0',
+          maxWidth: {
+            xs: '100vw',
+            md: fullWidthDrawer ? '100%' : `min(${drawerWidthCss}, calc(100vw - 64px))`,
+            xl: fullWidthDrawer ? '100%' : drawerWidth,
+          },
+          width: {
+            xs: '100vw',
+            md: fullWidthDrawer ? 'calc(100vw - 64px)' : '100%',
+          },
+          borderTopLeftRadius: { xs: 0, md: 20 },
+          borderTopRightRadius: { xs: 0, md: commentStyle ? 20 : 0 },
+          borderBottomLeftRadius: { xs: 0, md: 20 },
+          borderBottomRightRadius: { xs: 0, md: commentStyle ? 20 : 0 },
+          height: commentStyle ? { xs: '100dvh', md: 'calc(100dvh - 32px)' } : '100dvh',
+          top: commentStyle ? { xs: 0, md: '16px' } : '0',
+          right: commentStyle ? { xs: 0, md: '16px' } : '0',
           pointerEvents: 'auto',
         },
       }}
@@ -132,7 +141,10 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
                 {actionButton ? (
                   actionButton
                 ) : (
-                  <IconButton onClick={onClose}>
+                  <IconButton
+                    onClick={onClose}
+                    sx={{ minWidth: 44, minHeight: 44 }}
+                  >
                     <SvgIcon fontSize="small">
                       <FontAwesomeIcon icon={faTimes} />
                     </SvgIcon>
@@ -155,7 +167,7 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
             sx={{
               padding: 0,
               mt: 0,
-              maxWidth: { xs: 160, lg: 'none' },
+              maxWidth: { xs: 160, sm: 200, md: 300, lg: 'none' },
               lineHeight: { xs: 1.3, lg: 1.2 },
             }}
           >
@@ -175,7 +187,7 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
                     sx={{
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
-                      maxWidth: { xs: 160, lg: 400 },
+                      maxWidth: { xs: 160, sm: 200, md: 300, lg: 400 },
                     }}
                   >
                     {subTitle}
@@ -197,7 +209,10 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
               {actionButton ? (
                 actionButton
               ) : (
-                <IconButton onClick={onClose}>
+                <IconButton
+                  onClick={onClose}
+                  sx={{ minWidth: 44, minHeight: 44 }}
+                >
                   <SvgIcon fontSize="small">
                     <FontAwesomeIcon icon={faTimes} />
                   </SvgIcon>

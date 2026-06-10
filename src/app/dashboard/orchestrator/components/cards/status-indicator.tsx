@@ -17,6 +17,7 @@ const STATE_LABELS: Record<string, string> = {
   cancelling: 'Stopping',
 };
 
+/** Props for the lightweight status badge showing current tool execution state. */
 interface StatusIndicatorProps {
   status: StatusEventData;
   theme: Theme;

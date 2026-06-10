@@ -629,7 +629,7 @@ const Page = () => {
       >
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 215px)' : 'calc(100vh - 127px)' /* height: 'calc(100vh - 126px)' */,
+            height: tabletSize ? 'calc(100dvh - 215px)' : 'calc(100dvh - 127px)' /* height: 'calc(100dvh - 126px)' */,
           }}
         >
           <StyledDataGrid

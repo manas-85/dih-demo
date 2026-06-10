@@ -1,4 +1,4 @@
-import type { ChangeEvent, FC } from 'react';
+﻿import type { ChangeEvent, FC } from 'react';
 import { useCallback, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
@@ -85,7 +85,7 @@ export const TaskListSidebar: FC<TaskListSidebarProps> = (props) => {
             position: 'sticky',
             top: '137px',
             width: 260,
-            maxHeight: 'calc(100vh - 160px)',
+            maxHeight: 'calc(100dvh - 160px)',
           },
         }}
         SlideProps={{ container }}

@@ -99,6 +99,7 @@ const Page = () => {
   const handleFieldBlur = (_label: string | undefined, _value: any, _index: number, _flag: boolean) => {};
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  const smallTabletSize = useMediaQuery(theme.breakpoints.down(600));
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [onEmptySave, setOnEmptySave] = useState<boolean>(false);
   const [showData, setShowData] = useState<boolean>(false);
@@ -131,7 +132,11 @@ const Page = () => {
 
   // Sync isEdit from localStorage after hydration
   useEffect(() => {
-    try { setEdit(JSON.parse(storedIsEdit)); } catch { /* keep default */ }
+    try {
+      setEdit(JSON.parse(storedIsEdit));
+    } catch {
+      /* keep default */
+    }
   }, [storedIsEdit]);
 
   /**
@@ -223,7 +228,7 @@ const Page = () => {
       }
 
       result[i] = {
-        id: viaNewInstance ? uuidv7() : field.id, 
+        id: viaNewInstance ? uuidv7() : field.id,
         locationFieldTemplateId: field.locationFieldTemplateId,
         label: field.fieldAlias || field.displayName || '',
         value: viaNewInstance ? null : options?.length ? selectedOptions : fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
@@ -941,15 +946,24 @@ const Page = () => {
   return (
     <>
       <Grid container spacing={2}>
-        <Grid lg={onEmptySave ? 9 : 12} md={12}>
+        <Grid lg={onEmptySave ? 9 : 12} md={12} sx={{ width: onEmptySave ? 'auto' : '100%' }}>
           <Scrollbar
             sx={{
-              maxHeight: isEdit ? (tabletSize ? 'calc(100vh - 260px)' : 'calc(100vh - 172px)') : tabletSize ? 'calc(100vh - 200px)' : 'calc(100vh - 113px)',
+              maxHeight: isEdit ? (tabletSize ? 'calc(100dvh - 260px)' : 'calc(100dvh - 172px)') : tabletSize ? 'calc(100dvh - 200px)' : 'calc(100dvh - 113px)',
               overflowX: 'hidden',
             }}
             autoHide={true}
           >
-            <Stack width={'100%'} mt={2} alignItems='center' justifyContent='space-between' direction='row' mb={2} px={1}>
+            <Stack
+              width={'100%'}
+              mt={2}
+              alignItems={smallTabletSize ? 'flex-start' : 'center'}
+              justifyContent='space-between'
+              direction={smallTabletSize ? 'column' : 'row'}
+              spacing={smallTabletSize ? 2 : 0}
+              mb={2}
+              px={1}
+            >
               <Stack spacing={0.5}>
                 <Typography variant='h6'>{loading ? <Skeleton height={30} width={150} /> : 'Location Details'}</Typography>
                 <Typography variant='body2'>{loading ? <Skeleton width={250} /> : 'View comprehensive location details'}</Typography>
@@ -1326,7 +1340,7 @@ const Page = () => {
                 );
               })}
             <Grid container spacing={4}>
-              <Grid lg={12} md={12} pb={0}>
+              <Grid xl={12} lg={12} md={12} xs={12} pb={0}>
                 <Card>
                   <CardContent
                     sx={{
@@ -1414,7 +1428,7 @@ const Page = () => {
                   </Stack>
                   <Scrollbar
                     sx={{
-                      maxHeight: 'calc(100vh - 400px)',
+                      maxHeight: 'calc(100dvh - 400px)',
                       overflowX: 'hidden',
                     }}
                     autoHide={true}

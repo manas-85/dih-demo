@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Avatar,
@@ -1516,7 +1516,7 @@ const Page = () => {
       <Card sx={{ mt: 2 }}>
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)',
+            height: tabletSize ? 'calc(100dvh - 212px)' : 'calc(100dvh - 122px)',
             width: '100%',
           }}
         >
@@ -1761,14 +1761,14 @@ const Page = () => {
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
             <Stack>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
-                  minWidth: 700,
+                  minWidth: { xs: 'auto', sm: 700 },
                   '& .MuiTableCell-body:first-child': {
-                    width: '226px',
+                    width: { xs: 'auto', sm: '226px' },
                     color: 'text.secondary',
                   },
                 }}
@@ -2256,7 +2256,7 @@ const Page = () => {
             )}
             <div
               style={{
-                height: clearSelectionWarning ? 'calc(100vh - 181px)' : 'calc(100vh - 96px)',
+                height: clearSelectionWarning ? 'calc(100dvh - 181px)' : 'calc(100dvh - 96px)',
               }}
             >
               <StyledDataGrid
