@@ -11,7 +11,7 @@ import { WorkflowNotifications } from './workflowNotifications';
 const initialChipViews = [
   { id: 1, label: 'Statuses', value: 'status' },
   { id: 2, label: 'Transitions', value: 'workflow' },
-  { id: 3, label: 'Notifications', value: 'notifications' }
+  { id: 3, label: 'Notifications', value: 'notifications' },
 ];
 
 interface WorkFlowTabsProps {
@@ -32,14 +32,17 @@ export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
     }
   }, [searchParams, chipViews]);
 
-  const handleChipViewChange = useCallback((value: string): void => {
-    setSelectedChipView(value);
-    
-    // Update URL with new workflow tab parameter
-    const url = new URL(window.location.href);
-    url.searchParams.set('workflowTab', value);
-    router.replace(url.pathname + url.search, { scroll: false });
-  }, [router]);
+  const handleChipViewChange = useCallback(
+    (value: string): void => {
+      setSelectedChipView(value);
+
+      // Update URL with new workflow tab parameter
+      const url = new URL(window.location.href);
+      url.searchParams.set('workflowTab', value);
+      router.replace(url.pathname + url.search, { scroll: false });
+    },
+    [router]
+  );
 
   return (
     <>
@@ -49,6 +52,7 @@ export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
           xl={12}
           lg={12}
           md={12}
+          xs={12}
           sx={{
             margin: '0 auto',
           }}
