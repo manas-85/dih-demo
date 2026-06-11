@@ -1568,20 +1568,10 @@ export const TicketRulesFieldsVisibilityWithFilters = ({ ticketTypeId, onDirtyCh
           <Grid container spacing={0} mt={2}>
             <Grid item xl={12} md={12} sx={{ margin: '0 auto' }}>
               <ConfigFooterBar>
-                <Button
-                  variant='text'
-                  color='inherit'
-                  onClick={handleDiscard}
-                  disabled={!isDirty}
-                >
+                <Button variant='text' color='inherit' onClick={handleDiscard} disabled={!isDirty}>
                   Discard
                 </Button>
-                <Button
-                  variant='contained'
-                  color='primary'
-                  onClick={() => setIsSaveConfirmOpen(true)}
-                  disabled={isSaving || !isDirty}
-                >
+                <Button variant='contained' color='primary' onClick={() => setIsSaveConfirmOpen(true)} disabled={isSaving || !isDirty}>
                   {isSaving ? 'Saving...' : 'Save'}
                 </Button>
               </ConfigFooterBar>

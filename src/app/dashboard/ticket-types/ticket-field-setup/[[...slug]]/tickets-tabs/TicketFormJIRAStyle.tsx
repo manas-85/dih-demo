@@ -530,10 +530,10 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
       // Prepare the request payload with previewFields and fields
       // Note: The API may accept previewFields and fields as additional properties
-      const requestPayload: UpdateTicketTypeFieldBankRequest & { previewFields?: TicketField[]; fields?: TicketField[],coreFields?: TicketField[] } = {
+      const requestPayload: UpdateTicketTypeFieldBankRequest & { previewFields?: TicketField[]; fields?: TicketField[]; coreFields?: TicketField[] } = {
         optionalFields,
         customFields,
-        coreFields: allFields.filter(x=>x.isCore==true), // All fields
+        coreFields: allFields.filter(x => x.isCore == true), // All fields
       };
 
       // Call the API to update the ticket type field bank
@@ -1520,18 +1520,18 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           return DataTypeEnum.Image;
         case 'Document':
           return DataTypeEnum.Document;
-      case 'Decimal':
-      case 'Decimal Number':
-        return DataTypeEnum.Decimal;
-      case 'Number':
-      case 'Whole Number': // Support both old and new label format
-        return DataTypeEnum.WholeNumber;
-      case 'Phone':
-        return DataTypeEnum.PhoneNumber;
-      case 'Email':
-        return DataTypeEnum.Email;
-      default:
-        return DataTypeEnum.Text;
+        case 'Decimal':
+        case 'Decimal Number':
+          return DataTypeEnum.Decimal;
+        case 'Number':
+        case 'Whole Number': // Support both old and new label format
+          return DataTypeEnum.WholeNumber;
+        case 'Phone':
+          return DataTypeEnum.PhoneNumber;
+        case 'Email':
+          return DataTypeEnum.Email;
+        default:
+          return DataTypeEnum.Text;
       }
     };
 
@@ -1550,7 +1550,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       showInSummary: !!field?.showInSummary,
       dropdownOptions: JSON.parse(JSON.stringify(dropdownOptions)), // Deep copy for comparison
     };
-    
+
     setEditCustomField(initialFieldData);
     setInitialEditCustomField(initialFieldData); // Store initial state for comparison
     setEditingFieldIdForDrawer(field?.id ?? null);
@@ -1795,7 +1795,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: { xs: '400px', md: 'calc(100dvh - 340px)' },
+                    height: { xs: '100%', md: 'calc(100dvh - 340px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -1857,9 +1857,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                                 borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
                                 opacity: draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
                                 transition: 'all 0.2s ease-in-out',
-                                backgroundColor: field.isSummaryField
-                                  ? (theme.palette.mode === 'dark' ? 'neutral.800' : 'grey.50')
-                                  : 'background.paper',
+                                backgroundColor: field.isSummaryField ? (theme.palette.mode === 'dark' ? 'neutral.800' : 'grey.50') : 'background.paper',
                                 cursor: 'grab',
                                 transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
                                 '&:active': {
@@ -1905,7 +1903,6 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                                     label='Required'
                                     sx={{ marginRight: 0 }}
                                   />
-                                 
 
                                   <IconButton
                                     size='small'
@@ -1997,7 +1994,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
                 <Scrollbar
                   sx={{
-                    height: { xs: '300px', md: 'calc(100dvh - 426px)' },
+                    height: { xs: '100%', md: 'calc(100dvh - 426px)' },
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -2213,12 +2210,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             >
               Cancel
             </Button>
-            <Button
-              variant='contained'
-              color='primary'
-              onClick={handleSave}
-              disabled={loading || !hasUnsavedChanges}
-            >
+            <Button variant='contained' color='primary' onClick={handleSave} disabled={loading || !hasUnsavedChanges}>
               Save
             </Button>
           </ConfigFooterBar>

@@ -962,7 +962,7 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                                         );
                                       },
                                     }}
-                                    sx={{ width: '80%', mt: '10px !important' }}
+                                    sx={{ width: { xs: '100%', md: '80%' }, mt: '10px !important' }}
                                     size='small'
                                     value={getAudienceDisplayValue(state)}
                                     onChange={event => {
@@ -971,21 +971,13 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
                                     }}
                                   >
                                     <MenuItem value={ALL_ROLES_VALUE}>
-                                      <Checkbox
-                                        size='small'
-                                        checked={state.isAllRoles}
-                                        sx={{ mr: 1 }}
-                                      />
+                                      <Checkbox size='small' checked={state.isAllRoles} sx={{ mr: 1 }} />
                                       <strong>All roles</strong>
                                     </MenuItem>
                                     <Divider />
                                     {roles.map(role => (
                                       <MenuItem key={role.id} value={role.id}>
-                                        <Checkbox
-                                          size='small'
-                                          checked={state.audienceRoleIds.includes(role.id)}
-                                          sx={{ mr: 1 }}
-                                        />
+                                        <Checkbox size='small' checked={state.audienceRoleIds.includes(role.id)} sx={{ mr: 1 }} />
                                         {role.name}
                                       </MenuItem>
                                     ))}
@@ -1176,7 +1168,10 @@ export const WorkflowNotifications = ({ ticketTypeId, onDirtyChange }: WorkflowN
       </Dialog>
 
       {/* Publishing Progress Dialog */}
-      <Dialog open={isPublishing} PaperProps={{ sx: { borderRadius: 3, minWidth: { xs: '90vw', sm: 400 }, maxWidth: { xs: '95vw', sm: 460 }, p: 4, textAlign: 'center' } }}>
+      <Dialog
+        open={isPublishing}
+        PaperProps={{ sx: { borderRadius: 3, minWidth: { xs: '90vw', sm: 400 }, maxWidth: { xs: '95vw', sm: 460 }, p: 4, textAlign: 'center' } }}
+      >
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, p: 0 }}>
           <CircularProgress size={48} />
           <Typography variant='h6' fontWeight={600}>

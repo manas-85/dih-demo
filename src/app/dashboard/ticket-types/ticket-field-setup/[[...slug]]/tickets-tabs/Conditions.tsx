@@ -96,15 +96,28 @@ const getStateOperatorOptions = (dataTypeId: number | null | undefined, isErrorW
     return [
       { value: 'equals', label: 'Equals' },
       { value: 'not_equals', label: 'Not Equals' },
-      ...(isNumeric ? [{ value: 'greater_than', label: 'Greater Than' }, { value: 'less_than', label: 'Less Than' }] : []),
-      ...(isDate ? [{ value: 'before', label: 'Before' }, { value: 'after', label: 'After' }] : []),
+      ...(isNumeric
+        ? [
+            { value: 'greater_than', label: 'Greater Than' },
+            { value: 'less_than', label: 'Less Than' },
+          ]
+        : []),
+      ...(isDate
+        ? [
+            { value: 'before', label: 'Before' },
+            { value: 'after', label: 'After' },
+          ]
+        : []),
       { value: 'is_null', label: 'Is Empty' },
       { value: 'is_not_null', label: 'Not Empty' },
     ];
   }
 
   if (dataTypeId != null && fileTypeIds.includes(dataTypeId)) {
-    return [{ value: 'is_null', label: 'Is Empty' }, { value: 'is_not_null', label: 'Not Empty' }];
+    return [
+      { value: 'is_null', label: 'Is Empty' },
+      { value: 'is_not_null', label: 'Not Empty' },
+    ];
   }
 
   if (dataTypeId != null && textTypeIds.includes(dataTypeId)) {
@@ -232,7 +245,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
     const id = value as string;
     if (!id) return '';
     const field = formFieldMap.get(id);
-    return field ? (field.displayName || field.fieldName) : 'Unknown field';
+    return field ? field.displayName || field.fieldName : 'Unknown field';
   };
   const [conditionSearchQuery, setConditionSearchQuery] = useState('');
   const [isSummaryView, setIsSummaryView] = useState(true);
@@ -652,8 +665,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
           border: theme => `1px solid ${theme.palette.divider}`,
           // Extra 62px subtracted when conditions exist accounts for the
           // Save/Cancel button row rendered below the card.
-          height: hasConditions ? 'calc(100dvh - 360px)' : 'calc(100dvh - 300px)',
-
+          height: hasConditions ? { md: '100%', lg: 'calc(100dvh - 360px)' } : 'calc(100dvh - 300px)',
         }}
       >
         <CardContent sx={{ p: 2, height: '100%', '&:last-child': { pb: 2 } }}>
@@ -698,7 +710,12 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                   renameInputValue={renameInputValue}
                   onSummaryClick={() => confirmNavigationIfDirty(() => setIsSummaryView(true))}
                   onAddClick={handleOpenMenu}
-                  onConditionSelect={id => confirmNavigationIfDirty(() => { setActiveConditionId(id); setIsSummaryView(false); })}
+                  onConditionSelect={id =>
+                    confirmNavigationIfDirty(() => {
+                      setActiveConditionId(id);
+                      setIsSummaryView(false);
+                    })
+                  }
                   onActionsMenuOpen={handleOpenConditionActionsMenu}
                   onConfirmRename={handleConfirmRenameCondition}
                   onRenameInputChange={setRenameInputValue}
@@ -706,7 +723,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
 
                 <Divider orientation='vertical' flexItem sx={{ display: { xs: 'none', lg: 'block' } }} />
 
-                <Stack spacing={2.5} sx={{ flex: 1, width: '100%' }}>
+                <Stack spacing={2.5} sx={{ flex: 1, width: { xs: '100%', md: '100%', lg: '60%', xl: '100%' } }}>
                   {isSummaryView ? (
                     <ConditionSummaryView
                       conditions={conditions}
@@ -714,7 +731,12 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                       formFields={formFields}
                       searchQuery={conditionSearchQuery}
                       onSearchChange={setConditionSearchQuery}
-                      onEditCondition={id => confirmNavigationIfDirty(() => { setActiveConditionId(id); setIsSummaryView(false); })}
+                      onEditCondition={id =>
+                        confirmNavigationIfDirty(() => {
+                          setActiveConditionId(id);
+                          setIsSummaryView(false);
+                        })
+                      }
                       onCloneCondition={handleCloneCondition}
                       onDeleteCondition={handleDeleteCondition}
                       onToggleDisabled={handleToggleConditionDisabled}
@@ -747,7 +769,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                       </Stack>
 
                       <Stack spacing={2.5} sx={{ width: '100%' }}>
-                        <Scrollbar sx={{ maxHeight: 'calc(100dvh - 408px)' }}>
+                        <Scrollbar sx={{ maxHeight: { md: '100%', lg: 'calc(100dvh - 408px)' } }}>
                           {/* If/State/Value predicates — hidden for Calculate Field Value
                               because calculation rules derive results purely from the formula
                               expression, not from conditional "if field = X" predicates. */}
@@ -759,7 +781,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                 <Stack key={`if-rule-${ruleIndex}`} spacing={2.5} sx={{ mb: isLastIfRule ? 0 : 2 }}>
                                   <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems='flex-start'>
                                     <Typography sx={{ minWidth: 90, pt: { md: 1.5 }, fontWeight: 500 }}>If</Typography>
-                                    <Box sx={{ flex: 1 }}>
+                                    <Box sx={{ flex: 1, width: { xs: '100%', md: '100%' } }}>
                                       <FormControl fullWidth variant='filled'>
                                         <InputLabel id={`if-field-label-${ruleIndex}`}>Please select</InputLabel>
                                         <Select
@@ -920,7 +942,7 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                                 <PickerComponent
                                                   label={isDateTimeType ? 'Select date & time' : 'Select date'}
                                                   value={rule.valueField ? dayjs(rule.valueField) : null}
-                                                  onChange={(newValue) => {
+                                                  onChange={newValue => {
                                                     const formatted = newValue
                                                       ? isDateTimeType
                                                         ? newValue.format('YYYY-MM-DDTHH:mm:ss')
@@ -948,11 +970,11 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
                                                   labelId={`value-field-label-${ruleIndex}`}
                                                   value={rule.valueField}
                                                   onChange={e => handleIfRuleFieldChange(ruleIndex, 'valueField', e.target.value)}
-                                                  renderValue={(val) => {
+                                                  renderValue={val => {
                                                     const v = val as string;
                                                     if (!v) return '';
                                                     const opt = dropdownValues.find(o => o.value === v);
-                                                    return opt ? (opt.displayText || opt.value) : 'Unknown value';
+                                                    return opt ? opt.displayText || opt.value : 'Unknown value';
                                                   }}
                                                 >
                                                   {dropdownValues.map(option => (
@@ -1438,19 +1460,10 @@ export const Conditions = forwardRef<ConditionsRef, ConditionsProps>(({ ticketTy
             }}
           >
             <ConfigFooterBar>
-              <Button
-                variant='text'
-                color='inherit'
-                onClick={() => confirmNavigationIfDirty(() => setIsSummaryView(true))}
-              >
+              <Button variant='text' color='inherit' onClick={() => confirmNavigationIfDirty(() => setIsSummaryView(true))}>
                 Cancel
               </Button>
-              <Button
-                variant='contained'
-                color='primary'
-                onClick={handleSaveCurrentCondition}
-                disabled={isSaving || !isDirty || !isConditionValid}
-              >
+              <Button variant='contained' color='primary' onClick={handleSaveCurrentCondition} disabled={isSaving || !isDirty || !isConditionValid}>
                 {isSaving ? 'Saving...' : 'Save'}
               </Button>
             </ConfigFooterBar>

@@ -21,7 +21,7 @@ export const FieldBankTabs = ({ ticketTypeId }: FieldBankTabsProps) => {
 
   return (
     <Grid container spacing={0} mt={'0 !important'}>
-      <Grid xl={12} lg={12} md={12} sx={{ margin: '0 auto' }}>
+      <Grid xs={12} xl={12} lg={12} md={12} sx={{ margin: '0 auto' }}>
         <Stack spacing={2}>
           <Stack direction='row' pt={2} spacing={2} alignItems='center'>
             {fieldBankSections.map(section => (

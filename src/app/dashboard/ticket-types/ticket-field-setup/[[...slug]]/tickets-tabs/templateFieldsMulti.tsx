@@ -2789,16 +2789,16 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                         : 'calc(100vw - 448px)'
                       : isLeftPanelOpen
                         ? 'calc(100vw - 436px)'
-                        : 'calc(100vw - 220px)',
+                        : { xs: '100%', lg: 'calc(100vw - 220px)' },
                     maxWidth: isSearchFormsOpen
                       ? isLeftPanelOpen
                         ? 'calc(100vw - 664px)'
                         : 'calc(100vw - 448px)'
                       : isLeftPanelOpen
                         ? 'calc(100vw - 436px)'
-                        : 'calc(100vw - 220px)',
+                        : { xs: 'calc(100vw - 50px)', lg: 'calc(100vw - 220px)' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    overflowX: filteredChipViews.length > 3 ? 'auto' : 'hidden',
+                    overflowX: filteredChipViews.length > 3 ? 'auto' : { xs: 'auto', lg: 'hidden' },
                     overflowY: 'hidden',
                     height: '37px',
                     flexWrap: 'nowrap',
@@ -3199,7 +3199,7 @@ export const TemplateFieldsMulti = ({ formConfigurations, isLoading, error, tick
                   </Tabs>
                 </Stack>
                 {activeTab === 'configuration' && (
-                  <Scrollbar sx={{ height: 'calc(100dvh - 310px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+                  <Scrollbar sx={{ height: { xs: '100%', lg: 'calc(100dvh - 310px)' }, marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
                     <Card>
                       {isCustomFieldsExpanded && (
                         <CardContent sx={{ padding: '24px !important' }}>
