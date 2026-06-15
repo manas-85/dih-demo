@@ -98,6 +98,57 @@ export const dogwoodRose = withAlphas({
   contrastText: '#FFFFFF',
 });
 
+// DIH brand palette (Digital Infrastructure Holdings)
+export const petrol = withAlphas({
+  lightest: '#E6F0F4',
+  light: '#4D8FA3',
+  main: '#005677',
+  dark: '#003D52',
+  darkest: '#002A38',
+  contrastText: '#FFFFFF',
+});
+
+export const dihTeal = withAlphas({
+  lightest: '#EBF9FA',
+  light: '#7DD4DC',
+  main: '#3AC1CD',
+  dark: '#2FB0BC',
+  darkest: '#1A8A94',
+  contrastText: '#FFFFFF',
+});
+
+export const dihForestGreen = withAlphas({
+  lightest: '#E8F5EF',
+  light: '#5CB88A',
+  main: '#1A8A5C',
+  dark: '#146B47',
+  darkest: '#0D4A31',
+  contrastText: '#FFFFFF',
+});
+
+export const dihOrange = withAlphas({
+  lightest: '#FEF6E8',
+  light: '#FBC56E',
+  main: '#F99C24',
+  dark: '#C47A1A',
+  darkest: '#8F5812',
+  contrastText: '#FFFFFF',
+});
+
+/** DIH neutral scale mapped to MUI ColorRange */
+export const dihNeutral: ColorRange = {
+  50: '#F7F9FC',
+  100: '#E8ECF1',
+  200: '#E2E8F0',
+  300: '#CBD5E1',
+  400: '#8896A6',
+  500: '#64748B',
+  600: '#475569',
+  700: '#334155',
+  800: '#1E293B',
+  900: '#0F172A',
+};
+
 // export const timberwolf = withAlphas({
 //   lightest: '#FDFCFC',
 //   light: '#F5F0F0',

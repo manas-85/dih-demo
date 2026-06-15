@@ -4,6 +4,7 @@ import type { PaletteOptions } from '@mui/material/styles/createPalette';
 import type { ColorPreset, Contrast } from '..';
 import { error, info, neutral, success, warning } from '../colors';
 import { getPrimary } from '../utils';
+import { createDihDarkPalette } from '../dih/palettes';
 
 interface Config {
   colorPreset?: ColorPreset;
@@ -11,6 +12,10 @@ interface Config {
 }
 
 export const createPalette = (config: Config): PaletteOptions => {
+  if (config.colorPreset === 'petrol') {
+    return createDihDarkPalette({ contrast: config.contrast });
+  }
+
   const { colorPreset, contrast } = config;
 
   return {

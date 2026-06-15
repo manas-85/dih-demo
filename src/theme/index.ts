@@ -8,7 +8,8 @@ import {
 import { createOptions as createBaseOptions } from './base/create-options';
 import { createOptions as createDarkOptions } from './dark/create-options';
 import { createOptions as createLightOptions } from './light/create-options';
-import { Typography } from '@mui/material';
+import { createDihTypography, DIH_SHAPE } from './dih';
+import type { Shadows } from '@mui/material/styles/shadows';
 
 declare module '@mui/material/styles/createPalette' {
   interface ColorRange {
@@ -48,7 +49,7 @@ declare module '@mui/material/styles/createPalette' {
   }
 }
 
-export type ColorPreset = 'blue' | 'green' | 'indigo' | 'pink' | 'purple' | 'byzantium' | 'dogwoodRose' | 'claret' | 'spaceCadet' | 'gold' | 'timberwolf';
+export type ColorPreset = 'blue' | 'green' | 'indigo' | 'pink' | 'purple' | 'byzantium' | 'dogwoodRose' | 'claret' | 'petrol' | 'spaceCadet' | 'gold' | 'timberwolf';
 
 export type Contrast = 'normal' | 'high';
 
@@ -86,14 +87,22 @@ export const createTheme = (config: ThemeConfig): Theme => {
     theme = responsiveFontSizes(theme);
   }
 
-  //Override Typography
+  if (config.colorPreset === 'petrol') {
+    const fontSize =
+      typeof window !== 'undefined' ? localStorage.getItem('fontSize') || 'Medium' : 'Medium';
+    const noShadows = Array(25).fill('none') as Shadows;
+    theme = createMuiTheme(theme, {
+      typography: createDihTypography(fontSize),
+      shape: { borderRadius: DIH_SHAPE.borderRadius },
+      shadows: noShadows,
+    });
+  }
 
   theme.typography.h2 = {
     fontSize: 20,
-    /* [theme.breakpoints.up('lg')]: {
-      fontSize: '1.25rem',
-    }, */
   };
 
   return theme;
 };
+
+export { DIH_CHART_COLORS, DIH_COLORS } from './dih';

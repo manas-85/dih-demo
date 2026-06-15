@@ -5,19 +5,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { ColorPreset } from 'src/theme';
-import { 
-  // blue, 
-  // green, 
-  // indigo, 
-  // pink, 
-  // purple, 
-  byzantium, 
-  dogwoodRose, 
-  claret, 
-  // spaceCadet, 
-  // gold, 
-  // timberwolf 
-} from 'src/theme/colors';
+import { byzantium, claret, dogwoodRose, petrol } from 'src/theme/colors';
 
 interface Option {
   label: string;
@@ -34,33 +22,11 @@ export const OptionsColorPreset: FC<OptionsColorPresetProps> = (props) => {
   const { onChange, value } = props;
 
   const options: Option[] = [
-    // Original colors
-    // {
-    //   label: 'Pink',
-    //   value: 'pink',
-    //   color: pink.main,
-    // },
-    // {
-    //   label: 'Green',
-    //   value: 'green',
-    //   color: green.main,
-    // },
-    // {
-    //   label: 'Blue',
-    //   value: 'blue',
-    //   color: blue.main,
-    // },
-    // {
-    //   label: 'Indigo',
-    //   value: 'indigo',
-    //   color: indigo.main,
-    // },
-    // {
-    //   label: 'Purple',
-    //   value: 'purple',
-    //   color: purple.main,
-    // },
-    // Augment Brand Colors
+    {
+      label: 'Petrol Blue (DIH)',
+      value: 'petrol',
+      color: petrol.main,
+    },
     {
       label: 'Dogwood Rose',
       value: 'dogwoodRose',

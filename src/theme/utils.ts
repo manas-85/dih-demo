@@ -2,17 +2,10 @@ import type { PaletteColor } from '@mui/material/styles/createPalette';
 
 import type { ColorPreset } from '.';
 import { 
-  // blue, 
-  // green, 
-  // indigo, 
-  // purple, 
-  // pink, 
   byzantium, 
   dogwoodRose, 
-  claret, 
-  // spaceCadet, 
-  // gold, 
-  // timberwolf 
+  claret,
+  petrol,
 } from './colors';
 
 export const getPrimary = (preset?: ColorPreset): PaletteColor => {
@@ -33,6 +26,8 @@ export const getPrimary = (preset?: ColorPreset): PaletteColor => {
       return dogwoodRose;
     case 'claret':
       return claret;
+    case 'petrol':
+      return petrol;
     // case 'spaceCadet':
     //   return spaceCadet;
     // case 'gold':
@@ -41,7 +36,7 @@ export const getPrimary = (preset?: ColorPreset): PaletteColor => {
     //   return timberwolf;
     default:
       console.error(
-        'Invalid color preset, accepted values: "blue", "green", "indigo", "pink", "purple", "byzantium", "dogwoodRose", "claret", "spaceCadet", "gold", or "timberwolf".'
+        'Invalid color preset, accepted values: "blue", "green", "indigo", "pink", "purple", "byzantium", "dogwoodRose", "claret", "petrol", "spaceCadet", "gold", or "timberwolf".'
       );
       return byzantium;
   }
