@@ -9,7 +9,24 @@
     "prefer-const": "error",
     "no-var": "error",
     "no-unused-vars": "warn",
-    "@typescript-eslint/no-explicit-any": "warn"
+    "@typescript-eslint/no-explicit-any": "warn",
+    "no-restricted-imports": [
+      "warn",
+      {
+        "paths": [
+          {
+            "name": "@/lib/stores/app-store",
+            "importNames": ["useTheme"],
+            "message": "useTheme was removed from app-store. Use useThemeMode for Zustand light/dark mode, or useTheme from @mui/material/styles for MUI palette."
+          },
+          {
+            "name": "src/lib/stores/app-store",
+            "importNames": ["useTheme"],
+            "message": "useTheme was removed from app-store. Use useThemeMode for Zustand light/dark mode, or useTheme from @mui/material/styles for MUI palette."
+          }
+        ]
+      }
+    ]
   },
   "parserOptions": {
     "ecmaVersion": 2022,
