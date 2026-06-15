@@ -54,3 +54,5 @@ next-env.d.ts
 # OS
 Thumbs.db
 pnpm-lock.yaml
+/graphify-out/cache
+/graphify-out
