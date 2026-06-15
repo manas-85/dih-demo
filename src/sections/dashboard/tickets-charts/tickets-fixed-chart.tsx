@@ -4,11 +4,13 @@ import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import { height, Stack } from '@mui/system';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [12, 9, 9];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(3);
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
   return {
@@ -53,8 +55,7 @@ const useChartOptions = (): ApexOptions => {
       },
     },
     labels: ['High', 'Medium', 'Low'],
-    colors: ['#DC6E4B', '#EBB426', '#4D84F0'],
-
+    colors: chartColors.slice(0, 3),
     legend: {
       // height: 40,
       position: 'right',

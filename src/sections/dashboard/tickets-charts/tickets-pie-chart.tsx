@@ -3,11 +3,13 @@ import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import { height, Stack, width } from '@mui/system';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [40, 20, 5, 35];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(4);
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
   return {
@@ -20,7 +22,7 @@ const useChartOptions = (): ApexOptions => {
       },
     },
     labels: ['Site Access', 'Travel Expense', 'Asset Decommissioning', 'Preventive Maintenance'],
-    colors: ['#DC6E4B', '#41CB91', '#EBB426', '#4D84F0'],
+    colors: chartColors.slice(0, 4),
     legend: {
       position: 'right',
       horizontalAlign: 'center',

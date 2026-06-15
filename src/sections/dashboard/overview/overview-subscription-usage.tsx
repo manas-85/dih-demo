@@ -8,6 +8,7 @@ import Tabs from '@mui/material/Tabs';
 import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type ChartSeries = {
   name: string;
@@ -16,7 +17,7 @@ type ChartSeries = {
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(3);
   return {
     chart: {
       background: 'transparent',
@@ -25,10 +26,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: [
-      theme.palette.primary.main,
-      theme.palette.mode === 'dark' ? theme.palette.primary.darkest : theme.palette.primary.light,
-    ],
+    colors: chartColors.slice(0, 3),
     dataLabels: {
       enabled: false,
     },

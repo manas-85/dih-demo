@@ -15,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const logoMap: Record<string, string> = {
   BTC: '/assets/logos/logo-bitcoin.svg',
@@ -24,7 +25,7 @@ const logoMap: Record<string, string> = {
 
 const useChartOptions = (color: string): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(1);
   return {
     chart: {
       background: 'transparent',
@@ -35,7 +36,7 @@ const useChartOptions = (color: string): ApexOptions => {
         enabled: false,
       },
     },
-    colors: [color],
+    colors: chartColors.slice(0, 1),
     dataLabels: {
       enabled: false,
     },

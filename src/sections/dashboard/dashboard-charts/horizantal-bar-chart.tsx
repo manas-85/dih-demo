@@ -3,11 +3,13 @@ import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [{ name: '', data: [100, 90, 78, 64, 46, 37, 29, 18] }];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(1);
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
 
@@ -98,7 +100,7 @@ const useChartOptions = (): ApexOptions => {
         },
       },
     },
-    colors: ['#6366F1'],
+    colors: chartColors.slice(0, 1),
     responsive: [
       {
         breakpoint: 1600,

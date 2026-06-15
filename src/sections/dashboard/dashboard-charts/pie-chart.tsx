@@ -4,11 +4,13 @@ import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { height } from '@mui/system';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [120, 160, 190, 90];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(4);
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
   return {
@@ -21,7 +23,7 @@ const useChartOptions = (): ApexOptions => {
       },
     },
     labels: ['Mid-Atlantic', 'Southeast', 'Great Lakes', 'Northeast'],
-    colors: ['#0E5896', '#47A4F1', '#67A2D2', '#1566AA'],
+    colors: chartColors.slice(0, 4),
     legend: {
       height: 22,
       position: 'bottom',

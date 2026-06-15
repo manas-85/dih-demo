@@ -47,6 +47,7 @@ import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { Chart } from 'src/components/chart';
 import { useTheme } from '@mui/material/styles';
 import type { ApexOptions } from 'apexcharts';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type PersonaSection = 'purpose' | 'character' | 'tone' | 'examples' | 'end-goals';
 type TimeRange = '24 hours' | '7 days' | '30 days' | '12 months';
@@ -61,6 +62,7 @@ const Page = () => {
   ];
 
   const theme = useTheme();
+  const chartColors = useChartColors(2);
   const loading = useLoadingDelay(1000);
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -106,7 +108,7 @@ const Page = () => {
       fontFamily:
         'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif',
     },
-    colors: ['#6366F1', '#A4A7AD'],
+    colors: chartColors.slice(0, 2),
     stroke: {
       curve: 'smooth',
       width: 3,

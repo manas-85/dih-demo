@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import { height } from '@mui/system';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [
   {
@@ -18,6 +19,7 @@ const ChartSLabels = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(2);
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -42,7 +44,7 @@ const useChartOptions = (): ApexOptions => {
         },
       },
     },
-    colors: ['#53B1FD', '#FD853A'],
+    colors: chartColors.slice(0, 2),
     legend: {
       height: 40,
       position: 'bottom',

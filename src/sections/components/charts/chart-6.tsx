@@ -11,6 +11,7 @@ import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
 import { Scrollbar } from 'src/components/scrollbar';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type ChartSeries = {
   name: string;
@@ -30,7 +31,7 @@ const chartSeries: ChartSeries = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(3);
   return {
     chart: {
       fontFamily:
@@ -41,7 +42,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: ['#00ab57', alpha('#00ab57', 0.25)],
+    colors: chartColors.slice(0, 3),
     dataLabels: {
       enabled: false,
     },

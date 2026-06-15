@@ -19,6 +19,7 @@ import { Chart } from 'src/components/chart';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { getRandomInt } from 'src/lib/utils/get-random-int';
 import { wait } from 'src/lib/utils/wait';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 interface Page {
   pathname: string;
@@ -120,7 +121,7 @@ const useChartSeries = (): ChartSeries => {
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(1);
   return {
     chart: {
       fontFamily:
@@ -131,7 +132,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: [theme.palette.primary.main],
+    colors: chartColors.slice(0, 1),
     dataLabels: {
       enabled: false,
     },

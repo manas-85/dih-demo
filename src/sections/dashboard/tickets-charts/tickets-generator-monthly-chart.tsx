@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [
   {
@@ -12,7 +13,7 @@ const ChartSLabels = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(1);
   return {
     chart: {
       fontFamily:
@@ -23,7 +24,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: ['#1982C4'],
+    colors: chartColors.slice(0, 1),
     legend: {
       height: 40,
       position: 'bottom',

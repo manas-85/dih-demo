@@ -3,6 +3,7 @@ import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [
   {
@@ -69,6 +70,7 @@ const ChartSLabels = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(5);
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
   return {
     chart: {
@@ -84,7 +86,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: ['#1566AA', '#528FC2', '#0E5896', '#73B1E9', '#98BCDB'],
+    colors: chartColors.slice(0, 5),
     legend: {
       show: false,
       height: 22,

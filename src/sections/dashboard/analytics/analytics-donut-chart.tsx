@@ -6,10 +6,11 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 export const useChartOptions = (labels: string[]): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(3);
   return {
     chart: {
       background: 'transparent',
@@ -18,7 +19,7 @@ export const useChartOptions = (labels: string[]): ApexOptions => {
         show: false,
       },
     },
-    colors: [theme.palette.error.main, theme.palette.info.main, theme.palette.success.main],
+    colors: chartColors.slice(0, 3),
     dataLabels: {
       enabled: false,
     },

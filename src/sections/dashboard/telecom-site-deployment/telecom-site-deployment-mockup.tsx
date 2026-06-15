@@ -21,6 +21,7 @@ import Avatar from '@mui/material/Avatar';
 import CircularProgress from '@mui/material/CircularProgress';
 import Alert from '@mui/material/Alert';
 import { alpha, useTheme } from '@mui/material/styles';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faTowerBroadcast,
@@ -545,6 +546,7 @@ function IntegrationPane({
 
 function OptimizationPane({ networkLive }: { networkLive: boolean }) {
   const theme = useTheme();
+  const chartColors = useChartColors(4);
 
   const rssiOptions: ApexOptions = useMemo(
     () => ({
@@ -553,7 +555,7 @@ function OptimizationPane({ networkLive }: { networkLive: boolean }) {
         toolbar: { show: false },
         fontFamily: theme.typography.fontFamily as string,
       },
-      colors: [theme.palette.primary.main],
+      colors: [chartColors[0]],
       fill: {
         type: 'gradient',
         gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.1, stops: [0, 90, 100] },
@@ -575,7 +577,7 @@ function OptimizationPane({ networkLive }: { networkLive: boolean }) {
       tooltip: { theme: theme.palette.mode },
       dataLabels: { enabled: false },
     }),
-    [theme]
+    [theme, chartColors]
   );
 
   const latencyOptions: ApexOptions = useMemo(
@@ -585,7 +587,7 @@ function OptimizationPane({ networkLive }: { networkLive: boolean }) {
         toolbar: { show: false },
         fontFamily: theme.typography.fontFamily as string,
       },
-      colors: [theme.palette.warning.main],
+      colors: [chartColors[2]],
       stroke: { curve: 'smooth' as const, width: 2 },
       xaxis: {
         categories: KPI_TIMESTAMPS,
@@ -604,7 +606,7 @@ function OptimizationPane({ networkLive }: { networkLive: boolean }) {
       dataLabels: { enabled: false },
       markers: { size: 3, strokeWidth: 0 },
     }),
-    [theme]
+    [theme, chartColors]
   );
 
   const throughputOptions: ApexOptions = useMemo(
@@ -614,7 +616,7 @@ function OptimizationPane({ networkLive }: { networkLive: boolean }) {
         toolbar: { show: false },
         fontFamily: theme.typography.fontFamily as string,
       },
-      colors: [theme.palette.success.main],
+      colors: [chartColors[3]],
       plotOptions: { bar: { borderRadius: 4, columnWidth: '50%' } },
       xaxis: {
         categories: KPI_TIMESTAMPS,
@@ -632,7 +634,7 @@ function OptimizationPane({ networkLive }: { networkLive: boolean }) {
       tooltip: { theme: theme.palette.mode },
       dataLabels: { enabled: false },
     }),
-    [theme]
+    [theme, chartColors]
   );
 
   return (

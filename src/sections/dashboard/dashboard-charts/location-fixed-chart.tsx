@@ -3,11 +3,13 @@ import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [4500, 200, 300, 150, 500, 400, 250, 300];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(8);
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
   return {
@@ -52,7 +54,7 @@ const useChartOptions = (): ApexOptions => {
       'Utility Costs (Base Charges)',
       'Administrative Overheads',
     ],
-    colors: ['#F77F00', '#F4C145', '#EF476F', '#4CB140', '#9B5DE5', '#1982C4', '#6366F1', '#06AED4'],
+    colors: chartColors.slice(0, 8),
     legend: {
       position: 'right',
       horizontalAlign: 'center',

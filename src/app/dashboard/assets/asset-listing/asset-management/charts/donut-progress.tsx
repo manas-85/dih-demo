@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type ChartSeries = number[];
 
@@ -11,6 +12,7 @@ type DonutProgressProps = {};
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(1);
 
   return {
     chart: {
@@ -18,7 +20,7 @@ const useChartOptions = (): ApexOptions => {
       redrawOnParentResize: false,
       redrawOnWindowResize: false,
     },
-    colors: [theme.palette.primary.main, theme.palette.grey[300]], // Colors for Completed and Not Completed
+    colors: [chartColors[0], theme.palette.grey[300]], // Colors for Completed and Not Completed
     fill: {
       opacity: 1,
       type: 'solid',

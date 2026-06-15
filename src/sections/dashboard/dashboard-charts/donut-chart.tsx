@@ -4,11 +4,13 @@ import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import { height } from '@mui/system';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [40, 30, 30];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(3);
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
   return {
@@ -21,7 +23,7 @@ const useChartOptions = (): ApexOptions => {
       },
     },
     labels: ['Completed', 'In Progress', 'To Do'],
-    colors: ['#3CCB7F', '#53B1FD', '#FD853A'],
+    colors: chartColors.slice(0, 3),
     legend: {
       height: 40,
       position: 'bottom',

@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type ChartSeries = number[];
 
@@ -25,12 +26,12 @@ const labels: string[] = ['US Dollars', 'Bitcoin', 'XRP Ripple'];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(3);
   return {
     chart: {
       background: 'transparent',
     },
-    colors: [theme.palette.primary.main, theme.palette.info.main, theme.palette.warning.main],
+    colors: chartColors.slice(0, 3),
     dataLabels: {
       enabled: false,
     },

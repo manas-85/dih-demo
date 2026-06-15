@@ -3,6 +3,7 @@ import type { ApexOptions } from 'apexcharts';
 import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [
   {
@@ -21,7 +22,7 @@ const ChartSLabels = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(3);
   return {
     chart: {
       width: '100%',
@@ -32,7 +33,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: ['#4CB140', '#1982C4', '#F4C145'],
+    colors: chartColors.slice(0, 3),
     legend: {
       height: 40,
       position: 'bottom',

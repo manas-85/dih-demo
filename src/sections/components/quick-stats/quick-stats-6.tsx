@@ -17,6 +17,7 @@ import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type ChartSeries = number[];
 
@@ -24,7 +25,7 @@ const chartSeries: ChartSeries = [83];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(1);
   return {
     chart: {
       background: 'transparent',
@@ -32,7 +33,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: [theme.palette.primary.main],
+    colors: chartColors.slice(0, 1),
     fill: {
       opacity: 1,
       type: 'solid',

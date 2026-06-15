@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import type { Theme } from '@mui/material/styles/createTheme';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type Category = {
   id: 'excellent' | 'good' | 'bad';
@@ -95,13 +96,14 @@ interface LogisticsVehiclesConditionProps {
 export const LogisticsVehiclesCondition: FC<LogisticsVehiclesConditionProps> = (props) => {
   const { bad, excellent, good } = props;
   const theme = useTheme();
+  const chartColors = useChartColors(3);
 
   const total = excellent + good + bad;
 
   const colorsMap: Record<string, string> = {
-    excellent: theme.palette.primary.main,
-    good: theme.palette.warning.main,
-    bad: theme.palette.error.main,
+    excellent: chartColors[0],
+    good: chartColors[1],
+    bad: chartColors[2],
   };
 
   return (

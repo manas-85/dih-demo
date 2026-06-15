@@ -3,6 +3,7 @@ import type { ApexOptions } from 'apexcharts';
 import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type ChartSeries = number[];
 
@@ -14,14 +15,14 @@ type OVProgressProps = {
 
 const useChartOptions = (label: string = 'Completed'): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(1);
   return {
     chart: {
       background: 'transparent',
       redrawOnParentResize: false,
       redrawOnWindowResize: false,
     },
-    colors: [theme.palette.primary.main],
+    colors: chartColors.slice(0, 1),
     fill: {
       opacity: 1,
       type: 'solid',

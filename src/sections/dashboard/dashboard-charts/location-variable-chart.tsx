@@ -2,12 +2,14 @@ import type { FC } from 'react';
 import type { ApexOptions } from 'apexcharts';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 import { height } from '@mui/system';
 
 const ChartSLabels = [30];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(1);
 
   return {
     chart: {
@@ -79,7 +81,7 @@ const useChartOptions = (): ApexOptions => {
       },
     ],
     fill: {
-      colors: [theme.palette.primary.main],
+      colors: [chartColors[0]],
       opacity: 1,
     },
     grid: {

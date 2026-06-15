@@ -20,17 +20,18 @@ import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import { FileIcon } from 'src/components/file-icon';
 import { bytesToSize } from 'src/lib/utils/bytes-to-size';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const useChartOptions = (usage: string): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(1);
   return {
     chart: {
       background: 'transparent',
       redrawOnParentResize: false,
       redrawOnWindowResize: false,
     },
-    colors: [theme.palette.primary.main],
+    colors: chartColors.slice(0, 1),
     fill: {
       opacity: 1,
       type: 'solid',

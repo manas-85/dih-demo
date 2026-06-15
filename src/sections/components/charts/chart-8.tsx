@@ -14,6 +14,7 @@ import Tooltip from '@mui/material/Tooltip';
 import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const labels: string[] = ['Linkedin', 'Facebook', 'Instagram', 'Twitter', 'Other'];
 
@@ -23,7 +24,7 @@ const chartSeries: ChartSeries = [10, 10, 20, 10, 70];
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(5);
   return {
     chart: {
       fontFamily:
@@ -34,13 +35,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: [
-      theme.palette.primary.light,
-      theme.palette.warning.light,
-      theme.palette.success.light,
-      theme.palette.info.light,
-      theme.palette.neutral[700],
-    ],
+    colors: chartColors.slice(0, 5),
     dataLabels: {
       enabled: false,
     },

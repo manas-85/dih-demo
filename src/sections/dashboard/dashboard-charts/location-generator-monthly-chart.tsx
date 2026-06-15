@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Box } from '@mui/material';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 const ChartSLabels = [
   {
@@ -14,6 +15,7 @@ const ChartSLabels = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
+  const chartColors = useChartColors(1);
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
   return {
     chart: {
@@ -25,7 +27,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: ['#1982C4'],
+    colors: chartColors.slice(0, 1),
     legend: {
       height: 40,
       position: 'bottom',

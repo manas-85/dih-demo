@@ -7,6 +7,7 @@ import CardHeader from '@mui/material/CardHeader';
 import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 type ChartSeries = {
   name: string;
@@ -26,7 +27,7 @@ const chartSeries: ChartSeries = [
 
 const useChartOptions = (): ApexOptions => {
   const theme = useTheme();
-
+  const chartColors = useChartColors(2);
   return {
     chart: {
       fontFamily:
@@ -37,7 +38,7 @@ const useChartOptions = (): ApexOptions => {
         show: false,
       },
     },
-    colors: [theme.palette.primary.main, theme.palette.warning.main],
+    colors: chartColors.slice(0, 2),
     dataLabels: {
       enabled: false,
     },
