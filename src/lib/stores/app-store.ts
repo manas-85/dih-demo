@@ -18,7 +18,8 @@ interface AppStore {
   notifications: AppNotification[];
 
   // Actions
-  setTheme: (theme: 'light' | 'dark') => void;
+  /** Zustand light/dark preference — not MUI palette. Live styling uses Settings + `src/theme`. */
+  setThemeMode: (theme: 'light' | 'dark') => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setTenant: (tenant: TenantInfo | null) => void;
@@ -51,8 +52,8 @@ export const useAppStore = create<AppStore>()(
         notifications: [],
 
         // Actions
-        setTheme: (theme: 'light' | 'dark') => {
-          set({ theme }, false, 'setTheme');
+        setThemeMode: (theme: 'light' | 'dark') => {
+          set({ theme }, false, 'setThemeMode');
           // Update document class for CSS theming
           if (typeof document !== 'undefined') {
             document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -130,7 +131,8 @@ export const useAppStore = create<AppStore>()(
 );
 
 // Selectors for optimized subscriptions
-export const useTheme = () => useAppStore(state => state.theme);
+/** Zustand light/dark mode only — for MUI palette use `useTheme` from `@mui/material/styles`. */
+export const useThemeMode = () => useAppStore(state => state.theme);
 export const useSidebar = () =>
   useAppStore(state => ({
     collapsed: state.sidebarCollapsed,
