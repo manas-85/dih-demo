@@ -1,11 +1,21 @@
 import type { TypographyOptions } from '@mui/material/styles/createTypography';
 
-import { DIH_COLORS, DIH_FONT_FAMILY } from './tokens';
+import type { PaletteMode } from '..';
+import { DIH_COLORS, DIH_DARK, DIH_FONT_FAMILY } from './tokens';
 
-export const createDihTypography = (fontSize = 'Medium'): TypographyOptions => {
+export const createDihTypography = (
+  fontSize = 'Medium',
+  paletteMode: PaletteMode = 'light'
+): TypographyOptions => {
   let fontSizeAdjustment = 0;
   if (fontSize === 'Small') fontSizeAdjustment = -0.125;
   else if (fontSize === 'Large') fontSizeAdjustment = 0.125;
+
+  const isDark = paletteMode === 'dark';
+  const bodyColor = isDark ? DIH_DARK.bodyText : DIH_COLORS.bodyText;
+  const mutedColor = isDark ? DIH_DARK.mutedSlate : DIH_COLORS.mutedSlate;
+  const headingColor = isDark ? DIH_COLORS.teal : DIH_COLORS.petrol;
+  const labelColor = isDark ? DIH_COLORS.teal : DIH_COLORS.petrol;
 
   return {
     fontFamily: DIH_FONT_FAMILY,
@@ -13,7 +23,7 @@ export const createDihTypography = (fontSize = 'Medium'): TypographyOptions => {
       fontSize: `${0.875 + fontSizeAdjustment}rem`,
       fontWeight: 400,
       lineHeight: 1.6,
-      color: DIH_COLORS.bodyText,
+      color: bodyColor,
     },
     body2: {
       fontSize: `${0.8125 + fontSizeAdjustment}rem`,
@@ -29,14 +39,14 @@ export const createDihTypography = (fontSize = 'Medium'): TypographyOptions => {
       fontSize: '0.75rem',
       fontWeight: 400,
       lineHeight: 1.4,
-      color: DIH_COLORS.mutedSlate,
+      color: mutedColor,
     },
     subtitle1: {
       fontSize: `${0.8125 + fontSizeAdjustment}rem`,
       fontWeight: 400,
       fontStyle: 'italic',
       lineHeight: 1.4,
-      color: DIH_COLORS.mutedSlate,
+      color: mutedColor,
     },
     subtitle2: {
       fontSize: `${0.75 + fontSizeAdjustment}rem`,
@@ -49,14 +59,14 @@ export const createDihTypography = (fontSize = 'Medium'): TypographyOptions => {
       letterSpacing: '0.15em',
       lineHeight: 1,
       textTransform: 'uppercase',
-      color: DIH_COLORS.petrol,
+      color: labelColor,
     },
     h1: {
       fontFamily: DIH_FONT_FAMILY,
       fontWeight: 700,
       fontSize: '1.75rem',
       lineHeight: 1.2,
-      color: DIH_COLORS.petrol,
+      color: headingColor,
       letterSpacing: '-0.01em',
     },
     h2: {
@@ -64,35 +74,35 @@ export const createDihTypography = (fontSize = 'Medium'): TypographyOptions => {
       fontWeight: 700,
       fontSize: '1.375rem',
       lineHeight: 1.3,
-      color: DIH_COLORS.petrol,
+      color: headingColor,
     },
     h3: {
       fontFamily: DIH_FONT_FAMILY,
       fontWeight: 700,
       fontSize: '1.25rem',
       lineHeight: 1.3,
-      color: DIH_COLORS.petrol,
+      color: headingColor,
     },
     h4: {
       fontFamily: DIH_FONT_FAMILY,
       fontWeight: 700,
       fontSize: '1.125rem',
       lineHeight: 1.3,
-      color: DIH_COLORS.petrol,
+      color: headingColor,
     },
     h5: {
       fontFamily: DIH_FONT_FAMILY,
       fontWeight: 700,
       fontSize: '1rem',
       lineHeight: 1.3,
-      color: DIH_COLORS.petrol,
+      color: headingColor,
     },
     h6: {
       fontFamily: DIH_FONT_FAMILY,
       fontWeight: 700,
       fontSize: '0.875rem',
       lineHeight: 1.3,
-      color: DIH_COLORS.petrol,
+      color: headingColor,
     },
   };
 };

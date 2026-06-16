@@ -42,5 +42,5 @@ export const DIH_DARK = {
 export const DIH_FONT_FAMILY = 'Arial, Helvetica, sans-serif';
 
 export const DIH_SHAPE = {
-  borderRadius: 2,
+  borderRadius: 8,
 } as const;

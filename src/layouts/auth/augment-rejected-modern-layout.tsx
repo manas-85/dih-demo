@@ -62,7 +62,7 @@
 //               }}
 //             >
 //               <img
-//                 src="/assets/augment-logo/augment-logo.svg"
+//                 src="/assets/dih-logo/DIH.svg"
 //                 style={{ width: macDown ? '120px' : '140px' }}
 //               />
 //               {!isVerifyPage || isCreatePasswordPage || isProfileSetupPage || isForgotPasswordPage && (
@@ -134,7 +134,7 @@
 //                 mt={2}
 //               >
 //                 <img
-//                   src="/assets/augment-logo/augment-logo.svg"
+//                   src="/assets/dih-logo/DIH.svg"
 //                   style={{ width: macDown ? '150px' : '170px' }}
 //                 />
 //                 <Typography

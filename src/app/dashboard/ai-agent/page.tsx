@@ -1402,7 +1402,7 @@ const Page = () => {
           >
             <Box
               component="img"
-              src="/assets/augment-logo/augment-logo.svg"
+              src="/assets/dih-logo/DIH.svg"
               alt="Augment Logo"
               sx={{
                 width: '128px',

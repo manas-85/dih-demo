@@ -716,7 +716,7 @@ const Page = () => {
                 </Stack>
                 <Stack gap={2} role='group' aria-label='Social login options'>
                   {/* Google Sign In */}
-                  <Button
+                  {/* <Button
                     fullWidth
                     size='large'
                     variant='outlined'
@@ -738,7 +738,7 @@ const Page = () => {
                     }}
                   >
                     Continue with Google
-                  </Button>
+                  </Button> */}
 
                   {/* Microsoft Sign In */}
                   <Button
@@ -766,7 +766,7 @@ const Page = () => {
                   </Button>
 
                   {/* Login with SSO */}
-                  {!showWelcomeScreen && (
+                  {/* {!showWelcomeScreen && (
                     <Button
                       fullWidth
                       size='large'
@@ -790,7 +790,7 @@ const Page = () => {
                     >
                       Login with SSO
                     </Button>
-                  )}
+                  )} */}
                 </Stack>
               </Box>
             </Stack>

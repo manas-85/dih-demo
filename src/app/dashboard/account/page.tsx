@@ -180,7 +180,7 @@ const Page = () => {
       >
         <Container maxWidth='xl'>
           <Stack width={'170px'} sx={{ margin: '0 auto 40px' }}>
-            <Image src='/assets/augment-logo/augment-logo.svg' alt='Logo' width={170} height={48} style={{ width: '100%', height: 'auto' }} />
+            <Image src='/assets/dih-logo/DIH.svg' alt='Logo' width={170} height={48} style={{ width: '100%', height: 'auto' }} />
           </Stack>
           {/* <Stack
             spacing={3}

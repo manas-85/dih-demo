@@ -386,7 +386,7 @@ export const SideNav: FC<SideNavProps> = props => {
               }}
             >
               <Image
-                src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+                src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/dih-logo/DIH.svg'}
                 alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
                 width={isDihDomain ? 140 : 100}
                 height={40}
@@ -654,7 +654,7 @@ export const SideNav: FC<SideNavProps> = props => {
                                             height: 23,
                                         }}
                                     >
-                                        <Image src="/assets/augment-logo/augment-logo.svg" alt="Augment Logo" width={120} height={23} unoptimized />
+                                        <Image src="/assets/dih-logo/DIH.svg" alt="Augment Logo" width={120} height={23} unoptimized />
                                     </Box>
                                 </div> */}
               </Stack>

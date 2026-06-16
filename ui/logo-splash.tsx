@@ -16,7 +16,7 @@ export const LogoSplash: FC = () => {
       }}
     >
       <img
-        src="/assets/augment-logo/augment-logo.svg"
+        src="/assets/dih-logo/DIH.svg"
         alt="Augment Logo"
         style={{
           width: '100%',

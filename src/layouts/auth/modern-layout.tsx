@@ -19,6 +19,22 @@ import { width } from '@mui/system';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleLeft, faAngleRight } from '@fortawesome/pro-regular-svg-icons';
 
+/** Slider caption stack — forces white text over DIH typography variant colors */
+const loginSliderTextSx = {
+  maxWidth: '580px',
+  width: '100%',
+  margin: '0 auto',
+  textAlign: 'center' as const,
+  color: 'common.white',
+  '& .MuiTypography-root': {
+    color: 'common.white',
+  },
+  '& .MuiTypography-body1': {
+    maxWidth: '80%',
+    margin: '0 auto',
+  },
+};
+
 interface LayoutProps {
   children: ReactNode;
 }
@@ -200,7 +216,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                 >
                   <Box sx={{ textAlign: 'center' }}>
                     <Image
-                      src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+                      src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/dih-logo/DIH.svg'}
                       width={macDown ? 120 : 175}
                       height={48}
                       style={{ width: macDown ? '120px' : '175px', height: 'auto' }}
@@ -264,7 +280,7 @@ export const Layout: FC<LayoutProps> = (props) => {
               >
                 <Box mb={4}>
                   <Image
-                    src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+                    src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/dih-logo/DIH.svg'}
                     width={macDown ? 120 : 175}
                     height={48}
                     style={{ width: macDown ? '120px' : '175px', height: 'auto' }}
@@ -393,18 +409,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                     {/* <img
                             src="/assets/login-images/login-slider-1.png"
                           /> */}
-                    <Stack
-                      sx={{
-                        maxWidth: '580px',
-                        margin: '0 auto',
-                        textAlign: 'center',
-                        color: 'common.white',
-                        '& .MuiTypography-body1': {
-                          maxWidth: '80%',
-                          margin: '0 auto',
-                        },
-                      }}
-                    >
+                    <Stack sx={loginSliderTextSx}>
                       <Typography
                         variant="h5"
                         sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
@@ -421,19 +426,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                     {/* <img
                             src="/assets/login-images/login-slider-1.png"
                           /> */}
-                    <Stack
-                      sx={{
-                        maxWidth: '580px',
-                        width: '100%',
-                        margin: '0 auto',
-                        textAlign: 'center',
-                        color: 'common.white',
-                        '& .MuiTypography-body1': {
-                          maxWidth: '80%',
-                          margin: '0 auto',
-                        },
-                      }}
-                    >
+                    <Stack sx={loginSliderTextSx}>
                       <Typography
                         variant="h5"
                         sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
@@ -450,19 +443,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                     {/* <img
                             src="/assets/login-images/login-slider-1.png"
                           /> */}
-                    <Stack
-                      sx={{
-                        maxWidth: '580px',
-                        width: '100%',
-                        margin: '0 auto',
-                        textAlign: 'center',
-                        color: 'common.white',
-                        '& .MuiTypography-body1': {
-                          maxWidth: '80%',
-                          margin: '0 auto',
-                        },
-                      }}
-                    >
+                    <Stack sx={loginSliderTextSx}>
                       <Typography
                         variant="h5"
                         sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
@@ -477,19 +458,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                   </Stack>
 
                   <Stack>
-                    <Stack
-                      sx={{
-                        maxWidth: '580px',
-                        width: '100%',
-                        margin: '0 auto',
-                        textAlign: 'center',
-                        color: 'common.white',
-                        '& .MuiTypography-body1': {
-                          maxWidth: '80%',
-                          margin: '0 auto',
-                        },
-                      }}
-                    >
+                    <Stack sx={loginSliderTextSx}>
                       <Typography
                         variant="h5"
                         sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
@@ -613,7 +582,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                       alt="AutoReports 2.0"
                       style={{ width: '100%', height: 'auto' }}
                     />
-                    <Stack sx={{ maxWidth: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
+                    <Stack sx={loginSliderTextSx}>
                       <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
                         Introducing AutoReports 2.0®
                       </Typography>
@@ -630,7 +599,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                       alt="AutoReports 2.0"
                       style={{ width: '100%', height: 'auto' }}
                     />
-                    <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
+                    <Stack sx={loginSliderTextSx}>
                       <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
                         Introducing AutoReports 2.0®
                       </Typography>
@@ -648,7 +617,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                       alt="AutoReports 2.0"
                       style={{ width: '100%', height: 'auto' }}
                     />
-                    <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
+                    <Stack sx={loginSliderTextSx}>
                       <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
                         Introducing AutoReports 2.0®
                       </Typography>

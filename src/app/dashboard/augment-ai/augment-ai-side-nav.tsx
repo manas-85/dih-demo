@@ -742,7 +742,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             }}
           >
             <img
-              src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/augment-logo/augment-logo.svg'}
+              src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/dih-logo/DIH.svg'}
               alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
               style={{
                 width: isDihDomain ? '170px' : '120px',

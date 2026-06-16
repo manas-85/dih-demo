@@ -92,7 +92,7 @@ export const createTheme = (config: ThemeConfig): Theme => {
       typeof window !== 'undefined' ? localStorage.getItem('fontSize') || 'Medium' : 'Medium';
     const noShadows = Array(25).fill('none') as Shadows;
     theme = createMuiTheme(theme, {
-      typography: createDihTypography(fontSize),
+      typography: createDihTypography(fontSize, config.paletteMode ?? 'light'),
       shape: { borderRadius: DIH_SHAPE.borderRadius },
       shadows: noShadows,
     });

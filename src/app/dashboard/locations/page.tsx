@@ -1014,7 +1014,7 @@ const Page = () => {
   useEffect(() => {
     // Load the image and convert it to base64 when the component mounts
     const loadBase64Image = async () => {
-      const base64 = await getBase64ImageFromUrl('/assets/augment-logo/augment-logo.svg');
+      const base64 = await getBase64ImageFromUrl('/assets/dih-logo/DIH.svg');
       setBase64Image(base64);
     };
     loadBase64Image();
