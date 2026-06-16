@@ -190,9 +190,7 @@ class LocationsApi {
     }
 
     return handleApiCall<UploadMediaResponse>(() =>
-      apiClient.post(`${BASE}/${locationId}/media`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
+      apiClient.post(`${BASE}/${locationId}/media`, formData)
     );
   }
 
