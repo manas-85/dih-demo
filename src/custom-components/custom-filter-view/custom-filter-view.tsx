@@ -390,9 +390,12 @@ function FilterItemRow({ item, onChange }: FilterItemRowProps) {
             sx={{
               backgroundColor: 'common.white',
               height: '24px',
-              width: '42px',
+              minWidth: '42px',
               borderColor: 'primary.main',
               color: 'primary.main',
+              '& .MuiChip-label': {
+                px: 1,
+              },
             }}
           />
         </Stack>
@@ -530,7 +533,14 @@ function CategoryAccordion({
       </AccordionSummary>
       <AccordionDetails sx={accordionDetailsSx}>
         <Stack gap={1}>
-          <Stack gap={0.5} sx={{ overflow: 'hidden', maxHeight: '228px' }} pl={1}>
+          <Stack
+            gap={0.5}
+            sx={{
+              overflowY: isShowMore ? 'auto' : 'hidden',
+              maxHeight: isShowMore ? 'none' : '228px',
+            }}
+            pl={1}
+          >
             {items
               .slice(0, isShowMore ? items.length : 5)
               .map((item) => (
@@ -617,7 +627,14 @@ function ViewCategoryAccordion({
       </AccordionSummary>
       <AccordionDetails sx={accordionDetailsSx}>
         <Stack gap={1}>
-          <Stack gap={0.5} sx={{ overflow: 'hidden', maxHeight: '228px' }} pl={1}>
+          <Stack
+            gap={0.5}
+            sx={{
+              overflowY: isShowMore ? 'auto' : 'hidden',
+              maxHeight: isShowMore ? 'none' : '228px',
+            }}
+            pl={1}
+          >
             {(category?.items ?? [])
               .filter((item) => {
                 const isIncluded = savedCategory?.items?.includes(item.label);

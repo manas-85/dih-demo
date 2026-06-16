@@ -309,5 +309,32 @@ export const createComponents = ({ palette, colorPreset }: Config): Components =
         },
       },
     },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          ...(isDihPetrolPreset && {
+            '&.Mui-selected': {
+              color: (palette.info as PaletteColor).main,
+              borderColor: alpha((palette.info as PaletteColor).main, 0.5),
+              backgroundColor: alpha((palette.info as PaletteColor).main, 0.12),
+            },
+            '&.Mui-selected:hover': {
+              backgroundColor: alpha((palette.info as PaletteColor).main, 0.2),
+            },
+          }),
+        },
+      },
+    },
+    MuiToggleButtonGroup: {
+      styleOverrides: {
+        grouped: {
+          ...(isDihPetrolPreset && {
+            '&.Mui-selected:not(:first-of-type)': {
+              borderLeftColor: alpha((palette.info as PaletteColor).main, 0.5),
+            },
+          }),
+        },
+      },
+    },
   };
 };

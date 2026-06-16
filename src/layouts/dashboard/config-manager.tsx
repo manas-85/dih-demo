@@ -11,6 +11,9 @@ import {
   faBoxesStacked,
   faMessageBot,
   faChartMixed,
+  faSlidersSimple,
+  faShareNodes,
+  faFolder,
 } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { useAuthStore } from 'src/lib/stores/auth-store';
@@ -69,6 +72,49 @@ export const useSectionsManager = () => {
             <FontAwesomeIcon icon={faHouse} />
           </SvgIcon>
         ),
+      });
+
+      items.push({
+        title: 'Triage',
+        path: paths.dashboard.triage,
+        icon: (
+          <SvgIcon fontSize="small">
+            <FontAwesomeIcon icon={faSlidersSimple} />
+          </SvgIcon>
+        ),
+      });
+
+      items.push({
+        title: 'Atlas',
+        icon: (
+          <SvgIcon fontSize="small">
+            <FontAwesomeIcon icon={faShareNodes} />
+          </SvgIcon>
+        ),
+        items: [
+          { title: 'Dashboard', path: paths.dashboard.atlas },
+          { title: 'Contacts', path: paths.dashboard.atlasContacts },
+          { title: 'Unassigned' },
+          { title: 'Review queue' },
+          { title: 'Merge candidates' },
+          { title: 'Project proposals' },
+          { title: 'Categories' },
+        ],
+      });
+
+      items.push({
+        title: 'Hub',
+        icon: (
+          <SvgIcon fontSize="small">
+            <FontAwesomeIcon icon={faFolder} />
+          </SvgIcon>
+        ),
+        items: [
+          { title: 'Dashboard' },
+          { title: 'Triage' },
+          { title: 'Merge' },
+          { title: 'Lifecycle' },
+        ],
       });
 
       // Projects - requires workspace 1

@@ -43,6 +43,9 @@ export const paths = {
       courseDetails: '/dashboard/academy/courses/:courseId',
     },
     account: '/dashboard/account',
+    triage: '/dashboard/triage',
+    atlas: '/dashboard/atlas',
+    atlasContacts: '/dashboard/atlas/contacts',
     analytics: '/dashboard/analytics',
     blank: '/dashboard/blank',
     blog: {
