@@ -13,7 +13,7 @@ interface Config {
 export const createOptions = (config: Config): ThemeOptions => {
   const { colorPreset, contrast } = config;
   const palette = createPalette({ colorPreset, contrast });
-  const components = createComponents({ palette });
+  const components = createComponents({ palette, colorPreset });
   const shadows = createShadows();
 
   return {

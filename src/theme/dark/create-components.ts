@@ -9,12 +9,16 @@ import { common } from '@mui/material/colors';
 import type { Components } from '@mui/material/styles/components';
 import type { PaletteColor, PaletteOptions } from '@mui/material/styles/createPalette';
 import { typographyClasses } from '@mui/material';
+import type { ColorPreset } from '..';
 
 interface Config {
   palette: PaletteOptions;
+  colorPreset?: ColorPreset;
 }
 
-export const createComponents = ({ palette }: Config): Components => {
+export const createComponents = ({ palette, colorPreset }: Config): Components => {
+  const isDihPetrolPreset = colorPreset === 'petrol';
+
   return {
     MuiAvatar: {
       styleOverrides: {
@@ -294,6 +298,14 @@ export const createComponents = ({ palette }: Config): Components => {
               color: (palette.primary as PaletteColor).main,
             },
           },
+          ...(isDihPetrolPreset && {
+            '& .MuiTab-root.Mui-selected': {
+              color: (palette.info as PaletteColor).main,
+            },
+            '& .MuiTabs-indicator': {
+              backgroundColor: (palette.info as PaletteColor).main,
+            },
+          }),
         },
       },
     },
