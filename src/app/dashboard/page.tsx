@@ -97,7 +97,21 @@ const Page = () => {
           zIndex: theme => theme.zIndex.appBar,
         }}
       >
-        <Tabs sx={{ marginTop: '-8px', marginLeft: '2px' }} value={value} onChange={handleChange} aria-label='basic tabs example'>
+        <Tabs
+          sx={{
+            marginTop: '-8px',
+            marginLeft: '2px',
+            '& .MuiTab-root.Mui-selected': {
+              color: 'info.main',
+            },
+            '& .MuiTabs-indicator': {
+              backgroundColor: 'info.main',
+            },
+          }}
+          value={value}
+          onChange={handleChange}
+          aria-label='basic tabs example'
+        >
           {/* <Tab
             label="Ai Dashboard"
             {...a11yProps(1)}
