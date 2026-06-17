@@ -46,6 +46,10 @@ export const paths = {
     triage: '/dashboard/triage',
     atlas: '/dashboard/atlas',
     atlasContacts: '/dashboard/atlas/contacts',
+    atlasUnassigned: '/dashboard/atlas/unassigned',
+    atlasReviewQueue: '/dashboard/atlas/review-queue',
+    atlasMergeCandidates: '/dashboard/atlas/merge-candidates',
+    atlasProjectProposals: '/dashboard/atlas/project-proposals',
     analytics: '/dashboard/analytics',
     blank: '/dashboard/blank',
     blog: {

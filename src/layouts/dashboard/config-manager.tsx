@@ -94,10 +94,10 @@ export const useSectionsManager = () => {
         items: [
           { title: 'Dashboard', path: paths.dashboard.atlas },
           { title: 'Contacts', path: paths.dashboard.atlasContacts },
-          { title: 'Unassigned' },
-          { title: 'Review queue' },
-          { title: 'Merge candidates' },
-          { title: 'Project proposals' },
+          { title: 'Unassigned', path: paths.dashboard.atlasUnassigned },
+          { title: 'Review queue', path: paths.dashboard.atlasReviewQueue },
+          { title: 'Merge candidates', path: paths.dashboard.atlasMergeCandidates },
+          { title: 'Project proposals', path: paths.dashboard.atlasProjectProposals },
           { title: 'Categories' },
         ],
       });

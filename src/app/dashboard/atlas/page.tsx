@@ -13,6 +13,7 @@ import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import { ContactsByCategoryChart } from 'src/sections/dashboard/atlas/contacts-by-category-chart';
 import { getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { paths } from '@/paths';
 
 interface KpiCard {
   title: string;
@@ -314,7 +315,7 @@ export default function Page() {
                 <Typography variant='h6'>Most Active Contacts</Typography>
                 <Typography variant='caption' color='text.secondary'>
                   Ranked by total interactions ·{' '}
-                  <Link href='#' underline='hover' color='inherit'>
+                  <Link href={paths.dashboard.atlasContacts} underline='hover' color='inherit'>
                     View all →
                   </Link>
                 </Typography>
