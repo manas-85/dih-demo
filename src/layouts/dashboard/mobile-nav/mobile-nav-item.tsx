@@ -77,7 +77,7 @@ export const MobileNavItem: FC<MobileNavItemProps> = (props) => {
     );
   }
 
-  const offset = depth === 0 ? 0 : (depth - 1) * 16;
+  const offset = depth * 16;
 
   // Branch
 

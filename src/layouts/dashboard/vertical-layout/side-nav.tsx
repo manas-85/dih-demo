@@ -6,6 +6,7 @@ import MuiDrawer from '@mui/material/Drawer';
 import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
 import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
+import { alpha } from '@mui/system/colorManipulator';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { LogoSymbol } from 'ui';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -46,7 +47,7 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-item-active-color': theme.palette.common.white,
             '--nav-item-disabled-color': theme.palette.neutral[600],
             '--nav-item-icon-color': theme.palette.neutral[500],
-            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-active-color': theme.palette.info.main,
             '--nav-item-icon-disabled-color': theme.palette.neutral[700],
             '--nav-item-chevron-color': theme.palette.neutral[200],
             '--nav-scrollbar-color': theme.palette.neutral[400],
@@ -65,7 +66,7 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-item-active-color': theme.palette.text.primary,
             '--nav-item-disabled-color': theme.palette.neutral[400],
             '--nav-item-icon-color': theme.palette.neutral[400],
-            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-active-color': theme.palette.info.main,
             '--nav-item-icon-disabled-color': theme.palette.neutral[400],
             '--nav-item-chevron-color': theme.palette.neutral[400],
             '--nav-scrollbar-color': theme.palette.neutral[900],
@@ -87,7 +88,7 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-item-active-color': theme.palette.common.white,
             '--nav-item-disabled-color': theme.palette.neutral[600],
             '--nav-item-icon-color': theme.palette.neutral[500],
-            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-active-color': theme.palette.info.main,
             '--nav-item-icon-disabled-color': theme.palette.neutral[700],
             '--nav-item-chevron-color': theme.palette.neutral[200],
             '--nav-scrollbar-color': theme.palette.neutral[400],
@@ -106,7 +107,7 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-item-active-color': theme.palette.text.primary,
             '--nav-item-disabled-color': theme.palette.neutral[400],
             '--nav-item-icon-color': theme.palette.neutral[400],
-            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-active-color': theme.palette.info.main,
             '--nav-item-icon-disabled-color': theme.palette.neutral[400],
             '--nav-item-chevron-color': theme.palette.neutral[400],
             '--nav-scrollbar-color': theme.palette.neutral[900],
@@ -128,7 +129,7 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-item-active-color': theme.palette.common.white,
             '--nav-item-disabled-color': theme.palette.neutral[500],
             '--nav-item-icon-color': theme.palette.neutral[400],
-            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-active-color': theme.palette.info.main,
             '--nav-item-icon-disabled-color': theme.palette.neutral[500],
             '--nav-item-chevron-color': theme.palette.neutral[200],
             '--nav-scrollbar-color': theme.palette.neutral[400],
@@ -147,7 +148,7 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-item-active-color': theme.palette.common.white,
             '--nav-item-disabled-color': theme.palette.neutral[500],
             '--nav-item-icon-color': theme.palette.neutral[400],
-            '--nav-item-icon-active-color': theme.palette.primary.main,
+            '--nav-item-icon-active-color': theme.palette.info.main,
             '--nav-item-icon-disabled-color': theme.palette.neutral[500],
             '--nav-item-chevron-color': theme.palette.neutral[200],
             '--nav-scrollbar-color': theme.palette.neutral[400],
@@ -633,6 +634,14 @@ export const SideNav: FC<SideNavProps> = props => {
                     fullWidth
                     startIcon={<FontAwesomeIcon icon={faGear} />}
                     variant='outlined'
+                    sx={{
+                      color: theme.palette.info.main,
+                      borderColor: theme.palette.info.main,
+                      '&:hover': {
+                        borderColor: theme.palette.info.main,
+                        backgroundColor: theme => alpha(theme.palette.info.main, 0.08),
+                      },
+                    }}
                   >
                     Admin Console
                   </Button>
@@ -670,6 +679,12 @@ export const SideNav: FC<SideNavProps> = props => {
                     }}
                     sx={{
                       minWidth: '40px',
+                      color: theme.palette.info.main,
+                      borderColor: theme.palette.info.main,
+                      '&:hover': {
+                        borderColor: theme.palette.info.main,
+                        backgroundColor: theme => alpha(theme.palette.info.main, 0.08),
+                      },
                       '& .MuiButton-startIcon': {
                         margin: 0,
                       },

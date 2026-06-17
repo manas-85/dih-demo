@@ -473,10 +473,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setSearchValue(value);
-    // Only fire the search callback on each keystroke when real-time filtering is on;
-    // otherwise the user must press Enter (handled by handleSearchKeyDown)
-    if (enableRealTimeFiltering) {
-      onSearchSubmit?.(value);
+    // Custom search handlers filter outside DataGrid quick filter — fire on each keystroke when enabled.
+    if (onSearchSubmit && enableRealTimeFiltering) {
+      onSearchSubmit(value);
     }
   };
 
@@ -717,9 +716,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                 )}
               </>
             )}
-            {/* When enableRealTimeFiltering is on, QuickFilter runs uncontrolled
-               (value/onChange undefined) so DataGrid filters internally.
-               When off, we control the value and only submit on Enter. */}
+            {/* When onSearchSubmit is provided, control the input locally and delegate
+               filtering to the parent. Otherwise, uncontrolled quick filter lets DataGrid
+               filter internally when enableRealTimeFiltering is on. */}
             {showSearchBar && (
               <Box component='form' sx={{ borderRadius: '8px', flex: isTablet ? 1 : 0, minWidth: isMobile ? 0 : 'auto' }}>
                 {loadingState ? (
@@ -729,8 +728,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     placeholder={searchPlaceholder}
                     variant='outlined'
                     size='small'
-                    value={enableRealTimeFiltering ? undefined : searchValue}
-                    onChange={enableRealTimeFiltering ? undefined : handleSearchChange}
+                    value={onSearchSubmit || !enableRealTimeFiltering ? searchValue : undefined}
+                    onChange={onSearchSubmit || !enableRealTimeFiltering ? handleSearchChange : undefined}
                     onKeyDown={handleSearchKeyDown}
                     sx={{
                       width: '100%',

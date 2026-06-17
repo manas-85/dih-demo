@@ -143,6 +143,14 @@ const reduceChildRoutes = ({
       parentMatch = true;
       break;
     }
+    case pathname?.split('/')[2] === 'atlas' && item.title === 'Atlas': {
+      parentMatch = true;
+      break;
+    }
+    case pathname?.split('/')[2] === 'triage' && item.title === 'Triage': {
+      parentMatch = true;
+      break;
+    }
 
     case pathname?.split('/')[2] === 'assets' && item.title === 'Assets': {
       parentMatch = true;

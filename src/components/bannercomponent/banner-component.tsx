@@ -1,7 +1,7 @@
 'use client';
 import './banner.css';
 import React, { useState, useEffect } from 'react';
-import { Button, Typography, Stack } from '@mui/material';
+import { Button, Divider, Typography, Stack } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import SvgIcon from '@mui/material/SvgIcon';
@@ -19,6 +19,8 @@ interface BannerComponentProps {
   showShadow?: boolean;
   onBannerStateChange?: (state: boolean) => void; // Optional callback prop
   alwaysVisible?: boolean;
+  statValue?: string | number;
+  statLabel?: string;
 }
 
 const BannerComponent: React.FC<BannerComponentProps> = ({
@@ -31,6 +33,8 @@ const BannerComponent: React.FC<BannerComponentProps> = ({
   customIconColor = 'primary.main',
   onBannerStateChange,
   alwaysVisible = false,
+  statValue,
+  statLabel,
 }) => {
   const theme = useTheme();
   const [isBannerClosed, setIsBannerClosed] = useState<boolean | null>(null);
@@ -101,9 +105,30 @@ const BannerComponent: React.FC<BannerComponentProps> = ({
               )}
             </div>
           )}
-          <Stack direction='row' className='banner_text' sx={{ alignItems: 'start', gap: 2, justifyContent: 'start' }}>
-            {customIcon && <SvgIcon sx={{ fontSize: '24px', color: customIconColor }}>{customIcon as React.ReactNode}</SvgIcon>}
-            <Typography variant='subtitle2'>{bannerText}</Typography>
+          <Stack
+            direction='row'
+            alignItems='center'
+            justifyContent='space-between'
+            width='100%'
+            sx={{ gap: 2 }}
+          >
+            <Stack direction='row' className='banner_text' sx={{ alignItems: 'start', gap: 2, justifyContent: 'start', flex: 1, minWidth: 0 }}>
+              {customIcon && <SvgIcon sx={{ fontSize: '24px', color: customIconColor }}>{customIcon as React.ReactNode}</SvgIcon>}
+              <Typography variant='subtitle2'>{bannerText}</Typography>
+            </Stack>
+            {statValue !== undefined && statLabel && (
+              <Stack direction='row' alignItems='center' spacing={2} sx={{ flexShrink: 0 }}>
+                <Divider orientation='vertical' flexItem sx={{ height: 32, display: { xs: 'none', sm: 'block' } }} />
+                <Stack direction='row' alignItems='baseline' spacing={1}>
+                  <Typography variant='h3' sx={{ fontWeight: 700, lineHeight: 1 }}>
+                    {typeof statValue === 'number' ? statValue.toLocaleString() : statValue}
+                  </Typography>
+                  <Typography variant='body2' color='text.secondary'>
+                    {statLabel}
+                  </Typography>
+                </Stack>
+              </Stack>
+            )}
           </Stack>
           {isButtonsVisible && (
             <div className='buttons'>
