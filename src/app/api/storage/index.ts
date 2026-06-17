@@ -14,15 +14,6 @@ class StorageApi {
     );
   }
 
-  async uploadFileVersion(objectName: string, file: File): Promise<UploadFileResponse> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    return handleApiCall<UploadFileResponse>(() =>
-      apiClient.post(`${BASE}/${objectName}/versions`, formData)
-    );
-  }
-
   /** Returns a data URL — bypasses handleApiCall to preserve the binary response. */
   async downloadFile(objectName: string, token?: string): Promise<string> {
     const response = await apiClient.get(`${BASE}/${objectName}`, {
@@ -36,11 +27,6 @@ class StorageApi {
       reader.onerror = () => reject(new Error('Failed to read downloaded file'));
       reader.readAsDataURL(response.data);
     });
-  }
-
-  async downloadFileViaURL(objectName: string): Promise<string> {
-    const filename = objectName.substring(objectName.lastIndexOf('/') + 1);
-    return this.downloadFile(filename);
   }
 
   async deleteFile(objectName: string): Promise<void> {

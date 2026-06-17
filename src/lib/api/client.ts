@@ -76,6 +76,16 @@ class ApiClientImpl {
           config.method = 'GET';
         }
 
+        // File uploads send a FormData body. The axios instance defaults
+        // Content-Type to application/json (see constructor); for a FormData
+        // body that default strips the multipart boundary and the API rejects
+        // the upload with HTTP 415. Clearing it lets axios/the browser set
+        // `multipart/form-data; boundary=…` automatically — so call sites can
+        // just post FormData without managing the content-type themselves.
+        if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+          config.headers.delete('Content-Type');
+        }
+
         const authStore = useAuthStore.getState();
         if (authStore.token && !config.skipTokenRefresh) {
           config.headers.Authorization = `Bearer ${authStore.token}`;
