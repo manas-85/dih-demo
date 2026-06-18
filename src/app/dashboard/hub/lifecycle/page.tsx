@@ -1,0 +1,275 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { Box, Button, Card, Stack, Tab, Typography } from '@mui/material';
+import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { UiContextType } from 'src/providers/ui';
+import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
+import { useGridDensity } from '@/custom-hooks';
+
+type LifecycleStatus = 'Pending' | 'Confirmed' | 'Executing' | 'Completed' | 'Failed';
+type StatusFilter = 'All' | LifecycleStatus;
+
+interface LifecycleRecord {
+  id: number;
+  target: string;
+  from: string;
+  to: string;
+  sourcePath: string;
+  destination: string;
+  status: LifecycleStatus;
+  stagedAgo: string;
+}
+
+const STATUS_FILTERS: StatusFilter[] = ['All', 'Pending', 'Confirmed', 'Executing', 'Completed', 'Failed'];
+
+const STATUS_COLORS: Record<LifecycleStatus, { color: string; bg: string }> = {
+  Pending: { color: '#D97706', bg: '#FFFBEB' },
+  Confirmed: { color: '#0284C7', bg: '#EFF6FF' },
+  Executing: { color: '#0F766E', bg: '#F0FDFA' },
+  Completed: { color: '#16A34A', bg: '#F0FDF4' },
+  Failed: { color: '#DC2626', bg: '#FEF2F2' },
+};
+
+function StatusBadge({ status }: { status: LifecycleStatus }) {
+  const colors = STATUS_COLORS[status];
+
+  return (
+    <Box
+      component='span'
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        height: 24,
+        px: 1,
+        borderRadius: '6px',
+        bgcolor: colors.bg,
+        color: colors.color,
+        fontSize: '12px',
+        fontWeight: 600,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {status}
+    </Box>
+  );
+}
+
+function LifecycleEmptyOverlay() {
+  return <CustomNoRowsOverlay text='No lifecycle tasks' description='No folder reorganisations have been staged yet.' />;
+}
+
+export default function Page() {
+  const isMounted = useMounted();
+  const { setComponent } = useUI<UiContextType>();
+  const [density, setDensity] = useGridDensity();
+  const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
+  const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
+  const [isFilterActive, setFilterActive] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const allRecords = useMemo<LifecycleRecord[]>(() => [], []);
+
+  useEffect(() => {
+    if (isMounted()) {
+      setComponent(<NavInfo title='Lifecycle moves' subTitle='Staged folder reorganisations awaiting human confirmation, in flight, or done' />);
+    }
+  }, [isMounted, setComponent]);
+
+  const filteredRecords = useMemo(() => {
+    const byStatus = statusFilter === 'All' ? allRecords : allRecords.filter(record => record.status === statusFilter);
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return byStatus;
+
+    return byStatus.filter(record => {
+      const haystack = [record.target, record.from, record.to, record.sourcePath, record.destination, record.status, record.stagedAgo].join(' ').toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [allRecords, searchQuery, statusFilter]);
+
+  const handleTabChange = (_event: React.SyntheticEvent, value: StatusFilter) => {
+    setStatusFilter(value);
+    setSearchQuery('');
+  };
+
+  const columns = useMemo<GridColDef<LifecycleRecord>[]>(
+    () => [
+      {
+        field: 'target',
+        headerName: 'TARGET',
+        flex: 0.9,
+        minWidth: 120,
+        sortable: false,
+        display: 'flex',
+        renderCell: params => (
+          <Typography variant='body2' fontWeight={600} noWrap title={params.row.target}>
+            {params.row.target}
+          </Typography>
+        ),
+      },
+      {
+        field: 'from',
+        headerName: 'FROM',
+        flex: 0.7,
+        minWidth: 100,
+        sortable: false,
+      },
+      {
+        field: 'to',
+        headerName: 'TO',
+        flex: 0.7,
+        minWidth: 100,
+        sortable: false,
+      },
+      {
+        field: 'sourcePath',
+        headerName: 'SOURCE PATH',
+        flex: 1.1,
+        minWidth: 160,
+        sortable: false,
+        display: 'flex',
+        renderCell: params => (
+          <Typography variant='body2' color='text.secondary' noWrap title={params.row.sourcePath}>
+            {params.row.sourcePath}
+          </Typography>
+        ),
+      },
+      {
+        field: 'destination',
+        headerName: 'DESTINATION',
+        flex: 1.1,
+        minWidth: 160,
+        sortable: false,
+        display: 'flex',
+        renderCell: params => (
+          <Typography variant='body2' color='text.secondary' noWrap title={params.row.destination}>
+            {params.row.destination}
+          </Typography>
+        ),
+      },
+      {
+        field: 'status',
+        headerName: 'STATUS',
+        flex: 0.7,
+        minWidth: 110,
+        sortable: false,
+        display: 'flex',
+        renderCell: params => <StatusBadge status={params.row.status} />,
+      },
+      {
+        field: 'stagedAgo',
+        headerName: 'STAGED',
+        flex: 0.55,
+        minWidth: 90,
+        sortable: false,
+        display: 'flex',
+        renderCell: params => (
+          <Typography variant='body2' color='text.secondary'>
+            {params.row.stagedAgo}
+          </Typography>
+        ),
+      },
+      {
+        field: 'action',
+        headerName: 'ACTION',
+        flex: 0.55,
+        minWidth: 90,
+        sortable: false,
+        filterable: false,
+        display: 'flex',
+        renderCell: () => (
+          <Button size='small' variant='text' sx={{ minWidth: 0, px: 0.5, fontWeight: 600, color: 'info.main' }}>
+            Review
+          </Button>
+        ),
+      },
+    ],
+    []
+  );
+
+  return (
+    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
+      <Box sx={atlasPrimaryTabsContainerSx}>
+        <PrimaryUnderlineTabs value={statusFilter} onChange={handleTabChange} aria-label='hub lifecycle tabs'>
+          {STATUS_FILTERS.map(filter => (
+            <Tab key={filter} value={filter} label={filter} />
+          ))}
+        </PrimaryUnderlineTabs>
+      </Box>
+
+      <Box sx={{ pt: 2 }}>
+        <Card
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            borderRadius: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          <Box sx={{ height: 'calc(100dvh - 130px)', minHeight: 420, width: '100%' }}>
+            <StyledDataGrid
+              rows={filteredRecords}
+              columns={columns}
+              density={density}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              sx={dataGridStylesListView}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 25,
+                  },
+                },
+              }}
+              getRowClassName={() => 'super-app-theme--active'}
+              pageSizeOptions={[25, 50, 100]}
+              pagination
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: LifecycleEmptyOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  ...(isFilterActive === false && {
+                    placement: 'bottom-end',
+                  }),
+                },
+                toolbar: {
+                  setColumnsButtonEl,
+                  setFilterButtonEl,
+                  setFilterActive,
+                  loadingState: false,
+                  showEllipsisButton: false,
+                  showEllipsisMenuButton: false,
+                  showCreateButton: false,
+                  showFilterButton: true,
+                  showCustomFilterButton: false,
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search',
+                  searchValue: searchQuery,
+                  enableRealTimeFiltering: true,
+                  onSearchSubmit: setSearchQuery,
+                  showExportButton: true,
+                } as CustomToolbarProps,
+              }}
+            />
+          </Box>
+        </Card>
+      </Box>
+    </Stack>
+  );
+}

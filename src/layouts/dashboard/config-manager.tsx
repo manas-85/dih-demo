@@ -98,7 +98,7 @@ export const useSectionsManager = () => {
           { title: 'Review queue', path: paths.dashboard.atlasReviewQueue },
           { title: 'Merge candidates', path: paths.dashboard.atlasMergeCandidates },
           { title: 'Project proposals', path: paths.dashboard.atlasProjectProposals },
-          { title: 'Categories' },
+          { title: 'Categories', path: paths.dashboard.atlasCategories },
         ],
       });
 
@@ -110,10 +110,10 @@ export const useSectionsManager = () => {
           </SvgIcon>
         ),
         items: [
-          { title: 'Dashboard' },
-          { title: 'Triage' },
-          { title: 'Merge' },
-          { title: 'Lifecycle' },
+          { title: 'Dashboard', path: paths.dashboard.hub },
+          { title: 'Triage', path: paths.dashboard.hubTriage },
+          { title: 'Merge', path: paths.dashboard.hubMerge },
+          { title: 'Lifecycle', path: paths.dashboard.hubLifecycle },
         ],
       });
 

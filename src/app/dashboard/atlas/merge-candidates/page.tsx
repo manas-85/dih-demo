@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
@@ -10,6 +10,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import BannerComponent from 'src/components/bannercomponent/banner-component';
+import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 
 type MergeStatus = 'pending' | 'merged' | 'dismissed';
 
@@ -312,50 +313,16 @@ export default function Page() {
         }}
       /> */}
 
-      <Box
-        sx={{
-          borderBottom: 1,
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mx: { xs: -1.5, md: -2.5 },
-          px: { xs: 1.5, md: 2.5 },
-          mt: -2,
-        }}
-      >
-        <Tabs
+      <Box sx={atlasPrimaryTabsContainerSx}>
+        <PrimaryUnderlineTabs
           value={activeTab}
           onChange={handleTabChange}
           aria-label='merge candidate tabs'
-          variant='scrollable'
-          scrollButtons='auto'
-          sx={{
-            minHeight: 36,
-            '& .MuiTab-root': {
-              minHeight: 36,
-              pt: 0,
-              pb: 1,
-              px: 0,
-              minWidth: 'auto',
-              mr: 3,
-              textTransform: 'none',
-              fontWeight: 500,
-              fontSize: '0.875rem',
-              color: 'text.secondary',
-              '&:hover': {
-                color: 'primary.main',
-              },
-            },
-            '& .MuiTab-root.Mui-selected': {
-              color: 'info.main',
-            },
-            '& .MuiTabs-indicator': {
-              backgroundColor: 'info.main',
-            },
-          }}
         >
           <Tab value='pending' label={`Pending (${counts.pending})`} />
           <Tab value='merged' label={`Merged (${counts.merged})`} />
           <Tab value='dismissed' label={`Dismissed (${counts.dismissed})`} />
-        </Tabs>
+        </PrimaryUnderlineTabs>
       </Box>
 
       <Box sx={{ pt: 2 }}>

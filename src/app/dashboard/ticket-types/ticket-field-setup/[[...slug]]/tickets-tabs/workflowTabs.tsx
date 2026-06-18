@@ -1,12 +1,12 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Unstable_Grid2';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { WorkflowStatus } from './workflowStatus';
 import { WorkflowTransition } from './workflowTransition';
 import { WorkflowNotifications } from './workflowNotifications';
+import { SecondaryChipTabs } from 'src/custom-components/secondary-chip-tabs/secondary-chip-tabs';
 
 const initialChipViews = [
   { id: 1, label: 'Statuses', value: 'status' },
@@ -65,38 +65,12 @@ export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
                 '&:hover': { '.menu-button': { opacity: 1 } },
               }}
             >
-              <Stack direction='row' spacing={2} alignItems='center'>
-                {chipViews.map(view => (
-                  <Box
-                    key={view.value}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Chip
-                      label={view.label}
-                      size='small'
-                      onClick={() => handleChipViewChange(view.value)}
-                      variant={selectedChipView === view.value ? 'filled' : 'outlined'}
-                      sx={{
-                        backgroundColor: selectedChipView === view.value ? 'primary.main' : 'transparent',
-                        color: selectedChipView === view.value ? 'common.white' : 'text.secondary',
-                        borderColor: selectedChipView === view.value ? 'primary.main' : 'divider',
-                        '&:hover': {
-                          backgroundColor: selectedChipView === view.value ? 'primary.dark' : 'action.hover',
-                        },
-                        fontWeight: selectedChipView === view.value ? 600 : 400,
-                        borderRadius: '20px',
-                        px: 2,
-                        py: 1,
-                        height: '36px',
-                        textTransform: 'uppercase',
-                      }}
-                    />
-                  </Box>
-                ))}
-              </Stack>
+              <SecondaryChipTabs
+                value={selectedChipView}
+                items={chipViews.map(view => ({ value: view.value, label: view.label }))}
+                onChange={handleChipViewChange}
+                aria-label='workflow sub-tabs'
+              />
             </Box>
           </Stack>
         </Grid>

@@ -48,17 +48,23 @@ const reduceChildRoutes = ({
   const checkPath = !!(item.path && pathname);
   const partialMatch = checkPath ? pathname.includes(item.path!) : false;
   const exactMatch = checkPath ? pathname === item.path : false;
+  const childPathMatch =
+    item.items?.some(child => {
+      if (!child.path || !pathname) return false;
+      return pathname === child.path || pathname.startsWith(`${child.path}/`);
+    }) ?? false;
+  const parentActive = partialMatch || childPathMatch;
 
   if (item.items) {
     acc.push(
       <MobileNavItem
-        active={partialMatch}
+        active={parentActive}
         depth={depth}
         disabled={item.disabled}
         icon={item.icon}
         key={item.title}
         label={item.label}
-        open={partialMatch}
+        open={parentActive}
         title={item.title}
       >
         <Stack

@@ -392,7 +392,7 @@ export default function Page() {
           overflow: 'hidden',
         }}
       >
-        <Box sx={{ height: isBannerClosed ? 'calc(100dvh - 112px)' : 'calc(100dvh - 222px)', width: '100%' }}>
+        <Box sx={{ height: isBannerClosed ? 'calc(100dvh - 142px)' : 'calc(100dvh - 246px)', width: '100%' }}>
           <StyledDataGrid
             rows={filteredContacts}
             columns={columns}

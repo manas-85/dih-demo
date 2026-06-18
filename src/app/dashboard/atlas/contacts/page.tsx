@@ -1,18 +1,7 @@
- 'use client';
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Avatar,
-  Box,
-  Card,
-  IconButton,
-  MenuItem,
-  Select,
-  Snackbar,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Alert, Avatar, Box, Button, Card, IconButton, MenuItem, Select, Snackbar, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { GridColDef, GridDensity, GridRenderCellParams, GridRowSelectionModel, GRID_CHECKBOX_SELECTION_COL_DEF } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -21,22 +10,14 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import {
-  StyledDataGrid,
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-  convertHexToRGBA,
-  stringAvatar,
-} from 'src/custom-components/reusable-functions/functions';
-import {
-  AvatarBackgroundColor,
-  getColorByIndex,
-  getLighterColorByIndex,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA, stringAvatar } from 'src/custom-components/reusable-functions/functions';
+import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import { Scrollbar } from 'src/components/scrollbar';
 import { useFilterPanel, useGridDensity } from '@/custom-hooks';
 import AdvancedFiltersPanel, { FilterCategoryMapping, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 
@@ -58,6 +39,15 @@ type AppliedFilters = {
   owner: string[];
   activeWithin: string[];
   project: string[];
+};
+
+type ContactInteractionType = 'SENT' | 'RECEIVED' | "CC'D";
+
+type ContactInteraction = {
+  type: ContactInteractionType;
+  subject: string;
+  participants: string;
+  date: string;
 };
 
 const TOTAL_CONTACTS = 3959;
@@ -142,6 +132,184 @@ const formatDateTime = (d: Date) => {
   });
 };
 
+const formatShortDate = (value: string) => value.split(',')[0]?.trim() || value;
+
+const drawerSectionLabelSx = {
+  variant: 'subtitle2' as const,
+  color: 'primary.main',
+  fontWeight: 700,
+  fontSize: '16px',
+  textTransform: 'capitalize',
+  display: 'block',
+  mb: 1,
+};
+
+const drawerPanelSx = {
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: 'divider',
+  borderRadius: 2,
+  p: 2,
+};
+
+function DrawerSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Box>
+      <Typography {...drawerSectionLabelSx}>{title}</Typography>
+      <Box sx={drawerPanelSx}>{children}</Box>
+    </Box>
+  );
+}
+
+function getContactEmail(contact: ContactRow) {
+  if (contact.name === 'Dan Ryan') return 'dan@digitalinfra.com';
+
+  const slug = contact.name
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, '')
+    .trim()
+    .split(/\s+/)[0];
+
+  return `${slug}@${contact.project.toLowerCase().replace(/\s+/g, '')}.com`;
+}
+
+function getProfileCategory(contact: ContactRow) {
+  if (contact.name === 'Dan Ryan') return 'DihInternalTeam';
+  return contact.category.replace(/\s+/g, '');
+}
+
+function getCompanyFromContact(contact: ContactRow) {
+  if (contact.name === 'Dan Ryan') return 'Digital Infra';
+  return contact.project;
+}
+
+function getContactInteractions(contact: ContactRow): ContactInteraction[] {
+  if (contact.name === 'Dan Ryan') {
+    return [
+      {
+        type: 'SENT',
+        subject: 'Lazard Transaction Announcement | Motivair Acquired by Schneider Electric',
+        participants: 'Received: ghalia, iyad',
+        date: 'Oct 18, 2024',
+      },
+      {
+        type: 'SENT',
+        subject: 'Re: France Offsite Meeting',
+        participants: 'Received: iyad, tareq',
+        date: 'Nov 18, 2022',
+      },
+      {
+        type: "CC'D",
+        subject: 'Re: Invicta LOI',
+        participants: 'CC: omar, iyad',
+        date: 'Oct 05, 2022',
+      },
+      {
+        type: 'RECEIVED',
+        subject: 'Re: NDA',
+        participants: 'Received: omar',
+        date: 'Aug 19, 2022',
+      },
+      {
+        type: "CC'D",
+        subject: 'RE: NDA',
+        participants: 'CC: omar',
+        date: 'Aug 19, 2022',
+      },
+    ];
+  }
+
+  const ownerSlug = contact.owner.split(' ')[0]?.toLowerCase() || 'team';
+  return [
+    {
+      type: 'RECEIVED',
+      subject: `Re: ${contact.project} update`,
+      participants: `Received: ${ownerSlug}`,
+      date: formatShortDate(contact.lastSeen),
+    },
+    {
+      type: 'SENT',
+      subject: `${contact.project} follow-up`,
+      participants: `Received: ${ownerSlug}, ops`,
+      date: formatShortDate(contact.lastSeen),
+    },
+    {
+      type: "CC'D",
+      subject: `Fwd: ${contact.category} thread`,
+      participants: `CC: ${ownerSlug}`,
+      date: formatShortDate(contact.lastSeen),
+    },
+  ];
+}
+
+function DetailField({ label, value }: { label: string; value: string }) {
+  return (
+    <Box>
+      <Typography variant='caption' color='text.secondary' display='block' sx={{ fontSize: '12px', mb: 0.25 }}>
+        {label}
+      </Typography>
+      <Typography variant='body2' fontWeight={700} sx={{ color: 'text.primary', lineHeight: 1.4 }}>
+        {value}
+      </Typography>
+    </Box>
+  );
+}
+
+function InteractionTypePill({ type }: { type: ContactInteractionType }) {
+  return (
+    <Box
+      component='span'
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        height: 20,
+        px: 0.75,
+        borderRadius: 1,
+        fontSize: '10px',
+        fontWeight: 700,
+        letterSpacing: 0.4,
+        color: 'text.secondary',
+        bgcolor: 'background.paper',
+        border: '1px solid',
+        borderColor: 'divider',
+        flexShrink: 0,
+      }}
+    >
+      {type}
+    </Box>
+  );
+}
+
+function InteractionRow({ interaction }: { interaction: ContactInteraction }) {
+  return (
+    <Box
+      sx={{
+        py: 1.25,
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        '&:last-of-type': { borderBottom: 'none', pb: 0 },
+      }}
+    >
+      <Stack direction='row' justifyContent='space-between' alignItems='flex-start' gap={1.5}>
+        <Stack direction='row' spacing={1} alignItems='flex-start' sx={{ minWidth: 0, flex: 1 }}>
+          <InteractionTypePill type={interaction.type} />
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant='body2' fontWeight={700} sx={{ lineHeight: 1.4 }}>
+              {interaction.subject}
+            </Typography>
+            <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 0.25 }}>
+              {interaction.participants}
+            </Typography>
+          </Box>
+        </Stack>
+        <Typography variant='caption' color='text.secondary' sx={{ whiteSpace: 'nowrap', flexShrink: 0, pt: 0.25 }}>
+          {interaction.date}
+        </Typography>
+      </Stack>
+    </Box>
+  );
+}
+
 function buildFilterItems(values: string[]): filterHeaderType[] {
   const counts = values.reduce<Record<string, number>>((acc, val) => {
     acc[val] = (acc[val] ?? 0) + 1;
@@ -183,6 +351,7 @@ export default function Page() {
   const [showDeleteSnackbar, setShowDeleteSnackbar] = useState(false);
   const [deletedCount, setDeletedCount] = useState(0);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
+  const [drawerContactId, setDrawerContactId] = useState<number | null>(null);
 
   const [categoryFilters, setCategoryFilters] = useState<filterHeaderType[]>([]);
   const [sourceFilters, setSourceFilters] = useState<filterHeaderType[]>([]);
@@ -235,7 +404,7 @@ export default function Page() {
       const daysAgo = idx % 64;
       const hoursAgo = idx % 19;
       const lastSeenDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000 - hoursAgo * 60 * 60 * 1000);
-      const interactions = 40 + (idx * 7) % 9000;
+      const interactions = 40 + ((idx * 7) % 9000);
       return {
         id: idx + 1,
         name: base.name,
@@ -276,16 +445,13 @@ export default function Page() {
       uniqueSources.map((source, index) => {
         const accent = TAG_ACCENT_COLORS[index % TAG_ACCENT_COLORS.length];
         return [source, { bg: convertHexToRGBA(accent, 14), color: accent }];
-      }),
+      })
     ) as Record<string, { bg: string; color: string }>;
   }, [allContacts]);
 
   const projectTagColors = useMemo(() => {
     const uniqueProjects = Array.from(new Set(allContacts.map(row => row.project))).sort();
-    return Object.fromEntries(uniqueProjects.map((project, index) => [project, TAG_ACCENT_COLORS[index % TAG_ACCENT_COLORS.length]])) as Record<
-      string,
-      string
-    >;
+    return Object.fromEntries(uniqueProjects.map((project, index) => [project, TAG_ACCENT_COLORS[index % TAG_ACCENT_COLORS.length]])) as Record<string, string>;
   }, [allContacts]);
 
   useEffect(() => {
@@ -373,6 +539,18 @@ export default function Page() {
     setAllContacts(prev => prev.map(row => (row.id === id ? { ...row, owner: value } : row)));
   }, []);
 
+  const handleOpenContactDrawer = useCallback((contactId: number) => {
+    setDrawerContactId(contactId);
+  }, []);
+
+  const handleCloseContactDrawer = useCallback(() => {
+    setDrawerContactId(null);
+  }, []);
+
+  const drawerContact = useMemo(() => allContacts.find(contact => contact.id === drawerContactId) ?? null, [allContacts, drawerContactId]);
+
+  const drawerContactInteractions = useMemo(() => (drawerContact ? getContactInteractions(drawerContact) : []), [drawerContact]);
+
   const handleOpenDeleteDialog = useCallback(() => {
     setDeleteDialogOpen(true);
   }, []);
@@ -409,21 +587,26 @@ export default function Page() {
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor:
-                    avatarBackgroundColors.find(color => color.id === row.id)?.color || '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === row.id)?.color || '#FFFFFF',
                 }}
                 {...stringAvatar(row.name)}
               />
               <Stack spacing={0} sx={{ minWidth: 0 }}>
-                <Typography variant='body2' noWrap>
+                <Typography
+                  variant='body2'
+                  noWrap
+                  onClick={event => {
+                    event.stopPropagation();
+                    handleOpenContactDrawer(row.id);
+                  }}
+                  sx={{
+                    cursor: 'pointer',
+                    '&:hover': { color: 'primary.main' },
+                  }}
+                >
                   {row.name}
                 </Typography>
-                <Typography
-                  variant='caption'
-                  color='text.secondary'
-                  sx={{ textTransform: 'uppercase', letterSpacing: 0.3, lineHeight: 1.2 }}
-                  noWrap
-                >
+                <Typography variant='caption' color='text.secondary' sx={{ textTransform: 'uppercase', letterSpacing: 0.3, lineHeight: 1.2 }} noWrap>
                   {row.project}
                 </Typography>
               </Stack>
@@ -474,48 +657,48 @@ export default function Page() {
           const owner = params.row.owner;
           return (
             <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
-            <Select
-              size='small'
-              value={owner}
-              onChange={e => handleOwnerCellChange(params.row.id, e.target.value)}
-              variant='standard'
-              disableUnderline
-              renderValue={selected => (
-                <Stack direction='row' gap={1} alignItems='center' sx={{ minWidth: 0, width: '100%', overflow: 'hidden' }}>
-                  <Avatar
-                    sx={{
-                      width: '25px',
-                      height: '25px',
-                      fontSize: '12px',
-                      flexShrink: 0,
-                      backgroundColor: ownerAvatarColors[selected as string] || '#FFFFFF',
-                    }}
-                    {...stringAvatar(selected as string)}
-                  />
-                  <Typography variant='body2' component='span' noWrap sx={{ minWidth: 0 }}>
-                    {selected}
-                  </Typography>
-                </Stack>
-              )}
-              sx={borderlessSelectSx}
-            >
-              {ownerOptions.map(option => (
-                <MenuItem key={option} value={option}>
-                  <Stack direction='row' gap={1} alignItems='center'>
+              <Select
+                size='small'
+                value={owner}
+                onChange={e => handleOwnerCellChange(params.row.id, e.target.value)}
+                variant='standard'
+                disableUnderline
+                renderValue={selected => (
+                  <Stack direction='row' gap={1} alignItems='center' sx={{ minWidth: 0, width: '100%', overflow: 'hidden' }}>
                     <Avatar
                       sx={{
                         width: '25px',
                         height: '25px',
                         fontSize: '12px',
-                        backgroundColor: ownerAvatarColors[option] || '#FFFFFF',
+                        flexShrink: 0,
+                        backgroundColor: ownerAvatarColors[selected as string] || '#FFFFFF',
                       }}
-                      {...stringAvatar(option)}
+                      {...stringAvatar(selected as string)}
                     />
-                    {option}
+                    <Typography variant='body2' component='span' noWrap sx={{ minWidth: 0 }}>
+                      {selected}
+                    </Typography>
                   </Stack>
-                </MenuItem>
-              ))}
-            </Select>
+                )}
+                sx={borderlessSelectSx}
+              >
+                {ownerOptions.map(option => (
+                  <MenuItem key={option} value={option}>
+                    <Stack direction='row' gap={1} alignItems='center'>
+                      <Avatar
+                        sx={{
+                          width: '25px',
+                          height: '25px',
+                          fontSize: '12px',
+                          backgroundColor: ownerAvatarColors[option] || '#FFFFFF',
+                        }}
+                        {...stringAvatar(option)}
+                      />
+                      {option}
+                    </Stack>
+                  </MenuItem>
+                ))}
+              </Select>
             </Box>
           );
         },
@@ -556,13 +739,7 @@ export default function Page() {
         filterable: false,
         renderCell: (_params: GridRenderCellParams<ContactRow>) => {
           return (
-            <Stack
-              direction='row'
-              alignItems='center'
-              justifyContent='center'
-              spacing={0.5}
-              sx={{ width: '100%', height: '100%', minHeight: '100%' }}
-            >
+            <Stack direction='row' alignItems='center' justifyContent='center' spacing={0.5} sx={{ width: '100%', height: '100%', minHeight: '100%' }}>
               <IconButton
                 size='small'
                 aria-label='email'
@@ -620,6 +797,7 @@ export default function Page() {
       avatarBackgroundColors,
       categoryOptions,
       handleCategoryCellChange,
+      handleOpenContactDrawer,
       handleOwnerCellChange,
       ownerAvatarColors,
       ownerOptions,
@@ -639,84 +817,84 @@ export default function Page() {
   return (
     <>
       <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mt: -2,
-          mx: { xs: -1.5, md: -2.5 },
-        }}
-      />
-
-      <Card sx={{ mt: 0.5 }}>
-        <Box sx={{ height: 'calc(100dvh - 122px)', width: '100%' }}>
-          <StyledDataGrid
-          rows={filteredContacts}
-          columns={columns}
-          density={density}
-          onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+        <Box
           sx={{
-            ...dataGridStylesListView,
-          }}
-          initialState={{
-            pagination: {
-              paginationModel: {
-                pageSize: 25,
-              },
-            },
-            pinnedColumns: {
-              left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'name'],
-            },
-          }}
-          getRowClassName={() => 'super-app-theme--active'}
-          pageSizeOptions={[25, 50, 100]}
-          pagination
-          checkboxSelection
-          disableRowSelectionOnClick
-          disableAggregation
-          disableRowGrouping
-          slots={{
-            toolbar: CustomToolbar,
-            noRowsOverlay: CustomNoRowsOverlay,
-            noResultsOverlay: CustomNoResultOverlay,
-          }}
-          slotProps={{
-            panel: {
-              anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-              ...(isFilterActive === false && {
-                placement: 'bottom-end',
-              }),
-            },
-            toolbar: {
-              setColumnsButtonEl,
-              setFilterButtonEl,
-              setFilterActive,
-              loadingState: false,
-              RowSelectionModel: rowSelectionModel,
-              onTrashButtonClick: handleOpenDeleteDialog,
-              showEllipsisButton: false,
-              showEllipsisMenuButton: false,
-              showCreateButton: false,
-              showFilterButton: false,
-              onCustomFilterButtonClick,
-              showCustomFilterButton: true,
-              appliedFilterCount,
-              resetFilters,
-              showSearchBar: true,
-              searchPlaceholder: 'Search',
-              searchValue: searchQuery,
-              enableRealTimeFiltering: true,
-              onSearchSubmit: setSearchQuery,
-              showExportButton: true,
-            } as CustomToolbarProps,
-          }}
-          onRowSelectionModelChange={(selection: GridRowSelectionModel) => {
-            setSelectedRowIds(selection);
-            setRowSelectionModel(selection.length > 0);
+            borderBottom: '1px solid',
+            borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+            mt: -2,
+            mx: { xs: -1.5, md: -2.5 },
           }}
         />
-        </Box>
-      </Card>
+
+        <Card sx={{ mt: 0.5 }}>
+          <Box sx={{ height: 'calc(100dvh - 122px)', width: '100%' }}>
+            <StyledDataGrid
+              rows={filteredContacts}
+              columns={columns}
+              density={density}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              sx={{
+                ...dataGridStylesListView,
+              }}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 25,
+                  },
+                },
+                pinnedColumns: {
+                  left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'name'],
+                },
+              }}
+              getRowClassName={() => 'super-app-theme--active'}
+              pageSizeOptions={[25, 50, 100]}
+              pagination
+              checkboxSelection
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  ...(isFilterActive === false && {
+                    placement: 'bottom-end',
+                  }),
+                },
+                toolbar: {
+                  setColumnsButtonEl,
+                  setFilterButtonEl,
+                  setFilterActive,
+                  loadingState: false,
+                  RowSelectionModel: rowSelectionModel,
+                  onTrashButtonClick: handleOpenDeleteDialog,
+                  showEllipsisButton: false,
+                  showEllipsisMenuButton: false,
+                  showCreateButton: false,
+                  showFilterButton: false,
+                  onCustomFilterButtonClick,
+                  showCustomFilterButton: true,
+                  appliedFilterCount,
+                  resetFilters,
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search',
+                  searchValue: searchQuery,
+                  enableRealTimeFiltering: true,
+                  onSearchSubmit: setSearchQuery,
+                  showExportButton: true,
+                } as CustomToolbarProps,
+              }}
+              onRowSelectionModelChange={(selection: GridRowSelectionModel) => {
+                setSelectedRowIds(selection);
+                setRowSelectionModel(selection.length > 0);
+              }}
+            />
+          </Box>
+        </Card>
       </Stack>
       <CustomDialog
         isOpen={deleteDialogOpen}
@@ -748,6 +926,95 @@ export default function Page() {
         filterCategories={filterCategories}
         onDockChange={handleDockChange}
         appliedFilters={appliedFilters}
+      />
+
+      <CustomDrawer
+        isOpen={Boolean(drawerContact)}
+        onClose={handleCloseContactDrawer}
+        title='Contacts'
+        subTitle={drawerContact?.name ?? ''}
+        drawerWidth={1000}
+        contentPadding={0}
+        actionButton={
+          <Button onClick={handleCloseContactDrawer} variant='text' sx={{ color: 'inherit' }}>
+            Cancel
+          </Button>
+        }
+        content={
+          drawerContact ? (
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 80px)' }}>
+              <Stack spacing={3} sx={{ px: 3, py: 2.5 }}>
+                <Box
+                  sx={{
+                    gap: 2,
+                    alignItems: 'start',
+                  }}
+                >
+                  <Stack spacing={2}>
+                    <DrawerSection title='Profile'>
+                      <Stack spacing={2}>
+                        <DetailField label='Name' value={drawerContact.name} />
+                        <DetailField label='Email' value={getContactEmail(drawerContact)} />
+                        <DetailField label='Category' value={getProfileCategory(drawerContact)} />
+                        <DetailField label='Owner' value={drawerContact.owner === 'Unassigned' ? 'No owner' : drawerContact.owner} />
+                      </Stack>
+                    </DrawerSection>
+
+                    <DrawerSection title='Recent Interactions'>
+                      {drawerContactInteractions.slice(0, 3).map(interaction => (
+                        <InteractionRow key={`${interaction.type}-${interaction.subject}`} interaction={interaction} />
+                      ))}
+                    </DrawerSection>
+                    <DrawerSection title='Identity'>
+                      <Stack spacing={2}>
+                        <DetailField label='Domain' value={getContactEmail(drawerContact).split('@')[1] ?? '—'} />
+                        <DetailField label='Company' value={getCompanyFromContact(drawerContact)} />
+                        <DetailField label='Role' value='—' />
+                        <DetailField label='Shared inbox' value='Yes' />
+                        <DetailField label='Freemail' value='No' />
+                      </Stack>
+                    </DrawerSection>
+
+                    <DrawerSection title='Categorisation'>
+                      <Stack spacing={2}>
+                        <DetailField label='Source' value={drawerContact.source} />
+                        <DetailField label='Confidence' value={drawerContact.source === 'Rule' ? '1.00' : '0.85'} />
+                        <DetailField label='Classified at' value={formatShortDate(drawerContact.lastSeen)} />
+                      </Stack>
+                    </DrawerSection>
+
+                    <DrawerSection title='Ownership'>
+                      <DetailField label='Source' value={drawerContact.owner === 'Unassigned' ? 'Unassigned' : drawerContact.owner} />
+                    </DrawerSection>
+
+                    <DrawerSection title='Activity'>
+                      <Stack spacing={2}>
+                        <DetailField
+                          label='First seen'
+                          value={new Date(Date.now() - drawerContact.id * 86400000).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
+                        />
+                        <DetailField label='Last seen' value={formatShortDate(drawerContact.lastSeen)} />
+                        <DetailField label='Interactions' value={drawerContact.interactions.toLocaleString()} />
+                      </Stack>
+                    </DrawerSection>
+                  </Stack>
+                </Box>
+
+                {drawerContactInteractions.length > 3 && (
+                  <DrawerSection title='More Interactions'>
+                    {drawerContactInteractions.slice(3).map(interaction => (
+                      <InteractionRow key={`${interaction.type}-${interaction.subject}-more`} interaction={interaction} />
+                    ))}
+                  </DrawerSection>
+                )}
+              </Stack>
+            </Scrollbar>
+          ) : null
+        }
       />
     </>
   );

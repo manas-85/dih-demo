@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
@@ -10,6 +10,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import BannerComponent from 'src/components/bannercomponent/banner-component';
+import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 
 type ProposalStatus = 'pending' | 'confirmed' | 'rejected';
 
@@ -281,50 +282,16 @@ export default function Page() {
 
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={{
-          borderBottom: 1,
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mx: { xs: -1.5, md: -2.5 },
-          px: { xs: 1.5, md: 2.5 },
-          mt: -2,
-        }}
-      >
-        <Tabs
+      <Box sx={atlasPrimaryTabsContainerSx}>
+        <PrimaryUnderlineTabs
           value={activeTab}
           onChange={handleTabChange}
           aria-label='project proposal tabs'
-          variant='scrollable'
-          scrollButtons='auto'
-          sx={{
-            minHeight: 36,
-            '& .MuiTab-root': {
-              minHeight: 36,
-              pt: 0,
-              pb: 1,
-              px: 0,
-              minWidth: 'auto',
-              mr: 3,
-              textTransform: 'none',
-              fontWeight: 500,
-              fontSize: '0.875rem',
-              color: 'text.secondary',
-              '&:hover': {
-                color: 'primary.main',
-              },
-            },
-            '& .MuiTab-root.Mui-selected': {
-              color: 'info.main',
-            },
-            '& .MuiTabs-indicator': {
-              backgroundColor: 'info.main',
-            },
-          }}
         >
           <Tab value='pending' label={`Pending (${counts.pending})`} />
           <Tab value='confirmed' label={`Confirmed (${counts.confirmed})`} />
           <Tab value='rejected' label={`Rejected (${counts.rejected})`} />
-        </Tabs>
+        </PrimaryUnderlineTabs>
       </Box>
 
       <Box sx={{ pt: 2 }}>

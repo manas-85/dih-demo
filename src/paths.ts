@@ -50,6 +50,11 @@ export const paths = {
     atlasReviewQueue: '/dashboard/atlas/review-queue',
     atlasMergeCandidates: '/dashboard/atlas/merge-candidates',
     atlasProjectProposals: '/dashboard/atlas/project-proposals',
+    atlasCategories: '/dashboard/atlas/categories',
+    hub: '/dashboard/hub',
+    hubTriage: '/dashboard/hub/triage',
+    hubMerge: '/dashboard/hub/merge',
+    hubLifecycle: '/dashboard/hub/lifecycle',
     analytics: '/dashboard/analytics',
     blank: '/dashboard/blank',
     blog: {
