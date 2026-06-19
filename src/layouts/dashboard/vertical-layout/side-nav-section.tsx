@@ -14,6 +14,21 @@ interface Item {
   title: string;
 }
 
+function isChildNavItemActive(pathname: string | null | undefined, item: Item, siblings: Item[]): boolean {
+  if (!item.path || !pathname) return false;
+
+  const matches = pathname === item.path || pathname.startsWith(`${item.path}/`);
+  if (!matches) return false;
+
+  return !siblings.some(sibling => {
+    if (!sibling.path || sibling.path === item.path || sibling.path.length <= item.path!.length) {
+      return false;
+    }
+
+    return pathname === sibling.path || pathname.startsWith(`${sibling.path}/`);
+  });
+}
+
 const renderItems = ({
   depth = 0,
   items,
@@ -35,6 +50,7 @@ const renderItems = ({
         acc,
         depth,
         item,
+        items,
         pathname,
         drawerOpen,
         hovered,
@@ -48,6 +64,7 @@ const reduceChildRoutes = ({
   acc,
   depth,
   item,
+  items,
   pathname,
   drawerOpen,
   hovered,
@@ -56,6 +73,7 @@ const reduceChildRoutes = ({
   acc: JSX.Element[];
   depth: number;
   item: Item;
+  items: Item[];
   pathname?: string | null;
   drawerOpen: boolean;
   hovered: boolean;
@@ -64,6 +82,7 @@ const reduceChildRoutes = ({
   const checkPath = !!(item.path && pathname);
   const partialMatch = checkPath ? pathname.includes(item.path!) : false;
   const exactMatch = checkPath ? pathname === item.path : false;
+  const childMatch = depth > 0 && isChildNavItemActive(pathname, item, items);
   let parentMatch = false;
 
   switch (true) {
@@ -211,7 +230,7 @@ const reduceChildRoutes = ({
   } else {
     acc.push(
       <SideNavItem
-        active={depth ? exactMatch : parentMatch}
+        active={depth ? childMatch : parentMatch}
         depth={depth}
         disabled={item.disabled}
         external={item.external}

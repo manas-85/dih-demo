@@ -14,6 +14,21 @@ interface Item {
   title: string;
 }
 
+function isChildNavItemActive(pathname: string | null | undefined, item: Item, siblings: Item[]): boolean {
+  if (!item.path || !pathname) return false;
+
+  const matches = pathname === item.path || pathname.startsWith(`${item.path}/`);
+  if (!matches) return false;
+
+  return !siblings.some(sibling => {
+    if (!sibling.path || sibling.path === item.path || sibling.path.length <= item.path!.length) {
+      return false;
+    }
+
+    return pathname === sibling.path || pathname.startsWith(`${sibling.path}/`);
+  });
+}
+
 const renderItems = ({
   depth = 0,
   items,
@@ -29,6 +44,7 @@ const renderItems = ({
         acc,
         depth,
         item,
+        items,
         pathname,
       }),
     []
@@ -38,16 +54,19 @@ const reduceChildRoutes = ({
   acc,
   depth,
   item,
+  items,
   pathname,
 }: {
   acc: JSX.Element[];
   depth: number;
   item: Item;
+  items: Item[];
   pathname?: string | null;
 }): Array<JSX.Element> => {
   const checkPath = !!(item.path && pathname);
   const partialMatch = checkPath ? pathname.includes(item.path!) : false;
   const exactMatch = checkPath ? pathname === item.path : false;
+  const childMatch = depth > 0 && isChildNavItemActive(pathname, item, items);
   const childPathMatch =
     item.items?.some(child => {
       if (!child.path || !pathname) return false;
@@ -87,7 +106,7 @@ const reduceChildRoutes = ({
   } else {
     acc.push(
       <MobileNavItem
-        active={exactMatch}
+        active={depth > 0 ? childMatch : exactMatch}
         depth={depth}
         disabled={item.disabled}
         external={item.external}

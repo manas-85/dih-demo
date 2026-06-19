@@ -55,6 +55,13 @@ export const paths = {
     hubTriage: '/dashboard/hub/triage',
     hubMerge: '/dashboard/hub/merge',
     hubLifecycle: '/dashboard/hub/lifecycle',
+    hubDeals: '/dashboard/hub/deals',
+    hubDealDetails: '/dashboard/hub/deals/:dealId',
+    hubPipelineDealDetails: '/dashboard/hub/deals/pipeline/:dealId',
+    hubEntities: '/dashboard/hub/entities',
+    hubSuppliers: '/dashboard/hub/suppliers',
+    hubInvestors: '/dashboard/hub/investors',
+    hubFunctions: '/dashboard/hub/functions',
     analytics: '/dashboard/analytics',
     blank: '/dashboard/blank',
     blog: {

@@ -1,7 +1,25 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, CardContent, Collapse, Divider, FormControl, IconButton, InputLabel, MenuItem, Select, Stack, SvgIcon, TextField, Typography } from '@mui/material';
+import {
+  Autocomplete,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Collapse,
+  Divider,
+  FormControl,
+  IconButton,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  SvgIcon,
+  TextField,
+  Typography,
+  type TextFieldProps,
+} from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -178,9 +196,42 @@ const TRIAGE_ITEMS: TriageItem[] = [
     scope: 'External',
     bucket: 'delegate',
   },
-  { id: '13', title: 'FYI forward', project: 'STL Deck', owner: 'Tareq', status: 'Closed', due: '08 May 2026', relativeDate: '2d', msgCount: 1, scope: 'Internal', bucket: 'drop' },
-  { id: '14', title: 'subscription renewal', project: 'Telecomparser', owner: 'Shyam', status: 'Closed', due: '01 Feb 2026', relativeDate: 'Jun 6', msgCount: 1, scope: 'External', bucket: 'drop' },
-  { id: '15', title: 'DocuSign completed', project: 'DIH Tax Return', owner: 'DocuSign', status: 'Closed', due: '31 Jan 2026', relativeDate: 'Jun 3', msgCount: 1, scope: 'External', bucket: 'drop' },
+  {
+    id: '13',
+    title: 'FYI forward',
+    project: 'STL Deck',
+    owner: 'Tareq',
+    status: 'Closed',
+    due: '08 May 2026',
+    relativeDate: '2d',
+    msgCount: 1,
+    scope: 'Internal',
+    bucket: 'drop',
+  },
+  {
+    id: '14',
+    title: 'subscription renewal',
+    project: 'Telecomparser',
+    owner: 'Shyam',
+    status: 'Closed',
+    due: '01 Feb 2026',
+    relativeDate: 'Jun 6',
+    msgCount: 1,
+    scope: 'External',
+    bucket: 'drop',
+  },
+  {
+    id: '15',
+    title: 'DocuSign completed',
+    project: 'DIH Tax Return',
+    owner: 'DocuSign',
+    status: 'Closed',
+    due: '31 Jan 2026',
+    relativeDate: 'Jun 3',
+    msgCount: 1,
+    scope: 'External',
+    bucket: 'drop',
+  },
   {
     id: '16',
     title: 'Various newsletters (TMT, GSMA, M&A, etc.)',
@@ -258,22 +309,138 @@ const DRAWER_QUADRANT_OPTIONS: { value: MatrixBucket; label: string }[] = [
 
 const DRAWER_STATUS_OPTIONS = ['Open', 'Awaiting you', 'Awaiting them', 'Delegate', 'Closed'];
 
+const DRAWER_STATUS_OPTIONS_LIST: DropdownOption<string>[] = DRAWER_STATUS_OPTIONS.map(option => ({
+  label: option,
+  value: option,
+}));
+
 const drawerSectionLabelSx = {
-  variant: 'overline' as const,
+  variant: 'subtitle2' as const,
   color: 'primary.main',
   fontWeight: 700,
-  letterSpacing: 1,
+  fontSize: '16px',
+  textTransform: 'capitalize',
   display: 'block',
-  mb: 1,
+  mb: 0.5,
 };
 
 const drawerPanelSx = {
-  bgcolor: (theme: Theme) => (theme.palette.mode === 'dark' ? 'grey.900' : 'grey.50'),
+  bgcolor: 'background.paper',
   border: '1px solid',
   borderColor: 'divider',
   borderRadius: 2,
   p: 2,
 };
+
+const createLocationInputSx = {
+  flexGrow: 1,
+  '& .MuiFilledInput-root': {
+    pb: 0,
+  },
+  '& .MuiInputBase-input': { marginTop: '0' },
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderStyle: 'solid',
+  },
+  '&.MuiTextField-root .MuiInputBase-root:hover': {
+    borderColor: 'neutral.200',
+  },
+  '& .MuiFormLabel-asterisk': {
+    color: 'error.main',
+  },
+  '& .MuiInputBase-root': {
+    overflow: 'hidden',
+  },
+};
+
+const drawerDropdownAutocompleteSx = {
+  '& .MuiFilledInput-root': {
+    pt: 1,
+    pb: 0,
+  },
+  '& .MuiInputBase-input': {
+    marginTop: '11px',
+  },
+  '&.MuiAutocomplete-root': {
+    '&.Mui-focused': {
+      '& .MuiFormLabel-root.Mui-focused': {
+        color: 'primary.main',
+      },
+    },
+  },
+};
+
+type DropdownOption<T extends string> = { label: string; value: T };
+
+function TriageFormTextField({ fieldSx, ...props }: Omit<TextFieldProps, 'sx'> & { fieldSx?: TextFieldProps['sx'] }) {
+  return <TextField {...props} sx={{ ...createLocationInputSx, ...fieldSx }} />;
+}
+
+function TriageDropdownField<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: DropdownOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const selectedOption = options.find(option => option.value === value);
+
+  return (
+    <Autocomplete
+      fullWidth
+      options={options}
+      getOptionLabel={option => option.label}
+      value={selectedOption ?? undefined}
+      onChange={(_event, option) => {
+        if (option) onChange(option.value);
+      }}
+      isOptionEqualToValue={(option, current) => option.value === current.value}
+      disableClearable
+      sx={drawerDropdownAutocompleteSx}
+      renderInput={params => (
+        <TextField
+          {...params}
+          fullWidth
+          label={label}
+          InputLabelProps={{
+            ...params.InputLabelProps,
+            shrink: true,
+          }}
+        />
+      )}
+    />
+  );
+}
+
+function TriageProjectField({ options, value, onChange }: { options: string[]; value: string; onChange: (value: string) => void }) {
+  return (
+    <Autocomplete
+      fullWidth
+      options={options}
+      value={value || null}
+      onChange={(_event, option) => onChange(option ?? '')}
+      getOptionLabel={option => option}
+      isOptionEqualToValue={(option, current) => option === current}
+      disableClearable={Boolean(value)}
+      sx={drawerDropdownAutocompleteSx}
+      renderInput={params => (
+        <TextField
+          {...params}
+          fullWidth
+          label='Project'
+          placeholder={value ? undefined : 'Select project…'}
+          InputLabelProps={{
+            ...params.InputLabelProps,
+            shrink: true,
+          }}
+        />
+      )}
+    />
+  );
+}
 
 function getDrawerSummary(item: TriageItem) {
   if (item.summary) return item.summary;
@@ -543,10 +710,7 @@ export default function Page() {
     handleCloseDrawer();
   };
 
-  const drawerItem = useMemo(
-    () => TRIAGE_ITEMS.find(item => item.id === drawerItemId) ?? null,
-    [drawerItemId]
-  );
+  const drawerItem = useMemo(() => TRIAGE_ITEMS.find(item => item.id === drawerItemId) ?? null, [drawerItemId]);
 
   const drawerBucketMeta = useMemo(() => {
     if (!drawerItem) return null;
@@ -567,10 +731,7 @@ export default function Page() {
     setDrawerReason('');
   }, [drawerItem]);
 
-  const drawerIsOpenStatus = useMemo(
-    () => !drawerItem?.status.toLowerCase().includes('closed'),
-    [drawerItem]
-  );
+  const drawerIsOpenStatus = useMemo(() => !drawerItem?.status.toLowerCase().includes('closed'), [drawerItem]);
 
   useEffect(() => {
     if (isMounted()) {
@@ -602,10 +763,7 @@ export default function Page() {
 
   const matrixItems = (bucket: MatrixBucket) => filteredItems.filter(item => item.bucket === bucket);
 
-  const openItems = useMemo(
-    () => filteredItems.filter(item => !item.status.toLowerCase().includes('closed')),
-    [filteredItems]
-  );
+  const openItems = useMemo(() => filteredItems.filter(item => !item.status.toLowerCase().includes('closed')), [filteredItems]);
 
   return (
     <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
@@ -744,13 +902,7 @@ export default function Page() {
                       </Typography>
                     </Box>
                     {row.buckets.map(bucket => (
-                      <MatrixQuadrant
-                        key={bucket}
-                        bucket={bucket}
-                        items={matrixItems(bucket)}
-                        onItemClick={handleItemClick}
-                        selectedItemId={selectedItemId}
-                      />
+                      <MatrixQuadrant key={bucket} bucket={bucket} items={matrixItems(bucket)} onItemClick={handleItemClick} selectedItemId={selectedItemId} />
                     ))}
                   </Box>
                 ))}
@@ -875,7 +1027,7 @@ export default function Page() {
         content={
           drawerItem && drawerBucketMeta ? (
             <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
-              <Stack spacing={3} sx={{ px: 3, py: 2.5 }}>
+              <Stack spacing={2.5} sx={{ px: 3, py: 2.5 }}>
                 <Stack direction='row' alignItems='center' spacing={1} flexWrap='wrap' useFlexGap>
                   <Box
                     component='span'
@@ -921,9 +1073,7 @@ export default function Page() {
                 <Box sx={drawerPanelSx}>
                   <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
                     <Typography variant='body2' fontWeight={600} sx={{ wordBreak: 'break-all' }}>
-                      From:{' '}
-                      {drawerItem.fromEmail ??
-                        `${drawerItem.owner.toLowerCase().replace(/[^a-z0-9]/g, '')}@mail.example.com`}
+                      From: {drawerItem.fromEmail ?? `${drawerItem.owner.toLowerCase().replace(/[^a-z0-9]/g, '')}@mail.example.com`}
                     </Typography>
                     <Stack direction='row' spacing={0.5}>
                       <IconButton size='small' sx={{ color: 'text.secondary', p: 0.5 }}>
@@ -939,13 +1089,15 @@ export default function Page() {
                     </Stack>
                   </Stack>
                   <Typography variant='caption' color='text.secondary' sx={{ mt: 0.75, display: 'block' }}>
-                    {drawerItem.relativeDate} · {drawerItem.msgCount}{' '}
-                    {drawerItem.msgCount === 1 ? 'message' : 'messages'}
+                    {drawerItem.relativeDate} · {drawerItem.msgCount} {drawerItem.msgCount === 1 ? 'message' : 'messages'}
                   </Typography>
                 </Box>
 
                 <Box>
                   <Typography {...drawerSectionLabelSx}>Details</Typography>
+                  <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+                    Thread metadata and routing context
+                  </Typography>
                   <Box sx={drawerPanelSx}>
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                       <Box>
@@ -978,89 +1130,58 @@ export default function Page() {
 
                 <Box>
                   <Typography {...drawerSectionLabelSx}>Summary</Typography>
-                  <Typography variant='body2' color='text.secondary' sx={{ lineHeight: 1.6 }}>
-                    {getDrawerSummary(drawerItem)}
+                  <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+                    AI-generated thread overview and recommended next step
                   </Typography>
-                  <Box
-                    sx={{
-                      mt: 2,
-                      p: 2,
-                      borderRadius: 2,
-                      bgcolor: 'primary.lightest',
-                      border: '1px solid',
-                      borderColor: theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.light'),
-                    }}
-                  >
-                    <Typography variant='overline' color='primary.main' fontWeight={700} display='block' sx={{ mb: 0.5 }}>
-                      Next Step
+                  <Box sx={drawerPanelSx}>
+                    <Typography variant='body2' color='text.secondary' sx={{ lineHeight: 1.6 }}>
+                      {getDrawerSummary(drawerItem)}
                     </Typography>
-                    <Typography variant='body2' sx={{ lineHeight: 1.6 }}>
-                      {getDrawerNextStep(drawerItem)}
-                    </Typography>
+                    <Box
+                      sx={{
+                        mt: 2,
+                        p: 2,
+                        borderRadius: 2,
+                        bgcolor: 'primary.lightest',
+                        border: '1px solid',
+                        borderColor: theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.light'),
+                      }}
+                    >
+                      <Typography variant='overline' color='primary.main' fontWeight={700} display='block' sx={{ mb: 0.5 }}>
+                        Next Step
+                      </Typography>
+                      <Typography variant='body2' sx={{ lineHeight: 1.6 }}>
+                        {getDrawerNextStep(drawerItem)}
+                      </Typography>
+                    </Box>
                   </Box>
                 </Box>
 
-                <Divider />
-
                 <Box>
                   <Typography {...drawerSectionLabelSx}>Actions</Typography>
-                  <Stack spacing={2}>
-                    <FormControl size='small' fullWidth>
-                      <InputLabel>Project</InputLabel>
-                      <Select
-                        value={drawerProject}
-                        label='Project'
-                        onChange={e => setDrawerProject(e.target.value)}
-                        displayEmpty
-                      >
-                        <MenuItem value=''>
-                          <Typography color='text.secondary'>Select project…</Typography>
-                        </MenuItem>
-                        {projectOptions.map(option => (
-                          <MenuItem key={option} value={option}>
-                            {option}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
+                  <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+                    Override project, quadrant, or status for this thread
+                  </Typography>
+                  <Box sx={drawerPanelSx}>
+                    <Stack spacing={2}>
+                      <TriageProjectField options={projectOptions} value={drawerProject} onChange={setDrawerProject} />
 
-                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-                      <FormControl size='small' fullWidth>
-                        <InputLabel>Quadrant</InputLabel>
-                        <Select
-                          value={drawerQuadrant}
-                          label='Quadrant'
-                          onChange={e => setDrawerQuadrant(e.target.value as MatrixBucket)}
-                        >
-                          {DRAWER_QUADRANT_OPTIONS.map(option => (
-                            <MenuItem key={option.value} value={option.value}>
-                              {option.label}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                      <FormControl size='small' fullWidth>
-                        <InputLabel>Status</InputLabel>
-                        <Select value={drawerStatus} label='Status' onChange={e => setDrawerStatus(e.target.value)}>
-                          {DRAWER_STATUS_OPTIONS.map(option => (
-                            <MenuItem key={option} value={option}>
-                              {option}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                    </Box>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                        <TriageDropdownField label='Quadrant' options={DRAWER_QUADRANT_OPTIONS} value={drawerQuadrant} onChange={setDrawerQuadrant} />
+                        <TriageDropdownField label='Status' options={DRAWER_STATUS_OPTIONS_LIST} value={drawerStatus} onChange={setDrawerStatus} />
+                      </Box>
 
-                    <TextField
-                      fullWidth
-                      multiline
-                      minRows={4}
-                      label='Reason (optional)'
-                      placeholder='Why are you overriding?'
-                      value={drawerReason}
-                      onChange={e => setDrawerReason(e.target.value)}
-                    />
-                  </Stack>
+                      <TriageFormTextField
+                        fullWidth
+                        multiline
+                        minRows={4}
+                        label='Reason (optional)'
+                        placeholder='Why are you overriding?'
+                        value={drawerReason}
+                        onChange={e => setDrawerReason(e.target.value)}
+                      />
+                    </Stack>
+                  </Box>
                 </Box>
               </Stack>
             </Scrollbar>

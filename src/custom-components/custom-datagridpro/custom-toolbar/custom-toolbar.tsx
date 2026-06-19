@@ -240,6 +240,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   // ==========================================================================================-- RowSelectionModel
   showColumnsButton?: boolean;
   onColumnsButtonClick?: () => void;
+  customColumnsButton?: React.ReactNode;
   showDensitySelector?: boolean;
   onDensitySelectorClick?: () => void;
   showExportButton?: boolean;
@@ -398,6 +399,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   // ==========================================================================================-- RowSelectionModel
   showColumnsButton = true,
   onColumnsButtonClick,
+  customColumnsButton,
   showDensitySelector = true,
   onDensitySelectorClick,
   showExportButton = true,
@@ -1341,10 +1343,12 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
             )}
 
             <Stack direction='row' gap={1}>
-              {showColumnsButton && (
+              {(showColumnsButton || customColumnsButton) && (
                 <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
                   {loadingState ? (
                     <Skeleton animation='wave' variant='rounded' width={115} height={40} />
+                  ) : customColumnsButton ? (
+                    customColumnsButton
                   ) : (
                     <GridToolbarColumnsButton
                       ref={setColumnsButtonEl}

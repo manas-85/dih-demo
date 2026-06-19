@@ -114,6 +114,11 @@ export const useSectionsManager = () => {
           { title: 'Triage', path: paths.dashboard.hubTriage },
           { title: 'Merge', path: paths.dashboard.hubMerge },
           { title: 'Lifecycle', path: paths.dashboard.hubLifecycle },
+          { title: 'Deals', path: paths.dashboard.hubDeals },
+          { title: 'Entities', path: paths.dashboard.hubEntities },
+          { title: 'Suppliers', path: paths.dashboard.hubSuppliers },
+          { title: 'Investors', path: paths.dashboard.hubInvestors },
+          { title: 'Functions', path: paths.dashboard.hubFunctions },
         ],
       });
 
