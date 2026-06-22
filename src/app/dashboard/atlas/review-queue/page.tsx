@@ -296,54 +296,66 @@ export default function Page() {
       {
         field: 'category',
         headerName: 'SET CATEGORY',
-        flex: 1.2,
-        minWidth: 280,
+        flex: 1,
+        minWidth: 220,
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '100%', minWidth: 0 }}>
-            <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-              <Select
-                size='small'
-                value={params.row.category}
-                onChange={(event: SelectChangeEvent<string>) => handleCategoryChange(params.row.id, event.target.value)}
-                variant='standard'
-                disableUnderline
-                sx={borderlessSelectSx}
-                renderValue={selected => (
-                  <Typography variant='body2' noWrap sx={{ minWidth: 0 }}>
-                    {selected as string}
-                  </Typography>
-                )}
-              >
-                {CATEGORY_OPTIONS.map(option => (
-                  <MenuItem key={option} value={option}>
-                    {option}
-                  </MenuItem>
-                ))}
-              </Select>
-            </Box>
-            <Tooltip title='Save'>
-              <IconButton
-                size='small'
-                aria-label='Save'
-                onClick={() => handleSaveCategory(params.row.id)}
-                sx={{
-                  flexShrink: 0,
-                  opacity: 0.9,
-                  width: 26,
-                  height: 26,
-                  color: 'text.secondary',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  '& svg': { fontSize: '16px', display: 'block' },
-                }}
-              >
-                <FontAwesomeIcon icon={faFloppyDisk} />
-              </IconButton>
-            </Tooltip>
-          </Stack>
+          <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+            <Select
+              size='small'
+              value={params.row.category}
+              onChange={(event: SelectChangeEvent<string>) => handleCategoryChange(params.row.id, event.target.value)}
+              variant='standard'
+              disableUnderline
+              sx={borderlessSelectSx}
+              renderValue={selected => (
+                <Typography variant='body2' noWrap sx={{ minWidth: 0 }}>
+                  {selected as string}
+                </Typography>
+              )}
+            >
+              {CATEGORY_OPTIONS.map(option => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </Select>
+          </Box>
+        ),
+      },
+      {
+        field: 'save',
+        headerName: '',
+        maxWidth: 60,
+        flex: 0.02,
+        sortable: false,
+        filterable: false,
+        hideable: false,
+        disableColumnMenu: true,
+        align: 'center',
+        //cellClassName: 'option-cell',
+        display: 'flex',
+        renderCell: params => (
+          <Tooltip title='Save'>
+            <IconButton
+              size='small'
+              aria-label='Save'
+              onClick={() => handleSaveCategory(params.row.id)}
+              sx={{
+                opacity: 0.9,
+                width: 34,
+                height: 34,
+                color: 'text.secondary',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                '& svg': { fontSize: '16px', display: 'block' },
+              }}
+            >
+              <FontAwesomeIcon icon={faFloppyDisk} />
+            </IconButton>
+          </Tooltip>
         ),
       },
     ],
@@ -392,7 +404,7 @@ export default function Page() {
           overflow: 'hidden',
         }}
       >
-        <Box sx={{ height: isBannerClosed ? 'calc(100dvh - 142px)' : 'calc(100dvh - 246px)', width: '100%' }}>
+        <Box sx={{ height: isBannerClosed ? 'calc(100dvh - 148px)' : 'calc(100dvh - 252px)', width: '100%' }}>
           <StyledDataGrid
             rows={filteredContacts}
             columns={columns}

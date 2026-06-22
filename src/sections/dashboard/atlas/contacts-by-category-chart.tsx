@@ -3,11 +3,12 @@ import type { ApexOptions } from 'apexcharts';
 import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 
 interface CategoryItem {
   label: string;
   value: number;
-  color: string;
+  color?: string;
 }
 
 interface ContactsByCategoryChartProps {
@@ -18,19 +19,20 @@ interface ContactsByCategoryChartProps {
 
 export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ categories, total, height = 360 }) => {
   const theme = useTheme();
+  const chartColors = useChartColors(categories.length);
   const textColor = theme.palette.mode === 'dark' ? theme.palette.text.primary : theme.palette.common.black;
 
   const chartOptions: ApexOptions = useMemo(
     () => ({
       chart: {
-        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
+        fontFamily: theme.typography.fontFamily,
         type: 'donut',
         toolbar: { show: false },
         height,
         redrawOnParentResize: true,
       },
       labels: categories.map(item => item.label),
-      colors: categories.map(item => item.color),
+      colors: chartColors,
       legend: {
         show: true,
         position: 'right',
@@ -91,7 +93,7 @@ export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ cate
         },
       },
     }),
-    [categories, height, textColor, theme.palette.common.black, theme.palette.mode, theme.palette.text.secondary, total]
+    [categories, chartColors, height, textColor, theme.palette.common.black, theme.palette.mode, theme.palette.text.secondary, theme.typography.fontFamily, total]
   );
 
   return (

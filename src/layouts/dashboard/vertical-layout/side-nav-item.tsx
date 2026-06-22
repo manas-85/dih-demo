@@ -47,13 +47,11 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
     setOpen((prevOpen) => !prevOpen);
   }, []);
 
-  // Icons can be defined at top level only, deep levels have bullets instead of actual icons.
-
   let startIcon: ReactNode;
 
-  if (depth === 0) {
+  if (icon) {
     startIcon = icon;
-  } else {
+  } else if (depth > 0) {
     startIcon = (
       <Box
         sx={{
@@ -81,9 +79,40 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
         />
       </Box>
     );
+  } else {
+    startIcon = null;
   }
 
-  const offset = depth * 16;
+  const NAV_ITEM_PADDING_LEFT = 16;
+  const NAV_MAIN_ICON_SIZE = 20;
+  const NAV_ICON_GAP = 16;
+  const NAV_SUBMENU_GROUP_INDENT = NAV_MAIN_ICON_SIZE + NAV_ICON_GAP;
+  const paddingLeft = NAV_ITEM_PADDING_LEFT;
+
+  const isSubMenu = depth > 0;
+
+  const iconWrapperSx = {
+    alignItems: 'center',
+    color: 'var(--nav-item-icon-color)',
+    display: 'inline-flex',
+    justifyContent: 'center',
+    flexShrink: 0,
+    width: isSubMenu ? 'auto' : NAV_MAIN_ICON_SIZE,
+    minWidth: isSubMenu ? undefined : NAV_MAIN_ICON_SIZE,
+    mr: isSubMenu ? 1.5 : 2,
+    ...(isSubMenu && {
+      '& .MuiSvgIcon-root': {
+        fontSize: 14,
+      },
+      '& svg': {
+        height: 14,
+        width: 14,
+      },
+    }),
+    ...(active && {
+      color: 'var(--nav-item-icon-active-color)',
+    }),
+  };
 
   // Branch
 
@@ -100,7 +129,7 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
             borderRadius: 1,
             display: 'flex',
             justifyContent: 'flex-start',
-            pl: `${16 + offset}px`,
+            pl: `${paddingLeft}px`,
             pr: '16px',
             py: '6px',
             textAlign: 'left',
@@ -118,16 +147,7 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
           {startIcon && (
             <Box
               component="span"
-              sx={{
-                alignItems: 'center',
-                color: 'var(--nav-item-icon-color)',
-                display: 'inline-flex',
-                justifyContent: 'center',
-                mr: 2,
-                ...(active && {
-                  color: 'var(--nav-item-icon-active-color)',
-                }),
-              }}
+              sx={iconWrapperSx}
             >
               {startIcon}
             </Box>
@@ -139,8 +159,8 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
                 color: 'var(--nav-item-color)',
                 flexGrow: 1,
                 fontFamily: (theme) => theme.typography.fontFamily,
-                fontSize: depth > 0 ? 14 : 16,
-                fontWeight: depth > 0 ? 500 : 600,
+                fontSize: isSubMenu ? 14 : 16,
+                fontWeight: isSubMenu ? 500 : 700,
                 lineHeight: '24px',
                 whiteSpace: 'nowrap',
                 ...(active && {
@@ -168,7 +188,7 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
           in={open}
           sx={{ mt: 0.5 }}
         >
-          {children}
+          <Box sx={{ pl: `${NAV_SUBMENU_GROUP_INDENT}px` }}>{children}</Box>
         </Collapse>
       </li>
     );
@@ -203,7 +223,7 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
           borderRadius: 1,
           display: 'flex',
           justifyContent: 'flex-start',
-          pl: `${16 + offset}px`,
+          pl: `${paddingLeft}px`,
           pr: '16px',
           py: '6px',
           textAlign: 'left',
@@ -222,16 +242,7 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
         {startIcon && (
           <Box
             component="span"
-            sx={{
-              alignItems: 'center',
-              color: 'var(--nav-item-icon-color)',
-              display: 'inline-flex',
-              justifyContent: 'center',
-              mr: 2,
-              ...(active && {
-                color: 'var(--nav-item-icon-active-color)',
-              }),
-            }}
+            sx={iconWrapperSx}
           >
             {startIcon}
           </Box>
@@ -243,8 +254,8 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
               color: 'var(--nav-item-color)',
               flexGrow: 1,
               fontFamily: (theme) => theme.typography.fontFamily,
-              fontSize: depth > 0 ? 14 : 16,
-              fontWeight: depth > 0 ? 500 : 600,
+              fontSize: isSubMenu ? 14 : 16,
+              fontWeight: isSubMenu ? 500 : 700,
               lineHeight: '24px',
               whiteSpace: 'nowrap',
               ...(active && {

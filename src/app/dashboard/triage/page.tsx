@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   Collapse,
   Divider,
   FormControl,
@@ -469,7 +470,7 @@ function getDrawerNextStep(item: TriageItem) {
 const scrollableListSx = {
   maxHeight: 280,
   overflowY: 'auto',
-  bgcolor: (theme: Theme) => (theme.palette.mode === 'dark' ? 'grey.900' : '#F5F6F8'),
+  bgcolor: (theme: Theme) => (theme.palette.mode === 'dark' ? 'grey.900' : 'common.white'),
   p: 1,
   display: 'flex',
   flexDirection: 'column',
@@ -841,76 +842,60 @@ export default function Page() {
         }
       />
 
-      <CustomWidgetCard
-        showOnlyContent
-        cardHeight='auto'
-        cardBackgroundColor='transparent'
-        content={
-          <Box sx={{ width: '100%' }}>
-            <Stack direction='row' alignItems='center' justifyContent='space-between' px={3} pt={3} pb={2}>
-              <Typography variant='h6'>Eisenhower Matrix</Typography>
-              <Typography variant='caption' color='text.secondary' sx={{ letterSpacing: 1 }}>
-                PRIORITY · {filteredItems.length} ITEMS
-              </Typography>
-            </Stack>
-            <Divider />
-            <Box sx={{ p: 2.5 }}>
+      <Box sx={{ width: '100%', mt: '24px !important' }}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
+            gap: 1.5,
+            mb: 1,
+          }}
+        >
+          <Box sx={{ display: { xs: 'none', lg: 'block' } }} />
+          <Typography variant='overline' color='text.secondary' sx={{ textAlign: 'center' }}>
+            Urgent
+          </Typography>
+          <Typography variant='overline' color='text.secondary' sx={{ textAlign: 'center' }}>
+            Not Urgent
+          </Typography>
+        </Box>
+        <Stack spacing={1.5}>
+          {(
+            [
+              { rowLabel: 'IMPORTANT', buckets: ['do-now', 'schedule'] as MatrixBucket[] },
+              { rowLabel: 'NOT IMPORTANT', buckets: ['delegate', 'drop'] as MatrixBucket[] },
+            ] as const
+          ).map(row => (
+            <Box
+              key={row.rowLabel}
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
+                gap: 1.5,
+                alignItems: 'stretch',
+              }}
+            >
               <Box
                 sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
-                  gap: 1.5,
-                  mb: 1,
+                  display: { xs: 'none', lg: 'flex' },
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  writingMode: 'vertical-rl',
+                  textOrientation: 'mixed',
+                  transform: 'rotate(180deg)',
                 }}
               >
-                <Box sx={{ display: { xs: 'none', lg: 'block' } }} />
-                <Typography variant='overline' color='text.secondary' sx={{ textAlign: 'center' }}>
-                  Urgent
-                </Typography>
-                <Typography variant='overline' color='text.secondary' sx={{ textAlign: 'center' }}>
-                  Not Urgent
+                <Typography variant='overline' color='text.secondary' sx={{ letterSpacing: 1 }}>
+                  {row.rowLabel}
                 </Typography>
               </Box>
-              <Stack spacing={1.5}>
-                {(
-                  [
-                    { rowLabel: 'IMPORTANT', buckets: ['do-now', 'schedule'] as MatrixBucket[] },
-                    { rowLabel: 'NOT IMPORTANT', buckets: ['delegate', 'drop'] as MatrixBucket[] },
-                  ] as const
-                ).map(row => (
-                  <Box
-                    key={row.rowLabel}
-                    sx={{
-                      display: 'grid',
-                      gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
-                      gap: 1.5,
-                      alignItems: 'stretch',
-                    }}
-                  >
-                    <Box
-                      sx={{
-                        display: { xs: 'none', lg: 'flex' },
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        writingMode: 'vertical-rl',
-                        textOrientation: 'mixed',
-                        transform: 'rotate(180deg)',
-                      }}
-                    >
-                      <Typography variant='overline' color='text.secondary' sx={{ letterSpacing: 1 }}>
-                        {row.rowLabel}
-                      </Typography>
-                    </Box>
-                    {row.buckets.map(bucket => (
-                      <MatrixQuadrant key={bucket} bucket={bucket} items={matrixItems(bucket)} onItemClick={handleItemClick} selectedItemId={selectedItemId} />
-                    ))}
-                  </Box>
-                ))}
-              </Stack>
+              {row.buckets.map(bucket => (
+                <MatrixQuadrant key={bucket} bucket={bucket} items={matrixItems(bucket)} onItemClick={handleItemClick} selectedItemId={selectedItemId} />
+              ))}
             </Box>
-          </Box>
-        }
-      />
+          ))}
+        </Stack>
+      </Box>
 
       <Box
         sx={{
@@ -1029,48 +1014,14 @@ export default function Page() {
             <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
               <Stack spacing={2.5} sx={{ px: 3, py: 2.5 }}>
                 <Stack direction='row' alignItems='center' spacing={1} flexWrap='wrap' useFlexGap>
-                  <Box
-                    component='span'
-                    sx={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      height: 24,
-                      px: 1.25,
-                      borderRadius: '12px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      bgcolor: drawerBucketMeta.color,
-                      color: '#fff',
-                    }}
-                  >
-                    {`${drawerBucketMeta.quarter} · ${drawerBucketMeta.label}`}
-                  </Box>
-                  {drawerIsOpenStatus && (
-                    <Box
-                      component='span'
-                      sx={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        height: 24,
-                        px: 1.25,
-                        borderRadius: '12px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        bgcolor: 'background.paper',
-                        color: 'text.primary',
-                        border: '1px solid',
-                        borderColor: 'divider',
-                      }}
-                    >
-                      Open
-                    </Box>
-                  )}
+                  <Chip label={`${drawerBucketMeta.quarter} - ${drawerBucketMeta.label}`} color='primary' size='small' />
+                  {drawerIsOpenStatus && <Chip label='Open' variant='outlined' size='small' />}
                   <Typography variant='caption' color='text.secondary'>
                     (AI)
                   </Typography>
                 </Stack>
 
-                <Box sx={drawerPanelSx}>
+                <Box sx={{ ...drawerPanelSx, bgcolor: 'grey.100' }}>
                   <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
                     <Typography variant='body2' fontWeight={600} sx={{ wordBreak: 'break-all' }}>
                       From: {drawerItem.fromEmail ?? `${drawerItem.owner.toLowerCase().replace(/[^a-z0-9]/g, '')}@mail.example.com`}
@@ -1098,7 +1049,7 @@ export default function Page() {
                   <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
                     Thread metadata and routing context
                   </Typography>
-                  <Box sx={drawerPanelSx}>
+                  <Box sx={{ ...drawerPanelSx, bgcolor: 'grey.100' }}>
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                       <Box>
                         <Typography variant='caption' color='text.secondary' display='block'>

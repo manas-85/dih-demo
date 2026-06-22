@@ -181,7 +181,7 @@ export default function Page() {
                 <Typography variant='body2' noWrap>
                   {row.name}
                 </Typography>
-                <Typography variant='caption' color='text.secondary' sx={{ textTransform: 'uppercase', letterSpacing: 0.3, lineHeight: 1.2 }} noWrap>
+                <Typography variant='caption' color='text.secondary' sx={{ textTransform: 'lowercase', letterSpacing: 0.3, lineHeight: 1.2 }} noWrap>
                   {subtitle}
                 </Typography>
               </Stack>

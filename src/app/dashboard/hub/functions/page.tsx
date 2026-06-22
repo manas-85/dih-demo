@@ -214,7 +214,7 @@ export default function Page() {
           overflow: 'hidden',
         }}
       >
-        <Box sx={{ height: 'calc(100dvh - 110px)', minHeight: 420, width: '100%' }}>
+        <Box sx={{ height: 'calc(100dvh - 114px)', minHeight: 420, width: '100%' }}>
           <StyledDataGrid
             rows={filteredRules}
             columns={columns}

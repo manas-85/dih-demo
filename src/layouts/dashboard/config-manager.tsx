@@ -92,13 +92,69 @@ export const useSectionsManager = () => {
           </SvgIcon>
         ),
         items: [
-          { title: 'Dashboard', path: paths.dashboard.atlas },
-          { title: 'Contacts', path: paths.dashboard.atlasContacts },
-          { title: 'Unassigned', path: paths.dashboard.atlasUnassigned },
-          { title: 'Review queue', path: paths.dashboard.atlasReviewQueue },
-          { title: 'Merge candidates', path: paths.dashboard.atlasMergeCandidates },
-          { title: 'Project proposals', path: paths.dashboard.atlasProjectProposals },
-          { title: 'Categories', path: paths.dashboard.atlasCategories },
+          {
+            title: 'Dashboard',
+            path: paths.dashboard.atlas,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faHouse} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Contacts',
+            path: paths.dashboard.atlasContacts,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faShareNodes} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Unassigned',
+            path: paths.dashboard.atlasUnassigned,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faSlidersSimple} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Review queue',
+            path: paths.dashboard.atlasReviewQueue,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faBallotCheck} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Merge candidates',
+            path: paths.dashboard.atlasMergeCandidates,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faShareNodes} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Project proposals',
+            path: paths.dashboard.atlasProjectProposals,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faTowerObservation} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Categories',
+            path: paths.dashboard.atlasCategories,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faFolder} />
+              </SvgIcon>
+            ),
+          },
         ],
       });
 
@@ -110,15 +166,87 @@ export const useSectionsManager = () => {
           </SvgIcon>
         ),
         items: [
-          { title: 'Dashboard', path: paths.dashboard.hub },
-          { title: 'Triage', path: paths.dashboard.hubTriage },
-          { title: 'Merge', path: paths.dashboard.hubMerge },
-          { title: 'Lifecycle', path: paths.dashboard.hubLifecycle },
-          { title: 'Deals', path: paths.dashboard.hubDeals },
-          { title: 'Entities', path: paths.dashboard.hubEntities },
-          { title: 'Suppliers', path: paths.dashboard.hubSuppliers },
-          { title: 'Investors', path: paths.dashboard.hubInvestors },
-          { title: 'Functions', path: paths.dashboard.hubFunctions },
+          {
+            title: 'Dashboard',
+            path: paths.dashboard.hub,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faHouse} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Triage',
+            path: paths.dashboard.hubTriage,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faSlidersSimple} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Merge',
+            path: paths.dashboard.hubMerge,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faShareNodes} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Lifecycle',
+            path: paths.dashboard.hubLifecycle,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faTowerObservation} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Deals',
+            path: paths.dashboard.hubDeals,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faChartMixed} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Entities',
+            path: paths.dashboard.hubEntities,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faFolder} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Suppliers',
+            path: paths.dashboard.hubSuppliers,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faBoxesStacked} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Investors',
+            path: paths.dashboard.hubInvestors,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faLocationDot} />
+              </SvgIcon>
+            ),
+          },
+          {
+            title: 'Functions',
+            path: paths.dashboard.hubFunctions,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faConnectdevelop as IconProp} />
+              </SvgIcon>
+            ),
+          },
         ],
       });
 

@@ -8,7 +8,7 @@ import {
 import { createOptions as createBaseOptions } from './base/create-options';
 import { createOptions as createDarkOptions } from './dark/create-options';
 import { createOptions as createLightOptions } from './light/create-options';
-import { createDihTypography, DIH_SHAPE } from './dih';
+import { createDihTypography, createDihDrawerComponents, DIH_SHAPE } from './dih';
 import type { Shadows } from '@mui/material/styles/shadows';
 
 declare module '@mui/material/styles/createPalette' {
@@ -95,6 +95,7 @@ export const createTheme = (config: ThemeConfig): Theme => {
       typography: createDihTypography(fontSize, config.paletteMode ?? 'light'),
       shape: { borderRadius: DIH_SHAPE.borderRadius },
       shadows: noShadows,
+      components: createDihDrawerComponents(),
     });
   }
 

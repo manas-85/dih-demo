@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Avatar, Box, Button, Card, IconButton, MenuItem, Select, Snackbar, Stack, Typography } from '@mui/material';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Alert, Avatar, Box, Card, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Select, Snackbar, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { GridColDef, GridDensity, GridRenderCellParams, GridRowSelectionModel, GRID_CHECKBOX_SELECTION_COL_DEF } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEnvelope, faPhone, faTrashCan, faUserPlus } from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faEnvelope, faPhone, faTrashCan, faUserPlus } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -16,22 +17,15 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
-import { Scrollbar } from 'src/components/scrollbar';
+import { SeverityPill } from 'src/components/severity-pill';
 import { useFilterPanel, useGridDensity } from '@/custom-hooks';
 import AdvancedFiltersPanel, { FilterCategoryMapping, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
-
-type ContactRow = {
-  id: number;
-  name: string;
-  category: string;
-  lastSeen: string;
-  owner: string;
-  source: string;
-  activeWithin: string;
-  project: string;
-  interactions: number;
-};
+import { paths } from '@/paths';
+import {
+  buildGeneratedContacts,
+  TAG_ACCENT_COLORS,
+  type ContactRow,
+} from './contact-data';
 
 type AppliedFilters = {
   category: string[];
@@ -41,63 +35,40 @@ type AppliedFilters = {
   project: string[];
 };
 
-type ContactInteractionType = 'SENT' | 'RECEIVED' | "CC'D";
+const renderAccentPill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(accentColor, 12),
+      borderColor: accentColor,
+      borderStyle: 'solid',
+      borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
 
-type ContactInteraction = {
-  type: ContactInteractionType;
-  subject: string;
-  participants: string;
-  date: string;
+const renderOutlinePill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper,
+      borderColor: convertHexToRGBA(accentColor, theme.palette.mode === 'dark' ? 72 : 40),
+      borderStyle: 'solid',
+      borderWidth: 1,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
+
+const rowActionMenuIconSx = {
+  minWidth: 'auto !important',
+  mr: 1,
+  color: 'text.secondary',
+  '& svg': { fontSize: 16 },
 };
-
-const TOTAL_CONTACTS = 3959;
-const TAG_ACCENT_COLORS = ['#0B7EA4', '#D97706', '#B28900', '#8E44AD', '#B34E68', '#C0567A', '#0F766E', '#2563EB'];
-
-const renderTagPill = (label: string, bg: string, color: string) => (
-  <Box
-    component='span'
-    sx={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: 24,
-      px: 1.5,
-      borderRadius: '7px',
-      bgcolor: bg,
-      color,
-      fontSize: '12px',
-      fontWeight: 700,
-      lineHeight: 1.2,
-      whiteSpace: 'nowrap',
-    }}
-  >
-    {label}
-  </Box>
-);
-
-const renderProjectPill = (label: string, color: string) => (
-  <Box
-    component='span'
-    sx={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: 24,
-      px: 1.5,
-      borderRadius: '7px',
-      bgcolor: 'background.paper',
-      border: `1px solid ${convertHexToRGBA(color, 32)}`,
-      color,
-      fontSize: '12px',
-      fontWeight: 600,
-      lineHeight: 1.2,
-      textTransform: 'uppercase',
-      whiteSpace: 'nowrap',
-    }}
-  >
-    {label}
-  </Box>
-);
 
 const borderlessSelectSx = {
   width: '100%',
@@ -122,194 +93,6 @@ const borderlessSelectSx = {
   },
 };
 
-const formatDateTime = (d: Date) => {
-  return d.toLocaleString('en-US', {
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-const formatShortDate = (value: string) => value.split(',')[0]?.trim() || value;
-
-const drawerSectionLabelSx = {
-  variant: 'subtitle2' as const,
-  color: 'primary.main',
-  fontWeight: 700,
-  fontSize: '16px',
-  textTransform: 'capitalize',
-  display: 'block',
-  mb: 1,
-};
-
-const drawerPanelSx = {
-  bgcolor: 'background.paper',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
-};
-
-function DrawerSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Box>
-      <Typography {...drawerSectionLabelSx}>{title}</Typography>
-      <Box sx={drawerPanelSx}>{children}</Box>
-    </Box>
-  );
-}
-
-function getContactEmail(contact: ContactRow) {
-  if (contact.name === 'Dan Ryan') return 'dan@digitalinfra.com';
-
-  const slug = contact.name
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, '')
-    .trim()
-    .split(/\s+/)[0];
-
-  return `${slug}@${contact.project.toLowerCase().replace(/\s+/g, '')}.com`;
-}
-
-function getProfileCategory(contact: ContactRow) {
-  if (contact.name === 'Dan Ryan') return 'DihInternalTeam';
-  return contact.category.replace(/\s+/g, '');
-}
-
-function getCompanyFromContact(contact: ContactRow) {
-  if (contact.name === 'Dan Ryan') return 'Digital Infra';
-  return contact.project;
-}
-
-function getContactInteractions(contact: ContactRow): ContactInteraction[] {
-  if (contact.name === 'Dan Ryan') {
-    return [
-      {
-        type: 'SENT',
-        subject: 'Lazard Transaction Announcement | Motivair Acquired by Schneider Electric',
-        participants: 'Received: ghalia, iyad',
-        date: 'Oct 18, 2024',
-      },
-      {
-        type: 'SENT',
-        subject: 'Re: France Offsite Meeting',
-        participants: 'Received: iyad, tareq',
-        date: 'Nov 18, 2022',
-      },
-      {
-        type: "CC'D",
-        subject: 'Re: Invicta LOI',
-        participants: 'CC: omar, iyad',
-        date: 'Oct 05, 2022',
-      },
-      {
-        type: 'RECEIVED',
-        subject: 'Re: NDA',
-        participants: 'Received: omar',
-        date: 'Aug 19, 2022',
-      },
-      {
-        type: "CC'D",
-        subject: 'RE: NDA',
-        participants: 'CC: omar',
-        date: 'Aug 19, 2022',
-      },
-    ];
-  }
-
-  const ownerSlug = contact.owner.split(' ')[0]?.toLowerCase() || 'team';
-  return [
-    {
-      type: 'RECEIVED',
-      subject: `Re: ${contact.project} update`,
-      participants: `Received: ${ownerSlug}`,
-      date: formatShortDate(contact.lastSeen),
-    },
-    {
-      type: 'SENT',
-      subject: `${contact.project} follow-up`,
-      participants: `Received: ${ownerSlug}, ops`,
-      date: formatShortDate(contact.lastSeen),
-    },
-    {
-      type: "CC'D",
-      subject: `Fwd: ${contact.category} thread`,
-      participants: `CC: ${ownerSlug}`,
-      date: formatShortDate(contact.lastSeen),
-    },
-  ];
-}
-
-function DetailField({ label, value }: { label: string; value: string }) {
-  return (
-    <Box>
-      <Typography variant='caption' color='text.secondary' display='block' sx={{ fontSize: '12px', mb: 0.25 }}>
-        {label}
-      </Typography>
-      <Typography variant='body2' fontWeight={700} sx={{ color: 'text.primary', lineHeight: 1.4 }}>
-        {value}
-      </Typography>
-    </Box>
-  );
-}
-
-function InteractionTypePill({ type }: { type: ContactInteractionType }) {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 20,
-        px: 0.75,
-        borderRadius: 1,
-        fontSize: '10px',
-        fontWeight: 700,
-        letterSpacing: 0.4,
-        color: 'text.secondary',
-        bgcolor: 'background.paper',
-        border: '1px solid',
-        borderColor: 'divider',
-        flexShrink: 0,
-      }}
-    >
-      {type}
-    </Box>
-  );
-}
-
-function InteractionRow({ interaction }: { interaction: ContactInteraction }) {
-  return (
-    <Box
-      sx={{
-        py: 1.25,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        '&:last-of-type': { borderBottom: 'none', pb: 0 },
-      }}
-    >
-      <Stack direction='row' justifyContent='space-between' alignItems='flex-start' gap={1.5}>
-        <Stack direction='row' spacing={1} alignItems='flex-start' sx={{ minWidth: 0, flex: 1 }}>
-          <InteractionTypePill type={interaction.type} />
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant='body2' fontWeight={700} sx={{ lineHeight: 1.4 }}>
-              {interaction.subject}
-            </Typography>
-            <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 0.25 }}>
-              {interaction.participants}
-            </Typography>
-          </Box>
-        </Stack>
-        <Typography variant='caption' color='text.secondary' sx={{ whiteSpace: 'nowrap', flexShrink: 0, pt: 0.25 }}>
-          {interaction.date}
-        </Typography>
-      </Stack>
-    </Box>
-  );
-}
-
 function buildFilterItems(values: string[]): filterHeaderType[] {
   const counts = values.reduce<Record<string, number>>((acc, val) => {
     acc[val] = (acc[val] ?? 0) + 1;
@@ -328,6 +111,7 @@ function buildFilterItems(values: string[]): filterHeaderType[] {
 
 export default function Page() {
   const theme = useTheme();
+  const router = useRouter();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
@@ -351,7 +135,7 @@ export default function Page() {
   const [showDeleteSnackbar, setShowDeleteSnackbar] = useState(false);
   const [deletedCount, setDeletedCount] = useState(0);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
-  const [drawerContactId, setDrawerContactId] = useState<number | null>(null);
+  const [rowActionsAnchor, setRowActionsAnchor] = useState<null | HTMLElement>(null);
 
   const [categoryFilters, setCategoryFilters] = useState<filterHeaderType[]>([]);
   const [sourceFilters, setSourceFilters] = useState<filterHeaderType[]>([]);
@@ -387,37 +171,7 @@ export default function Page() {
     }
   }, [isMounted, setComponent]);
 
-  const generatedContacts = useMemo<ContactRow[]>(() => {
-    const baseContacts: Omit<ContactRow, 'id' | 'lastSeen' | 'interactions'>[] = [
-      { name: 'Dan Ryan', category: 'Deal Counterparties', owner: 'Ghalia Homsi', source: 'Rule', activeWithin: 'Last 24h', project: 'MESEC' },
-      { name: 'Dergacheva, Anastasia', category: 'Legal Counsel', owner: 'Tareq Mazhar', source: 'Exclusive', activeWithin: 'Last 7 days', project: 'TPL' },
-      { name: 'Philippe Berard', category: 'Financial Advisors', owner: 'Iyad Mazhar', source: 'Note', activeWithin: 'Last 30 days', project: 'COPPER' },
-      { name: 'Aya Khirfan', category: 'DIH Internal', owner: 'Omar (Admin)', source: 'VDR', activeWithin: 'Last 7 days', project: 'IKIGAI' },
-      { name: 'Nick Withers', category: 'Technology & Platforms', owner: 'Basit Malik', source: 'Term Sheet', activeWithin: 'Any time', project: 'INORSA' },
-      { name: 'Gus Atiyah', category: 'Banks & Lenders', owner: 'Philippe Berard', source: 'Payment', activeWithin: 'Last 24h', project: 'HEIRLOOM' },
-      { name: 'Omar Said', category: 'Audit, Tax & Accounting', owner: 'Will Stocker', source: 'Rule', activeWithin: 'Any time', project: 'SUNFLOWER' },
-      { name: 'Kinah Khoury', category: 'Legal Counsel', owner: 'Raja Gedeon', source: 'Exclusive', activeWithin: 'Last 30 days', project: 'GCC TELECOM' },
-    ];
-
-    return Array.from({ length: TOTAL_CONTACTS }, (_, idx) => {
-      const base = baseContacts[idx % baseContacts.length];
-      const daysAgo = idx % 64;
-      const hoursAgo = idx % 19;
-      const lastSeenDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000 - hoursAgo * 60 * 60 * 1000);
-      const interactions = 40 + ((idx * 7) % 9000);
-      return {
-        id: idx + 1,
-        name: base.name,
-        category: base.category,
-        lastSeen: formatDateTime(lastSeenDate),
-        owner: base.owner,
-        source: base.source,
-        activeWithin: base.activeWithin,
-        project: base.project,
-        interactions,
-      };
-    });
-  }, []);
+  const generatedContacts = useMemo(() => buildGeneratedContacts(), []);
   const [allContacts, setAllContacts] = useState<ContactRow[]>([]);
 
   useEffect(() => {
@@ -539,17 +293,21 @@ export default function Page() {
     setAllContacts(prev => prev.map(row => (row.id === id ? { ...row, owner: value } : row)));
   }, []);
 
-  const handleOpenContactDrawer = useCallback((contactId: number) => {
-    setDrawerContactId(contactId);
+  const handleOpenContactDetails = useCallback(
+    (contactId: number) => {
+      router.push(paths.dashboard.atlasContactDetails(contactId));
+    },
+    [router]
+  );
+
+  const handleOpenRowActions = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    setRowActionsAnchor(event.currentTarget);
   }, []);
 
-  const handleCloseContactDrawer = useCallback(() => {
-    setDrawerContactId(null);
+  const handleCloseRowActions = useCallback(() => {
+    setRowActionsAnchor(null);
   }, []);
-
-  const drawerContact = useMemo(() => allContacts.find(contact => contact.id === drawerContactId) ?? null, [allContacts, drawerContactId]);
-
-  const drawerContactInteractions = useMemo(() => (drawerContact ? getContactInteractions(drawerContact) : []), [drawerContact]);
 
   const handleOpenDeleteDialog = useCallback(() => {
     setDeleteDialogOpen(true);
@@ -597,7 +355,7 @@ export default function Page() {
                   noWrap
                   onClick={event => {
                     event.stopPropagation();
-                    handleOpenContactDrawer(row.id);
+                    handleOpenContactDetails(row.id);
                   }}
                   sx={{
                     cursor: 'pointer',
@@ -713,91 +471,57 @@ export default function Page() {
         renderCell: params => {
           const value = params.row.project;
           const color = projectTagColors[value] || '#005B71';
-          return renderProjectPill(value, color);
+          return renderAccentPill(value, color);
         },
       },
       {
         field: 'source',
         headerName: 'TAGS',
-        flex: 1,
+        flex: 0.5,
         minWidth: 140,
         sortable: false,
         display: 'flex',
         renderCell: params => {
           const value = params.row.source;
           const colors = sourceTagColors[value] || { bg: '#F3F4F6', color: '#374151' };
-          return renderTagPill(value, colors.bg, colors.color);
+          return renderOutlinePill(value, colors.color);
         },
       },
-      { field: 'interactions', headerName: 'INTERACTIONS', type: 'number', flex: 0.55, minWidth: 130, sortable: false },
       {
-        field: 'actions',
-        headerName: 'QUICK ACTIONS',
-        flex: 0.45,
+        field: 'interactions',
+        headerName: 'INTERACTIONS',
+        type: 'number',
+        flex: 1,
         minWidth: 130,
         sortable: false,
+        align: 'left',
+        headerAlign: 'left',
+      },
+      {
+        field: 'actions',
+        headerName: '',
+        maxWidth: 60,
+        flex: 0.02,
+        sortable: false,
         filterable: false,
-        renderCell: (_params: GridRenderCellParams<ContactRow>) => {
-          return (
-            <Stack direction='row' alignItems='center' justifyContent='center' spacing={0.5} sx={{ width: '100%', height: '100%', minHeight: '100%' }}>
-              <IconButton
-                size='small'
-                aria-label='email'
-                sx={{
-                  opacity: 0.9,
-                  width: 24,
-                  height: 24,
-                  color: 'text.secondary',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  '& svg': { fontSize: '14px', display: 'block' },
-                }}
-              >
-                <FontAwesomeIcon icon={faEnvelope} />
-              </IconButton>
-              <IconButton
-                size='small'
-                aria-label='call'
-                sx={{
-                  opacity: 0.9,
-                  width: 24,
-                  height: 24,
-                  color: 'text.secondary',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  '& svg': { fontSize: '14px', display: 'block' },
-                }}
-              >
-                <FontAwesomeIcon icon={faPhone} />
-              </IconButton>
-              <IconButton
-                size='small'
-                aria-label='add-contact'
-                sx={{
-                  opacity: 0.9,
-                  width: 24,
-                  height: 24,
-                  color: 'text.secondary',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  '& svg': { fontSize: '14px', display: 'block' },
-                }}
-              >
-                <FontAwesomeIcon icon={faUserPlus} />
-              </IconButton>
-            </Stack>
-          );
-        },
+        hideable: false,
+        disableColumnMenu: true,
+        align: 'center',
+        cellClassName: 'option-cell',
+        display: 'flex',
+        renderCell: (params: GridRenderCellParams<ContactRow>) => (
+          <IconButton aria-label='contact-actions' size='small' sx={{ width: 34 }} onClick={handleOpenRowActions}>
+            <FontAwesomeIcon icon={faEllipsisStrokeVertical} style={{ fontSize: 18 }} />
+          </IconButton>
+        ),
       },
     ],
     [
       avatarBackgroundColors,
       categoryOptions,
       handleCategoryCellChange,
-      handleOpenContactDrawer,
+      handleOpenContactDetails,
+      handleOpenRowActions,
       handleOwnerCellChange,
       ownerAvatarColors,
       ownerOptions,
@@ -908,6 +632,44 @@ export default function Page() {
         button3Text='Delete'
         Button3={handleConfirmDelete}
       />
+      <Menu
+        anchorEl={rowActionsAnchor}
+        open={Boolean(rowActionsAnchor)}
+        onClose={handleCloseRowActions}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleCloseRowActions();
+          }}
+        >
+          <ListItemIcon sx={rowActionMenuIconSx}>
+            <FontAwesomeIcon icon={faEnvelope} />
+          </ListItemIcon>
+          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Email</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleCloseRowActions();
+          }}
+        >
+          <ListItemIcon sx={rowActionMenuIconSx}>
+            <FontAwesomeIcon icon={faPhone} />
+          </ListItemIcon>
+          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Call</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleCloseRowActions();
+          }}
+        >
+          <ListItemIcon sx={rowActionMenuIconSx}>
+            <FontAwesomeIcon icon={faUserPlus} />
+          </ListItemIcon>
+          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Add contact</ListItemText>
+        </MenuItem>
+      </Menu>
       <Snackbar
         open={showDeleteSnackbar}
         autoHideDuration={2500}
@@ -928,94 +690,6 @@ export default function Page() {
         appliedFilters={appliedFilters}
       />
 
-      <CustomDrawer
-        isOpen={Boolean(drawerContact)}
-        onClose={handleCloseContactDrawer}
-        title='Contacts'
-        subTitle={drawerContact?.name ?? ''}
-        drawerWidth={1000}
-        contentPadding={0}
-        actionButton={
-          <Button onClick={handleCloseContactDrawer} variant='text' sx={{ color: 'inherit' }}>
-            Cancel
-          </Button>
-        }
-        content={
-          drawerContact ? (
-            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 80px)' }}>
-              <Stack spacing={3} sx={{ px: 3, py: 2.5 }}>
-                <Box
-                  sx={{
-                    gap: 2,
-                    alignItems: 'start',
-                  }}
-                >
-                  <Stack spacing={2}>
-                    <DrawerSection title='Profile'>
-                      <Stack spacing={2}>
-                        <DetailField label='Name' value={drawerContact.name} />
-                        <DetailField label='Email' value={getContactEmail(drawerContact)} />
-                        <DetailField label='Category' value={getProfileCategory(drawerContact)} />
-                        <DetailField label='Owner' value={drawerContact.owner === 'Unassigned' ? 'No owner' : drawerContact.owner} />
-                      </Stack>
-                    </DrawerSection>
-
-                    <DrawerSection title='Recent Interactions'>
-                      {drawerContactInteractions.slice(0, 3).map(interaction => (
-                        <InteractionRow key={`${interaction.type}-${interaction.subject}`} interaction={interaction} />
-                      ))}
-                    </DrawerSection>
-                    <DrawerSection title='Identity'>
-                      <Stack spacing={2}>
-                        <DetailField label='Domain' value={getContactEmail(drawerContact).split('@')[1] ?? '—'} />
-                        <DetailField label='Company' value={getCompanyFromContact(drawerContact)} />
-                        <DetailField label='Role' value='—' />
-                        <DetailField label='Shared inbox' value='Yes' />
-                        <DetailField label='Freemail' value='No' />
-                      </Stack>
-                    </DrawerSection>
-
-                    <DrawerSection title='Categorisation'>
-                      <Stack spacing={2}>
-                        <DetailField label='Source' value={drawerContact.source} />
-                        <DetailField label='Confidence' value={drawerContact.source === 'Rule' ? '1.00' : '0.85'} />
-                        <DetailField label='Classified at' value={formatShortDate(drawerContact.lastSeen)} />
-                      </Stack>
-                    </DrawerSection>
-
-                    <DrawerSection title='Ownership'>
-                      <DetailField label='Source' value={drawerContact.owner === 'Unassigned' ? 'Unassigned' : drawerContact.owner} />
-                    </DrawerSection>
-
-                    <DrawerSection title='Activity'>
-                      <Stack spacing={2}>
-                        <DetailField
-                          label='First seen'
-                          value={new Date(Date.now() - drawerContact.id * 86400000).toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}
-                        />
-                        <DetailField label='Last seen' value={formatShortDate(drawerContact.lastSeen)} />
-                        <DetailField label='Interactions' value={drawerContact.interactions.toLocaleString()} />
-                      </Stack>
-                    </DrawerSection>
-                  </Stack>
-                </Box>
-
-                {drawerContactInteractions.length > 3 && (
-                  <DrawerSection title='More Interactions'>
-                    {drawerContactInteractions.slice(3).map(interaction => (
-                      <InteractionRow key={`${interaction.type}-${interaction.subject}-more`} interaction={interaction} />
-                    ))}
-                  </DrawerSection>
-                )}
-              </Stack>
-            </Scrollbar>
-          ) : null
-        }
-      />
     </>
   );
 }

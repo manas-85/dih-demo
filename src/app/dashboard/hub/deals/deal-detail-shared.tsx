@@ -31,6 +31,21 @@ const STATUS_STYLES: Record<string, { color: string; bg: string; border: string 
   MANDATED: { color: '#0E7490', bg: '#ECFEFF', border: '#0E7490' },
 };
 
+const MILESTONE_TIMELINE_AXIS_WIDTH = 20;
+const MILESTONE_NODE_ICON_SIZE = 10;
+
+function getMilestoneNodeColor(status: string): string {
+  const key = status.toUpperCase().replace(/\s+/g, '_');
+  if (key === 'COMPLETE') return '#16A34A';
+  if (key === 'PENDING') return '#EA580C';
+  return '#94A3B8';
+}
+
+function isMilestoneBadgeStatus(status: string): boolean {
+  const key = status.toUpperCase().replace(/\s+/g, '_');
+  return key === 'COMPLETE' || key === 'PENDING';
+}
+
 export function createTextColumns<T extends { id: number }>(
   columns: {
     field: keyof T & string;
@@ -377,47 +392,87 @@ export function RiskScoreBlocks({ risks }: { risks: DealRiskScore[] }) {
 }
 
 export function MilestoneTimeline({ milestones }: { milestones: DealMilestoneItem[] }) {
+  if (milestones.length === 0) {
+    return (
+      <Typography variant='body2' color='text.secondary' sx={{ px: 2.5, py: 2 }}>
+        No milestones recorded.
+      </Typography>
+    );
+  }
+
   return (
-    <Stack spacing={0} sx={{ height: PANEL_SCROLL_HEIGHT, overflow: 'auto', py: 1 }}>
-      {milestones.map(milestone => (
-        <Stack
-          key={milestone.id}
-          direction='row'
-          spacing={1.5}
-          alignItems='flex-start'
+    <Box sx={{ height: PANEL_SCROLL_HEIGHT, overflow: 'auto', py: 1, px: 2.5 }}>
+      <Box sx={{ position: 'relative' }}>
+        <Box
           sx={{
-            px: 2.5,
-            py: 1.25,
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            '&:last-child': { borderBottom: 0 },
+            position: 'absolute',
+            left: MILESTONE_TIMELINE_AXIS_WIDTH / 2,
+            transform: 'translateX(-50%)',
+            top: MILESTONE_NODE_ICON_SIZE,
+            bottom: MILESTONE_NODE_ICON_SIZE,
+            width: '1px',
+            bgcolor: 'divider',
           }}
-        >
-          <Box sx={{ color: '#16A34A', pt: 0.25, flexShrink: 0 }}>
-            <FontAwesomeIcon icon={faCircle} style={{ fontSize: 8 }} />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant='body2' color='text.primary' fontWeight={600} noWrap title={milestone.title}>
-              {milestone.title}
-            </Typography>
-            <Stack direction='row' spacing={1} alignItems='center' flexWrap='wrap' useFlexGap sx={{ mt: 0.5 }}>
-              <Typography variant='caption' color='text.secondary'>
-                {milestone.dueDate}
-              </Typography>
-              <GridStatusBadge label={milestone.status} />
-              <Typography variant='caption' color='text.secondary'>
-                {milestone.category}
-              </Typography>
-            </Stack>
-          </Box>
+        />
+        <Stack spacing={0}>
+          {milestones.map(milestone => {
+            const nodeColor = getMilestoneNodeColor(milestone.status);
+
+            return (
+              <Stack
+                key={milestone.id}
+                direction='row'
+                spacing={1.5}
+                alignItems='flex-start'
+                sx={{ py: 1.25 }}
+              >
+                <Box
+                  sx={{
+                    width: MILESTONE_TIMELINE_AXIS_WIDTH,
+                    flexShrink: 0,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    pt: 0.35,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      zIndex: 1,
+                      color: nodeColor,
+                      bgcolor: 'background.paper',
+                      lineHeight: 0,
+                      display: 'flex',
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faCircle} style={{ fontSize: MILESTONE_NODE_ICON_SIZE }} />
+                  </Box>
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant='body2' color='text.primary' fontWeight={600} noWrap title={milestone.title}>
+                    {milestone.title}
+                  </Typography>
+                  <Stack direction='row' spacing={1} alignItems='center' flexWrap='wrap' useFlexGap sx={{ mt: 0.5 }}>
+                    <Typography variant='caption' color='text.secondary'>
+                      {milestone.dueDate}
+                    </Typography>
+                    {isMilestoneBadgeStatus(milestone.status) ? (
+                      <GridStatusBadge label={milestone.status} />
+                    ) : (
+                      <Typography variant='caption' color='text.secondary'>
+                        {milestone.status}
+                      </Typography>
+                    )}
+                    <Typography variant='caption' color='text.secondary'>
+                      {milestone.category}
+                    </Typography>
+                  </Stack>
+                </Box>
+              </Stack>
+            );
+          })}
         </Stack>
-      ))}
-      {milestones.length === 0 ? (
-        <Typography variant='body2' color='text.secondary' sx={{ px: 2.5, py: 2 }}>
-          No milestones recorded.
-        </Typography>
-      ) : null}
-    </Stack>
+      </Box>
+    </Box>
   );
 }
 

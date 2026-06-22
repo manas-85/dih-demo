@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, Stack, Tab, Typography } from '@mui/material';
+import { Box, Button, Card, Stack, Typography } from '@mui/material';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
+import { faAngleDown } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -11,11 +12,9 @@ import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
 
 type LifecycleStatus = 'Pending' | 'Confirmed' | 'Executing' | 'Completed' | 'Failed';
-type StatusFilter = 'All' | LifecycleStatus;
 
 interface LifecycleRecord {
   id: number;
@@ -28,7 +27,7 @@ interface LifecycleRecord {
   stagedAgo: string;
 }
 
-const STATUS_FILTERS: StatusFilter[] = ['All', 'Pending', 'Confirmed', 'Executing', 'Completed', 'Failed'];
+const STATUS_FILTERS: LifecycleStatus[] = ['Pending', 'Confirmed', 'Executing', 'Completed', 'Failed'];
 
 const STATUS_COLORS: Record<LifecycleStatus, { color: string; bg: string }> = {
   Pending: { color: '#D97706', bg: '#FFFBEB' },
@@ -73,7 +72,7 @@ export default function Page() {
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+  const [selectedStatusFilters, setSelectedStatusFilters] = useState<LifecycleStatus[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
   const allRecords = useMemo<LifecycleRecord[]>(() => [], []);
@@ -85,7 +84,8 @@ export default function Page() {
   }, [isMounted, setComponent]);
 
   const filteredRecords = useMemo(() => {
-    const byStatus = statusFilter === 'All' ? allRecords : allRecords.filter(record => record.status === statusFilter);
+    const byStatus =
+      selectedStatusFilters.length === 0 ? allRecords : allRecords.filter(record => selectedStatusFilters.includes(record.status));
     const query = searchQuery.trim().toLowerCase();
     if (!query) return byStatus;
 
@@ -93,11 +93,12 @@ export default function Page() {
       const haystack = [record.target, record.from, record.to, record.sourcePath, record.destination, record.status, record.stagedAgo].join(' ').toLowerCase();
       return haystack.includes(query);
     });
-  }, [allRecords, searchQuery, statusFilter]);
+  }, [allRecords, searchQuery, selectedStatusFilters]);
 
-  const handleTabChange = (_event: React.SyntheticEvent, value: StatusFilter) => {
-    setStatusFilter(value);
-    setSearchQuery('');
+  const handleStatusToggle = (status: LifecycleStatus) => {
+    setSelectedStatusFilters(prev =>
+      prev.includes(status) ? prev.filter(value => value !== status) : [...prev, status]
+    );
   };
 
   const columns = useMemo<GridColDef<LifecycleRecord>[]>(
@@ -197,14 +198,6 @@ export default function Page() {
 
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs value={statusFilter} onChange={handleTabChange} aria-label='hub lifecycle tabs'>
-          {STATUS_FILTERS.map(filter => (
-            <Tab key={filter} value={filter} label={filter} />
-          ))}
-        </PrimaryUnderlineTabs>
-      </Box>
-
       <Box sx={{ pt: 2 }}>
         <Card
           sx={{
@@ -258,6 +251,27 @@ export default function Page() {
                   showCreateButton: false,
                   showFilterButton: true,
                   showCustomFilterButton: false,
+                  showCustomChecklistButton: true,
+                  customChecklistButtonProps: {
+                    buttonText: 'Quick filter',
+                    endIcon: faAngleDown,
+                    buttonColor: 'inherit',
+                    buttonVariant: 'text',
+                    allSelected: selectedStatusFilters.length === 0 || selectedStatusFilters.length === STATUS_FILTERS.length,
+                    multiSelectSelectedValues: selectedStatusFilters,
+                    menuItems: [
+                      {
+                        title: 'All',
+                        value: 'All',
+                        onClick: () => setSelectedStatusFilters([]),
+                      },
+                      ...STATUS_FILTERS.map(status => ({
+                        title: status,
+                        value: status,
+                        onClick: () => handleStatusToggle(status),
+                      })),
+                    ],
+                  },
                   showSearchBar: true,
                   searchPlaceholder: 'Search',
                   searchValue: searchQuery,

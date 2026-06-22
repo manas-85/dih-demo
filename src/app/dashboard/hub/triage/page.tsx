@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Card, Link, Stack, Tab, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
@@ -14,6 +14,7 @@ import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpr
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
+import { TriageDetailDrawer } from './triage-detail-drawer';
 
 type TriageSource = 'Deterministic' | 'LLM (full)' | 'LLM (mini)';
 type ConfidenceLevel = 'Low' | 'Mid' | 'High';
@@ -43,7 +44,16 @@ const CONFIDENCE_COLORS: Record<ConfidenceLevel, string> = {
 
 const BASE_OPEN_RECORDS: Omit<TriageRecord, 'id' | 'tab'>[] = [
   {
-    filename: 'image006.png',
+    filename: 'Philippe.xlsx',
+    suggestedPath: '/DIH/Functions/HR/Employment',
+    source: 'LLM (full)',
+    confidencePercent: 65,
+    confidenceLevel: 'Mid',
+    reason: 'Rule/LLM disagreement',
+    reclassifier: '',
+    createdAgo: '2h ago',
+  },
+  {
     suggestedPath: '',
     source: 'Deterministic',
     confidencePercent: 0,
@@ -255,6 +265,7 @@ export default function Page() {
   const [isFilterActive, setFilterActive] = useState(false);
   const [activeTab, setActiveTab] = useState<TriageTab>('open');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRecord, setSelectedRecord] = useState<TriageRecord | null>(null);
 
   const allOpenRecords = useMemo(() => buildOpenRecords(), []);
 
@@ -280,6 +291,14 @@ export default function Page() {
     setSearchQuery('');
   };
 
+  const handleOpenRecord = useCallback((record: TriageRecord) => {
+    setSelectedRecord(record);
+  }, []);
+
+  const handleCloseDrawer = useCallback(() => {
+    setSelectedRecord(null);
+  }, []);
+
   const columns = useMemo<GridColDef<TriageRecord>[]>(
     () => [
       {
@@ -296,7 +315,7 @@ export default function Page() {
               component='button'
               variant='body2'
               underline='hover'
-              onClick={() => undefined}
+              onClick={() => handleOpenRecord(params.row)}
               sx={{
                 fontWeight: 500,
                 textAlign: 'left',
@@ -399,7 +418,7 @@ export default function Page() {
         ),
       },
     ],
-    []
+    [handleOpenRecord]
   );
 
   return (
@@ -476,6 +495,8 @@ export default function Page() {
           </Box>
         </Card>
       </Box>
+
+      <TriageDetailDrawer record={selectedRecord} onClose={handleCloseDrawer} />
     </Stack>
   );
 }

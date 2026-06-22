@@ -24,7 +24,12 @@ const NavInfo: FC<NavInfoProps> = props => {
           {title}
         </Typography>
         {showProjectInfo && (
-          <Typography variant='body2' color='text.secondary' sx={{ mt: 1, pr: 2 }}>
+          <Typography
+            variant='body2'
+            color='text.secondary'
+            className='page-header-subtitle'
+            sx={{ mt: 1, pr: 2, fontSize: '1rem', lineHeight: 1.57 }}
+          >
             {subTitle}
           </Typography>
         )}

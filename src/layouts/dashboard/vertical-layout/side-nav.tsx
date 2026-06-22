@@ -352,12 +352,17 @@ export const SideNav: FC<SideNavProps> = props => {
           },
           '& ul li .MuiButtonBase-root': {
             width: openDrawer || hovered ? '100%' : 44,
-            paddingLeft: theme => (openDrawer || hovered ? theme.spacing(2) : theme.spacing(1.64)),
             '& .MuiBox-root:nth-child(2)': {
               opacity: openDrawer || hovered ? 1 : 0,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
             },
+          },
+          '& nav > ul > li > .MuiButtonBase-root': {
+            paddingLeft: theme => (openDrawer || hovered ? theme.spacing(2) : theme.spacing(1.64)),
+          },
+          '& nav .MuiCollapse-root .MuiButtonBase-root': {
+            paddingLeft: theme => (openDrawer || hovered ? theme.spacing(2) : theme.spacing(1.64)),
           },
           '& .MuiCollapse-root': {
             opacity: openDrawer || hovered ? 1 : 0,

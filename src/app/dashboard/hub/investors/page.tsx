@@ -156,7 +156,7 @@ export default function Page() {
       {
         field: 'canonicalName',
         headerName: 'CANONICAL NAME',
-        flex: 1.2,
+        flex: 0.5,
         minWidth: 200,
         sortable: false,
         display: 'flex',
@@ -169,7 +169,7 @@ export default function Page() {
       {
         field: 'type',
         headerName: 'TYPE',
-        flex: 0.7,
+        flex: 0.4,
         minWidth: 120,
         sortable: false,
         display: 'flex',
@@ -182,7 +182,7 @@ export default function Page() {
       {
         field: 'domains',
         headerName: 'DOMAINS',
-        flex: 1,
+        flex: 0.5,
         minWidth: 180,
         sortable: false,
         display: 'flex',
@@ -195,12 +195,10 @@ export default function Page() {
       {
         field: 'status',
         headerName: 'STATUS',
-        flex: 0.5,
+        flex: 0.4,
         minWidth: 110,
         sortable: false,
         display: 'flex',
-        align: 'right',
-        headerAlign: 'right',
         renderCell: params => <StatusBadge status={params.row.status} />,
       },
       {

@@ -456,8 +456,8 @@ export default function Page() {
         flex: 0.5,
         minWidth: 120,
         sortable: false,
-        align: 'right',
-        headerAlign: 'right',
+        align: 'left',
+        headerAlign: 'left',
       },
       {
         field: 'sharePoint',
@@ -600,7 +600,7 @@ export default function Page() {
           </Stack>
 
           <Card>
-            <Box sx={{ height: 'calc(100dvh - 456px)', minHeight: 420, width: '100%' }}>
+            <Box sx={{ height: 'calc(100dvh - 462px)', minHeight: 420, width: '100%' }}>
               <StyledDataGrid
                 rows={filteredRecords}
                 columns={columns}

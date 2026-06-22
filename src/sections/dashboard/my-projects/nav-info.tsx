@@ -34,7 +34,8 @@ const NavInfo: FC<NavInfoProps> = (props) => {
           <Typography
             variant="body2"
             color="text.secondary"
-            sx={{ mt: 1, pr: 2 }}
+            className="page-header-subtitle"
+            sx={{ mt: 1, pr: 2, fontSize: '1rem', lineHeight: 1.57 }}
           >
             {subTitle}
           </Typography>

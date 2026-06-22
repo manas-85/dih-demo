@@ -46,6 +46,7 @@ export const paths = {
     triage: '/dashboard/triage',
     atlas: '/dashboard/atlas',
     atlasContacts: '/dashboard/atlas/contacts',
+    atlasContactDetails: (contactId: string | number) => `/dashboard/atlas/contacts/${contactId}`,
     atlasUnassigned: '/dashboard/atlas/unassigned',
     atlasReviewQueue: '/dashboard/atlas/review-queue',
     atlasMergeCandidates: '/dashboard/atlas/merge-candidates',
