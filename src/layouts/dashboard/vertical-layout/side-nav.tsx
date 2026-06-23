@@ -6,25 +6,18 @@ import MuiDrawer from '@mui/material/Drawer';
 import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
 import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
-import { alpha } from '@mui/system/colorManipulator';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { LogoSymbol } from 'ui';
 import { Scrollbar } from 'src/components/scrollbar';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 import type { NavColor } from 'src/types/settings';
-import StarIcon from '@mui/icons-material/Star';
 import type { Section } from '../config';
 import { SideNavSection } from './side-nav-section';
-import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
-import { yellow } from '@mui/material/colors';
-import React from 'react';
-import { faArrowLeft, faBarsSort, faGear } from '@fortawesome/pro-light-svg-icons';
+import { faArrowLeft, faBarsSort } from '@fortawesome/pro-light-svg-icons';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { paths } from 'src/paths';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { IconButton, InputAdornment, List, ListItem, OutlinedInput, Typography } from '@mui/material';
-import Link from 'next/link';
-import { useAuth, useAuthStore } from 'src/lib/stores/auth-store';
+import { IconButton, Typography } from '@mui/material';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 const SIDE_NAV_WIDTH = 280;
 
@@ -256,8 +249,6 @@ const ToggleIconButton = styled(Button)(
   }
   `
 );
-const projectListItems = ['5G RAN Deployment', 'Asset Audit', 'Power System Upgrade', 'Built to Suit Towers'];
-const locationListItems = ['FL04A', 'SC105E', 'GA01A', 'AL102E', 'SC100B'];
 export const SideNav: FC<SideNavProps> = props => {
   const { color = 'evident', userSystemAdmin, sections = [], open, hovered, handleDrawerToggle, handleHoverToggle, onMouseEnter, onMouseLeave } = props;
   const pathname = usePathname();
@@ -276,10 +267,6 @@ export const SideNav: FC<SideNavProps> = props => {
   const [navMenu, setNavMenu] = useState<Boolean>(true);
   const { openDrawer, toggleDrawer } = useUI();
   const [drawerState, setDrawerState] = useState<Boolean>(true);
-  const [projectSearch, setProjectSearch] = useState('');
-  const [locationSearch, setLocationSearch] = useState('');
-  const { role } = useAuth();
-  const isManager = useMemo(() => role === 'manager', [role]);
 
   // Detect if running on DIH domain
   const [isDihDomain, setIsDihDomain] = useState(false);
@@ -308,24 +295,6 @@ export const SideNav: FC<SideNavProps> = props => {
     setDrawerState(!drawerState);
     console.log('function ', drawerState);
   };
-
-  const [toggleButton, setToggleButton] = useState(true);
-
-  // this function handle project search change
-  const handleProjectSearchChange = (event: any) => {
-    setProjectSearch(event.target.value);
-  };
-
-  // this function handle location search change
-  const handleLocationSearchChange = (event: any) => {
-    setLocationSearch(event.target.value);
-  };
-
-  // filter projectListItems based on projectSearch
-  const projectFilteredItems = projectListItems.filter(item => item.toLowerCase().includes(projectSearch.toLowerCase()));
-
-  // filter locationListItems based on locationsaecrh
-  const locationFilteredItems = locationListItems.filter(item => item.toLowerCase().includes(locationSearch.toLowerCase()));
 
   // Hide side nav completely when in AI mode only
   if (isAIModeOnly) {
@@ -478,242 +447,7 @@ export const SideNav: FC<SideNavProps> = props => {
                 handleHoverToggle={handleHoverToggle}
               />
             ))}
-            {!changeMenu && !isAIModeOnly && (
-              <>
-                {openDrawer || hovered ? (
-                  <Box>
-                    <Stack flexDirection={'row'} gap={1}>
-                      <StarIcon
-                        sx={{
-                          color: yellow[800],
-                          '& .MuiSvgIcon-root': { fontSize: 24 },
-                        }}
-                      />
-                      <Typography variant='overline' color='var(--nav-section-title-color)'>
-                        Favorites
-                      </Typography>
-                    </Stack>
-                    <Box
-                      sx={{
-                        backgroundColor: 'var(--nav-item-active-bg)',
-                        borderRadius: '12px',
-                        padding: 1,
-                        mt: 2,
-                      }}
-                    >
-                      <Button
-                        variant={toggleButton ? 'contained' : 'text'}
-                        size='small'
-                        sx={{
-                          width: 'calc(50% - 4px)',
-                          color: toggleButton ? 'common.white' : 'var(--nav-section-title-color)',
-                        }}
-                        onClick={() => setToggleButton(!toggleButton)}
-                      >
-                        Projects
-                      </Button>
-                      <Button
-                        size='small'
-                        sx={{
-                          ml: 1,
-                          width: 'calc(50% - 4px)',
-                          color: toggleButton ? 'var(--nav-section-title-color)' : 'common.white',
-                        }}
-                        variant={toggleButton ? 'text' : 'contained'}
-                        onClick={() => setToggleButton(!toggleButton)}
-                      >
-                        Locations
-                      </Button>
-                    </Box>
-                    <OutlinedInput
-                      sx={{
-                        my: 1,
-                        color: theme => (theme.palette.mode === 'light' && color === 'evident' ? 'common.white' : null),
-                        '& .MuiOutlinedInput-notchedOutline': {
-                          borderColor: theme => (theme.palette.mode === 'light' && color === 'evident' ? 'var(--nav-item-active-bg)' : null),
-                        },
-                      }}
-                      fullWidth
-                      inputProps={{
-                        sx: { py: '8px', px: '12px', borderRadius: '12px' },
-                      }}
-                      placeholder={toggleButton ? 'Search Projects' : 'Search Locations'}
-                      startAdornment={
-                        <InputAdornment position='start'>
-                          <SvgIcon>
-                            <SearchMdIcon />
-                          </SvgIcon>
-                        </InputAdornment>
-                      }
-                      onChange={toggleButton ? handleProjectSearchChange : handleLocationSearchChange}
-                      value={toggleButton ? projectSearch : locationSearch}
-                    />
-                    <Scrollbar>
-                      {toggleButton ? (
-                        <>
-                          <List
-                            sx={{
-                              '& .MuiListItem-root': { p: '4px' },
-                              '& .MuiListItem-root a': {
-                                color: 'var(--nav-section-title-color)',
-                                fontSize: '14px',
-                                textDecoration: 'none',
-                                fontWeight: '500',
-                              },
-                              '& .MuiListItem-root a:hover': {
-                                textDecoration: 'underline',
-                              },
-                            }}
-                          >
-                            {projectFilteredItems.map((item, index) => (
-                              <ListItem key={index}>
-                                <Link href={paths.dashboard.myprojects.index}>{item}</Link>
-                              </ListItem>
-                            ))}
-                          </List>
-                          <Box
-                            sx={{
-                              a: {
-                                color: '#6C737F',
-                                fontSize: '14px',
-                                textDecoration: 'none',
-                                fontWeight: '500',
-                                padding: '0 4px',
-                              },
-                              'a:hover': {
-                                textDecoration: 'underline',
-                              },
-                            }}
-                          >
-                            {/* <Link href={paths.dashboard.myprojects.summary.index}>See more</Link> */}
-                          </Box>
-                        </>
-                      ) : (
-                        <List
-                          sx={{
-                            '& .MuiListItem-root': { p: '4px' },
-                            '& .MuiListItem-root a': {
-                              color: 'var(--nav-section-title-color)',
-                              fontSize: '14px',
-                              textDecoration: 'none',
-                              fontWeight: '500',
-                            },
-                            '& .MuiListItem-root a:hover': {
-                              textDecoration: 'underline',
-                            },
-                          }}
-                        >
-                          {locationFilteredItems.map((item, index) => (
-                            <ListItem key={index}>
-                              <Link href={paths.dashboard.locations.summary.index}>{item}</Link>
-                            </ListItem>
-                          ))}
-                        </List>
-                      )}
-                    </Scrollbar>
-                  </Box>
-                ) : (
-                  <Box>
-                    <Stack flexDirection={'row'} gap={1} justifyContent={'center'}>
-                      <StarIcon
-                        sx={{
-                          color: yellow[800],
-                          '& .MuiSvgIcon-root': { fontSize: 24 },
-                        }}
-                      />
-                    </Stack>
-                  </Box>
-                )}
-              </>
-            )}
           </Stack>
-          {openDrawer || hovered ? (
-            <Box sx={{ p: 3 }}>
-              <Stack>
-                {!changeMenu && userSystemAdmin && (
-                  <Button
-                    onClick={() => {
-                      toggleMenu();
-                      setLocalStorage();
-                    }}
-                    fullWidth
-                    startIcon={<FontAwesomeIcon icon={faGear} />}
-                    variant='outlined'
-                    sx={{
-                      color: theme.palette.info.main,
-                      borderColor: theme.palette.info.main,
-                      '&:hover': {
-                        borderColor: theme.palette.info.main,
-                        backgroundColor: theme => alpha(theme.palette.info.main, 0.08),
-                      },
-                    }}
-                  >
-                    Admin Console
-                  </Button>
-                )}
-                {/* <div style={{textAlign: 'center', marginBottom: '-10px', marginTop: '10px'}}>
-                                    <p
-                                        style={{
-                                            color: 'var(--nav-item-color)',
-                                            marginBottom: '4px',
-                                            fontSize: '14px',
-                                            fontWeight: '400',
-                                        }}
-                                    >
-                                        Powered By
-                                    </p>
-                                    <Box
-                                        sx={{
-                                            display: 'inline-flex',
-                                            height: 23,
-                                        }}
-                                    >
-                                        <Image src="/assets/dih-logo/DIH.svg" alt="Augment Logo" width={120} height={23} unoptimized />
-                                    </Box>
-                                </div> */}
-              </Stack>
-            </Box>
-          ) : (
-            <Box sx={{ p: 1.5 }}>
-              <Stack>
-                {!changeMenu && isManager && userSystemAdmin && (
-                  <Button
-                    onClick={() => {
-                      toggleMenu();
-                      setLocalStorage();
-                    }}
-                    sx={{
-                      minWidth: '40px',
-                      color: theme.palette.info.main,
-                      borderColor: theme.palette.info.main,
-                      '&:hover': {
-                        borderColor: theme.palette.info.main,
-                        backgroundColor: theme => alpha(theme.palette.info.main, 0.08),
-                      },
-                      '& .MuiButton-startIcon': {
-                        margin: 0,
-                      },
-                    }}
-                    component='a'
-                    startIcon={<FontAwesomeIcon icon={faGear} />}
-                    target='_blank'
-                    variant='outlined'
-                  ></Button>
-                )}
-                {/* <div style={{ textAlign: 'center', marginBottom: '-10px', marginTop: '10px' }}>
-                  <Box
-                    sx={{
-                      display: 'inline-flex',
-                      height: 23,
-                      width: '100%',
-                    }}
-                  >
-                    <LogoSymbol />
-                  </Box>
-                </div>  */}
-              </Stack>
-            </Box>
-          )}
         </Stack>
       </Scrollbar>
     </Drawer>

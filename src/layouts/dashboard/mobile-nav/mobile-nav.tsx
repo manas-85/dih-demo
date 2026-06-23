@@ -1,27 +1,17 @@
 import Image from 'next/image';
 import type { FC } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import File04Icon from '@untitled-ui/icons-react/build/esm/File04';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
 import Stack from '@mui/material/Stack';
 import IconButton from '@mui/material/IconButton';
-import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowLeft, faGear } from '@fortawesome/pro-light-svg-icons';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import InputAdornment from '@mui/material/InputAdornment';
-import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import Link from 'next/link';
+import { faArrowLeft } from '@fortawesome/pro-light-svg-icons';
 
 import { Scrollbar } from 'src/components/scrollbar';
 import { usePathname } from 'src/lib/hooks/use-pathname';
-import { paths } from 'src/paths';
 import type { NavColor } from 'src/types/settings';
 import type { Section } from '../config';
 import { MobileNavSection } from './mobile-nav-section';
@@ -135,7 +125,6 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
   const [navMenu, setNavMenu] = useState<Boolean>(false);
-  const [toggleButton, setToggleButton] = useState(true);
 
   // Detect if running on DIH domain
   const [isDihDomain, setIsDihDomain] = useState(false);
@@ -259,195 +248,7 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
                 subheader={section.subheader}
               />
             ))}
-            {!changeMenu && !isAIModeOnly && (
-              <Box>
-                <Typography
-                  variant="overline"
-                  color="var(--nav-section-title-color)"
-                >
-                  Favorites
-                </Typography>
-                <Box
-                  sx={{
-                    backgroundColor: 'var(--nav-item-active-bg)',
-                    borderRadius: '12px',
-                    padding: 1,
-                    mt: 2,
-                  }}
-                >
-                  <Button
-                    variant={toggleButton ? 'contained' : 'text'}
-                    size="small"
-                    sx={{
-                      width: 'calc(50% - 4px)',
-                      color: toggleButton ? 'common.white' : 'var(--nav-section-title-color)',
-                    }}
-                    onClick={() => setToggleButton(!toggleButton)}
-                  >
-                    Projects
-                  </Button>
-                  <Button
-                    size="small"
-                    sx={{
-                      ml: 1,
-                      width: 'calc(50% - 4px)',
-                      color: toggleButton ? 'var(--nav-section-title-color)' : 'common.white',
-                    }}
-                    variant={toggleButton ? 'text' : 'contained'}
-                    onClick={() => setToggleButton(!toggleButton)}
-                  >
-                    Locations
-                  </Button>
-                </Box>
-                <OutlinedInput
-                  sx={{
-                    my: 1,
-                  }}
-                  defaultValue=""
-                  fullWidth
-                  inputProps={{ sx: { py: '8px', px: '12px', borderRadius: '12px' } }}
-                  placeholder={toggleButton ? 'Go to Project' : 'Go to Location'}
-                  startAdornment={
-                    <InputAdornment position="start">
-                      <SvgIcon>
-                        <SearchMdIcon />
-                      </SvgIcon>
-                    </InputAdornment>
-                  }
-                />
-                <Scrollbar>
-                  {toggleButton ? (
-                    <>
-                      <List
-                        sx={{
-                          '& .MuiListItem-root': { p: '4px' },
-                          '& .MuiListItem-root a': {
-                            color: 'var(--nav-section-title-color)',
-                            fontSize: '13px',
-                            textDecoration: 'none',
-                            fontWeight: '500',
-                          },
-                          '& .MuiListItem-root a:hover': {
-                            textDecoration: 'underline',
-                          },
-                        }}
-                      >
-                        <ListItem>
-                          <Link href={''}>Sustaining Telecom Infrastructure</Link>
-                        </ListItem>
-                        <ListItem>
-                          <Link href={''}>Elevating Tower Maintenance</Link>
-                        </ListItem>
-                        <ListItem>
-                          <Link href={''}>Vitalize for Locations Excellence</Link>
-                        </ListItem>
-                        <ListItem>
-                          <Link href={''}>Renewing Tower Efficiency</Link>
-                        </ListItem>
-                        <ListItem>
-                          <Link href={''}>Monthly Maintenance</Link>
-                        </ListItem>
-                        <ListItem>
-                          <Link href={''}>Tower Guard</Link>
-                        </ListItem>
-                        <ListItem>
-                          <Link href={''}>Site Development Project</Link>
-                        </ListItem>
-                      </List>
-                      <Box
-                        sx={{
-                          a: {
-                            color: '#6C737F',
-                            fontSize: '13px',
-                            textDecoration: 'none',
-                            fontWeight: '500',
-                            padding: '0 4px',
-                          },
-                          'a:hover': {
-                            textDecoration: 'underline',
-                          },
-                        }}
-                      >
-                        <Link href={paths.dashboard.projects.index}>See more</Link>
-                      </Box>
-                    </>
-                  ) : (
-                    <List
-                      sx={{
-                        '& .MuiListItem-root': { p: '4px' },
-                        '& .MuiListItem-root a': {
-                          color: 'var(--nav-section-title-color)',
-                          fontSize: '13px',
-                          textDecoration: 'none',
-                          fontWeight: '500',
-                        },
-                        '& .MuiListItem-root a:hover': {
-                          textDecoration: 'underline',
-                        },
-                      }}
-                    >
-                      <ListItem>
-                        <Link href={paths.dashboard.locations.index}>Santa Clara</Link>
-                      </ListItem>
-                      <ListItem>
-                        <Link href={''}>Taupo</Link>
-                      </ListItem>
-                      <ListItem>
-                        <Link href={''}>San Francisco</Link>
-                      </ListItem>
-                    </List>
-                  )}
-                </Scrollbar>
-              </Box>
-            )}
           </Stack>
-          <Box sx={{ p: 3 }}>
-            <Stack>
-              {!changeMenu && (
-                <Button
-                  onClick={() => {
-                    toggleMenu();
-                    setLocalStorage();
-                  }}
-                  component="a"
-                  fullWidth
-                  startIcon={<FontAwesomeIcon icon={faGear} />}
-                  target="_blank"
-                  variant="outlined"
-                >
-                  Admin Console
-                </Button>
-              )}
-              {/* <div style={{ textAlign: 'center', marginBottom: '-10px', marginTop: '10px' }}>
-                <p
-                  style={{
-                    color: 'gray',
-                    marginBottom: '4px',
-                    fontSize: '14px',
-                    fontWeight: '400',
-                  }}
-                >
-                  Powered By
-                </p>
-                <Box
-                  sx={{
-                    display: 'inline-flex',
-                    height: 40, // Increased from 23
-                    width: 'auto',
-                  }}
-                >
-                  <img 
-                    src="/assets/dih-logo/DIH.svg" 
-                    style={{
-                      height: '100%',
-                      width: 'auto',
-                      objectFit: 'contain'
-                    }}
-                  />
-                </Box>
-              </div> */}
-            </Stack>
-          </Box>
         </Stack>
       </Scrollbar>
     </Drawer>

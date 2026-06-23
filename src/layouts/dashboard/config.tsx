@@ -33,7 +33,7 @@ export const useSections = () => {
         items: [
           {
             title: t(tokens.nav.dashboard),
-            path: paths.dashboard.index,
+            path: paths.dashboard.home,
             icon: (
               <SvgIcon fontSize='small'>
                 <FontAwesomeIcon icon={faHouse} />

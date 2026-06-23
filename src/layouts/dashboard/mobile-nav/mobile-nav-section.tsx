@@ -9,10 +9,22 @@ interface Item {
   external?: boolean;
   icon?: ReactNode;
   items?: Item[];
+  isSectionTitle?: boolean;
   label?: ReactNode;
   path?: string;
   title: string;
 }
+
+const navSubmenuTitleSx = {
+  color: 'var(--nav-section-title-color)',
+  fontSize: 12,
+  fontWeight: 700,
+  lineHeight: 1.66,
+  letterSpacing: 0.6,
+  textTransform: 'uppercase',
+  listStyle: 'none',
+  mb: 0.5,
+} as const;
 
 function isChildNavItemActive(pathname: string | null | undefined, item: Item, siblings: Item[]): boolean {
   if (!item.path || !pathname) return false;
@@ -63,13 +75,29 @@ const reduceChildRoutes = ({
   items: Item[];
   pathname?: string | null;
 }): Array<JSX.Element> => {
+  if (item.isSectionTitle) {
+    acc.push(
+      <Box
+        component="li"
+        key={`section-${item.title}`}
+        sx={{
+          ...navSubmenuTitleSx,
+          mt: acc.length > 0 ? 1.5 : 0,
+        }}
+      >
+        {item.title}
+      </Box>
+    );
+    return acc;
+  }
+
   const checkPath = !!(item.path && pathname);
   const partialMatch = checkPath ? pathname.includes(item.path!) : false;
   const exactMatch = checkPath ? pathname === item.path : false;
   const childMatch = depth > 0 && isChildNavItemActive(pathname, item, items);
   const childPathMatch =
     item.items?.some(child => {
-      if (!child.path || !pathname) return false;
+      if (child.isSectionTitle || !child.path || !pathname) return false;
       return pathname === child.path || pathname.startsWith(`${child.path}/`);
     }) ?? false;
   const parentActive = partialMatch || childPathMatch;

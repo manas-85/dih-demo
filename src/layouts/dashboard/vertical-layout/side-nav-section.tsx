@@ -2,6 +2,7 @@ import type { FC, ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 
+import { paths as pathSchema } from 'src/paths';
 import { SideNavItem } from './side-nav-item';
 
 interface Item {
@@ -9,10 +10,22 @@ interface Item {
   external?: boolean;
   icon?: ReactNode;
   items?: Item[];
+  isSectionTitle?: boolean;
   label?: ReactNode;
   path?: string;
   title: string;
 }
+
+const navSubmenuTitleSx = {
+  color: 'var(--nav-section-title-color)',
+  fontSize: 12,
+  fontWeight: 700,
+  lineHeight: 1.66,
+  letterSpacing: 0.6,
+  textTransform: 'uppercase',
+  listStyle: 'none',
+  mb: 0.5,
+} as const;
 
 function isChildNavItemActive(pathname: string | null | undefined, item: Item, siblings: Item[]): boolean {
   if (!item.path || !pathname) return false;
@@ -79,6 +92,22 @@ const reduceChildRoutes = ({
   hovered: boolean;
   handleHoverToggle: () => void;
 }): Array<JSX.Element> => {
+  if (item.isSectionTitle) {
+    acc.push(
+      <Box
+        component="li"
+        key={`section-${item.title}`}
+        sx={{
+          ...navSubmenuTitleSx,
+          mt: acc.length > 0 ? 1.5 : 0,
+        }}
+      >
+        {item.title}
+      </Box>
+    );
+    return acc;
+  }
+
   const checkPath = !!(item.path && pathname);
   const partialMatch = checkPath ? pathname.includes(item.path!) : false;
   const exactMatch = checkPath ? pathname === item.path : false;
@@ -86,7 +115,11 @@ const reduceChildRoutes = ({
   let parentMatch = false;
 
   switch (true) {
-    case pathname?.split('/')[2] === undefined && item.title === 'Dashboard': {
+    case pathname?.split('/')[2] === 'home' && item.title === 'Home': {
+      parentMatch = true;
+      break;
+    }
+    case pathname === pathSchema.dashboard.index && item.title === 'Home': {
       parentMatch = true;
       break;
     }
@@ -276,13 +309,14 @@ export const SideNavSection: FC<SideNavSectionProps> = (props) => {
           component="li"
           sx={{
             color: 'var(--nav-section-title-color)',
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: 700,
             lineHeight: 1.66,
             mb: 1,
             ml: 1,
             textTransform: 'uppercase',
-            opacity: drawerOpen ? 1 : 0,
+            letterSpacing: 0.6,
+            opacity: drawerOpen || hovered ? 1 : 0,
           }}
         >
           {subheader}

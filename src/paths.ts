@@ -36,7 +36,8 @@ export const paths = {
     },
   },
   dashboard: {
-    index: '/dashboard',
+    index: '/dashboard/home',
+    home: '/dashboard/home',
     profileSettings: '/dashboard/profile-settings',
     academy: {
       index: '/dashboard/academy',
