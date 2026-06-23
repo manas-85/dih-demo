@@ -5,7 +5,13 @@ import { Box, Button, Grid, Stack, Typography } from '@mui/material';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import type { EntityBucket, GroupLifecycle, GroupLayer, GroupStructureRow, KycReviewStatus } from './group-structure-data';
-import { buildGroupStructureDetail, type GroupStructureDetailField, type GroupStructureEntityDetail, type GroupStructureRelation } from './group-structure-detail-data';
+import {
+  buildGroupStructureDetail,
+  type GroupStructureDetailField,
+  type GroupStructureEntityDetail,
+  type GroupStructureRelation,
+} from './group-structure-detail-data';
+import { drawerPanelSx } from '../drawer-styles';
 
 const drawerSectionLabelSx = {
   variant: 'subtitle2' as const,
@@ -15,14 +21,6 @@ const drawerSectionLabelSx = {
   textTransform: 'capitalize',
   display: 'block',
   mb: 1,
-};
-
-const drawerPanelSx = {
-  bgcolor: 'background.paper',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
 };
 
 const BUCKET_STYLES: Record<EntityBucket, { color: string; bg: string; border: string }> = {
@@ -274,9 +272,7 @@ function DrawerBody({ detail, onSelectEntity }: { detail: GroupStructureEntityDe
       <DrawerSection title='Jurisdictions'>
         <Stack direction='row' flexWrap='wrap' useFlexGap spacing={0.75}>
           {detail.jurisdictions.length > 0 ? (
-            detail.jurisdictions.map(jurisdiction => (
-              <OutlineBadge key={jurisdiction} label={jurisdiction} color='#0F766E' bg='#F0FDFA' border='#5EEAD4' />
-            ))
+            detail.jurisdictions.map(jurisdiction => <OutlineBadge key={jurisdiction} label={jurisdiction} color='#0F766E' bg='#F0FDFA' border='#5EEAD4' />)
           ) : (
             <Typography variant='body2' fontWeight={700} color='text.primary'>
               —
@@ -360,7 +356,7 @@ export function GroupStructureDetailDrawer({ row, rows, onClose, onSelectRow }: 
       }
       content={
         detail ? (
-          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 80px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 84px)' }}>
             <Stack spacing={3} sx={{ px: 3, py: 2.5 }}>
               <DrawerBody detail={detail} onSelectEntity={handleSelectEntity} />
             </Stack>

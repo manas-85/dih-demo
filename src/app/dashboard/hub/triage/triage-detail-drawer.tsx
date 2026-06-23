@@ -44,17 +44,28 @@ const drawerSectionLabelSx = {
 };
 
 const drawerPanelSx = {
-  bgcolor: 'background.paper',
+  bgcolor: 'grey.100',
   border: '1px solid',
   borderColor: 'divider',
   borderRadius: 2,
   p: 2,
 };
 
+const drawerFieldInputSx = {
+  backgroundColor: 'background.paper',
+  '&:hover': {
+    backgroundColor: 'background.paper',
+  },
+  '&.Mui-focused': {
+    backgroundColor: 'background.paper',
+  },
+};
+
 const createLocationInputSx = {
   flexGrow: 1,
   '& .MuiFilledInput-root': {
     pb: 0,
+    ...drawerFieldInputSx,
   },
   '& .MuiInputBase-input': { marginTop: '0' },
   '& .MuiOutlinedInput-notchedOutline': {
@@ -71,12 +82,15 @@ const createLocationInputSx = {
   },
 };
 
-const createLocationAutocompleteSx = {
+const drawerDropdownAutocompleteSx = {
   '& .MuiFilledInput-root': {
     pt: 1,
     pb: 0,
+    ...drawerFieldInputSx,
   },
-  '& .MuiInputBase-input': { marginTop: '11px' },
+  '& .MuiInputBase-input': {
+    marginTop: '11px',
+  },
   '&.MuiAutocomplete-root': {
     '&.Mui-focused': {
       '& .MuiFormLabel-root.Mui-focused': {
@@ -150,8 +164,19 @@ function DrawerDropdownField({
         if (option) onChange(option);
       }}
       disableClearable
-      sx={createLocationAutocompleteSx}
-      renderInput={params => <TextField {...params} fullWidth label={label} sx={createLocationInputSx} />}
+      sx={drawerDropdownAutocompleteSx}
+      renderInput={params => (
+        <TextField
+          {...params}
+          fullWidth
+          label={label}
+          sx={createLocationInputSx}
+          InputLabelProps={{
+            ...params.InputLabelProps,
+            shrink: true,
+          }}
+        />
+      )}
     />
   );
 }

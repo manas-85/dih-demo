@@ -27,9 +27,7 @@ import { useFilterPanel } from '@/custom-hooks';
 import {
   GROUP_STRUCTURE_ROWS,
   getTreeDataPath,
-  type EntityBucket,
   type GroupLifecycle,
-  type GroupLayer,
   type GroupStructureRow,
   type KycReviewStatus,
 } from './group-structure-data';
@@ -37,6 +35,7 @@ import { GroupStructureDetailDrawer } from './group-structure-detail-drawer';
 import { GroupStructureEditDrawer } from './group-structure-edit-drawer';
 import { buildGroupStructureEditForm, type GroupStructureEditFormState } from './group-structure-edit-form-data';
 import { GroupStructureHierarchyView } from './group-structure-hierarchy-view';
+import { BucketPill, KycPill, LayerPill, LifecyclePill, LIFECYCLE_LABELS } from './entity-pill-badges';
 
 type GroupStructureAppliedFilters = {
   layer: string[];
@@ -62,92 +61,12 @@ function buildFilterItems(values: string[]): filterHeaderType[] {
     }));
 }
 
-const BUCKET_STYLES: Record<EntityBucket, { color: string; bg: string; border: string }> = {
-  SPVS: { color: '#0F766E', bg: '#F0FDFA', border: '#99F6E4' },
-  OPCOS: { color: '#334155', bg: '#F8FAFC', border: '#CBD5E1' },
-  GROUP: { color: '#0369A1', bg: '#EFF6FF', border: '#BAE6FD' },
-  WINDDOWN: { color: '#C2410C', bg: '#FFF7ED', border: '#FDBA74' },
-};
-
-const LIFECYCLE_STYLES: Record<GroupLifecycle, { label: string; color: string; bg: string; border?: string }> = {
-  ACTIVE: { label: 'ACTIVE', color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' },
-  NOTINCORPORATED: { label: 'NOT INC.', color: '#64748B', bg: '#F1F5F9', border: '#CBD5E1' },
-  WINDDOWN: { label: 'WIND-DOWN', color: '#C2410C', bg: '#FFF7ED', border: '#C2410C' },
-};
-
-const KYC_STYLES: Record<Exclude<KycReviewStatus, '-'>, { color: string; bg: string; border: string }> = {
-  'PENDING LEGAL': { color: '#0F766E', bg: '#F0FDFA', border: '#5EEAD4' },
-  BLOCKED: { color: '#C2410C', bg: '#FFF7ED', border: '#FDBA74' },
-};
-
-const LAYER_STYLE = { color: '#475569', bg: '#F8FAFC', border: '#CBD5E1' };
-
 function kycLabel(status: KycReviewStatus) {
   return status === '-' ? 'None' : status;
 }
 
 function lifecycleLabel(lifecycle: GroupLifecycle) {
-  return LIFECYCLE_STYLES[lifecycle].label;
-}
-
-function PillBadge({ label, color, bg, border }: { label: string; color: string; bg: string; border?: string }) {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 24,
-        px: 1,
-        borderRadius: '6px',
-        border: border ? '1px solid' : 'none',
-        borderColor: border,
-        bgcolor: bg,
-        color,
-        fontSize: '11px',
-        fontWeight: 700,
-        letterSpacing: 0.3,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {label}
-    </Box>
-  );
-}
-
-function LayerBadge({ layer }: { layer: GroupLayer }) {
-  if (layer === '-') {
-    return (
-      <Typography variant='body2' color='text.secondary'>
-        —
-      </Typography>
-    );
-  }
-
-  return <PillBadge label={layer} {...LAYER_STYLE} />;
-}
-
-function BucketBadge({ bucket }: { bucket: EntityBucket }) {
-  const styles = BUCKET_STYLES[bucket];
-  return <PillBadge label={bucket} {...styles} border={styles.border} />;
-}
-
-function LifecycleBadge({ lifecycle }: { lifecycle: GroupLifecycle }) {
-  const styles = LIFECYCLE_STYLES[lifecycle];
-  return <PillBadge label={styles.label} color={styles.color} bg={styles.bg} border={styles.border} />;
-}
-
-function KycBadge({ status }: { status: KycReviewStatus }) {
-  if (status === '-') {
-    return (
-      <Typography variant='body2' color='text.secondary'>
-        —
-      </Typography>
-    );
-  }
-
-  const styles = KYC_STYLES[status];
-  return <PillBadge label={status} {...styles} border={styles.border} />;
+  return LIFECYCLE_LABELS[lifecycle];
 }
 
 const TREE_INDENT_MULTIPLIER = 3;
@@ -586,7 +505,7 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         minWidth: 72,
         sortable: false,
         display: 'flex',
-        renderCell: params => <LayerBadge layer={params.row.layer} />,
+        renderCell: params => <LayerPill layer={params.row.layer} />,
       },
       {
         field: 'bucket',
@@ -595,7 +514,7 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         minWidth: 96,
         sortable: false,
         display: 'flex',
-        renderCell: params => <BucketBadge bucket={params.row.bucket} />,
+        renderCell: params => <BucketPill bucket={params.row.bucket} />,
       },
       {
         field: 'jurisdiction',
@@ -631,7 +550,7 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         minWidth: 110,
         sortable: false,
         display: 'flex',
-        renderCell: params => <LifecycleBadge lifecycle={params.row.lifecycle} />,
+        renderCell: params => <LifecyclePill lifecycle={params.row.lifecycle} />,
       },
       {
         field: 'kycReview',
@@ -640,7 +559,7 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         minWidth: 130,
         sortable: false,
         display: 'flex',
-        renderCell: params => <KycBadge status={params.row.kycReview} />,
+        renderCell: params => <KycPill status={params.row.kycReview} />,
       },
       {
         field: 'blockers',
@@ -774,8 +693,6 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
             layerOptions={hierarchyLayerOptions}
             kycOptions={hierarchyKycOptions}
             lifecycleOptions={hierarchyLifecycleOptions}
-            searchQuery={searchQuery}
-            onSearchQueryChange={onSearchQueryChange}
             onEntityClick={handleCanonicalNameClick}
             viewModeToggle={viewModeToggle}
             onExpandAll={() => setIsAllExpanded(true)}

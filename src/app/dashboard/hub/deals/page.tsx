@@ -11,12 +11,13 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
+import { SeverityPill } from 'src/components/severity-pill';
 import { buildDefaultDealColumnVisibility } from './deal-column-config';
 import { DealColumnPanelButton } from './deal-column-panel';
 import { DEAL_RECORDS, EMPTY_DEAL_FORM, recordToForm, type DealRecord, type LifecycleStatus } from './deal-data';
@@ -28,36 +29,27 @@ import { DealPipelineDashboard } from './deal-pipeline-dashboard';
 type DealTab = 'overview' | 'pipeline';
 type DrawerMode = 'create' | 'edit';
 
-const LIFECYCLE_STYLES: Record<LifecycleStatus, { color: string; bg: string; border: string }> = {
-  ACTIVE: { color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' },
-  KILLED: { color: '#64748B', bg: '#F1F5F9', border: '#94A3B8' },
+const LIFECYCLE_COLORS: Record<LifecycleStatus, string> = {
+  ACTIVE: '#16A34A',
+  KILLED: '#64748B',
 };
 
-function LifecycleBadge({ status }: { status: LifecycleStatus }) {
-  const style = LIFECYCLE_STYLES[status];
+const renderAccentPill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(accentColor, 12),
+      borderColor: accentColor,
+      borderStyle: 'solid',
+      borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
 
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 24,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        borderColor: style.border,
-        bgcolor: style.bg,
-        color: style.color,
-        fontSize: '11px',
-        fontWeight: 700,
-        letterSpacing: 0.4,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {status}
-    </Box>
-  );
+function LifecycleBadge({ status }: { status: LifecycleStatus }) {
+  return renderAccentPill(status, LIFECYCLE_COLORS[status]);
 }
 
 function EditAction({ onEdit }: { onEdit: () => void }) {

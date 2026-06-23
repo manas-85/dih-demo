@@ -1,19 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, Link, Stack, Tab, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { Box, Card, Link, Stack, Tab, Typography } from '@mui/material';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
+import { SeverityPill } from 'src/components/severity-pill';
 import { TriageDetailDrawer } from './triage-detail-drawer';
 
 type TriageSource = 'Deterministic' | 'LLM (full)' | 'LLM (mini)';
@@ -54,6 +54,7 @@ const BASE_OPEN_RECORDS: Omit<TriageRecord, 'id' | 'tab'>[] = [
     createdAgo: '2h ago',
   },
   {
+    filename: '',
     suggestedPath: '',
     source: 'Deterministic',
     confidencePercent: 0,
@@ -221,31 +222,24 @@ function ConfidenceCell({ percent, level }: { percent: number; level: Confidence
   );
 }
 
-function OpenStatusButton() {
-  return (
-    <Button
-      size='small'
-      variant='outlined'
-      sx={{
-        minWidth: 58,
-        height: 26,
-        px: 1.25,
-        fontSize: '11px',
-        fontWeight: 700,
-        letterSpacing: 0.4,
-        lineHeight: 1,
-        color: '#D97706',
-        borderColor: '#D97706',
-        bgcolor: 'background.paper',
-        '&:hover': {
-          borderColor: '#B45309',
-          bgcolor: alpha('#D97706', 0.06),
-        },
-      }}
-    >
-      OPEN
-    </Button>
-  );
+const OPEN_STATUS_COLOR = '#D97706';
+
+const renderOutlinePill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper,
+      borderColor: convertHexToRGBA(accentColor, theme.palette.mode === 'dark' ? 72 : 40),
+      borderStyle: 'solid',
+      borderWidth: 1,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
+
+function OpenStatusPill() {
+  return renderOutlinePill('OPEN', OPEN_STATUS_COLOR);
 }
 
 function EmptyPath() {
@@ -402,7 +396,7 @@ export default function Page() {
         display: 'flex',
         align: 'center',
         headerAlign: 'center',
-        renderCell: () => <OpenStatusButton />,
+        renderCell: () => <OpenStatusPill />,
       },
       {
         field: 'createdAgo',

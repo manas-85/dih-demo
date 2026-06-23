@@ -52,10 +52,10 @@ function DetailSection({ title, children }: { title: string; children: React.Rea
 function DetailField({ label, value }: { label: string; value: string }) {
   return (
     <Box>
-      <Typography variant='caption' color='text.secondary' display='block' sx={{ fontSize: '12px', mb: 0.25 }}>
+      <Typography variant='body2' color='text.secondary' display='block' sx={{ fontSize: '14px', mb: 0.25, lineHeight: 1.4 }}>
         {label}
       </Typography>
-      <Typography variant='body2' fontWeight={700} sx={{ color: 'text.primary', lineHeight: 1.4 }}>
+      <Typography variant='body2' fontWeight={700} sx={{ color: 'text.primary', fontSize: '16px', lineHeight: 1.4 }}>
         {value}
       </Typography>
     </Box>
@@ -69,10 +69,10 @@ function InteractionTypePill({ type }: { type: ContactInteractionType }) {
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
-        height: 20,
+        height: 22,
         px: 0.75,
         borderRadius: 1,
-        fontSize: '10px',
+        fontSize: '11px',
         fontWeight: 700,
         letterSpacing: 0.4,
         color: 'text.secondary',
@@ -87,7 +87,18 @@ function InteractionTypePill({ type }: { type: ContactInteractionType }) {
   );
 }
 
+function parseParticipants(participants: string): { label: string; names: string } | null {
+  const colonIndex = participants.indexOf(':');
+  if (colonIndex === -1) return null;
+  return {
+    label: participants.slice(0, colonIndex + 1),
+    names: participants.slice(colonIndex + 1).trim(),
+  };
+}
+
 function InteractionRow({ interaction }: { interaction: ContactInteraction }) {
+  const participants = parseParticipants(interaction.participants);
+
   return (
     <Box
       sx={{
@@ -101,15 +112,26 @@ function InteractionRow({ interaction }: { interaction: ContactInteraction }) {
         <Stack direction='row' spacing={1} alignItems='flex-start' sx={{ minWidth: 0, flex: 1 }}>
           <InteractionTypePill type={interaction.type} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant='body2' fontWeight={700} sx={{ lineHeight: 1.4 }}>
+            <Typography variant='body2' fontWeight={700} sx={{ fontSize: '16px', lineHeight: 1.4 }}>
               {interaction.subject}
             </Typography>
-            <Typography variant='caption' color='text.secondary' display='block' sx={{ mt: 0.25 }}>
-              {interaction.participants}
-            </Typography>
+            {participants ? (
+              <Typography component='div' sx={{ mt: 0.25, lineHeight: 1.4 }}>
+                <Box component='span' sx={{ fontSize: '14px', color: 'text.secondary' }}>
+                  {participants.label}{' '}
+                </Box>
+                <Box component='span' sx={{ fontSize: '14px', color: 'text.secondary' }}>
+                  {participants.names}
+                </Box>
+              </Typography>
+            ) : (
+              <Typography variant='body2' color='text.secondary' display='block' sx={{ fontSize: '14px', mt: 0.25, lineHeight: 1.4 }}>
+                {interaction.participants}
+              </Typography>
+            )}
           </Box>
         </Stack>
-        <Typography variant='caption' color='text.secondary' sx={{ whiteSpace: 'nowrap', flexShrink: 0, pt: 0.25 }}>
+        <Typography variant='body2' color='text.secondary' sx={{ fontSize: '14px', whiteSpace: 'nowrap', flexShrink: 0, pt: 0.25, lineHeight: 1.4 }}>
           {interaction.date}
         </Typography>
       </Stack>

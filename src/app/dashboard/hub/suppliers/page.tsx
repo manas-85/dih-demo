@@ -9,12 +9,13 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
+import { SeverityPill } from 'src/components/severity-pill';
 import { LLM_SUGGESTED_SUPPLIERS, SUPPLIER_RECORDS, type LlmSuggestedSupplier, type SupplierRecord, type SupplierStatus } from './supplier-data';
 import { EMPTY_SUPPLIER_FORM, SupplierDrawer, type SupplierFormState } from './supplier-drawer';
 
@@ -31,31 +32,24 @@ function recordToForm(record: SupplierRecord): SupplierFormState {
   };
 }
 
-const STATUS_STYLE = { color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' };
+const STATUS_COLOR = '#16A34A';
+
+const renderAccentPill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(accentColor, 12),
+      borderColor: accentColor,
+      borderStyle: 'solid',
+      borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
 
 function StatusBadge({ status }: { status: SupplierStatus }) {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 24,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        borderColor: STATUS_STYLE.border,
-        bgcolor: STATUS_STYLE.bg,
-        color: STATUS_STYLE.color,
-        fontSize: '11px',
-        fontWeight: 700,
-        letterSpacing: 0.4,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {status}
-    </Box>
-  );
+  return renderAccentPill(status, STATUS_COLOR);
 }
 
 function LlmBadge() {
@@ -269,8 +263,6 @@ export default function Page() {
         minWidth: 110,
         sortable: false,
         display: 'flex',
-        align: 'right',
-        headerAlign: 'right',
         renderCell: params => <StatusBadge status={params.row.status} />,
       },
       {

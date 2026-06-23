@@ -1,8 +1,9 @@
 import type { Components } from '@mui/material/styles/components';
 
 /** Align key DIH surfaces with standard theme body scale (1rem / 16px). */
-export const createDihDrawerComponents = (): Components => ({
-  MuiTypography: {
+export const createDihDrawerComponents = (): Components =>
+  ({
+    MuiTypography: {
     styleOverrides: {
       root: {
         '&.page-header-subtitle.MuiTypography-body2': {
@@ -77,4 +78,4 @@ export const createDihDrawerComponents = (): Components => ({
       },
     },
   },
-});
+  }) as Components;

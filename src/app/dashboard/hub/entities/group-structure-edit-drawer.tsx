@@ -35,6 +35,12 @@ import {
   getEntitySelectOptions,
   type GroupStructureEditFormState,
 } from './group-structure-edit-form-data';
+import {
+  createLocationAutocompleteSx,
+  createLocationInputSx,
+  drawerPanelSx,
+  keywordsAutocompleteSx,
+} from '../drawer-styles';
 
 const drawerSectionLabelSx = {
   variant: 'subtitle2' as const,
@@ -44,46 +50,6 @@ const drawerSectionLabelSx = {
   textTransform: 'capitalize',
   display: 'block',
   mb: 0.5,
-};
-
-const drawerPanelSx = {
-  bgcolor: 'background.paper',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
-};
-
-const createLocationInputSx = {
-  flexGrow: 1,
-  '& .MuiFilledInput-root': { pb: 0 },
-  '& .MuiInputBase-input': { marginTop: '0' },
-  '& .MuiOutlinedInput-notchedOutline': { borderStyle: 'solid' },
-  '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
-  '& .MuiFormLabel-asterisk': { color: 'error.main' },
-  '& .MuiInputBase-root': { overflow: 'hidden' },
-};
-
-const createLocationAutocompleteSx = {
-  '& .MuiFilledInput-root': { pt: 1, pb: 0 },
-  '& .MuiInputBase-input': { marginTop: '11px' },
-  '&.MuiAutocomplete-root': {
-    '&.Mui-focused': {
-      '& .MuiFormLabel-root.Mui-focused': { color: 'primary.main' },
-    },
-  },
-};
-
-const keywordsAutocompleteSx = {
-  '& .MuiFilledInput-root': {
-    paddingBottom: '9px !important',
-    paddingTop: '9px !important',
-  },
-  '&.MuiAutocomplete-root': {
-    '&.Mui-focused': {
-      '& .MuiFormLabel-root.Mui-focused': { color: 'primary.main' },
-    },
-  },
 };
 
 const kycTableHeaderSx = {

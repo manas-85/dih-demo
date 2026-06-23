@@ -9,7 +9,6 @@ import {
   Checkbox,
   FormControl,
   FormControlLabel,
-  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -18,7 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronDown, faChevronUp, faMagnifyingGlass, faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
+import { faChevronDown, faChevronUp, faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
 import {
   Background,
   BaseEdge,
@@ -51,14 +50,6 @@ const BUCKET_BORDER: Record<EntityBucket, string> = {
   SPVS: '#0F766E',
   OPCOS: '#64748B',
   WINDDOWN: '#C2410C',
-};
-
-type AppliedFilters = {
-  layer: string[];
-  kyc: string[];
-  lifecycle: string[];
-  jurisdiction: string[];
-  options: string[];
 };
 
 interface EntityNodeData extends Record<string, unknown> {
@@ -516,6 +507,14 @@ function HierarchyCanvas({
   );
 }
 
+type AppliedFilters = {
+  layer: string[];
+  kyc: string[];
+  lifecycle: string[];
+  jurisdiction: string[];
+  options: string[];
+};
+
 interface GroupStructureHierarchyViewProps {
   allRows: GroupStructureRow[];
   filteredRows: GroupStructureRow[];
@@ -524,8 +523,6 @@ interface GroupStructureHierarchyViewProps {
   layerOptions: string[];
   kycOptions: string[];
   lifecycleOptions: string[];
-  searchQuery: string;
-  onSearchQueryChange: (value: string) => void;
   onEntityClick: (row: GroupStructureRow) => void;
   viewModeToggle: ReactNode;
   onExpandAll: () => void;
@@ -540,8 +537,6 @@ export function GroupStructureHierarchyView({
   layerOptions,
   kycOptions,
   lifecycleOptions,
-  searchQuery,
-  onSearchQueryChange,
   onEntityClick,
   viewModeToggle,
   onExpandAll,
@@ -579,14 +574,33 @@ export function GroupStructureHierarchyView({
     onCollapseAll();
   };
 
+  const filterFieldLabelSx = {
+    fontSize: '11px',
+    fontWeight: 700,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  };
+
+  const filterOutlinedFieldSx = {
+    '& .MuiInputLabel-root': filterFieldLabelSx,
+    '& .MuiOutlinedInput-root': {
+      bgcolor: 'background.paper',
+      '& .MuiOutlinedInput-notchedOutline': {
+        borderColor: 'divider',
+      },
+      '&:hover .MuiOutlinedInput-notchedOutline': {
+        borderColor: 'neutral.400',
+      },
+      '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+        borderWidth: '1px',
+        borderColor: 'primary.main',
+      },
+    },
+  };
+
   const filterSelectSx = {
     minWidth: 120,
-    '& .MuiInputLabel-root': {
-      fontSize: '11px',
-      fontWeight: 700,
-      letterSpacing: 0.5,
-      textTransform: 'uppercase',
-    },
+    ...filterOutlinedFieldSx,
   };
 
   const updateFilter = (key: keyof AppliedFilters, value: string[] | string, checked?: boolean) => {
@@ -619,9 +633,10 @@ export function GroupStructureHierarchyView({
         <Stack direction={{ xs: 'column', xl: 'row' }} spacing={1.5} alignItems={{ xl: 'center' }} justifyContent='space-between'>
           <Stack direction='row' flexWrap='wrap' useFlexGap spacing={1.5} alignItems='center'>
             <FormControl size='small' sx={filterSelectSx}>
-              <InputLabel>Layer</InputLabel>
+              <InputLabel shrink>LAYER</InputLabel>
               <Select
-                label='Layer'
+                variant='outlined'
+                label='LAYER'
                 value={appliedFilters.layer[0] ?? 'all'}
                 onChange={event => updateFilter('layer', event.target.value === 'all' ? [] : [event.target.value as string])}
               >
@@ -635,9 +650,10 @@ export function GroupStructureHierarchyView({
             </FormControl>
 
             <FormControl size='small' sx={{ ...filterSelectSx, minWidth: 150 }}>
-              <InputLabel>KYC review</InputLabel>
+              <InputLabel shrink>KYC REVIEW</InputLabel>
               <Select
-                label='KYC review'
+                variant='outlined'
+                label='KYC REVIEW'
                 value={appliedFilters.kyc[0] ?? 'all'}
                 onChange={event => updateFilter('kyc', event.target.value === 'all' ? [] : [event.target.value as string])}
               >
@@ -651,9 +667,10 @@ export function GroupStructureHierarchyView({
             </FormControl>
 
             <FormControl size='small' sx={{ ...filterSelectSx, minWidth: 140 }}>
-              <InputLabel>Lifecycle</InputLabel>
+              <InputLabel shrink>LIFECYCLE</InputLabel>
               <Select
-                label='Lifecycle'
+                variant='outlined'
+                label='LIFECYCLE'
                 value={appliedFilters.lifecycle[0] ?? 'all'}
                 onChange={event => updateFilter('lifecycle', event.target.value === 'all' ? [] : [event.target.value as string])}
               >
@@ -668,7 +685,8 @@ export function GroupStructureHierarchyView({
 
             <TextField
               size='small'
-              label='Jurisdiction'
+              variant='outlined'
+              label='JURISDICTION'
               placeholder='DIFC, Serbia...'
               value={jurisdictionQuery}
               onChange={event => setJurisdictionQuery(event.target.value)}
@@ -676,15 +694,8 @@ export function GroupStructureHierarchyView({
               onKeyDown={event => {
                 if (event.key === 'Enter') applyJurisdictionFilter(jurisdictionQuery);
               }}
-              sx={{
-                minWidth: 200,
-                '& .MuiInputLabel-root': {
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  letterSpacing: 0.5,
-                  textTransform: 'uppercase',
-                },
-              }}
+              InputLabelProps={{ shrink: true }}
+              sx={{ minWidth: 200, ...filterOutlinedFieldSx }}
             />
 
             <FormControlLabel
@@ -710,24 +721,7 @@ export function GroupStructureHierarchyView({
           </Stack>
 
           <Stack direction='row' spacing={1.5} alignItems='center' flexShrink={0}>
-            <TextField
-              size='small'
-              placeholder='Search name / short code...'
-              value={searchQuery}
-              onChange={event => onSearchQueryChange(event.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position='start'>
-                    <FontAwesomeIcon icon={faMagnifyingGlass} style={{ fontSize: 14, opacity: 0.55 }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{ minWidth: 240, bgcolor: 'background.paper' }}
-            />
             {viewModeToggle}
-            <Typography variant='caption' color='text.secondary' sx={{ maxWidth: 220, display: { xs: 'none', lg: 'block' } }}>
-              Source: PPT 23-May-2026 · Ikigai chart 19-May-2026
-            </Typography>
           </Stack>
         </Stack>
       </Box>

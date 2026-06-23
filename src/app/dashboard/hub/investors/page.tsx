@@ -9,11 +9,12 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useGridDensity } from '@/custom-hooks';
+import { SeverityPill } from 'src/components/severity-pill';
 import { INVESTOR_RECORDS, type InvestorRecord, type InvestorStatus, type InvestorType } from './investor-data';
 import { EMPTY_INVESTOR_FORM, InvestorDrawer, type InvestorFormState } from './investor-drawer';
 
@@ -26,7 +27,21 @@ const TYPE_LABELS: Record<InvestorType, string> = {
   FamilyOffice: 'FamilyOffice',
 };
 
-const STATUS_STYLE = { color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' };
+const STATUS_COLOR = '#16A34A';
+
+const renderAccentPill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(accentColor, 12),
+      borderColor: accentColor,
+      borderStyle: 'solid',
+      borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
 
 function recordToForm(record: InvestorRecord): InvestorFormState {
   return {
@@ -38,28 +53,7 @@ function recordToForm(record: InvestorRecord): InvestorFormState {
 }
 
 function StatusBadge({ status }: { status: InvestorStatus }) {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 24,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        borderColor: STATUS_STYLE.border,
-        bgcolor: STATUS_STYLE.bg,
-        color: STATUS_STYLE.color,
-        fontSize: '11px',
-        fontWeight: 700,
-        letterSpacing: 0.4,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {status}
-    </Box>
-  );
+  return renderAccentPill(status, STATUS_COLOR);
 }
 
 export default function Page() {
@@ -260,7 +254,7 @@ export default function Page() {
           overflow: 'hidden',
         }}
       >
-        <Box sx={{ height: 'calc(100dvh - 110px)', minHeight: 420, width: '100%' }}>
+        <Box sx={{ height: 'calc(100dvh - 114px)', minHeight: 420, width: '100%' }}>
           <StyledDataGrid
             rows={filteredInvestors}
             columns={columns}

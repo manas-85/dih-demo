@@ -326,17 +326,28 @@ const drawerSectionLabelSx = {
 };
 
 const drawerPanelSx = {
-  bgcolor: 'background.paper',
+  bgcolor: 'grey.100',
   border: '1px solid',
   borderColor: 'divider',
   borderRadius: 2,
   p: 2,
 };
 
+const drawerFieldInputSx = {
+  backgroundColor: 'background.paper',
+  '&:hover': {
+    backgroundColor: 'background.paper',
+  },
+  '&.Mui-focused': {
+    backgroundColor: 'background.paper',
+  },
+};
+
 const createLocationInputSx = {
   flexGrow: 1,
   '& .MuiFilledInput-root': {
     pb: 0,
+    ...drawerFieldInputSx,
   },
   '& .MuiInputBase-input': { marginTop: '0' },
   '& .MuiOutlinedInput-notchedOutline': {
@@ -357,6 +368,7 @@ const drawerDropdownAutocompleteSx = {
   '& .MuiFilledInput-root': {
     pt: 1,
     pb: 0,
+    ...drawerFieldInputSx,
   },
   '& .MuiInputBase-input': {
     marginTop: '11px',
@@ -406,6 +418,7 @@ function TriageDropdownField<T extends string>({
           {...params}
           fullWidth
           label={label}
+          sx={createLocationInputSx}
           InputLabelProps={{
             ...params.InputLabelProps,
             shrink: true,
@@ -432,6 +445,7 @@ function TriageProjectField({ options, value, onChange }: { options: string[]; v
           {...params}
           fullWidth
           label='Project'
+          sx={createLocationInputSx}
           placeholder={value ? undefined : 'Select project…'}
           InputLabelProps={{
             ...params.InputLabelProps,
@@ -1021,7 +1035,7 @@ export default function Page() {
                   </Typography>
                 </Stack>
 
-                <Box sx={{ ...drawerPanelSx, bgcolor: 'grey.100' }}>
+                <Box sx={drawerPanelSx}>
                   <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
                     <Typography variant='body2' fontWeight={600} sx={{ wordBreak: 'break-all' }}>
                       From: {drawerItem.fromEmail ?? `${drawerItem.owner.toLowerCase().replace(/[^a-z0-9]/g, '')}@mail.example.com`}
@@ -1049,7 +1063,7 @@ export default function Page() {
                   <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
                     Thread metadata and routing context
                   </Typography>
-                  <Box sx={{ ...drawerPanelSx, bgcolor: 'grey.100' }}>
+                  <Box sx={drawerPanelSx}>
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                       <Box>
                         <Typography variant='caption' color='text.secondary' display='block'>

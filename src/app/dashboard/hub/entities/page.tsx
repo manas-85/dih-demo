@@ -18,9 +18,15 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useGridDensity } from '@/custom-hooks';
 import { GroupStructureGrid } from './group-structure-grid';
+import { BucketPill, EntityStatusPill, type EntityStatus } from './entity-pill-badges';
+import {
+  createLocationAutocompleteSx,
+  createLocationInputSx,
+  drawerPanelSx,
+  keywordsAutocompleteSx,
+} from '../drawer-styles';
 
 type EntityBucket = 'SPVS' | 'OPCOS' | 'GROUP' | 'WINDDOWN';
-type EntityStatus = 'ACTIVE' | 'NOTINCORPORATED' | 'WINDDOWN';
 type EntityTab = 'routing-register' | 'group-structure';
 type DrawerMode = 'create' | 'edit';
 type EntitySection = 'identity' | 'classification' | 'jurisdiction';
@@ -80,77 +86,7 @@ const drawerSectionLabelSx = {
   mb: 0.5,
 };
 
-const drawerPanelSx = {
-  bgcolor: 'background.paper',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
-};
-
-const createLocationInputSx = {
-  flexGrow: 1,
-  '& .MuiFilledInput-root': {
-    pb: 0,
-  },
-  '& .MuiInputBase-input': { marginTop: '0' },
-  '& .MuiOutlinedInput-notchedOutline': {
-    borderStyle: 'solid',
-  },
-  '&.MuiTextField-root .MuiInputBase-root:hover': {
-    borderColor: 'neutral.200',
-  },
-  '& .MuiFormLabel-asterisk': {
-    color: 'error.main',
-  },
-  '& .MuiInputBase-root': {
-    overflow: 'hidden',
-  },
-};
-
-const createLocationAutocompleteSx = {
-  '& .MuiFilledInput-root': {
-    pt: 1,
-    pb: 0,
-  },
-  '& .MuiInputBase-input': { marginTop: '11px' },
-  '&.MuiAutocomplete-root': {
-    '&.Mui-focused': {
-      '& .MuiFormLabel-root.Mui-focused': {
-        color: 'primary.main',
-      },
-    },
-  },
-};
-
-const keywordsAutocompleteSx = {
-  '& .MuiFilledInput-root': {
-    paddingBottom: '9px !important',
-    paddingTop: '9px !important',
-  },
-  '&.MuiAutocomplete-root': {
-    '&.Mui-focused': {
-      '& .MuiFormLabel-root.Mui-focused': {
-        color: 'primary.main',
-      },
-    },
-  },
-};
-
 const TOTAL_ENTITIES = 57;
-
-const BUCKET_STYLES: Record<EntityBucket, { color: string; bg: string; border: string }> = {
-  SPVS: { color: '#0F766E', bg: '#F0FDFA', border: '#99F6E4' },
-  OPCOS: { color: '#334155', bg: '#F8FAFC', border: '#CBD5E1' },
-  GROUP: { color: '#0369A1', bg: '#EFF6FF', border: '#BAE6FD' },
-  WINDDOWN: { color: '#C2410C', bg: '#FFF7ED', border: '#FDBA74' },
-};
-
-const STATUS_STYLES: Record<EntityStatus, { color: string; bg: string; border?: string }> = {
-  ACTIVE: { color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' },
-  NOTINCORPORATED: { color: '#64748B', bg: '#F1F5F9' },
-  WINDDOWN: { color: '#C2410C', bg: '#FFF7ED', border: '#C2410C' },
-};
 
 const BASE_ENTITIES: Omit<EntityRecord, 'id'>[] = [
   {
@@ -343,60 +279,6 @@ function formatKeywords(keywords: string[]): string {
 const KEYWORD_SUGGESTIONS = Array.from(new Set(BASE_ENTITIES.flatMap(entity => parseKeywords(entity.keywords)))).sort((a, b) => a.localeCompare(b));
 
 const JURISDICTION_SUGGESTIONS = Array.from(new Set(BASE_ENTITIES.flatMap(entity => parseKeywords(entity.jurisdictions)))).sort((a, b) => a.localeCompare(b));
-
-function BucketBadge({ bucket }: { bucket: EntityBucket }) {
-  const styles = BUCKET_STYLES[bucket];
-
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 24,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        borderColor: styles.border,
-        bgcolor: styles.bg,
-        color: styles.color,
-        fontSize: '11px',
-        fontWeight: 700,
-        letterSpacing: 0.4,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {bucket}
-    </Box>
-  );
-}
-
-function StatusBadge({ status }: { status: EntityStatus }) {
-  const styles = STATUS_STYLES[status];
-
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 24,
-        px: 1,
-        borderRadius: '6px',
-        bgcolor: styles.bg,
-        color: styles.color,
-        border: styles.border ? '1px solid' : 'none',
-        borderColor: styles.border,
-        fontSize: '11px',
-        fontWeight: 700,
-        letterSpacing: 0.3,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {status}
-    </Box>
-  );
-}
 
 function EntityDrawerSection({ title, subtitle, expanded, children }: { title: string; subtitle: string; expanded: boolean; children: ReactNode }) {
   return (
@@ -709,7 +591,7 @@ export default function Page() {
         minWidth: 100,
         sortable: false,
         display: 'flex',
-        renderCell: params => <BucketBadge bucket={params.row.bucket} />,
+        renderCell: params => <BucketPill bucket={params.row.bucket} />,
       },
       {
         field: 'jurisdictions',
@@ -721,7 +603,7 @@ export default function Page() {
       {
         field: 'keywords',
         headerName: 'KEYWORDS',
-        flex: 1.4,
+        flex: 1,
         minWidth: 220,
         sortable: false,
         display: 'flex',
@@ -734,18 +616,16 @@ export default function Page() {
       {
         field: 'status',
         headerName: 'STATUS',
-        flex: 0.65,
+        flex: 1,
         minWidth: 130,
         sortable: false,
         display: 'flex',
-        align: 'right',
-        headerAlign: 'right',
-        renderCell: params => <StatusBadge status={params.row.status} />,
+        renderCell: params => <EntityStatusPill status={params.row.status} />,
       },
       {
         field: 'actions',
         headerName: '',
-        width: 56,
+        width: 70,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,

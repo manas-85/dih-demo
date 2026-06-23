@@ -5,6 +5,7 @@ import { Autocomplete, Box, Button, Collapse, Stack, TextField, Typography, type
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import type { DealFormState, LifecycleStatus } from './deal-data';
+import { createLocationAutocompleteSx, createLocationInputSx, drawerPanelSx } from '../drawer-styles';
 
 const drawerSectionLabelSx = {
   variant: 'subtitle2' as const,
@@ -13,30 +14,6 @@ const drawerSectionLabelSx = {
   fontSize: '16px',
   display: 'block',
   mb: 0.5,
-};
-
-const drawerPanelSx = {
-  bgcolor: 'background.paper',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
-};
-
-const createLocationInputSx = {
-  flexGrow: 1,
-  '& .MuiFilledInput-root': { pb: 0 },
-  '& .MuiInputBase-input': { marginTop: '0' },
-  '& .MuiOutlinedInput-notchedOutline': { borderStyle: 'solid' },
-  '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
-  '& .MuiFormLabel-asterisk': { color: 'error.main' },
-  '& .MuiInputBase-root': { overflow: 'hidden' },
-};
-
-const createLocationAutocompleteSx = {
-  '& .MuiFilledInput-root': { pt: 1, pb: 0 },
-  '& .MuiInputBase-input': { marginTop: '11px' },
-  '&.MuiAutocomplete-root.Mui-focused .MuiFormLabel-root.Mui-focused': { color: 'primary.main' },
 };
 
 const TIER_COLORS: Record<number, string> = {

@@ -79,13 +79,14 @@ export default function Page() {
 
   useEffect(() => {
     if (isMounted()) {
-      setComponent(<NavInfo title='Lifecycle moves' subTitle='Staged folder reorganisations awaiting human confirmation, in flight, or done' />);
+      setComponent(
+        <NavInfo title='Lifecycle moves' showProjectInfo={true} subTitle='Staged folder reorganisations awaiting human confirmation, in flight, or done' />
+      );
     }
   }, [isMounted, setComponent]);
 
   const filteredRecords = useMemo(() => {
-    const byStatus =
-      selectedStatusFilters.length === 0 ? allRecords : allRecords.filter(record => selectedStatusFilters.includes(record.status));
+    const byStatus = selectedStatusFilters.length === 0 ? allRecords : allRecords.filter(record => selectedStatusFilters.includes(record.status));
     const query = searchQuery.trim().toLowerCase();
     if (!query) return byStatus;
 
@@ -96,9 +97,7 @@ export default function Page() {
   }, [allRecords, searchQuery, selectedStatusFilters]);
 
   const handleStatusToggle = (status: LifecycleStatus) => {
-    setSelectedStatusFilters(prev =>
-      prev.includes(status) ? prev.filter(value => value !== status) : [...prev, status]
-    );
+    setSelectedStatusFilters(prev => (prev.includes(status) ? prev.filter(value => value !== status) : [...prev, status]));
   };
 
   const columns = useMemo<GridColDef<LifecycleRecord>[]>(
@@ -198,6 +197,14 @@ export default function Page() {
 
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
+      <Box
+        sx={{
+          borderBottom: '1px solid',
+          borderBottomColor: theme => (theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2'),
+          mt: -1,
+          mx: { xs: -1.5, md: -2.5 },
+        }}
+      />
       <Box sx={{ pt: 2 }}>
         <Card
           sx={{

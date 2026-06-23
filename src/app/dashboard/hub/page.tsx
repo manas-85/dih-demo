@@ -21,12 +21,13 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import AdvancedFiltersPanel, { FilterCategoryMapping, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useFilterPanel, useGridDensity } from '@/custom-hooks';
+import { SeverityPill } from 'src/components/severity-pill';
 
 type PrimaryObject = 'DEAL' | 'SUPPLIER' | 'ENTITY';
 type FilingSource = 'Email' | 'OneDrive';
@@ -96,11 +97,25 @@ const QUEUE_KPI_CARDS: QueueKpiCard[] = [
   },
 ];
 
-const PRIMARY_OBJECT_COLORS: Record<PrimaryObject, { bg: string; color: string }> = {
-  DEAL: { bg: '#DBEAFE', color: '#1D4ED8' },
-  SUPPLIER: { bg: '#FFEDD5', color: '#C2410C' },
-  ENTITY: { bg: '#CCFBF1', color: '#0F766E' },
+const PRIMARY_OBJECT_COLORS: Record<PrimaryObject, string> = {
+  DEAL: '#1D4ED8',
+  SUPPLIER: '#C2410C',
+  ENTITY: '#0F766E',
 };
+
+const renderAccentPill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(accentColor, 12),
+      borderColor: accentColor,
+      borderStyle: 'solid',
+      borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
 
 const BASE_FILED_RECORDS: Omit<FiledRecord, 'id'>[] = [
   {
@@ -188,27 +203,7 @@ const BASE_FILED_RECORDS: Omit<FiledRecord, 'id'>[] = [
 const TOTAL_FILED_RECORDS = 14173;
 
 function PrimaryObjectPill({ label }: { label: PrimaryObject }) {
-  const colors = PRIMARY_OBJECT_COLORS[label];
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 24,
-        px: 1.25,
-        borderRadius: '7px',
-        bgcolor: colors.bg,
-        color: colors.color,
-        fontSize: '11px',
-        fontWeight: 700,
-        lineHeight: 1,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {label}
-    </Box>
-  );
+  return renderAccentPill(label, PRIMARY_OBJECT_COLORS[label]);
 }
 
 function buildFilterItems(values: string[]): filterHeaderType[] {

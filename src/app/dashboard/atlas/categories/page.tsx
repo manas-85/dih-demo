@@ -10,12 +10,13 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
+import { SeverityPill } from 'src/components/severity-pill';
 import { useGridDensity } from '@/custom-hooks';
 import { SecondaryChipTabs } from 'src/custom-components/secondary-chip-tabs/secondary-chip-tabs';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
@@ -53,6 +54,25 @@ type CategoryProposal = {
 
 type TabValue = 'categories' | 'proposals';
 type ProposalTabValue = ProposalStatus;
+
+const CATEGORY_TYPE_COLORS: Record<CategoryType, string> = {
+  'Built-in': '#0B7EA4',
+  Custom: '#8E44AD',
+};
+
+const renderOutlinePill = (label: string, accentColor: string) => (
+  <SeverityPill
+    sx={theme => ({
+      color: accentColor,
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper,
+      borderColor: convertHexToRGBA(accentColor, theme.palette.mode === 'dark' ? 72 : 40),
+      borderStyle: 'solid',
+      borderWidth: 1,
+    })}
+  >
+    {label}
+  </SeverityPill>
+);
 
 const CATEGORIES: Omit<ContactCategory, 'id'>[] = [
   {
@@ -193,27 +213,7 @@ function buildSeedCategories(): ContactCategory[] {
 }
 
 function TypeBadge({ label }: { label: CategoryType }) {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 22,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        borderColor: 'divider',
-        bgcolor: 'background.paper',
-        fontSize: '11px',
-        fontWeight: 600,
-        lineHeight: 1,
-        color: 'text.secondary',
-      }}
-    >
-      {label}
-    </Box>
-  );
+  return renderOutlinePill(label, CATEGORY_TYPE_COLORS[label]);
 }
 
 function ProposalStatusBadge({ status }: { status: ProposalStatus }) {
@@ -406,7 +406,7 @@ export default function Page() {
       {
         field: 'displayName',
         headerName: 'DISPLAY NAME',
-        flex: 0.9,
+        flex: 0.6,
         minWidth: 180,
         sortable: false,
         display: 'flex',
@@ -419,7 +419,7 @@ export default function Page() {
       {
         field: 'description',
         headerName: 'DESCRIPTION',
-        flex: 1.6,
+        flex: 1,
         minWidth: 280,
         sortable: false,
         display: 'flex',
@@ -432,6 +432,7 @@ export default function Page() {
       {
         field: 'type',
         headerName: 'TYPE',
+        flex: 0.3,
         width: 110,
         sortable: false,
         display: 'flex',
@@ -488,13 +489,10 @@ export default function Page() {
       confirmed: proposals.filter(proposal => proposal.status === 'confirmed').length,
       rejected: proposals.filter(proposal => proposal.status === 'rejected').length,
     }),
-    [proposals],
+    [proposals]
   );
 
-  const filteredProposals = useMemo(
-    () => proposals.filter(proposal => proposal.status === proposalSubTab),
-    [proposalSubTab, proposals],
-  );
+  const filteredProposals = useMemo(() => proposals.filter(proposal => proposal.status === proposalSubTab), [proposalSubTab, proposals]);
 
   const proposalTotalPages = Math.max(1, Math.ceil(filteredProposals.length / PROPOSAL_PAGE_SIZE));
 
@@ -523,7 +521,7 @@ export default function Page() {
       { value: 'confirmed' as const, label: `Confirmed (${proposalCounts.confirmed})` },
       { value: 'rejected' as const, label: `Rejected (${proposalCounts.rejected})` },
     ],
-    [proposalCounts],
+    [proposalCounts]
   );
 
   const updateProposalStatus = useCallback(
@@ -531,17 +529,14 @@ export default function Page() {
       setProposals(prev => prev.map(proposal => (proposal.id === id ? { ...proposal, status } : proposal)));
       showSnackbar('success', message);
     },
-    [showSnackbar],
+    [showSnackbar]
   );
 
-  const handleRejectProposal = useCallback(
-    (id: number) => updateProposalStatus(id, 'rejected', 'Category proposal rejected.'),
-    [updateProposalStatus],
-  );
+  const handleRejectProposal = useCallback((id: number) => updateProposalStatus(id, 'rejected', 'Category proposal rejected.'), [updateProposalStatus]);
 
   const handleConfirmProposal = useCallback(
     (id: number) => updateProposalStatus(id, 'confirmed', 'Category confirmed as new category.'),
-    [updateProposalStatus],
+    [updateProposalStatus]
   );
 
   const handleMapToExisting = useCallback(
@@ -549,17 +544,13 @@ export default function Page() {
       showSnackbar('info', 'Map to existing category — coming soon.');
       void id;
     },
-    [showSnackbar],
+    [showSnackbar]
   );
 
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
       <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs
-          value={activeTab}
-          onChange={handleTabChange}
-          aria-label='category tabs'
-        >
+        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='category tabs'>
           <Tab value='categories' label='Categories' />
           <Tab value='proposals' label='Proposals' />
         </PrimaryUnderlineTabs>
@@ -573,12 +564,7 @@ export default function Page() {
             py: 2,
           }}
         >
-          <SecondaryChipTabs
-            value={proposalSubTab}
-            items={proposalSubTabItems}
-            onChange={handleProposalSubTabChange}
-            aria-label='category proposal sub-tabs'
-          />
+          <SecondaryChipTabs value={proposalSubTab} items={proposalSubTabItems} onChange={handleProposalSubTabChange} aria-label='category proposal sub-tabs' />
         </Box>
       )}
 
@@ -676,11 +662,7 @@ export default function Page() {
                           <Typography variant='body2' sx={{ fontWeight: 700, fontSize: '0.9375rem', lineHeight: 1.3 }}>
                             {proposal.displayName}
                           </Typography>
-                          <Typography
-                            variant='caption'
-                            color='text.secondary'
-                            sx={{ fontFamily: 'monospace', display: 'block', mt: 0.25 }}
-                          >
+                          <Typography variant='caption' color='text.secondary' sx={{ fontFamily: 'monospace', display: 'block', mt: 0.25 }}>
                             {proposal.systemName}
                           </Typography>
                         </Box>
@@ -736,12 +718,7 @@ export default function Page() {
                         </Typography>
                       </Stack>
 
-                      <Stack
-                        direction={{ xs: 'column', sm: 'row' }}
-                        alignItems={{ xs: 'flex-start', sm: 'center' }}
-                        justifyContent='space-between'
-                        spacing={1}
-                      >
+                      <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent='space-between' spacing={1}>
                         <Typography variant='caption' color='text.secondary' sx={{ lineHeight: 1.4 }} noWrap>
                           {proposal.subject}
                         </Typography>
@@ -766,12 +743,7 @@ export default function Page() {
                             >
                               Map to existing
                             </Button>
-                            <Button
-                              size='small'
-                              variant='contained'
-                              onClick={() => handleConfirmProposal(proposal.id)}
-                              sx={actionButtonSx}
-                            >
+                            <Button size='small' variant='contained' onClick={() => handleConfirmProposal(proposal.id)} sx={actionButtonSx}>
                               Confirm as new category
                             </Button>
                           </Stack>
