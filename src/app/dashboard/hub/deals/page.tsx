@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import NextLink from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Box, Card, IconButton, Stack, Tab, Tooltip, Typography } from '@mui/material';
+import { Box, Card, IconButton, Stack, Tab, Tooltip, Typography, useTheme } from '@mui/material';
 import type { GridColumnVisibilityModel, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPenToSquare } from '@fortawesome/pro-light-svg-icons';
@@ -17,6 +17,7 @@ import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpr
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
+import { getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import { SeverityPill } from 'src/components/severity-pill';
 import { buildDefaultDealColumnVisibility } from './deal-column-config';
 import { DealColumnPanelButton } from './deal-column-panel';
@@ -28,11 +29,6 @@ import { DealPipelineDashboard } from './deal-pipeline-dashboard';
 
 type DealTab = 'overview' | 'pipeline';
 type DrawerMode = 'create' | 'edit';
-
-const LIFECYCLE_COLORS: Record<LifecycleStatus, string> = {
-  ACTIVE: '#16A34A',
-  KILLED: '#64748B',
-};
 
 const renderAccentPill = (label: string, accentColor: string) => (
   <SeverityPill
@@ -49,7 +45,9 @@ const renderAccentPill = (label: string, accentColor: string) => (
 );
 
 function LifecycleBadge({ status }: { status: LifecycleStatus }) {
-  return renderAccentPill(status, LIFECYCLE_COLORS[status]);
+  const theme = useTheme();
+  const tone = status === 'ACTIVE' ? 'success' : 'neutral';
+  return renderAccentPill(status, getSemanticToneColor(theme, tone));
 }
 
 function EditAction({ onEdit }: { onEdit: () => void }) {

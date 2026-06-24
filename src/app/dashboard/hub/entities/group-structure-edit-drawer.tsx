@@ -14,8 +14,10 @@ import {
   Stack,
   TextField,
   Typography,
+  useTheme,
   type TextFieldProps,
 } from '@mui/material';
+import { getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTimes } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
@@ -136,7 +138,10 @@ function DropdownField<T extends string>({
   );
 }
 
-function StatusBadge({ label, color = '#C2410C' }: { label: string; color?: string }) {
+function StatusBadge({ label, tone = 'warning' as const }: { label: string; tone?: 'warning' | 'success' | 'error' | 'info' }) {
+  const theme = useTheme();
+  const color = getSemanticToneColor(theme, tone);
+
   return (
     <Box
       component='span'

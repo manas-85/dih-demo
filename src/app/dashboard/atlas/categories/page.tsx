@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, IconButton, Stack, Tab, Table, TableBody, TableCell, TableRow, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Card, IconButton, Stack, Tab, Table, TableBody, TableCell, TableRow, TextField, Tooltip, Typography, useMediaQuery } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -17,6 +17,7 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { SeverityPill } from 'src/components/severity-pill';
+import { getSemanticBadgeStyle, getSubtlePanelBg, type SemanticTone } from '@/lib/theme/dashboard-module-theme';
 import { useGridDensity } from '@/custom-hooks';
 import { SecondaryChipTabs } from 'src/custom-components/secondary-chip-tabs/secondary-chip-tabs';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
@@ -24,6 +25,8 @@ import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-co
 const MAX_DISPLAY_NAME_LENGTH = 200;
 const MAX_DESCRIPTION_LENGTH = 2000;
 const PROPOSAL_PAGE_SIZE = 20;
+const CATEGORIES_TABLE_MIN_WIDTH = 640;
+const CATEGORIES_TABLE_COMPACT_MIN_WIDTH = 368;
 
 type CategoryType = 'Built-in' | 'Custom';
 
@@ -55,11 +58,6 @@ type CategoryProposal = {
 type TabValue = 'categories' | 'proposals';
 type ProposalTabValue = ProposalStatus;
 
-const CATEGORY_TYPE_COLORS: Record<CategoryType, string> = {
-  'Built-in': '#0B7EA4',
-  Custom: '#8E44AD',
-};
-
 const renderOutlinePill = (label: string, accentColor: string) => (
   <SeverityPill
     sx={theme => ({
@@ -68,6 +66,7 @@ const renderOutlinePill = (label: string, accentColor: string) => (
       borderColor: convertHexToRGBA(accentColor, theme.palette.mode === 'dark' ? 72 : 40),
       borderStyle: 'solid',
       borderWidth: 1,
+      whiteSpace: 'nowrap',
     })}
   >
     {label}
@@ -213,7 +212,10 @@ function buildSeedCategories(): ContactCategory[] {
 }
 
 function TypeBadge({ label }: { label: CategoryType }) {
-  return renderOutlinePill(label, CATEGORY_TYPE_COLORS[label]);
+  const theme = useTheme();
+  const tone: SemanticTone = label === 'Built-in' ? 'primary' : 'info';
+  const style = getSemanticBadgeStyle(theme, tone);
+  return renderOutlinePill(label, style.color);
 }
 
 function ProposalStatusBadge({ status }: { status: ProposalStatus }) {
@@ -316,6 +318,7 @@ const actionButtonSx = {
 export default function Page() {
   const theme = useTheme();
   const isMounted = useMounted();
+  const isMdDown = useMediaQuery(theme.breakpoints.down('md'));
   const { setComponent, showSnackbar } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
   const [activeTab, setActiveTab] = useState<TabValue>('categories');
@@ -389,12 +392,15 @@ export default function Page() {
 
   const isSaveDisabled = !formDisplayName.trim() || !formDescription.trim();
 
+  const columnVisibilityModel = useMemo(() => ({ description: !isMdDown }), [isMdDown]);
+
   const columns = useMemo<GridColDef<ContactCategory>[]>(
     () => [
       {
         field: 'categoryIndex',
         headerName: '#',
-        width: 56,
+        width: 52,
+        minWidth: 52,
         sortable: false,
         display: 'flex',
         renderCell: (params: GridRenderCellParams<ContactCategory>) => (
@@ -406,8 +412,8 @@ export default function Page() {
       {
         field: 'displayName',
         headerName: 'DISPLAY NAME',
-        flex: 0.6,
-        minWidth: 180,
+        flex: isMdDown ? 1 : 0.6,
+        minWidth: isMdDown ? 148 : 180,
         sortable: false,
         display: 'flex',
         renderCell: (params: GridRenderCellParams<ContactCategory>) => (
@@ -420,7 +426,7 @@ export default function Page() {
         field: 'description',
         headerName: 'DESCRIPTION',
         flex: 1,
-        minWidth: 280,
+        minWidth: 220,
         sortable: false,
         display: 'flex',
         renderCell: (params: GridRenderCellParams<ContactCategory>) => (
@@ -432,8 +438,8 @@ export default function Page() {
       {
         field: 'type',
         headerName: 'TYPE',
-        flex: 0.3,
-        width: 110,
+        width: 118,
+        minWidth: 118,
         sortable: false,
         display: 'flex',
         renderCell: (params: GridRenderCellParams<ContactCategory>) => <TypeBadge label={params.value as CategoryType} />,
@@ -441,7 +447,8 @@ export default function Page() {
       {
         field: 'actions',
         headerName: '',
-        width: 56,
+        width: 52,
+        minWidth: 52,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
@@ -473,7 +480,7 @@ export default function Page() {
         ),
       },
     ],
-    [handleEdit]
+    [handleEdit, isMdDown]
   );
 
   const handleTabChange = (_event: React.SyntheticEvent, value: TabValue) => {
@@ -548,7 +555,7 @@ export default function Page() {
   );
 
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
+    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2, width: '100%', minWidth: 0, overflowX: 'hidden', boxSizing: 'border-box' }}>
       <Box sx={atlasPrimaryTabsContainerSx}>
         <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='category tabs'>
           <Tab value='categories' label='Categories' />
@@ -580,14 +587,21 @@ export default function Page() {
               overflow: 'hidden',
             }}
           >
-            <Box sx={{ height: 'calc(100dvh - 128px)', width: '100%' }}>
+            <Box sx={{ height: 'calc(100dvh - 128px)', width: '100%', minWidth: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
               <StyledDataGrid
                 rows={filteredRows}
                 columns={columns}
+                columnVisibilityModel={columnVisibilityModel}
                 density={density}
                 onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                 sx={{
                   ...dataGridStylesListView,
+                  minWidth: isMdDown ? CATEGORIES_TABLE_COMPACT_MIN_WIDTH : CATEGORIES_TABLE_MIN_WIDTH,
+                  border: 'none',
+                  '& .MuiDataGrid-columnHeaderTitle': {
+                    overflow: 'visible',
+                    textOverflow: 'clip',
+                  },
                 }}
                 initialState={{
                   pagination: {
@@ -653,7 +667,7 @@ export default function Page() {
                       borderLeftColor: 'primary.main',
                       boxShadow: 'none',
                       overflow: 'hidden',
-                      bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.02) : '#F8F9FB',
+                      bgcolor: getSubtlePanelBg(theme),
                     }}
                   >
                     <Stack spacing={1.25} sx={{ px: 1.5, py: 1.5 }}>
@@ -813,7 +827,7 @@ export default function Page() {
                       whiteSpace: 'nowrap',
                       borderRight: '1px solid',
                       borderColor: 'divider',
-                      bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.04) : '#F8F9FB',
+                      bgcolor: getSubtlePanelBg(theme),
                     }}
                   >
                     Page {proposalPage + 1} of {proposalTotalPages}
@@ -891,7 +905,7 @@ export default function Page() {
                           borderRadius: 1,
                           border: '1px solid',
                           borderColor: 'divider',
-                          bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.04) : '#F8F9FB',
+                          bgcolor: getSubtlePanelBg(theme),
                           fontSize: '0.8125rem',
                           fontWeight: 600,
                           color: 'text.primary',

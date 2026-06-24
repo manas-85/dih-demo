@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Card, Link, Stack, Tab, Typography } from '@mui/material';
+import { Box, Card, Link, Stack, Tab, Typography, useTheme } from '@mui/material';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -13,6 +13,7 @@ import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpr
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
+import { getConfidenceTone, getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import { SeverityPill } from 'src/components/severity-pill';
 import { TriageDetailDrawer } from './triage-detail-drawer';
 
@@ -35,12 +36,6 @@ interface TriageRecord {
 
 const TOTAL_OPEN = 5873;
 const AUTO_FILED_TODAY = 0;
-
-const CONFIDENCE_COLORS: Record<ConfidenceLevel, string> = {
-  Low: '#DC2626',
-  Mid: '#D97706',
-  High: '#16A34A',
-};
 
 const BASE_OPEN_RECORDS: Omit<TriageRecord, 'id' | 'tab'>[] = [
   {
@@ -213,7 +208,8 @@ function buildOpenRecords(): TriageRecord[] {
 }
 
 function ConfidenceCell({ percent, level }: { percent: number; level: ConfidenceLevel }) {
-  const color = CONFIDENCE_COLORS[level];
+  const theme = useTheme();
+  const color = getSemanticToneColor(theme, getConfidenceTone(level));
 
   return (
     <Typography variant='body2' sx={{ color, fontWeight: 600, whiteSpace: 'nowrap' }}>
@@ -221,8 +217,6 @@ function ConfidenceCell({ percent, level }: { percent: number; level: Confidence
     </Typography>
   );
 }
-
-const OPEN_STATUS_COLOR = '#D97706';
 
 const renderOutlinePill = (label: string, accentColor: string) => (
   <SeverityPill
@@ -239,7 +233,8 @@ const renderOutlinePill = (label: string, accentColor: string) => (
 );
 
 function OpenStatusPill() {
-  return renderOutlinePill('OPEN', OPEN_STATUS_COLOR);
+  const theme = useTheme();
+  return renderOutlinePill('OPEN', getSemanticToneColor(theme, 'warning'));
 }
 
 function EmptyPath() {

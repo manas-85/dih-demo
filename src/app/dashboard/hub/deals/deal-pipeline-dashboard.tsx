@@ -1,8 +1,10 @@
 'use client';
 
 import NextLink from 'next/link';
-import { Box, Card, Stack, Typography } from '@mui/material';
+import { Box, Card, Stack, Typography, useTheme } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
+import { getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarDays, faChartSimple } from '@fortawesome/pro-light-svg-icons';
@@ -124,7 +126,7 @@ function HorizontalBarChart({ rows, barColor }: { rows: PipelineBarRow[]; barCol
                 flex: 1,
                 height: 10,
                 borderRadius: 1,
-                bgcolor: theme => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#EEF2F6'),
+                bgcolor: 'action.hover',
                 overflow: 'hidden',
               }}
             >
@@ -196,6 +198,8 @@ function ClosingRow({
   secondaryLabel?: string;
   description: string;
 }) {
+  const theme = useTheme();
+
   return (
     <Stack
       direction={{ xs: 'column', md: 'row' }}
@@ -229,8 +233,8 @@ function ClosingRow({
         {probability}
       </Typography>
       <Stack direction='row' spacing={0.75} flexWrap='wrap' useFlexGap sx={{ flex: 1 }}>
-        <OutlineBadge label={statusLabel} color='primary.main' />
-        {secondaryLabel ? <OutlineBadge label={secondaryLabel} color='#EA580C' /> : null}
+        <OutlineBadge label={statusLabel} color={theme.palette.primary.main} />
+        {secondaryLabel ? <OutlineBadge label={secondaryLabel} color={getSemanticToneColor(theme, 'warning')} /> : null}
       </Stack>
       <Typography variant='body2' color='text.secondary' noWrap title={description} sx={{ maxWidth: { md: 220 } }}>
         {description}
@@ -241,15 +245,17 @@ function ClosingRow({
 
 export function DealPipelineDashboard({ activeDeals }: { activeDeals: DealRecord[] }) {
   const data = buildPipelineDashboardData(activeDeals);
+  const metricAccentColors = useChartColors(data.metrics.length);
+  const chartAccentColors = useChartColors(2);
 
   return (
     <Stack spacing={3}>
       <Box>
         <SectionHeading>Pipeline overview</SectionHeading>
         <Grid container spacing={2}>
-          {data.metrics.map(metric => (
+          {data.metrics.map((metric, index) => (
             <Grid key={metric.label} xs={12} sm={6} lg={3}>
-              <MetricCard {...metric} />
+              <MetricCard {...metric} accent={metricAccentColors[index]} />
             </Grid>
           ))}
         </Grid>
@@ -273,7 +279,7 @@ export function DealPipelineDashboard({ activeDeals }: { activeDeals: DealRecord
               title='EV by vertical'
               subtitle='Estimated EV (USD) — unsized deals counted but not summed'
             >
-              <HorizontalBarChart rows={data.evByVertical} barColor='#0E7490' />
+              <HorizontalBarChart rows={data.evByVertical} barColor={chartAccentColors[1] ?? chartAccentColors[0]} />
             </DashboardPanel>
           </Grid>
         </Grid>

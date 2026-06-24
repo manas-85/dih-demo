@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Card, IconButton, Stack, SvgIcon, Tooltip, Typography } from '@mui/material';
-import type { Theme } from '@mui/material/styles';
+import { useTheme, type Theme } from '@mui/material/styles';
+import { getSemanticBadgeStyle } from '@/lib/theme/dashboard-module-theme';
 import {
   GRID_ROOT_GROUP_ID,
   GRID_TREE_DATA_GROUPING_FIELD,
@@ -227,6 +228,37 @@ interface GroupStructureGridProps {
   onDensityChange: (density: GridDensity) => void;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
+}
+
+function BlockerCell({ count }: { count: number }) {
+  const theme = useTheme();
+  const style = getSemanticBadgeStyle(theme, 'warning');
+
+  return (
+    <Stack direction='row' alignItems='center' spacing={0.5}>
+      <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: style.color, fontSize: 14 }} />
+      <Box
+        component='span'
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minWidth: 22,
+          height: 22,
+          px: 0.5,
+          borderRadius: '6px',
+          border: '1px solid',
+          borderColor: style.border,
+          bgcolor: style.bg,
+          color: style.color,
+          fontSize: '11px',
+          fontWeight: 700,
+        }}
+      >
+        {count}
+      </Box>
+    </Stack>
+  );
 }
 
 export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSearchQueryChange }: GroupStructureGridProps) {
@@ -572,27 +604,7 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         headerAlign: 'center',
         renderCell: params =>
           params.row.blockers > 0 ? (
-            <Stack direction='row' alignItems='center' spacing={0.5}>
-              <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: '#EA580C', fontSize: 14 }} />
-              <Box
-                component='span'
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minWidth: 22,
-                  height: 22,
-                  px: 0.5,
-                  borderRadius: '6px',
-                  border: '1px solid #FDBA74',
-                  color: '#C2410C',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                }}
-              >
-                {params.row.blockers}
-              </Box>
-            </Stack>
+            <BlockerCell count={params.row.blockers} />
           ) : (
             <Typography variant='body2' color='text.secondary'>
               —

@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, IconButton, Stack, Tab, Tooltip, Typography } from '@mui/material';
-import { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-premium';
+import { Box, Card, IconButton, ListItemText, Menu, MenuItem, Stack, Tab, Tooltip, Typography, useTheme } from '@mui/material';
+import { GridColDef, GridDensity, GridRenderCellParams, GridRowClassNameParams } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPenToSquare } from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faPenToSquare } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -16,6 +16,9 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
 import { SeverityPill } from 'src/components/severity-pill';
+import { alpha } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
+import { getSemanticToneColor, pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { LLM_SUGGESTED_SUPPLIERS, SUPPLIER_RECORDS, type LlmSuggestedSupplier, type SupplierRecord, type SupplierStatus } from './supplier-data';
 import { EMPTY_SUPPLIER_FORM, SupplierDrawer, type SupplierFormState } from './supplier-drawer';
 
@@ -32,8 +35,6 @@ function recordToForm(record: SupplierRecord): SupplierFormState {
   };
 }
 
-const STATUS_COLOR = '#16A34A';
-
 const renderAccentPill = (label: string, accentColor: string) => (
   <SeverityPill
     sx={theme => ({
@@ -49,10 +50,13 @@ const renderAccentPill = (label: string, accentColor: string) => (
 );
 
 function StatusBadge({ status }: { status: SupplierStatus }) {
-  return renderAccentPill(status, STATUS_COLOR);
+  const theme = useTheme();
+  return renderAccentPill(status, getSemanticToneColor(theme, 'success'));
 }
 
 function LlmBadge() {
+  const theme = useTheme();
+
   return (
     <Box
       component='span'
@@ -63,8 +67,8 @@ function LlmBadge() {
         px: 0.75,
         mr: 1,
         borderRadius: '4px',
-        bgcolor: '#E0F2FE',
-        color: 'primary.main',
+        bgcolor: theme => alpha(theme.palette.info.main, theme.palette.mode === 'dark' ? 0.16 : 0.12),
+        color: 'info.main',
         fontSize: '11px',
         fontWeight: 700,
         letterSpacing: 0.3,
@@ -89,6 +93,8 @@ export default function Page() {
   const [drawerMode, setDrawerMode] = useState<DrawerMode>('create');
   const [editingSupplier, setEditingSupplier] = useState<SupplierRecord | null>(null);
   const [supplierForm, setSupplierForm] = useState<SupplierFormState>(EMPTY_SUPPLIER_FORM);
+  const [llmActionsAnchor, setLlmActionsAnchor] = useState<HTMLElement | null>(null);
+  const [llmActionRowId, setLlmActionRowId] = useState<number | null>(null);
 
   useEffect(() => {
     if (isMounted()) {
@@ -146,6 +152,31 @@ export default function Page() {
     },
     [showSnackbar]
   );
+
+  const handleOpenLlmActions = useCallback((event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+    event.stopPropagation();
+    setLlmActionsAnchor(event.currentTarget);
+    setLlmActionRowId(rowId);
+  }, []);
+
+  const handleCloseLlmActions = useCallback(() => {
+    setLlmActionsAnchor(null);
+    setLlmActionRowId(null);
+  }, []);
+
+  const handleApproveLlmFromMenu = useCallback(() => {
+    if (llmActionRowId != null) {
+      handleApproveLlm(llmActionRowId);
+    }
+    handleCloseLlmActions();
+  }, [handleApproveLlm, handleCloseLlmActions, llmActionRowId]);
+
+  const handleRejectLlmFromMenu = useCallback(() => {
+    if (llmActionRowId != null) {
+      handleRejectLlm(llmActionRowId);
+    }
+    handleCloseLlmActions();
+  }, [handleCloseLlmActions, handleRejectLlm, llmActionRowId]);
 
   const handleCloseDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -363,24 +394,34 @@ export default function Page() {
       {
         field: 'actions',
         headerName: '',
-        width: 200,
+        maxWidth: 60,
+        flex: 0.02,
         sortable: false,
+        filterable: false,
+        hideable: false,
+        disableColumnMenu: true,
+        align: 'center',
+        cellClassName: 'option-cell',
         display: 'flex',
-        align: 'right',
-        headerAlign: 'right',
-        renderCell: params => (
-          <Stack direction='row' spacing={1} justifyContent='flex-end' sx={{ width: '100%' }}>
-            <Button variant='contained' size='small' onClick={() => handleApproveLlm(params.row.id)} sx={{ textTransform: 'none', minWidth: 80, height: 32 }}>
-              Approve
-            </Button>
-            <Button variant='outlined' size='small' onClick={() => handleRejectLlm(params.row.id)} sx={{ textTransform: 'none', minWidth: 72, height: 32 }}>
-              Reject
-            </Button>
-          </Stack>
-        ),
+        renderCell: params => {
+          const isMenuOpen = llmActionRowId === params.row.id;
+
+          return (
+            <IconButton
+              aria-label='supplier-suggestion-actions'
+              aria-haspopup='true'
+              aria-expanded={isMenuOpen}
+              size='small'
+              sx={{ width: 34, opacity: isMenuOpen ? 1 : undefined }}
+              onClick={event => handleOpenLlmActions(event, params.row.id)}
+            >
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} style={{ fontSize: 18 }} />
+            </IconButton>
+          );
+        },
       },
     ],
-    [handleApproveLlm, handleRejectLlm]
+    [handleOpenLlmActions, llmActionRowId]
   );
 
   return (
@@ -459,14 +500,21 @@ export default function Page() {
                 onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                 sx={{
                   ...dataGridStylesListView,
-                  '& .llm-suggestion-row': {
-                    bgcolor: '#F8FAFC',
+                  '& .MuiDataGrid-row.llm-suggestion-row': {
+                    bgcolor: 'action.hover',
                   },
-                  '& .llm-suggestion-row:hover': {
-                    bgcolor: '#EFF6FF',
+                  '& .MuiDataGrid-row.llm-suggestion-row:hover, & .MuiDataGrid-row.llm-suggestion-row.option-menu-open': {
+                    bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.06),
+                  },
+                  '& .MuiDataGrid-row.option-menu-open .option-cell .MuiIconButton-root': {
+                    opacity: 1,
                   },
                 }}
-                getRowClassName={() => 'super-app-theme--active llm-suggestion-row'}
+                getRowClassName={(params: GridRowClassNameParams) =>
+                  llmActionRowId === params.id
+                    ? 'super-app-theme--active llm-suggestion-row option-menu-open'
+                    : 'super-app-theme--active llm-suggestion-row'
+                }
                 initialState={{
                   pagination: { paginationModel: { pageSize: 25 } },
                 }}
@@ -517,6 +565,26 @@ export default function Page() {
         onFormChange={setSupplierForm}
         isSaveDisabled={isSaveDisabled}
       />
+
+      <Menu
+        anchorEl={llmActionsAnchor}
+        open={Boolean(llmActionsAnchor)}
+        onClose={handleCloseLlmActions}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          paper: {
+            sx: { mt: 0.5 },
+          },
+        }}
+      >
+        <MenuItem onClick={handleApproveLlmFromMenu}>
+          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Approve</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={handleRejectLlmFromMenu}>
+          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Reject</ListItemText>
+        </MenuItem>
+      </Menu>
     </Stack>
   );
 }

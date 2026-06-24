@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, Stack, Typography, useTheme } from '@mui/material';
+import { getStatusBadgeStyle, pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
 import { faAngleDown } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -29,16 +30,9 @@ interface LifecycleRecord {
 
 const STATUS_FILTERS: LifecycleStatus[] = ['Pending', 'Confirmed', 'Executing', 'Completed', 'Failed'];
 
-const STATUS_COLORS: Record<LifecycleStatus, { color: string; bg: string }> = {
-  Pending: { color: '#D97706', bg: '#FFFBEB' },
-  Confirmed: { color: '#0284C7', bg: '#EFF6FF' },
-  Executing: { color: '#0F766E', bg: '#F0FDFA' },
-  Completed: { color: '#16A34A', bg: '#F0FDF4' },
-  Failed: { color: '#DC2626', bg: '#FEF2F2' },
-};
-
 function StatusBadge({ status }: { status: LifecycleStatus }) {
-  const colors = STATUS_COLORS[status];
+  const theme = useTheme();
+  const colors = getStatusBadgeStyle(theme, status);
 
   return (
     <Box
@@ -198,12 +192,7 @@ export default function Page() {
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
       <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme => (theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2'),
-          mt: -1,
-          mx: { xs: -1.5, md: -2.5 },
-        }}
+        sx={pageTopDividerInsetSx}
       />
       <Box sx={{ pt: 2 }}>
         <Card

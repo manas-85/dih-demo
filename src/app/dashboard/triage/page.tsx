@@ -27,6 +27,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowUpRightFromSquare, faChevronDown, faChevronUp, faEnvelope, faListUl, faReply } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { useChartColors } from 'src/lib/hooks/use-chart-colors';
+import { getChartColors } from 'src/lib/chart/chart-colors';
+import { useSettings } from 'src/lib/hooks/use-settings';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
@@ -254,12 +257,7 @@ const bucketLabel: Record<MatrixBucket, string> = {
   drop: 'Drop',
 };
 
-const bucketColor: Record<MatrixBucket, string> = {
-  'do-now': '#005B71',
-  schedule: '#0EA5A4',
-  delegate: '#F59E0B',
-  drop: '#2E7D32',
-};
+const BUCKET_ORDER: MatrixBucket[] = ['do-now', 'schedule', 'delegate', 'drop'];
 
 const bucketQuarter: Record<MatrixBucket, string> = {
   'do-now': 'Q1',
@@ -275,30 +273,12 @@ const bucketPriorityHint: Record<MatrixBucket, string> = {
   drop: 'Neither Urgent nor Important',
 };
 
-const PROJECT_TAG_COLORS: Record<string, string> = {
-  Mesec: '#8B1E2F',
-  Habari: '#D97706',
-  Lakers: '#6B7280',
-  'DIH-SignalProject': '#7C3AED',
-  Sunflower: '#0B7EA4',
-  Inorsa: '#2563EB',
-  Heirloom: '#0F766E',
-  Terra: '#B34E68',
-  'STL Deck': '#374151',
-  Telecomparser: '#C0567A',
-  'DIH Tax Return': '#8E44AD',
-  'Process Agent': '#4B5563',
-  'Dataverse CEO': '#1D4ED8',
-  'TPL IM': '#B28900',
-  WPA: '#0B7EA4',
-};
-
 const kpiCards = [
-  { title: 'Awaiting your reply', value: 10, subtitle: 'Requires direct action', color: '#F59E0B' },
-  { title: 'To delegate', value: 9, subtitle: 'Can be routed to owners', color: '#14B8A6' },
-  { title: 'Awaiting counterparty', value: 2, subtitle: 'Monitor, chase if > 5 days', color: '#38BDF8' },
-  { title: 'Active projects', value: 14, subtitle: 'Across key workstreams', color: '#22C55E' },
-  { title: 'Days without reply', value: 9, subtitle: 'Oldest thread needs follow-up', color: '#F59E0B' },
+  { title: 'Awaiting your reply', value: 10, subtitle: 'Requires direct action' },
+  { title: 'To delegate', value: 9, subtitle: 'Can be routed to owners' },
+  { title: 'Awaiting counterparty', value: 2, subtitle: 'Monitor, chase if > 5 days' },
+  { title: 'Active projects', value: 14, subtitle: 'Across key workstreams' },
+  { title: 'Days without reply', value: 9, subtitle: 'Oldest thread needs follow-up' },
 ];
 
 const DRAWER_QUADRANT_OPTIONS: { value: MatrixBucket; label: string }[] = [
@@ -519,8 +499,7 @@ const renderActionPill = (label: string, variant: 'open' | 'muted' = 'muted') =>
   </Box>
 );
 
-const renderProjectTag = (label: string) => {
-  const color = PROJECT_TAG_COLORS[label] ?? '#6B7280';
+const renderProjectTag = (label: string, color: string) => {
   return (
     <Box
       component='span'
@@ -535,7 +514,7 @@ const renderProjectTag = (label: string) => {
         lineHeight: 1,
         whiteSpace: 'nowrap',
         bgcolor: color,
-        color: '#fff',
+        color: 'common.white',
       }}
     >
       {label}
@@ -546,15 +525,16 @@ const renderProjectTag = (label: string) => {
 interface TriageItemRowProps {
   item: TriageItem;
   accentColor: string;
+  projectColor: string;
   selected?: boolean;
   onSelect?: () => void;
   variant?: 'matrix' | 'list';
 }
 
-function TriageItemRow({ item, accentColor, selected = false, onSelect, variant = 'matrix' }: TriageItemRowProps) {
+function TriageItemRow({ item, accentColor, projectColor, selected = false, onSelect, variant = 'matrix' }: TriageItemRowProps) {
   const isOpen = !item.status.toLowerCase().includes('closed');
   const showAccent = variant === 'matrix' || selected;
-  const accentBarColor = showAccent ? accentColor : '#e0e0e0';
+  const accentBarColor = showAccent ? accentColor : 'divider';
 
   return (
     <Box
@@ -566,11 +546,12 @@ function TriageItemRow({ item, accentColor, selected = false, onSelect, variant 
         bgcolor: 'background.paper',
         border: '1px solid',
         borderColor: selected ? accentColor : 'divider',
-        borderLeft: `4px solid ${accentBarColor}`,
+        borderLeft: '4px solid',
+        borderLeftColor: accentBarColor,
         borderRadius: 1.5,
         flexShrink: 0,
         transition: 'background-color 0.15s ease, border-color 0.15s ease',
-        '&:hover': { bgcolor: 'grey.50' },
+        '&:hover': { bgcolor: 'action.hover' },
       }}
     >
       <Stack direction='row' justifyContent='space-between' alignItems='flex-start' gap={1}>
@@ -607,7 +588,7 @@ function TriageItemRow({ item, accentColor, selected = false, onSelect, variant 
         </Typography>
         {isOpen && renderActionPill('Open', 'open')}
         {renderActionPill(item.scope)}
-        {renderProjectTag(item.project)}
+        {renderProjectTag(item.project, projectColor)}
       </Stack>
     </Box>
   );
@@ -616,13 +597,13 @@ function TriageItemRow({ item, accentColor, selected = false, onSelect, variant 
 interface MatrixQuadrantProps {
   bucket: MatrixBucket;
   items: TriageItem[];
+  accentColor: string;
+  getProjectColor: (project: string) => string;
   onItemClick: (itemId: string) => void;
   selectedItemId: string | null;
 }
 
-function MatrixQuadrant({ bucket, items, onItemClick, selectedItemId }: MatrixQuadrantProps) {
-  const color = bucketColor[bucket];
-
+function MatrixQuadrant({ bucket, items, accentColor, getProjectColor, onItemClick, selectedItemId }: MatrixQuadrantProps) {
   return (
     <Box
       sx={{
@@ -639,8 +620,9 @@ function MatrixQuadrant({ bucket, items, onItemClick, selectedItemId }: MatrixQu
         sx={{
           px: 1.75,
           py: 1.25,
-          borderTop: `4px solid ${color}`,
-          bgcolor: theme => (theme.palette.mode === 'dark' ? 'grey.900' : '#F0F2F5'),
+          borderTop: '4px solid',
+          borderTopColor: accentColor,
+          bgcolor: 'action.hover',
         }}
       >
         <Stack direction='row' justifyContent='space-between' alignItems='flex-start'>
@@ -684,7 +666,8 @@ function MatrixQuadrant({ bucket, items, onItemClick, selectedItemId }: MatrixQu
             <TriageItemRow
               key={item.id}
               item={item}
-              accentColor={color}
+              accentColor={accentColor}
+              projectColor={getProjectColor(item.project)}
               variant='matrix'
               selected={selectedItemId === item.id}
               onSelect={() => onItemClick(item.id)}
@@ -698,8 +681,26 @@ function MatrixQuadrant({ bucket, items, onItemClick, selectedItemId }: MatrixQu
 
 export default function Page() {
   const theme = useTheme();
+  const { colorPreset } = useSettings();
   const isMounted = useMounted();
   const { setComponent, showSnackbar } = useUI<UiContextType>();
+  const projectOptions = useMemo(() => [...new Set(TRIAGE_ITEMS.map(item => item.project))], []);
+  const accentPalette = useChartColors(Math.max(kpiCards.length, BUCKET_ORDER.length, projectOptions.length));
+  const kpiAccentColors = accentPalette.slice(0, kpiCards.length);
+  const bucketColors = useMemo(
+    () =>
+      Object.fromEntries(BUCKET_ORDER.map((bucket, index) => [bucket, accentPalette[index] ?? theme.palette.primary.main])) as Record<
+        MatrixBucket,
+        string
+      >,
+    [accentPalette, theme.palette.primary.main]
+  );
+  const projectColorMap = useMemo(() => {
+    const tagColors = getChartColors(theme, colorPreset, projectOptions.length);
+    return Object.fromEntries(projectOptions.map((project, index) => [project, tagColors[index] ?? theme.palette.neutral[500]]));
+  }, [colorPreset, projectOptions, theme]);
+  const getProjectColor = (project: string) => projectColorMap[project] ?? theme.palette.neutral[500];
+  const listAccentColor = bucketColors.schedule;
   const [projectFilter, setProjectFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [counterpartyFilter, setCounterpartyFilter] = useState('All');
@@ -732,11 +733,8 @@ export default function Page() {
     return {
       quarter: bucketQuarter[drawerItem.bucket],
       label: bucketLabel[drawerItem.bucket],
-      color: bucketColor[drawerItem.bucket],
     };
   }, [drawerItem]);
-
-  const projectOptions = useMemo(() => [...new Set(TRIAGE_ITEMS.map(item => item.project))], []);
 
   useEffect(() => {
     if (!drawerItem) return;
@@ -785,14 +783,14 @@ export default function Page() {
       <Box
         sx={{
           borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+          borderBottomColor: 'divider',
           mt: -2,
           mx: { xs: -1.5, md: -2.5 },
         }}
       />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(5, 1fr)' }, gap: 1.5 }}>
-        {kpiCards.map(card => (
-          <Card key={card.title} sx={{ borderLeft: `3px solid ${card.color}` }}>
+        {kpiCards.map((card, index) => (
+          <Card key={card.title} sx={{ borderLeft: '3px solid', borderLeftColor: kpiAccentColors[index] ?? theme.palette.primary.main }}>
             <CardContent sx={{ py: '14px !important' }}>
               <Typography variant='overline' color='text.secondary'>
                 {card.title}
@@ -904,7 +902,15 @@ export default function Page() {
                 </Typography>
               </Box>
               {row.buckets.map(bucket => (
-                <MatrixQuadrant key={bucket} bucket={bucket} items={matrixItems(bucket)} onItemClick={handleItemClick} selectedItemId={selectedItemId} />
+                <MatrixQuadrant
+                  key={bucket}
+                  bucket={bucket}
+                  items={matrixItems(bucket)}
+                  accentColor={bucketColors[bucket]}
+                  getProjectColor={getProjectColor}
+                  onItemClick={handleItemClick}
+                  selectedItemId={selectedItemId}
+                />
               ))}
             </Box>
           ))}
@@ -916,8 +922,8 @@ export default function Page() {
           px: 1.5,
           py: 1,
           borderRadius: 1,
-          backgroundColor: '#0EA5A4',
-          color: '#FFFFFF',
+          bgcolor: 'info.main',
+          color: 'common.white',
         }}
       >
         <Typography variant='overline' sx={{ color: 'inherit' }}>
@@ -939,8 +945,9 @@ export default function Page() {
               sx={{
                 px: 2.5,
                 py: 1.5,
-                borderTop: '3px solid #0EA5A4',
-                bgcolor: theme => (theme.palette.mode === 'dark' ? 'grey.900' : '#F0F2F5'),
+                borderTop: '3px solid',
+                borderTopColor: listAccentColor,
+                bgcolor: 'action.hover',
                 cursor: 'pointer',
                 borderRadius: '8px 8px 0 0',
               }}
@@ -994,7 +1001,8 @@ export default function Page() {
                   <TriageItemRow
                     key={item.id}
                     item={item}
-                    accentColor='#0EA5A4'
+                    accentColor={listAccentColor}
+                    projectColor={getProjectColor(item.project)}
                     selected={selectedItemId === item.id}
                     onSelect={() => handleItemClick(item.id)}
                     variant='list'

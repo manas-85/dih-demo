@@ -1,6 +1,6 @@
 import { useMemo, type FC } from 'react';
 import type { ApexOptions } from 'apexcharts';
-import { Box } from '@mui/material';
+import { Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import { useChartColors } from '@/lib/hooks/use-chart-colors';
@@ -19,8 +19,10 @@ interface ContactsByCategoryChartProps {
 
 export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ categories, total, height = 360 }) => {
   const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const chartColors = useChartColors(categories.length);
   const textColor = theme.palette.mode === 'dark' ? theme.palette.text.primary : theme.palette.common.black;
+  const chartHeight = isCompact ? Math.max(height, 380) : height;
 
   const chartOptions: ApexOptions = useMemo(
     () => ({
@@ -28,15 +30,16 @@ export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ cate
         fontFamily: theme.typography.fontFamily,
         type: 'donut',
         toolbar: { show: false },
-        height,
+        height: chartHeight,
         redrawOnParentResize: true,
       },
       labels: categories.map(item => item.label),
       colors: chartColors,
       legend: {
         show: true,
-        position: 'right',
-        offsetY: Math.round(height * 0.12),
+        position: isCompact ? 'bottom' : 'right',
+        horizontalAlign: isCompact ? 'center' : undefined,
+        offsetY: isCompact ? 4 : Math.round(chartHeight * 0.12),
         markers: {
           width: 16,
           height: 4,
@@ -44,8 +47,8 @@ export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ cate
           offsetX: -4,
         },
         itemMargin: {
-          horizontal: 12,
-          vertical: 6,
+          horizontal: isCompact ? 8 : 12,
+          vertical: isCompact ? 4 : 6,
         },
         labels: {
           colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
@@ -93,20 +96,25 @@ export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ cate
         },
       },
     }),
-    [categories, chartColors, height, textColor, theme.palette.common.black, theme.palette.mode, theme.palette.text.secondary, theme.typography.fontFamily, total]
+    [categories, chartColors, chartHeight, isCompact, textColor, theme.palette.common.black, theme.palette.mode, theme.palette.text.secondary, theme.typography.fontFamily, total]
   );
 
   return (
-    <Box sx={{ position: 'relative', width: '100%', height }}>
+    <Box sx={{ position: 'relative', width: '100%', height: chartHeight, minWidth: 0 }}>
       <Chart
         width='100%'
-        height={height}
+        height={chartHeight}
         options={chartOptions}
         series={categories.map(item => item.value)}
         type='donut'
         sx={{
           width: '100%',
-          height,
+          height: chartHeight,
+          minWidth: 0,
+          '& .apexcharts-legend': {
+            maxHeight: isCompact ? 'none' : undefined,
+            overflow: isCompact ? 'visible' : undefined,
+          },
           '& .apexcharts-legend-text': {
             width: '100%',
           },

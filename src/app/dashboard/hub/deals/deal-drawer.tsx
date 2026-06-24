@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { Autocomplete, Box, Button, Collapse, Stack, TextField, Typography, type TextFieldProps } from '@mui/material';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 import type { DealFormState, LifecycleStatus } from './deal-data';
 import { createLocationAutocompleteSx, createLocationInputSx, drawerPanelSx } from '../drawer-styles';
 
@@ -14,15 +15,6 @@ const drawerSectionLabelSx = {
   fontSize: '16px',
   display: 'block',
   mb: 0.5,
-};
-
-const TIER_COLORS: Record<number, string> = {
-  1: '#0E7490',
-  2: '#EA580C',
-  3: '#16A34A',
-  4: '#7C3AED',
-  5: '#64748B',
-  6: '#64748B',
 };
 
 function DealDrawerSection({
@@ -38,7 +30,8 @@ function DealDrawerSection({
   expanded: boolean;
   children: ReactNode;
 }) {
-  const tierColor = tier != null ? TIER_COLORS[tier] : undefined;
+  const tierColors = useChartColors(6);
+  const tierColor = tier != null ? tierColors[tier - 1] : undefined;
 
   return (
     <Box>

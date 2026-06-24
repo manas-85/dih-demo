@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, Link, Stack, Tab, Typography } from '@mui/material';
+import { Box, Button, Card, Link, Stack, Tab, Typography, useTheme } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
 import { alpha } from '@mui/material/styles';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -14,6 +15,7 @@ import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpr
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
+import { getConfidenceTone, getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 
 type MergeDetection = 'Hash collision' | 'Filename versioning' | 'Human flag';
 type MergeTab = 'open' | 'auto-merged';
@@ -34,16 +36,9 @@ interface MergeRecord {
 const TOTAL_OPEN = 0;
 const AUTO_MERGED_TODAY = 0;
 
-const SCORE_COLORS = {
-  high: '#16A34A',
-  mid: '#D97706',
-  low: '#DC2626',
-};
-
-function getScoreColor(score: number) {
-  if (score >= 85) return SCORE_COLORS.high;
-  if (score >= 50) return SCORE_COLORS.mid;
-  return SCORE_COLORS.low;
+function getScoreColor(theme: Theme, score: number) {
+  const tone = score >= 85 ? 'success' : score >= 50 ? 'warning' : 'error';
+  return getSemanticToneColor(theme, tone);
 }
 
 function FilenameCell({ filename, path }: { filename: string; path: string }) {
@@ -76,14 +71,18 @@ function FilenameCell({ filename, path }: { filename: string; path: string }) {
 }
 
 function ScoreCell({ score }: { score: number }) {
+  const theme = useTheme();
   return (
-    <Typography variant='body2' sx={{ color: getScoreColor(score), fontWeight: 600 }}>
+    <Typography variant='body2' sx={{ color: getScoreColor(theme, score), fontWeight: 600 }}>
       {score}%
     </Typography>
   );
 }
 
 function OpenStatusButton() {
+  const theme = useTheme();
+  const warningColor = getSemanticToneColor(theme, 'warning');
+
   return (
     <Button
       size='small'
@@ -96,12 +95,12 @@ function OpenStatusButton() {
         fontWeight: 700,
         letterSpacing: 0.4,
         lineHeight: 1,
-        color: '#D97706',
-        borderColor: '#D97706',
+        color: warningColor,
+        borderColor: warningColor,
         bgcolor: 'background.paper',
         '&:hover': {
-          borderColor: '#B45309',
-          bgcolor: alpha('#D97706', 0.06),
+          borderColor: theme.palette.warning.dark,
+          bgcolor: alpha(warningColor, 0.06),
         },
       }}
     >

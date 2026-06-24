@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Card, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Select, Snackbar, Stack, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import { GridColDef, GridDensity, GridRenderCellParams, GridRowSelectionModel, GRID_CHECKBOX_SELECTION_COL_DEF } from '@mui/x-data-grid-premium';
+import { Alert, Avatar, Box, Card, IconButton, ListItemText, Menu, MenuItem, Select, Snackbar, Stack, Typography } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
+import { GridColDef, GridDensity, GridRenderCellParams, GridRowClassNameParams, GridRowSelectionModel, GRID_CHECKBOX_SELECTION_COL_DEF } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEllipsisStrokeVertical, faEnvelope, faPhone, faTrashCan, faUserPlus } from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faTrashCan } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -19,11 +20,12 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { SeverityPill } from 'src/components/severity-pill';
 import { useFilterPanel, useGridDensity } from '@/custom-hooks';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
+import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import AdvancedFiltersPanel, { FilterCategoryMapping, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { paths } from '@/paths';
 import {
   buildGeneratedContacts,
-  TAG_ACCENT_COLORS,
   type ContactRow,
 } from './contact-data';
 
@@ -62,13 +64,6 @@ const renderOutlinePill = (label: string, accentColor: string) => (
     {label}
   </SeverityPill>
 );
-
-const rowActionMenuIconSx = {
-  minWidth: 'auto !important',
-  mr: 1,
-  color: 'text.secondary',
-  '& svg': { fontSize: 16 },
-};
 
 const borderlessSelectSx = {
   width: '100%',
@@ -111,6 +106,7 @@ function buildFilterItems(values: string[]): filterHeaderType[] {
 
 export default function Page() {
   const theme = useTheme();
+  const tagAccentColors = useChartColors(8);
   const router = useRouter();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -136,6 +132,7 @@ export default function Page() {
   const [deletedCount, setDeletedCount] = useState(0);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [rowActionsAnchor, setRowActionsAnchor] = useState<null | HTMLElement>(null);
+  const [rowActionRowId, setRowActionRowId] = useState<number | null>(null);
 
   const [categoryFilters, setCategoryFilters] = useState<filterHeaderType[]>([]);
   const [sourceFilters, setSourceFilters] = useState<filterHeaderType[]>([]);
@@ -197,16 +194,18 @@ export default function Page() {
     const uniqueSources = Array.from(new Set(allContacts.map(row => row.source))).sort();
     return Object.fromEntries(
       uniqueSources.map((source, index) => {
-        const accent = TAG_ACCENT_COLORS[index % TAG_ACCENT_COLORS.length];
+        const accent = tagAccentColors[index % tagAccentColors.length];
         return [source, { bg: convertHexToRGBA(accent, 14), color: accent }];
       })
     ) as Record<string, { bg: string; color: string }>;
-  }, [allContacts]);
+  }, [allContacts, tagAccentColors]);
 
   const projectTagColors = useMemo(() => {
     const uniqueProjects = Array.from(new Set(allContacts.map(row => row.project))).sort();
-    return Object.fromEntries(uniqueProjects.map((project, index) => [project, TAG_ACCENT_COLORS[index % TAG_ACCENT_COLORS.length]])) as Record<string, string>;
-  }, [allContacts]);
+    return Object.fromEntries(
+      uniqueProjects.map((project, index) => [project, tagAccentColors[index % tagAccentColors.length]])
+    ) as Record<string, string>;
+  }, [allContacts, tagAccentColors]);
 
   useEffect(() => {
     const category = buildFilterItems(allContacts.map(row => row.category));
@@ -300,13 +299,15 @@ export default function Page() {
     [router]
   );
 
-  const handleOpenRowActions = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleOpenRowActions = useCallback((event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     event.stopPropagation();
     setRowActionsAnchor(event.currentTarget);
+    setRowActionRowId(rowId);
   }, []);
 
   const handleCloseRowActions = useCallback(() => {
     setRowActionsAnchor(null);
+    setRowActionRowId(null);
   }, []);
 
   const handleOpenDeleteDialog = useCallback(() => {
@@ -345,7 +346,7 @@ export default function Page() {
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor: avatarBackgroundColors.find(color => color.id === row.id)?.color || '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === row.id)?.color || theme.palette.background.paper,
                 }}
                 {...stringAvatar(row.name)}
               />
@@ -429,7 +430,7 @@ export default function Page() {
                         height: '25px',
                         fontSize: '12px',
                         flexShrink: 0,
-                        backgroundColor: ownerAvatarColors[selected as string] || '#FFFFFF',
+                        backgroundColor: ownerAvatarColors[selected as string] || theme.palette.background.paper,
                       }}
                       {...stringAvatar(selected as string)}
                     />
@@ -448,7 +449,7 @@ export default function Page() {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: ownerAvatarColors[option] || '#FFFFFF',
+                          backgroundColor: ownerAvatarColors[option] || theme.palette.background.paper,
                         }}
                         {...stringAvatar(option)}
                       />
@@ -470,7 +471,7 @@ export default function Page() {
         display: 'flex',
         renderCell: params => {
           const value = params.row.project;
-          const color = projectTagColors[value] || '#005B71';
+          const color = projectTagColors[value] || theme.palette.primary.main;
           return renderAccentPill(value, color);
         },
       },
@@ -483,7 +484,10 @@ export default function Page() {
         display: 'flex',
         renderCell: params => {
           const value = params.row.source;
-          const colors = sourceTagColors[value] || { bg: '#F3F4F6', color: '#374151' };
+          const colors = sourceTagColors[value] || {
+            bg: theme.palette.action.hover,
+            color: theme.palette.text.secondary,
+          };
           return renderOutlinePill(value, colors.color);
         },
       },
@@ -509,11 +513,22 @@ export default function Page() {
         align: 'center',
         cellClassName: 'option-cell',
         display: 'flex',
-        renderCell: (params: GridRenderCellParams<ContactRow>) => (
-          <IconButton aria-label='contact-actions' size='small' sx={{ width: 34 }} onClick={handleOpenRowActions}>
-            <FontAwesomeIcon icon={faEllipsisStrokeVertical} style={{ fontSize: 18 }} />
-          </IconButton>
-        ),
+        renderCell: (params: GridRenderCellParams<ContactRow>) => {
+          const isMenuOpen = rowActionRowId === params.row.id;
+
+          return (
+            <IconButton
+              aria-label='contact-actions'
+              aria-haspopup='true'
+              aria-expanded={isMenuOpen}
+              size='small'
+              sx={{ width: 34, opacity: isMenuOpen ? 1 : undefined }}
+              onClick={event => handleOpenRowActions(event, params.row.id)}
+            >
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} style={{ fontSize: 18 }} />
+            </IconButton>
+          );
+        },
       },
     ],
     [
@@ -525,6 +540,7 @@ export default function Page() {
       handleOwnerCellChange,
       ownerAvatarColors,
       ownerOptions,
+      rowActionRowId,
       sourceTagColors,
       projectTagColors,
     ]
@@ -543,10 +559,7 @@ export default function Page() {
       <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
         <Box
           sx={{
-            borderBottom: '1px solid',
-            borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-            mt: -2,
-            mx: { xs: -1.5, md: -2.5 },
+            ...pageTopDividerInsetSx,
           }}
         />
 
@@ -559,6 +572,12 @@ export default function Page() {
               onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
               sx={{
                 ...dataGridStylesListView,
+                '& .MuiDataGrid-row.option-menu-open .option-cell .MuiIconButton-root': {
+                  opacity: 1,
+                },
+                '& .MuiDataGrid-row.option-menu-open': {
+                  bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.06),
+                },
               }}
               initialState={{
                 pagination: {
@@ -570,7 +589,9 @@ export default function Page() {
                   left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'name'],
                 },
               }}
-              getRowClassName={() => 'super-app-theme--active'}
+              getRowClassName={(params: GridRowClassNameParams) =>
+                rowActionRowId === params.id ? 'super-app-theme--active option-menu-open' : 'super-app-theme--active'
+              }
               pageSizeOptions={[25, 50, 100]}
               pagination
               checkboxSelection
@@ -638,35 +659,19 @@ export default function Page() {
         onClose={handleCloseRowActions}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          paper: {
+            sx: { mt: 0.5 },
+          },
+        }}
       >
-        <MenuItem
-          onClick={() => {
-            handleCloseRowActions();
-          }}
-        >
-          <ListItemIcon sx={rowActionMenuIconSx}>
-            <FontAwesomeIcon icon={faEnvelope} />
-          </ListItemIcon>
+        <MenuItem onClick={handleCloseRowActions}>
           <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Email</ListItemText>
         </MenuItem>
-        <MenuItem
-          onClick={() => {
-            handleCloseRowActions();
-          }}
-        >
-          <ListItemIcon sx={rowActionMenuIconSx}>
-            <FontAwesomeIcon icon={faPhone} />
-          </ListItemIcon>
+        <MenuItem onClick={handleCloseRowActions}>
           <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Call</ListItemText>
         </MenuItem>
-        <MenuItem
-          onClick={() => {
-            handleCloseRowActions();
-          }}
-        >
-          <ListItemIcon sx={rowActionMenuIconSx}>
-            <FontAwesomeIcon icon={faUserPlus} />
-          </ListItemIcon>
+        <MenuItem onClick={handleCloseRowActions}>
           <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Add contact</ListItemText>
         </MenuItem>
       </Menu>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Autocomplete, Box, Button, Grid, Link, Stack, TextField, Typography, type TextFieldProps } from '@mui/material';
+import { Autocomplete, Box, Button, Grid, Link, Stack, TextField, Typography, useTheme, type TextFieldProps } from '@mui/material';
+import { getConfidenceTone, getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileArrowDown } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
@@ -17,11 +18,10 @@ export type TriageDrawerRecord = {
   reason: string;
 };
 
-const CONFIDENCE_COLORS = {
-  Low: '#DC2626',
-  Mid: '#D97706',
-  High: '#16A34A',
-} as const;
+function useConfidenceColor(level: TriageDrawerRecord['confidenceLevel']) {
+  const theme = useTheme();
+  return getSemanticToneColor(theme, getConfidenceTone(level));
+}
 
 const FILE_PREVIEW_MIN_HEIGHT = 520;
 
@@ -350,7 +350,7 @@ export function TriageDetailDrawer({ record, onClose, onApply }: TriageDetailDra
   }, [record]);
 
   const sourceMeta = useMemo(() => (record ? getSourceMeta(record) : null), [record]);
-  const confidenceColor = record ? CONFIDENCE_COLORS[record.confidenceLevel] : CONFIDENCE_COLORS.Mid;
+  const confidenceColor = useConfidenceColor(record?.confidenceLevel ?? 'Mid');
 
   return (
     <CustomDrawer

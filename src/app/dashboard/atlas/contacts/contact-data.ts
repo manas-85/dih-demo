@@ -21,8 +21,6 @@ export type ContactInteraction = {
 
 export const TOTAL_CONTACTS = 3959;
 
-export const TAG_ACCENT_COLORS = ['#0B7EA4', '#D97706', '#B28900', '#8E44AD', '#B34E68', '#C0567A', '#0F766E', '#2563EB'];
-
 const BASE_CONTACTS: Omit<ContactRow, 'id' | 'lastSeen' | 'interactions'>[] = [
   { name: 'Dan Ryan', category: 'Deal Counterparties', owner: 'Ghalia Homsi', source: 'Rule', activeWithin: 'Last 24h', project: 'MESEC' },
   { name: 'Dergacheva, Anastasia', category: 'Legal Counsel', owner: 'Tareq Mazhar', source: 'Exclusive', activeWithin: 'Last 7 days', project: 'TPL' },

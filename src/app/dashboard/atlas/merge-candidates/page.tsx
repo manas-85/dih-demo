@@ -5,6 +5,7 @@ import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Typography } from '@mui
 import { alpha, useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
+import { getSubtlePanelBg, pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -155,7 +156,7 @@ function ContactPanel({ label, contact }: { label: 'A' | 'B'; contact: MergeCont
         borderRadius: 1,
         px: 1.25,
         py: 1,
-        bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.04) : '#F8F9FB',
+        bgcolor: theme => getSubtlePanelBg(theme),
       }}
     >
       <Box
@@ -305,12 +306,7 @@ export default function Page() {
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
       {/* <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mt: -2,
-          mx: { xs: -1.5, md: -2.5 },
-        }}
+        sx={pageTopDividerInsetSx}
       /> */}
 
       <Box sx={atlasPrimaryTabsContainerSx}>
@@ -489,7 +485,7 @@ export default function Page() {
                   whiteSpace: 'nowrap',
                   borderRight: '1px solid',
                   borderColor: 'divider',
-                  bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.04) : '#F8F9FB',
+                  bgcolor: theme => getSubtlePanelBg(theme),
                 }}
               >
                 Page {page + 1} of {totalPages}

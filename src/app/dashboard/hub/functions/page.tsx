@@ -13,6 +13,7 @@ import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { useGridDensity } from '@/custom-hooks';
 import { FUNCTION_RULE_RECORDS, type FunctionRuleRecord } from './function-data';
 import { EMPTY_FUNCTION_RULE_FORM, FunctionRuleDrawer, type FunctionRuleFormState } from './function-rule-drawer';
@@ -195,15 +196,7 @@ export default function Page() {
 
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mt: -2,
-          mb: 2,
-          mx: { xs: -1.5, md: -2.5 },
-        }}
-      />
+      <Box sx={{ ...pageTopDividerInsetSx, mb: 2 }} />
       <Card
         sx={{
           flex: 1,

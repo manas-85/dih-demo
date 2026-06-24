@@ -5,7 +5,6 @@ export interface QueueActionItem {
   module: string;
   moduleTone: QueuePillTone;
   priority: string;
-  priorityColor: string;
   priorityTone: QueuePillTone;
   title: string;
   deadline?: string;
@@ -36,7 +35,6 @@ export interface PipelineKpi {
   label: string;
   value: string;
   subtitle: string;
-  accent: string;
 }
 
 export interface PipelineStage {
@@ -75,7 +73,6 @@ export const QUEUE_ACTION_ITEMS: QueueActionItem[] = [
     module: 'TRIAGE',
     moduleTone: 'outline',
     priority: 'Q1 — DO NOW',
-    priorityColor: '#EA580C',
     priorityTone: 'warning',
     title: 'Exclusivity extension request — Project HABARI (Towers · MENA)',
     deadline: 'Reply by 12:00 today',
@@ -89,7 +86,6 @@ export const QUEUE_ACTION_ITEMS: QueueActionItem[] = [
     module: 'DD WORKBENCH',
     moduleTone: 'outline',
     priority: 'ESCALATION',
-    priorityColor: '#0F172A',
     priorityTone: 'accent',
     title: 'Revenue-concentration clause is ambiguous — Project MERIDIAN (Data Centres · Europe)',
     confidence: 58,
@@ -102,7 +98,6 @@ export const QUEUE_ACTION_ITEMS: QueueActionItem[] = [
     module: 'INVESTORS',
     moduleTone: 'outline',
     priority: 'SIGN-OFF',
-    priorityColor: '#0F172A',
     priorityTone: 'accent',
     title: 'Capital call #3 — Fund II — ready for your sign-off ($120.0m)',
     deterministicNote: 'Deterministic · amounts reconciled from commitments',
@@ -114,7 +109,6 @@ export const QUEUE_ACTION_ITEMS: QueueActionItem[] = [
     module: 'ATLAS',
     moduleTone: 'outline',
     priority: 'CONFIRM',
-    priorityColor: '#0F172A',
     priorityTone: 'accent',
     title: 'Warm path to the SABLE seller — confirm before the deal team reaches out',
     confidence: 81,
@@ -136,10 +130,10 @@ export const SLIPPING_MILESTONES: MilestoneItem[] = [
 ];
 
 export const PIPELINE_KPIS: PipelineKpi[] = [
-  { label: 'ACTIVE DEALS', value: '23', subtitle: 'Sourcing → Structuring', accent: '#0284C7' },
-  { label: 'GROSS EV', value: '$4.2bn', subtitle: 'Total estimated enterprise value', accent: '#0F766E' },
-  { label: 'PROB-WEIGHTED EV', value: '$2.6bn', subtitle: 'EV × probability of close', accent: '#EA580C' },
-  { label: 'DIH EQUITY', value: '$0.89bn', subtitle: 'Committed across live deals', accent: '#16A34A' },
+  { label: 'ACTIVE DEALS', value: '23', subtitle: 'Sourcing → Structuring' },
+  { label: 'GROSS EV', value: '$4.2bn', subtitle: 'Total estimated enterprise value' },
+  { label: 'PROB-WEIGHTED EV', value: '$2.6bn', subtitle: 'EV × probability of close' },
+  { label: 'DIH EQUITY', value: '$0.89bn', subtitle: 'Committed across live deals' },
 ];
 
 export const PIPELINE_STAGES: PipelineStage[] = [

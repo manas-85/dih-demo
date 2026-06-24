@@ -3,10 +3,9 @@
 import { useMemo } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
 import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { faDollarSign, faFileLines, faFlag, faPenToSquare, faTriangleExclamation, faUsers, faWallet } from '@fortawesome/pro-light-svg-icons';
-import { StyledDataGrid, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import type { DealDocumentRecord } from './deal-detail-data';
 import type { DealAdvisor, DealCashflow, DealDetailBadge, DealDetailProfile, DealFundingFacility } from './deal-detail-profiles';
 import {
@@ -36,6 +35,8 @@ export function DealFinancialDetailBody({
   showNextActions = true,
   showOwnerFields = true,
 }: DealFinancialDetailBodyProps) {
+  const metricAccentColors = useChartColors(profile.metrics.length);
+
   const statusRenderCell = (params: GridRenderCellParams<{ status: string }>) => (
     <GridStatusBadge label={params.row.status} />
   );
@@ -43,12 +44,12 @@ export function DealFinancialDetailBody({
   const fundingColumns = useMemo(
     () =>
       createTextColumns<DealFundingFacility>([
-        { field: 'provider', headerName: 'PROVIDER', flex: 1.1, minWidth: 140 },
-        { field: 'type', headerName: 'TYPE', flex: 0.8, minWidth: 100 },
-        { field: 'amount', headerName: 'AMOUNT', flex: 0.8, minWidth: 100 },
-        { field: 'status', headerName: 'STATUS', flex: 0.8, minWidth: 110, renderCell: statusRenderCell },
-        { field: 'notes', headerName: 'NOTES', flex: 1.2, minWidth: 140 },
-        { field: 'source', headerName: 'SOURCE', flex: 0.8, minWidth: 100 },
+        { field: 'provider', headerName: 'PROVIDER', minWidth: 140 },
+        { field: 'type', headerName: 'TYPE', minWidth: 100 },
+        { field: 'amount', headerName: 'AMOUNT', minWidth: 100 },
+        { field: 'status', headerName: 'STATUS', minWidth: 110, renderCell: statusRenderCell },
+        { field: 'notes', headerName: 'NOTES', minWidth: 140 },
+        { field: 'source', headerName: 'SOURCE', minWidth: 100 },
       ]),
     []
   );
@@ -56,13 +57,13 @@ export function DealFinancialDetailBody({
   const cashflowColumns = useMemo(
     () =>
       createTextColumns<DealCashflow>([
-        { field: 'payment', headerName: 'PAYMENT', flex: 1.1, minWidth: 130 },
-        { field: 'direction', headerName: 'DIRECTION', flex: 0.8, minWidth: 100 },
-        { field: 'amount', headerName: 'AMOUNT', flex: 0.8, minWidth: 100 },
-        { field: 'due', headerName: 'DUE', flex: 0.8, minWidth: 100 },
-        { field: 'trigger', headerName: 'TRIGGER', flex: 1, minWidth: 120 },
-        { field: 'status', headerName: 'STATUS', flex: 0.8, minWidth: 110, renderCell: statusRenderCell },
-        { field: 'source', headerName: 'SOURCE', flex: 0.8, minWidth: 100 },
+        { field: 'payment', headerName: 'PAYMENT', minWidth: 130 },
+        { field: 'direction', headerName: 'DIRECTION', minWidth: 100 },
+        { field: 'amount', headerName: 'AMOUNT', minWidth: 100 },
+        { field: 'due', headerName: 'DUE', minWidth: 100 },
+        { field: 'trigger', headerName: 'TRIGGER', minWidth: 120 },
+        { field: 'status', headerName: 'STATUS', minWidth: 110, renderCell: statusRenderCell },
+        { field: 'source', headerName: 'SOURCE', minWidth: 100 },
       ]),
     []
   );
@@ -70,13 +71,13 @@ export function DealFinancialDetailBody({
   const advisorColumns = useMemo(
     () =>
       createTextColumns<DealAdvisor>([
-        { field: 'workstream', headerName: 'WORKSTREAM', flex: 1, minWidth: 120 },
-        { field: 'firm', headerName: 'FIRM', flex: 1.1, minWidth: 130 },
-        { field: 'side', headerName: 'SIDE', flex: 0.7, minWidth: 90 },
-        { field: 'status', headerName: 'STATUS', flex: 0.8, minWidth: 100 },
-        { field: 'fee', headerName: 'FEE', flex: 0.7, minWidth: 90 },
-        { field: 'contact', headerName: 'CONTACT', flex: 1, minWidth: 120 },
-        { field: 'source', headerName: 'SOURCE', flex: 0.8, minWidth: 100 },
+        { field: 'workstream', headerName: 'WORKSTREAM', minWidth: 120 },
+        { field: 'firm', headerName: 'FIRM', minWidth: 130 },
+        { field: 'side', headerName: 'SIDE', minWidth: 90 },
+        { field: 'status', headerName: 'STATUS', minWidth: 100 },
+        { field: 'fee', headerName: 'FEE', minWidth: 90 },
+        { field: 'contact', headerName: 'CONTACT', minWidth: 120 },
+        { field: 'source', headerName: 'SOURCE', minWidth: 100 },
       ]),
     []
   );
@@ -86,7 +87,7 @@ export function DealFinancialDetailBody({
       {
         field: 'name',
         headerName: 'DOCUMENT',
-        flex: 1.4,
+        width: 280,
         minWidth: 280,
         sortable: false,
         display: 'flex',
@@ -111,9 +112,9 @@ export function DealFinancialDetailBody({
           </Typography>
         ),
       },
-      { field: 'type', headerName: 'TYPE', flex: 0.5, minWidth: 90, sortable: false, display: 'flex' },
-      { field: 'status', headerName: 'STATUS', flex: 0.5, minWidth: 90, sortable: false, display: 'flex' },
-      { field: 'filed', headerName: 'FILED', flex: 0.6, minWidth: 110, sortable: false, display: 'flex' },
+      { field: 'type', headerName: 'TYPE', width: 90, minWidth: 90, sortable: false, display: 'flex' },
+      { field: 'status', headerName: 'STATUS', width: 90, minWidth: 90, sortable: false, display: 'flex' },
+      { field: 'filed', headerName: 'FILED', width: 110, minWidth: 110, sortable: false, display: 'flex' },
     ],
     []
   );
@@ -132,9 +133,9 @@ export function DealFinancialDetailBody({
       </Stack>
 
       <Grid container spacing={2}>
-        {profile.metrics.map(metric => (
+        {profile.metrics.map((metric, index) => (
           <Grid xs={12} sm={6} md={4} lg={2} key={metric.label}>
-            <MetricCard {...metric} />
+            <MetricCard {...metric} accent={metricAccentColors[index]} />
           </Grid>
         ))}
       </Grid>
@@ -206,20 +207,12 @@ export function DealFinancialDetailBody({
         subtitle={`${profile.documents.length} documents filed under this deal's SharePoint folder`}
         flush
       >
-        <Box sx={{ height: Math.max(280, profile.documents.length * 52 + 60), width: '100%' }}>
-          <StyledDataGrid
-            rows={profile.documents}
-            columns={documentColumns}
-            sx={dataGridStylesListView}
-            hideFooter
-            disableRowSelectionOnClick
-            disableColumnMenu
-            disableColumnFilter
-            slots={{
-              noRowsOverlay: () => <CustomNoRowsOverlay text='No documents filed' description={null} />,
-            }}
-          />
-        </Box>
+        <DealSectionGrid<DealDocumentRecord>
+          rows={profile.documents}
+          columns={documentColumns}
+          emptyMessage='No documents filed'
+          minHeight={Math.max(280, profile.documents.length * 52 + 60)}
+        />
       </DealDetailSection>
 
       <DealDetailSection icon={faPenToSquare} title='Next steps & notes' subtitle='Pipeline actions and deal commentary'>

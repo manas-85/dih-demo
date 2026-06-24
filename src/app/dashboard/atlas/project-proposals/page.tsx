@@ -5,6 +5,7 @@ import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Typography } from '@mui
 import { alpha, useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
+import { getSubtlePanelBg } from '@/lib/theme/dashboard-module-theme';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -236,13 +237,10 @@ export default function Page() {
       confirmed: proposals.filter(proposal => proposal.status === 'confirmed').length,
       rejected: proposals.filter(proposal => proposal.status === 'rejected').length,
     }),
-    [proposals],
+    [proposals]
   );
 
-  const filteredProposals = useMemo(
-    () => proposals.filter(proposal => proposal.status === activeTab),
-    [activeTab, proposals],
-  );
+  const filteredProposals = useMemo(() => proposals.filter(proposal => proposal.status === activeTab), [activeTab, proposals]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProposals.length / PAGE_SIZE));
 
@@ -270,24 +268,14 @@ export default function Page() {
     setSnackbar({ open: true, message });
   }, []);
 
-  const handleReject = useCallback(
-    (id: number) => updateProposalStatus(id, 'rejected', 'Project proposal rejected.'),
-    [updateProposalStatus],
-  );
+  const handleReject = useCallback((id: number) => updateProposalStatus(id, 'rejected', 'Project proposal rejected.'), [updateProposalStatus]);
 
-  const handleConfirm = useCallback(
-    (id: number) => updateProposalStatus(id, 'confirmed', 'Project confirmed successfully.'),
-    [updateProposalStatus],
-  );
+  const handleConfirm = useCallback((id: number) => updateProposalStatus(id, 'confirmed', 'Project confirmed successfully.'), [updateProposalStatus]);
 
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
       <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs
-          value={activeTab}
-          onChange={handleTabChange}
-          aria-label='project proposal tabs'
-        >
+        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='project proposal tabs'>
           <Tab value='pending' label={`Pending (${counts.pending})`} />
           <Tab value='confirmed' label={`Confirmed (${counts.confirmed})`} />
           <Tab value='rejected' label={`Rejected (${counts.rejected})`} />
@@ -310,8 +298,8 @@ export default function Page() {
               title='Project proposals'
               bannerText='Names extracted by the LLM awaiting review.'
               bannerBorderColor='info.main'
-              statValue={counts.pending}
-              statLabel='pending proposals'
+              /* statValue={counts.pending}
+              statLabel='pending proposals' */
               onBannerStateChange={handleBannerStateChange}
             />
           </Box>
@@ -386,12 +374,7 @@ export default function Page() {
                     </Stack>
                   </Stack>
 
-                  <Stack
-                    direction={{ xs: 'column', sm: 'row' }}
-                    alignItems={{ xs: 'flex-start', sm: 'center' }}
-                    justifyContent='space-between'
-                    spacing={1}
-                  >
+                  <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent='space-between' spacing={1}>
                     <Typography variant='caption' color='text.secondary' sx={{ lineHeight: 1.4 }} noWrap>
                       {proposal.subject}
                     </Typography>
@@ -407,12 +390,7 @@ export default function Page() {
                         >
                           Reject
                         </Button>
-                        <Button
-                          size='small'
-                          variant='contained'
-                          onClick={() => handleConfirm(proposal.id)}
-                          sx={actionButtonSx}
-                        >
+                        <Button size='small' variant='contained' onClick={() => handleConfirm(proposal.id)} sx={actionButtonSx}>
                           Confirm as project
                         </Button>
                       </Stack>
@@ -482,7 +460,7 @@ export default function Page() {
                   whiteSpace: 'nowrap',
                   borderRight: '1px solid',
                   borderColor: 'divider',
-                  bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.04) : '#F8F9FB',
+                  bgcolor: theme => getSubtlePanelBg(theme),
                 }}
               >
                 Page {page + 1} of {totalPages}

@@ -5,7 +5,14 @@ import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Link from '@mui/material/Link';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { Box, Card, Stack, Typography, useTheme } from '@mui/material';
-import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid-premium';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
+import {
+  getMilestoneNodeColor,
+  getRiskBlockColor,
+  getStatusBadgeStyle,
+  pageTopDividerInsetSx,
+} from '@/lib/theme/dashboard-module-theme';
+import type { GridColDef, GridRenderCellParams, GridValidRowModel } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircle } from '@fortawesome/pro-light-svg-icons';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
@@ -21,25 +28,8 @@ import type { DealDetailBadge, DealFundingFacility, DealMilestoneItem } from './
 
 export const PANEL_SCROLL_HEIGHT = 320;
 
-const STATUS_STYLES: Record<string, { color: string; bg: string; border: string }> = {
-  PAID: { color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' },
-  SIGNED: { color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' },
-  COMPLETE: { color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' },
-  PENDING: { color: '#EA580C', bg: '#FFF7ED', border: '#EA580C' },
-  CONTACTED: { color: '#0E7490', bg: '#ECFEFF', border: '#0E7490' },
-  TERMSHEET: { color: '#0E7490', bg: '#ECFEFF', border: '#0E7490' },
-  MANDATED: { color: '#0E7490', bg: '#ECFEFF', border: '#0E7490' },
-};
-
 const MILESTONE_TIMELINE_AXIS_WIDTH = 20;
 const MILESTONE_NODE_ICON_SIZE = 10;
-
-function getMilestoneNodeColor(status: string): string {
-  const key = status.toUpperCase().replace(/\s+/g, '_');
-  if (key === 'COMPLETE') return '#16A34A';
-  if (key === 'PENDING') return '#EA580C';
-  return '#94A3B8';
-}
 
 function isMilestoneBadgeStatus(status: string): boolean {
   const key = status.toUpperCase().replace(/\s+/g, '_');
@@ -50,25 +40,37 @@ export function createTextColumns<T extends { id: number }>(
   columns: {
     field: keyof T & string;
     headerName: string;
-    flex?: number;
+    width?: number;
     minWidth?: number;
     renderCell?: (params: GridRenderCellParams<T>) => React.ReactNode;
   }[]
 ): GridColDef<T>[] {
-  return columns.map(column => ({
-    field: column.field,
-    headerName: column.headerName,
-    flex: column.flex ?? 1,
-    minWidth: column.minWidth ?? 110,
-    sortable: false,
-    display: 'flex',
-    renderCell: column.renderCell,
-  }));
+  return columns.map(column => {
+    const minWidth = column.minWidth ?? 110;
+    const width = column.width ?? minWidth;
+
+    return {
+      field: column.field,
+      headerName: column.headerName,
+      width,
+      minWidth,
+      sortable: false,
+      display: 'flex',
+      renderCell: column.renderCell,
+    };
+  });
+}
+
+function sumDealGridColumnWidths<T extends GridValidRowModel>(columns: GridColDef<T>[]): number {
+  return columns.reduce((total, column) => {
+    const width = typeof column.width === 'number' ? column.width : column.minWidth;
+    return total + (typeof width === 'number' ? width : 110);
+  }, 0);
 }
 
 export function GridStatusBadge({ label }: { label: string }) {
-  const key = label.toUpperCase().replace(/\s+/g, '_');
-  const style = STATUS_STYLES[key] ?? { color: '#0E7490', bg: '#ECFEFF', border: '#0E7490' };
+  const theme = useTheme();
+  const style = getStatusBadgeStyle(theme, label);
 
   return (
     <Box
@@ -95,6 +97,9 @@ export function GridStatusBadge({ label }: { label: string }) {
 }
 
 export function HeaderBadge({ badge }: { badge: DealDetailBadge }) {
+  const theme = useTheme();
+  const style = getStatusBadgeStyle(theme, badge.label);
+
   if (badge.variant === 'filled') {
     return (
       <Box
@@ -106,9 +111,9 @@ export function HeaderBadge({ badge }: { badge: DealDetailBadge }) {
           px: 1.25,
           borderRadius: '6px',
           border: '1px solid',
-          borderColor: badge.border ?? badge.color,
-          bgcolor: badge.bg ?? 'transparent',
-          color: badge.color,
+          borderColor: style.border,
+          bgcolor: style.bg,
+          color: style.color,
           fontSize: '11px',
           fontWeight: 700,
           letterSpacing: 0.5,
@@ -130,8 +135,8 @@ export function HeaderBadge({ badge }: { badge: DealDetailBadge }) {
         px: 1.25,
         borderRadius: '6px',
         border: '1px solid',
-        borderColor: badge.color,
-        color: badge.color,
+        borderColor: style.border,
+        color: style.color,
         fontSize: '11px',
         fontWeight: 700,
         letterSpacing: 0.5,
@@ -206,10 +211,7 @@ export function DealDetailPageShell({ badges, children }: { badges?: React.React
     <Stack spacing={2} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
       <Box
         sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mt: -2,
-          mx: { xs: -1.5, md: -2.5 },
+          ...pageTopDividerInsetSx,
           mb: 2,
         }}
       />
@@ -278,6 +280,7 @@ export function DealDetailSection({
       <Box
         sx={{
           p: flush ? 0 : 2.5,
+          minWidth: 0,
           ...(fillHeight ? { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 } : {}),
         }}
       >
@@ -298,25 +301,42 @@ export function DealSectionGrid<T extends { id: number }>({
   emptyMessage: string;
   minHeight?: number;
 }) {
+  const tableMinWidth = sumDealGridColumnWidths(columns);
+
   return (
-    <Box sx={{ height: minHeight, width: '100%' }}>
-      <StyledDataGrid
-        rows={rows}
-        columns={columns}
-        sx={dataGridStylesListView}
-        hideFooter
-        disableRowSelectionOnClick
-        disableColumnMenu
-        disableColumnFilter
-        slots={{
-          noRowsOverlay: () => <CustomNoRowsOverlay text={emptyMessage} description={null} />,
-        }}
-      />
+    <Box
+      sx={{
+        width: '100%',
+        minWidth: 0,
+        overflowX: 'auto',
+        WebkitOverflowScrolling: 'touch',
+      }}
+    >
+      <Box sx={{ height: minHeight, minWidth: tableMinWidth }}>
+        <StyledDataGrid
+          rows={rows}
+          columns={columns}
+          sx={{
+            ...dataGridStylesListView,
+            minWidth: tableMinWidth,
+            border: 'none',
+            '& .MuiDataGrid-columnHeaderTitle': { overflow: 'visible', textOverflow: 'clip' },
+          }}
+          hideFooter
+          disableRowSelectionOnClick
+          disableColumnMenu
+          disableColumnFilter
+          slots={{
+            noRowsOverlay: () => <CustomNoRowsOverlay text={emptyMessage} description={null} />,
+          }}
+        />
+      </Box>
     </Box>
   );
 }
 
 export function FundingStackBar({ facilities }: { facilities: DealFundingFacility[] }) {
+  const facilityColors = useChartColors(facilities.length);
   const sized = facilities.filter(f => f.amountMm > 0);
   const total = sized.reduce((sum, f) => sum + f.amountMm, 0);
 
@@ -325,22 +345,22 @@ export function FundingStackBar({ facilities }: { facilities: DealFundingFacilit
   return (
     <Box sx={{ px: 2.5, pt: 2, pb: 1 }}>
       <Box sx={{ display: 'flex', height: 14, borderRadius: 1, overflow: 'hidden', bgcolor: 'action.hover' }}>
-        {sized.map(facility => (
+        {sized.map((facility, index) => (
           <Box
             key={facility.id}
             title={`${facility.provider}: ${facility.amount}`}
             sx={{
               width: `${(facility.amountMm / total) * 100}%`,
-              bgcolor: facility.color,
+              bgcolor: facilityColors[index] ?? facility.color,
               minWidth: facility.amountMm > 0 ? 4 : 0,
             }}
           />
         ))}
       </Box>
       <Stack direction='row' flexWrap='wrap' useFlexGap spacing={1.5} sx={{ mt: 1.5 }}>
-        {sized.map(facility => (
+        {sized.map((facility, index) => (
           <Stack key={facility.id} direction='row' spacing={0.75} alignItems='center'>
-            <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: facility.color, flexShrink: 0 }} />
+            <Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: facilityColors[index] ?? facility.color, flexShrink: 0 }} />
             <Typography variant='caption' color='text.secondary'>
               {facility.provider} ({facility.amount})
             </Typography>
@@ -352,11 +372,13 @@ export function FundingStackBar({ facilities }: { facilities: DealFundingFacilit
 }
 
 export function RiskScoreBlocks({ risks }: { risks: DealRiskScore[] }) {
+  const theme = useTheme();
+
   return (
     <Stack spacing={1.25} sx={{ p: 2.5, height: PANEL_SCROLL_HEIGHT, overflow: 'auto' }}>
       {risks.map(risk => {
         const isOverall = risk.dimension.includes('OVERALL');
-        const blockColor = risk.score >= 3 ? '#EA580C' : '#16A34A';
+        const blockColor = getRiskBlockColor(theme, risk.score);
 
         return (
           <Stack key={risk.id} direction='row' alignItems='center' justifyContent='space-between' spacing={2}>
@@ -392,6 +414,8 @@ export function RiskScoreBlocks({ risks }: { risks: DealRiskScore[] }) {
 }
 
 export function MilestoneTimeline({ milestones }: { milestones: DealMilestoneItem[] }) {
+  const theme = useTheme();
+
   if (milestones.length === 0) {
     return (
       <Typography variant='body2' color='text.secondary' sx={{ px: 2.5, py: 2 }}>
@@ -416,7 +440,7 @@ export function MilestoneTimeline({ milestones }: { milestones: DealMilestoneIte
         />
         <Stack spacing={0}>
           {milestones.map(milestone => {
-            const nodeColor = getMilestoneNodeColor(milestone.status);
+            const nodeColor = getMilestoneNodeColor(theme, milestone.status);
 
             return (
               <Stack

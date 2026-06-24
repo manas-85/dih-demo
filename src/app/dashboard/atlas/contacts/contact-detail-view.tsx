@@ -5,6 +5,7 @@ import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Link from '@mui/material/Link';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { Box, Card, Stack, Typography, useTheme } from '@mui/material';
+import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -173,13 +174,7 @@ export function ContactDetailView({ contact }: { contact: ContactRow }) {
   return (
     <Stack spacing={2} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
       <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mt: -2,
-          mx: { xs: -1.5, md: -2.5 },
-          mb: 2,
-        }}
+        sx={{ ...pageTopDividerInsetSx, mb: 2 }}
       />
       <Card sx={{ borderRadius: 2, p: { xs: 2, md: 3 } }}>
         <Stack spacing={3}>

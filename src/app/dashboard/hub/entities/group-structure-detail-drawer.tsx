@@ -1,7 +1,14 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Box, Button, Grid, Stack, Typography } from '@mui/material';
+import { Box, Button, Grid, Stack, Typography, useTheme } from '@mui/material';
+import {
+  getEntityBucketTone,
+  getEntityStatusTone,
+  getKycStatusTone,
+  getSemanticBadgeStyle,
+  type SemanticTone,
+} from '@/lib/theme/dashboard-module-theme';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import type { EntityBucket, GroupLifecycle, GroupLayer, GroupStructureRow, KycReviewStatus } from './group-structure-data';
@@ -22,26 +29,6 @@ const drawerSectionLabelSx = {
   display: 'block',
   mb: 1,
 };
-
-const BUCKET_STYLES: Record<EntityBucket, { color: string; bg: string; border: string }> = {
-  SPVS: { color: '#0F766E', bg: '#F0FDFA', border: '#99F6E4' },
-  OPCOS: { color: '#334155', bg: '#F8FAFC', border: '#CBD5E1' },
-  GROUP: { color: '#0369A1', bg: '#EFF6FF', border: '#BAE6FD' },
-  WINDDOWN: { color: '#C2410C', bg: '#FFF7ED', border: '#FDBA74' },
-};
-
-const LIFECYCLE_STYLES: Record<GroupLifecycle, { label: string; color: string; bg: string; border: string }> = {
-  ACTIVE: { label: 'ACTIVE', color: '#16A34A', bg: '#F0FDF4', border: '#16A34A' },
-  NOTINCORPORATED: { label: 'NOT INC.', color: '#64748B', bg: '#F1F5F9', border: '#CBD5E1' },
-  WINDDOWN: { label: 'WIND-DOWN', color: '#C2410C', bg: '#FFF7ED', border: '#C2410C' },
-};
-
-const KYC_STYLES: Record<Exclude<KycReviewStatus, '-'>, { color: string; bg: string; border: string }> = {
-  'PENDING LEGAL': { color: '#0F766E', bg: '#F0FDFA', border: '#5EEAD4' },
-  BLOCKED: { color: '#C2410C', bg: '#FFF7ED', border: '#FDBA74' },
-};
-
-const LAYER_STYLE = { color: '#475569', bg: '#F8FAFC', border: '#CBD5E1' };
 
 function DrawerSection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -101,6 +88,12 @@ function OutlineBadge({ label, color, bg, border }: { label: string; color: stri
   );
 }
 
+function ThemedOutlineBadge({ label, tone }: { label: string; tone: SemanticTone }) {
+  const theme = useTheme();
+  const style = getSemanticBadgeStyle(theme, tone);
+  return <OutlineBadge label={label} {...style} />;
+}
+
 function StatusPill({ label }: { label: string }) {
   return (
     <Box
@@ -127,19 +120,21 @@ function StatusPill({ label }: { label: string }) {
 }
 
 function BucketBadge({ bucket }: { bucket: EntityBucket }) {
-  const styles = BUCKET_STYLES[bucket];
-  return <OutlineBadge label={bucket} {...styles} />;
+  return <ThemedOutlineBadge label={bucket} tone={getEntityBucketTone(bucket)} />;
 }
 
 function LifecycleBadge({ lifecycle }: { lifecycle: GroupLifecycle }) {
-  const styles = LIFECYCLE_STYLES[lifecycle];
-  return <OutlineBadge label={styles.label} color={styles.color} bg={styles.bg} border={styles.border} />;
+  const labels: Record<GroupLifecycle, string> = {
+    ACTIVE: 'ACTIVE',
+    NOTINCORPORATED: 'NOT INC.',
+    WINDDOWN: 'WIND-DOWN',
+  };
+  return <ThemedOutlineBadge label={labels[lifecycle]} tone={getEntityStatusTone(lifecycle)} />;
 }
 
 function KycBadge({ status }: { status: KycReviewStatus }) {
   if (status === '-') return null;
-  const styles = KYC_STYLES[status];
-  return <OutlineBadge label={status} {...styles} />;
+  return <ThemedOutlineBadge label={status} tone={getKycStatusTone(status)} />;
 }
 
 function LayerBadge({ layer }: { layer: GroupLayer }) {
@@ -150,7 +145,7 @@ function LayerBadge({ layer }: { layer: GroupLayer }) {
       </Typography>
     );
   }
-  return <OutlineBadge label={layer} {...LAYER_STYLE} />;
+  return <ThemedOutlineBadge label={layer} tone='neutral' />;
 }
 
 function RelationRow({ relation, onSelect }: { relation: GroupStructureRelation; onSelect?: (rowId: string) => void }) {
@@ -191,7 +186,7 @@ function RelationRow({ relation, onSelect }: { relation: GroupStructureRelation;
           </Typography>
         </Box>
         <Stack direction='row' spacing={0.75} alignItems='center' flexShrink={0}>
-          {relation.isPrimary ? <OutlineBadge label='PRIMARY' color='#16A34A' bg='#F0FDF4' border='#16A34A' /> : null}
+          {relation.isPrimary ? <ThemedOutlineBadge label='PRIMARY' tone='success' /> : null}
           <Typography variant='body2' fontWeight={700} color='text.secondary'>
             {relation.ownershipPercent == null ? '—' : `${relation.ownershipPercent}%`}
           </Typography>
@@ -272,7 +267,7 @@ function DrawerBody({ detail, onSelectEntity }: { detail: GroupStructureEntityDe
       <DrawerSection title='Jurisdictions'>
         <Stack direction='row' flexWrap='wrap' useFlexGap spacing={0.75}>
           {detail.jurisdictions.length > 0 ? (
-            detail.jurisdictions.map(jurisdiction => <OutlineBadge key={jurisdiction} label={jurisdiction} color='#0F766E' bg='#F0FDFA' border='#5EEAD4' />)
+            detail.jurisdictions.map(jurisdiction => <ThemedOutlineBadge key={jurisdiction} label={jurisdiction} tone='info' />)
           ) : (
             <Typography variant='body2' fontWeight={700} color='text.primary'>
               —
@@ -301,7 +296,7 @@ function DrawerBody({ detail, onSelectEntity }: { detail: GroupStructureEntityDe
         <DrawerSection title='Verticals'>
           <Stack direction='row' flexWrap='wrap' useFlexGap spacing={0.75}>
             {detail.verticals.map(vertical => (
-              <OutlineBadge key={vertical} label={vertical} color='#0369A1' bg='#EFF6FF' border='#BAE6FD' />
+              <ThemedOutlineBadge key={vertical} label={vertical} tone='info' />
             ))}
           </Stack>
         </DrawerSection>

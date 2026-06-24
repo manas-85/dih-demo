@@ -14,6 +14,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useGridDensity } from '@/custom-hooks';
+import { getSemanticToneColor, pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { SeverityPill } from 'src/components/severity-pill';
 import { INVESTOR_RECORDS, type InvestorRecord, type InvestorStatus, type InvestorType } from './investor-data';
 import { EMPTY_INVESTOR_FORM, InvestorDrawer, type InvestorFormState } from './investor-drawer';
@@ -26,8 +27,6 @@ const TYPE_LABELS: Record<InvestorType, string> = {
   GP: 'GP',
   FamilyOffice: 'FamilyOffice',
 };
-
-const STATUS_COLOR = '#16A34A';
 
 const renderAccentPill = (label: string, accentColor: string) => (
   <SeverityPill
@@ -53,7 +52,8 @@ function recordToForm(record: InvestorRecord): InvestorFormState {
 }
 
 function StatusBadge({ status }: { status: InvestorStatus }) {
-  return renderAccentPill(status, STATUS_COLOR);
+  const theme = useTheme();
+  return renderAccentPill(status, getSemanticToneColor(theme, 'success'));
 }
 
 export default function Page() {
@@ -235,15 +235,7 @@ export default function Page() {
 
   return (
     <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mt: -2,
-          mb: 2,
-          mx: { xs: -1.5, md: -2.5 },
-        }}
-      />
+      <Box sx={{ ...pageTopDividerInsetSx, mb: 2 }} />
       <Card
         sx={{
           flex: 1,

@@ -1,37 +1,25 @@
 'use client';
 
-import { Typography } from '@mui/material';
+import { Typography, useTheme } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
 import { convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
+import {
+  getEntityBucketTone,
+  getEntityStatusTone,
+  getKycStatusTone,
+  getSemanticBadgeStyle,
+  getSemanticToneColor,
+  type SemanticTone,
+} from '@/lib/theme/dashboard-module-theme';
 import type { EntityBucket, GroupLifecycle, GroupLayer, KycReviewStatus } from './group-structure-data';
 
 export type EntityStatus = 'ACTIVE' | 'NOTINCORPORATED' | 'WINDDOWN';
-
-export const BUCKET_COLORS: Record<EntityBucket, string> = {
-  SPVS: '#0F766E',
-  OPCOS: '#334155',
-  GROUP: '#0369A1',
-  WINDDOWN: '#C2410C',
-};
-
-export const STATUS_COLORS: Record<EntityStatus, string> = {
-  ACTIVE: '#16A34A',
-  NOTINCORPORATED: '#64748B',
-  WINDDOWN: '#C2410C',
-};
 
 export const LIFECYCLE_LABELS: Record<GroupLifecycle, string> = {
   ACTIVE: 'ACTIVE',
   NOTINCORPORATED: 'NOT INC.',
   WINDDOWN: 'WIND-DOWN',
 };
-
-export const KYC_COLORS: Record<Exclude<KycReviewStatus, '-'>, string> = {
-  'PENDING LEGAL': '#0F766E',
-  BLOCKED: '#C2410C',
-};
-
-export const LAYER_COLOR = '#475569';
 
 export function renderAccentPill(label: string, accentColor: string) {
   return (
@@ -49,16 +37,26 @@ export function renderAccentPill(label: string, accentColor: string) {
   );
 }
 
+function useToneAccentColor(tone: SemanticTone): string {
+  const theme = useTheme();
+  return getSemanticToneColor(theme, tone);
+}
+
+function ToneAccentPill({ label, tone }: { label: string; tone: SemanticTone }) {
+  const accentColor = useToneAccentColor(tone);
+  return renderAccentPill(label, accentColor);
+}
+
 export function BucketPill({ bucket }: { bucket: EntityBucket }) {
-  return renderAccentPill(bucket, BUCKET_COLORS[bucket]);
+  return <ToneAccentPill label={bucket} tone={getEntityBucketTone(bucket)} />;
 }
 
 export function EntityStatusPill({ status }: { status: EntityStatus }) {
-  return renderAccentPill(status, STATUS_COLORS[status]);
+  return <ToneAccentPill label={status} tone={getEntityStatusTone(status)} />;
 }
 
 export function LifecyclePill({ lifecycle }: { lifecycle: GroupLifecycle }) {
-  return renderAccentPill(LIFECYCLE_LABELS[lifecycle], STATUS_COLORS[lifecycle]);
+  return <ToneAccentPill label={LIFECYCLE_LABELS[lifecycle]} tone={getEntityStatusTone(lifecycle)} />;
 }
 
 export function KycPill({ status }: { status: KycReviewStatus }) {
@@ -70,7 +68,7 @@ export function KycPill({ status }: { status: KycReviewStatus }) {
     );
   }
 
-  return renderAccentPill(status, KYC_COLORS[status]);
+  return <ToneAccentPill label={status} tone={getKycStatusTone(status)} />;
 }
 
 export function LayerPill({ layer }: { layer: GroupLayer }) {
@@ -82,5 +80,10 @@ export function LayerPill({ layer }: { layer: GroupLayer }) {
     );
   }
 
-  return renderAccentPill(layer, LAYER_COLOR);
+  return <ToneAccentPill label={layer} tone='neutral' />;
+}
+
+export function getEntityBadgeStyle(tone: SemanticTone) {
+  const theme = useTheme();
+  return getSemanticBadgeStyle(theme, tone);
 }

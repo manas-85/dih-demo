@@ -27,6 +27,12 @@ import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpr
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import AdvancedFiltersPanel, { FilterCategoryMapping, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useFilterPanel, useGridDensity } from '@/custom-hooks';
+import { useChartColors } from '@/lib/hooks/use-chart-colors';
+import {
+  getPrimaryObjectTone,
+  getSemanticToneColor,
+  pageTopDividerInsetSx,
+} from '@/lib/theme/dashboard-module-theme';
 import { SeverityPill } from 'src/components/severity-pill';
 
 type PrimaryObject = 'DEAL' | 'SUPPLIER' | 'ENTITY';
@@ -36,7 +42,6 @@ interface QueueKpiCard {
   title: string;
   value: string;
   subtitle: string;
-  color: string;
   icon: IconProp;
 }
 
@@ -64,44 +69,33 @@ const QUEUE_KPI_CARDS: QueueKpiCard[] = [
     title: 'Total scanned',
     value: '123,008',
     subtitle: 'All documents tracked in the system',
-    color: '#0284C7',
     icon: faTableCells,
   },
   {
     title: 'Scanned today',
     value: '74',
     subtitle: 'Documents scanned today',
-    color: '#0EA5A4',
     icon: faCalendarDay,
   },
   {
     title: 'Open triage',
     value: '5,868',
     subtitle: 'Items needing human routing',
-    color: '#F59E0B',
     icon: faEnvelope,
   },
   {
     title: 'Filed docs',
     value: '14,173',
     subtitle: 'Documents currently on SharePoint',
-    color: '#22C55E',
     icon: faSparkles,
   },
   {
     title: 'Skipped docs',
     value: '102,432',
     subtitle: 'Screener drops + manual dismissals (admin only)',
-    color: '#94A3B8',
     icon: faBan,
   },
 ];
-
-const PRIMARY_OBJECT_COLORS: Record<PrimaryObject, string> = {
-  DEAL: '#1D4ED8',
-  SUPPLIER: '#C2410C',
-  ENTITY: '#0F766E',
-};
 
 const renderAccentPill = (label: string, accentColor: string) => (
   <SeverityPill
@@ -203,7 +197,9 @@ const BASE_FILED_RECORDS: Omit<FiledRecord, 'id'>[] = [
 const TOTAL_FILED_RECORDS = 14173;
 
 function PrimaryObjectPill({ label }: { label: PrimaryObject }) {
-  return renderAccentPill(label, PRIMARY_OBJECT_COLORS[label]);
+  const theme = useTheme();
+  const accentColor = getSemanticToneColor(theme, getPrimaryObjectTone(label));
+  return renderAccentPill(label, accentColor);
 }
 
 function buildFilterItems(values: string[]): filterHeaderType[] {
@@ -243,6 +239,7 @@ function parseRecordDate(value: string) {
 export default function Page() {
   const theme = useTheme();
   const isMounted = useMounted();
+  const kpiAccentColors = useChartColors(QUEUE_KPI_CARDS.length);
   const { setComponent } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
   const {
@@ -515,14 +512,7 @@ export default function Page() {
   return (
     <>
       <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-        <Box
-          sx={{
-            borderBottom: '1px solid',
-            borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-            mt: -2,
-            mx: { xs: -1.5, md: -2.5 },
-          }}
-        />
+        <Box sx={pageTopDividerInsetSx} />
 
         <Box>
           <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1.5 }}>
@@ -549,8 +539,8 @@ export default function Page() {
               gap: 1.5,
             }}
           >
-            {QUEUE_KPI_CARDS.map(card => (
-              <Card key={card.title} sx={{ borderLeft: `3px solid ${card.color}` }}>
+            {QUEUE_KPI_CARDS.map((card, index) => (
+              <Card key={card.title} sx={{ borderLeft: `3px solid ${kpiAccentColors[index]}` }}>
                 <CardContent sx={{ py: '14px !important' }}>
                   <Stack direction='row' justifyContent='space-between' alignItems='flex-start'>
                     <Box>
@@ -564,7 +554,7 @@ export default function Page() {
                         {card.subtitle}
                       </Typography>
                     </Box>
-                    <Avatar sx={{ width: 36, height: 36, bgcolor: alpha(card.color, 0.12), color: card.color }}>
+                    <Avatar sx={{ width: 36, height: 36, bgcolor: alpha(kpiAccentColors[index], 0.12), color: kpiAccentColors[index] }}>
                       <FontAwesomeIcon icon={card.icon} style={{ fontSize: 16 }} />
                     </Avatar>
                   </Stack>

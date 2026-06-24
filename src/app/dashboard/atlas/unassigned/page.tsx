@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Avatar, Box, Card, MenuItem, Select, SelectChangeEvent, Snackbar, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
+import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -173,7 +174,7 @@ export default function Page() {
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor: avatarBackgroundColors.find(color => color.id === row.id)?.color || '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === row.id)?.color || theme.palette.background.paper,
                 }}
                 {...stringAvatar(row.name)}
               />
@@ -215,7 +216,7 @@ export default function Page() {
                         height: '25px',
                         fontSize: '12px',
                         flexShrink: 0,
-                        backgroundColor: ownerAvatarColors[selected as string] || '#FFFFFF',
+                        backgroundColor: ownerAvatarColors[selected as string] || theme.palette.background.paper,
                       }}
                       {...stringAvatar(selected as string)}
                     />
@@ -234,7 +235,7 @@ export default function Page() {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor: ownerAvatarColors[option] || '#FFFFFF',
+                          backgroundColor: ownerAvatarColors[option] || theme.palette.background.paper,
                         }}
                         {...stringAvatar(option)}
                       />
@@ -254,12 +255,7 @@ export default function Page() {
   return (
     <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
       <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mt: -2,
-          mx: { xs: -1.5, md: -2.5 },
-        }}
+        sx={pageTopDividerInsetSx}
       />
 
       {isBannerClosed === false && (

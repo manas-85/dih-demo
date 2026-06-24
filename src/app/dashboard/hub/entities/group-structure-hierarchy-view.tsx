@@ -16,6 +16,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import {
+  getEntityBucketTone,
+  getKycStatusTone,
+  getSemanticBadgeStyle,
+  getSemanticToneColor,
+} from '@/lib/theme/dashboard-module-theme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faChevronUp, faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
 import {
@@ -43,14 +50,6 @@ import type { EntityBucket, GroupStructureRow } from './group-structure-data';
 const NODE_WIDTH = 188;
 const NODE_HEIGHT = 148;
 const EXPAND_BTN_OVERHANG = 14;
-const EDGE_COLOR = '#0F766E';
-
-const BUCKET_BORDER: Record<EntityBucket, string> = {
-  GROUP: '#0369A1',
-  SPVS: '#0F766E',
-  OPCOS: '#64748B',
-  WINDDOWN: '#C2410C',
-};
 
 interface EntityNodeData extends Record<string, unknown> {
   row: GroupStructureRow;
@@ -143,9 +142,11 @@ function layoutHierarchy(rows: GroupStructureRow[]) {
 }
 
 function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
+  const theme = useTheme();
   const actions = useContext(HierarchyNodeActionsContext);
   const { row, hasChildren, isExpanded } = data;
-  const bucketBorder = BUCKET_BORDER[row.bucket];
+  const bucketBorder = getSemanticToneColor(theme, getEntityBucketTone(row.bucket));
+  const kycStyle = row.kycReview !== '-' ? getSemanticBadgeStyle(theme, getKycStatusTone(row.kycReview)) : null;
   const jurisdiction = row.jurisdiction.split(',')[0]?.trim() || row.jurisdiction;
 
   return (
@@ -236,7 +237,7 @@ function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
         {jurisdiction}
       </Typography>
 
-      {row.kycReview !== '-' ? (
+      {kycStyle ? (
         <Box
           component='span'
           sx={{
@@ -247,9 +248,10 @@ function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
             height: 24,
             px: 1,
             borderRadius: 1,
-            border: '1px solid #5EEAD4',
-            bgcolor: '#F0FDFA',
-            color: '#0F766E',
+            border: '1px solid',
+            borderColor: kycStyle.border,
+            bgcolor: kycStyle.bg,
+            color: kycStyle.color,
             fontSize: '10px',
             fontWeight: 700,
             letterSpacing: 0.3,
@@ -266,7 +268,7 @@ function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
           alignItems='center'
           sx={{ position: 'absolute', left: 10, bottom: 10 }}
         >
-          <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: '#EA580C', fontSize: 12 }} />
+          <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: theme.palette.warning.dark, fontSize: 12 }} />
           <Typography variant='caption' color='warning.dark' fontWeight={700}>
             {row.blockers}
           </Typography>
@@ -337,6 +339,8 @@ function OwnershipEdge({
   data,
   markerEnd,
 }: EdgeProps<Edge<OwnershipEdgeData>>) {
+  const theme = useTheme();
+  const edgeColor = getSemanticToneColor(theme, 'success');
   const connectorY = (sourceY + targetY) / 2;
   const [edgePath] = getSmoothStepPath({
     sourceX,
@@ -353,7 +357,7 @@ function OwnershipEdge({
 
   return (
     <>
-      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={{ stroke: EDGE_COLOR, strokeWidth: 2 }} />
+      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={{ stroke: edgeColor, strokeWidth: 2 }} />
       {data?.label ? (
         <EdgeLabelRenderer>
           <Box
@@ -365,7 +369,7 @@ function OwnershipEdge({
               py: 0.25,
               borderRadius: 0.5,
               bgcolor: 'background.paper',
-              color: EDGE_COLOR,
+              color: edgeColor,
               fontSize: '11px',
               fontWeight: 700,
               lineHeight: 1.2,
@@ -400,6 +404,8 @@ function HierarchyCanvas({
   onExpandedIdsChange: Dispatch<SetStateAction<Set<string>>>;
   onEntityClick: (row: GroupStructureRow) => void;
 }) {
+  const theme = useTheme();
+  const edgeColor = getSemanticToneColor(theme, 'success');
   const { fitView } = useReactFlow();
 
   const candidateIds = useMemo(() => buildCandidateIds(filteredRows, allRows), [allRows, filteredRows]);
@@ -436,13 +442,13 @@ function HierarchyCanvas({
         target: row.id,
         type: 'ownership',
         data: { label },
-        style: { stroke: EDGE_COLOR, strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR, width: 14, height: 14 },
+        style: { stroke: edgeColor, strokeWidth: 2 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: edgeColor, width: 14, height: 14 },
       });
     });
 
     return { nodes: flowNodes, edges: flowEdges };
-  }, [allRows, candidateIds, displayedRows, expandedIds]);
+  }, [allRows, candidateIds, displayedRows, edgeColor, expandedIds]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<EntityNodeData>>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -500,7 +506,7 @@ function HierarchyCanvas({
         proOptions={{ hideAttribution: true }}
         style={{ width: '100%', height: '100%' }}
       >
-        <Background gap={24} size={1} color='#E8EDF2' />
+        <Background gap={24} size={1} color={theme.palette.divider} />
         <Controls showInteractive={false} position='bottom-right' />
       </ReactFlow>
     </HierarchyNodeActionsContext.Provider>
