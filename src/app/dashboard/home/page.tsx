@@ -292,8 +292,6 @@ const keyDealColumns: GridColDef<KeyDealRow>[] = [
     minWidth: 100,
     sortable: false,
     display: 'flex',
-    align: 'right',
-    headerAlign: 'right',
     renderCell: params => (
       <Typography variant='body1' fontWeight={700} color={params.row.overallRisk >= 4 ? 'warning.dark' : 'text.primary'}>
         {params.row.overallRisk.toFixed(1)}
@@ -554,9 +552,9 @@ export default function HomePage() {
         </Card>
       </Stack>
 
-      <Box sx={twoColumnGridSx}>
-        <Card variant='outlined' sx={{ borderRadius: 2, minWidth: 0 }}>
-          <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+      <Box sx={{ ...twoColumnGridSx, alignItems: 'stretch' }}>
+        <Card variant='outlined' sx={{ borderRadius: 2, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' }}>
+          <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column', '&:last-child': { pb: 2 } }}>
             <Stack direction='row' alignItems='baseline' spacing={1} flexWrap='wrap' useFlexGap sx={{ mb: 1.5, minWidth: 0 }}>
               <Typography sx={sectionTitleSx}>Recent decisions</Typography>
               <Typography variant='caption' color='text.secondary' sx={{ minWidth: 0 }}>
@@ -598,8 +596,8 @@ export default function HomePage() {
           </CardContent>
         </Card>
 
-        <Card variant='outlined' sx={{ borderRadius: 2, minWidth: 0 }}>
-          <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+        <Card variant='outlined' sx={{ borderRadius: 2, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' }}>
+          <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column', '&:last-child': { pb: 2 } }}>
             <Typography sx={{ ...sectionTitleSx, mb: 1.5 }}>Investors</Typography>
             <Typography variant='caption' color='text.secondary' fontWeight={700} sx={{ letterSpacing: 0.4 }}>
               CAPITAL HEADLINE
