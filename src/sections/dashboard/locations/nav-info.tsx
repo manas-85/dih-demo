@@ -20,15 +20,15 @@ const NavInfo: FC<NavInfoProps> = props => {
   return (
     <>
       <Stack direction='column' alignItems='start'>
-        <Typography variant='h2' color='text.primary' textTransform='capitalize'>
+        <Typography variant='h2' color='text.primary' textTransform='capitalize' className='page-header-title'>
           {title}
         </Typography>
         {showProjectInfo && (
           <Typography
-            variant='body2'
+            variant='subtitle1'
             color='text.secondary'
             className='page-header-subtitle'
-            sx={{ mt: 1, pr: 2, fontSize: '1rem', lineHeight: 1.57 }}
+            sx={{ mt: 1, pr: 2 }}
           >
             {subTitle}
           </Typography>

@@ -18,10 +18,11 @@ interface Item {
 
 const navSubmenuTitleSx = {
   color: 'var(--nav-section-title-color)',
-  fontSize: 12,
+  fontFamily: 'Arial, Helvetica, sans-serif',
+  fontSize: 11,
   fontWeight: 700,
-  lineHeight: 1.66,
-  letterSpacing: 0.6,
+  lineHeight: 1.4,
+  letterSpacing: 1.2,
   textTransform: 'uppercase',
   listStyle: 'none',
   mb: 0.5,
@@ -183,7 +184,7 @@ const reduceChildRoutes = ({
       parentMatch = true;
       break;
     }
-    case pathname?.split('/')[2] === 'mail' && item.title === 'Messages': {
+    case pathname?.split('/')[2] === 'mail' && (item.title === 'Messages' || item.title === 'Inbox'): {
       parentMatch = true;
       break;
     }
@@ -204,6 +205,14 @@ const reduceChildRoutes = ({
       break;
     }
     case pathname?.split('/')[2] === 'triage' && item.title === 'Triage': {
+      parentMatch = true;
+      break;
+    }
+    case pathname?.split('/')[2] === 'user-group' && item.title === 'Team': {
+      parentMatch = true;
+      break;
+    }
+    case pathname?.split('/')[2] === 'profile-settings' && item.title === 'Settings': {
       parentMatch = true;
       break;
     }
@@ -241,7 +250,7 @@ const reduceChildRoutes = ({
         {(drawerOpen || hovered) && (
           <Stack
             component="ul"
-            spacing={0.5}
+            spacing={0.25}
             sx={{
               listStyle: 'none',
               m: 0,
@@ -282,6 +291,8 @@ const reduceChildRoutes = ({
 };
 
 interface SideNavSectionProps {
+  count?: number;
+  dividerBefore?: boolean;
   items?: Item[];
   pathname?: string | null;
   subheader?: string | ReactNode;
@@ -291,16 +302,34 @@ interface SideNavSectionProps {
 }
 
 export const SideNavSection: FC<SideNavSectionProps> = (props) => {
-  const { items = [], pathname, subheader = '', drawerOpen, hovered, handleHoverToggle, ...other } = props;
+  const {
+    count,
+    dividerBefore = false,
+    items = [],
+    pathname,
+    subheader = '',
+    drawerOpen,
+    hovered,
+    handleHoverToggle,
+    ...other
+  } = props;
+
+  const sectionCount = count ?? items.length;
 
   return (
     <Stack
       component="ul"
-      spacing={0.5}
+      spacing={0.25}
       sx={{
         listStyle: 'none',
         m: 0,
         p: 0,
+        ...(dividerBefore && {
+          borderTop: '1px solid',
+          borderTopColor: 'var(--nav-border-color)',
+          pt: 2,
+          mt: 0.5,
+        }),
       }}
       {...other}
     >
@@ -308,18 +337,35 @@ export const SideNavSection: FC<SideNavSectionProps> = (props) => {
         <Box
           component="li"
           sx={{
+            alignItems: 'center',
             color: 'var(--nav-section-title-color)',
-            fontSize: 14,
+            display: 'flex',
+            fontFamily: 'Arial, Helvetica, sans-serif',
+            fontSize: 11,
             fontWeight: 700,
-            lineHeight: 1.66,
+            justifyContent: 'space-between',
+            letterSpacing: 1.2,
+            lineHeight: 1.4,
             mb: 1,
-            ml: 1,
-            textTransform: 'uppercase',
-            letterSpacing: 0.6,
+            ml: 0.5,
+            mr: 0.5,
+            mt: dividerBefore ? 0 : 0.5,
             opacity: drawerOpen || hovered ? 1 : 0,
+            textTransform: 'uppercase',
           }}
         >
-          {subheader}
+          <Box component="span">{subheader}</Box>
+          <Box
+            component="span"
+            sx={{
+              color: 'var(--nav-section-title-color)',
+              fontSize: 11,
+              fontWeight: 600,
+              opacity: 0.65,
+            }}
+          >
+            {sectionCount}
+          </Box>
         </Box>
       )}
       {renderItems({ items, pathname, drawerOpen, hovered, handleHoverToggle })}

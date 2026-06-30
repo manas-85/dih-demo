@@ -313,9 +313,13 @@ export const useAuthStore = create<AuthStore>()(
           _initPromise = (async () => {
             const { token, user, isAuthenticated } = get();
 
+            // Returning users: show the shell immediately while session refresh runs.
+            if (isAuthenticated && user) {
+              set({ isInitializing: false }, false, 'initializeEarlyUnlock');
+            }
+
             try {
               if (token && user && isAuthenticated) {
-                // Have an in-memory token — verify the session is still valid
                 try {
                   const sessionResult = await refreshTokenCookieService.refreshSession(user.tenantId);
                   await get().setAuth({
@@ -325,8 +329,6 @@ export const useAuthStore = create<AuthStore>()(
                   });
                 } catch (error) {
                   if (error instanceof SessionRefreshError && error.isTransient) {
-                    // Transient error but we still have a valid in-memory token — keep it
-                    // and let the background service retry on its normal cycle
                     console.warn('Transient error verifying session, keeping current token');
                     unifiedTokenRefreshManager.start();
                   } else {
@@ -334,16 +336,19 @@ export const useAuthStore = create<AuthStore>()(
                   }
                 }
               } else if (isAuthenticated && user && !token) {
-                // No in-memory token (page refresh) — must re-acquire or fail closed
-                await refreshWithRetry(user.tenantId, async (result) => {
-                  await get().setAuth({
-                    token: result.accessToken,
-                    expiresAt: new Date(result.expiresAt || Date.now() + 15 * 60 * 1000),
-                    user: user,
-                  });
-                }, async () => {
-                  await get().clearAuth();
-                });
+                await refreshWithRetry(
+                  user.tenantId,
+                  async (result) => {
+                    await get().setAuth({
+                      token: result.accessToken,
+                      expiresAt: new Date(result.expiresAt || Date.now() + 15 * 60 * 1000),
+                      user: user,
+                    });
+                  },
+                  async () => {
+                    await get().clearAuth();
+                  }
+                );
               }
             } finally {
               set({ isInitializing: false }, false, 'initializeComplete');

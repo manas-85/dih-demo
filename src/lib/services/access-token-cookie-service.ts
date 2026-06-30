@@ -26,6 +26,8 @@ class AccessTokenCookieService {
         body: JSON.stringify({ accessToken, tenantId }),
         skipAuth: true,
         skipTokenRefresh: true,
+        skipRateLimit: true,
+        timeout: 15000,
       });
 
       if (!response.ok) {
@@ -49,6 +51,8 @@ class AccessTokenCookieService {
         headers: { 'Content-Type': 'application/json' },
         skipAuth: true,
         skipTokenRefresh: true,
+        skipRateLimit: true,
+        timeout: 15000,
       });
 
       if (!response.ok) {

@@ -12,6 +12,10 @@ interface Option {
 
 const options: Option[] = [
   {
+    label: 'DIH Dark',
+    value: 'dih',
+  },
+  {
     label: 'Blend-in',
     value: 'blend-in',
   },

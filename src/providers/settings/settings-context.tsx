@@ -7,7 +7,7 @@ export const defaultSettings: Settings = {
   contrast: 'high',
   direction: 'ltr',
   layout: 'vertical',
-  navColor: 'blend-in',
+  navColor: 'dih',
   paletteMode: 'light',
   responsiveFontSizes: true,
   stretch: true,

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { Inter } from 'next/font/google';
 
@@ -80,7 +81,9 @@ const Layout = async (props: LayoutProps) => {
         <RootLayout settings={settings}>
           {children}
           <MuiXLicense />
-          <NProgress />
+          <Suspense fallback={null}>
+            <NProgress />
+          </Suspense>
         </RootLayout>
       </body>
     </html>

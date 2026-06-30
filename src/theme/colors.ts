@@ -117,6 +117,24 @@ export const dihTeal = withAlphas({
   contrastText: '#FFFFFF',
 });
 
+export const dihNavy = withAlphas({
+  lightest: '#F1F5F9',
+  light: '#64748B',
+  main: '#1E293B',
+  dark: '#0F172A',
+  darkest: '#020617',
+  contrastText: '#FFFFFF',
+});
+
+export const dihDarkestTeal = withAlphas({
+  lightest: '#E6F0F4',
+  light: '#4D8FA3',
+  main: '#003D52',
+  dark: '#002A38',
+  darkest: '#001A24',
+  contrastText: '#FFFFFF',
+});
+
 export const dihForestGreen = withAlphas({
   lightest: '#E8F5EF',
   light: '#5CB88A',

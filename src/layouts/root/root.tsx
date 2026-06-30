@@ -74,6 +74,7 @@ interface ThemeWrapperProps {
 
 const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, children }) => {
   const isInitializing = useAuthStore(s => s.isInitializing);
+  const hasPersistedSession = useAuthStore(s => s.isAuthenticated && Boolean(s.user));
   const themeRef = useRef(
     createTheme({
       colorPreset: settings.colorPreset,
@@ -184,7 +185,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, children }) => {
     window.dispatchEvent(themeChangeEvent);
   }, [theme, settings.paletteMode, settings.colorPreset, settings.contrast]);
 
-  const showSlashScreen = isInitializing;
+  const showSlashScreen = isInitializing && !hasPersistedSession;
 
   return (
     <ThemeProvider theme={theme}>

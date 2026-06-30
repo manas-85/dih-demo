@@ -2,6 +2,7 @@ import type { Theme } from '@mui/material/styles';
 
 import type { ColorPreset } from '@/theme';
 import { DIH_CHART_COLORS, DIH_COLORS } from '@/theme';
+import { isDihColorPreset } from '@/theme/utils';
 
 const DEFAULT_SERIES_COUNT = 4;
 
@@ -72,7 +73,7 @@ export function getChartColors(
   const safeCount = Math.max(count, 1);
 
   const base =
-    colorPreset === 'petrol'
+    isDihColorPreset(colorPreset)
       ? [...DIH_CHART_COLORS]
       : [
           theme.palette.primary.main,
@@ -81,7 +82,7 @@ export function getChartColors(
           theme.palette.success.main,
         ];
 
-  const extended = colorPreset === 'petrol' ? [...DIH_EXTENDED_CHART_COLORS] : getThemeExtendedChartColors(theme);
+  const extended = isDihColorPreset(colorPreset) ? [...DIH_EXTENDED_CHART_COLORS] : getThemeExtendedChartColors(theme);
 
   const unique = pickUniqueColors([...base, ...extended], safeCount);
 

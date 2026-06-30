@@ -2,7 +2,7 @@ import type { ColorPreset, Contrast, Direction, PaletteMode } from 'src/theme';
 
 export type Layout = 'horizontal' | 'vertical';
 
-export type NavColor = 'blend-in' | 'discrete' | 'evident';
+export type NavColor = 'blend-in' | 'discrete' | 'evident' | 'dih';
 
 export interface Settings {
   colorPreset?: ColorPreset;

@@ -1,5 +1,5 @@
 /**
- * DIH (Digital Infrastructure Holdings) brand tokens — Section 14.1 of dih-brand-guidelines.
+ * DIH (Digital Infrastructure Holdings) brand tokens.
  * Brand Red (#D02A2F) is logo-only; never use in UI fills or error states.
  */
 
@@ -43,4 +43,34 @@ export const DIH_FONT_FAMILY = 'Arial, Helvetica, sans-serif';
 
 export const DIH_SHAPE = {
   borderRadius: 8,
+  /** Thin accent bar height — ~0.06in */
+  accentBarHeight: 4,
+} as const;
+
+/** Typography scale from DIH brand guidelines (pt converted to rem, 16px root). */
+export const DIH_TYPOGRAPHY = {
+  title: '2.333rem',
+  subtitle: '1.083rem',
+  sectionLabel: '0.917rem',
+  bodyLarge: '1.167rem',
+  body: '0.917rem',
+  stat: '2.5rem',
+  caption: '0.75rem',
+  footer: '0.667rem',
+  tableHeader: '0.917rem',
+  tableBody: '0.833rem',
+  dataGridHeader: '0.917rem',
+  dataGridCell: '0.833rem',
+} as const;
+
+/** Spacing rhythm — 8px base grid mapped from slide margins/gutters. */
+export const DIH_SPACING = {
+  unit: 8,
+  outerMargin: 4,
+  gutterTight: 1.5,
+  gutterLoose: 2,
+  cardPadding: 2,
+  sectionGap: 3,
+  blockGap: 3,
+  inputMinHeight: 40,
 } as const;

@@ -22,14 +22,16 @@ const loadEnvironmentConfig = () => {
 // Load environment configuration
 loadEnvironmentConfig();
 
-// Initialize global error handler (only for development and server-side)
+// Initialize global error handler only when explicitly enabled (avoids dev uuid errors + log file watch loops)
 const initializeLogging = () => {
+  if (process.env.ENABLE_DEV_LOGGING !== 'true') {
+    return;
+  }
+
   try {
-    // Only initialize in development or when explicitly needed
     if (process.env.NODE_ENV === 'development') {
       require('./log/server-init');
     } else {
-      // Production build - skip logging initialization to avoid Node.js module imports
       console.log('Global error handler initialized (production mode)');
     }
   } catch (error) {
@@ -186,6 +188,12 @@ const nextConfig = {
       test: /\.(test|spec)\.(ts|tsx|js|jsx)$/,
       use: 'ignore-loader',
     });
+
+    // Prevent hourly log rotation from triggering endless dev recompiles
+    config.watchOptions = {
+      ...config.watchOptions,
+      ignored: ['**/node_modules/**', '**/log/**', '**/.git/**'],
+    };
 
     return config;
   },

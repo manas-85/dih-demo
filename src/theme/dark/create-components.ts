@@ -10,6 +10,7 @@ import type { Components } from '@mui/material/styles/components';
 import type { PaletteColor, PaletteOptions } from '@mui/material/styles/createPalette';
 import { typographyClasses } from '@mui/material';
 import type { ColorPreset } from '..';
+import { isDihColorPreset } from '../utils';
 
 interface Config {
   palette: PaletteOptions;
@@ -17,7 +18,7 @@ interface Config {
 }
 
 export const createComponents = ({ palette, colorPreset }: Config): Components => {
-  const isDihPetrolPreset = colorPreset === 'petrol';
+  const isDihPreset = isDihColorPreset(colorPreset);
 
   return {
     MuiAvatar: {
@@ -298,7 +299,7 @@ export const createComponents = ({ palette, colorPreset }: Config): Components =
               color: (palette.primary as PaletteColor).main,
             },
           },
-          ...(isDihPetrolPreset && {
+          ...(isDihPreset && {
             '& .MuiTab-root.Mui-selected': {
               color: (palette.info as PaletteColor).main,
             },
@@ -312,7 +313,7 @@ export const createComponents = ({ palette, colorPreset }: Config): Components =
     MuiToggleButton: {
       styleOverrides: {
         root: {
-          ...(isDihPetrolPreset && {
+          ...(isDihPreset && {
             '&.Mui-selected': {
               color: (palette.info as PaletteColor).main,
               borderColor: alpha((palette.info as PaletteColor).main, 0.5),
@@ -328,7 +329,7 @@ export const createComponents = ({ palette, colorPreset }: Config): Components =
     MuiToggleButtonGroup: {
       styleOverrides: {
         grouped: {
-          ...(isDihPetrolPreset && {
+          ...(isDihPreset && {
             '&.Mui-selected:not(:first-of-type)': {
               borderLeftColor: alpha((palette.info as PaletteColor).main, 0.5),
             },

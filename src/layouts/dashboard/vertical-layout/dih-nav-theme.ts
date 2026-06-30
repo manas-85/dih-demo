@@ -1,0 +1,37 @@
+/** DIH AI OS sidebar palette — dark navy shell, teal active accents, amber count badges. */
+export const DIH_NAV_COLORS = {
+  background: '#0B192E',
+  backgroundActive: '#132337',
+  accentBar: '#3AC1CD',
+  textPrimary: '#F1F5F9',
+  textSecondary: '#CBD5E1',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+  iconDefault: '#94A3B8',
+  iconActive: '#3AC1CD',
+  border: 'rgba(255, 255, 255, 0.08)',
+  hoverBg: 'rgba(255, 255, 255, 0.04)',
+  badgeAmber: '#F99C24',
+  badgeAmberText: '#1E293B',
+} as const;
+
+export const dihNavCssVars: Record<string, string> = {
+  '--nav-bg': DIH_NAV_COLORS.background,
+  '--nav-color': DIH_NAV_COLORS.textPrimary,
+  '--nav-border-color': DIH_NAV_COLORS.border,
+  '--nav-logo-border': DIH_NAV_COLORS.border,
+  '--nav-section-title-color': DIH_NAV_COLORS.textMuted,
+  '--nav-item-color': DIH_NAV_COLORS.textSecondary,
+  '--nav-item-hover-bg': DIH_NAV_COLORS.hoverBg,
+  '--nav-item-active-bg': DIH_NAV_COLORS.backgroundActive,
+  '--nav-item-active-color': DIH_NAV_COLORS.textPrimary,
+  '--nav-item-branch-active-color': DIH_NAV_COLORS.accentBar,
+  '--nav-item-disabled-color': DIH_NAV_COLORS.textDisabled,
+  '--nav-item-icon-color': DIH_NAV_COLORS.iconDefault,
+  '--nav-item-icon-active-color': DIH_NAV_COLORS.iconActive,
+  '--nav-item-icon-disabled-color': DIH_NAV_COLORS.textDisabled,
+  '--nav-item-chevron-color': DIH_NAV_COLORS.accentBar,
+  '--nav-accent-bar': DIH_NAV_COLORS.accentBar,
+  '--nav-scrollbar-color': DIH_NAV_COLORS.textMuted,
+  '--nav-logo-color': 'brightness(100)',
+};

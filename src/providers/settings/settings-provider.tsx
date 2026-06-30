@@ -22,6 +22,7 @@ const isDeepEqual = (obj1: any, obj2: any): boolean => {
 };
 
 import type { Settings } from 'src/types/settings';
+import { DIH_COLOR_PRESETS } from 'src/theme/utils';
 
 import type { State } from './settings-context';
 import { defaultSettings, initialState, SettingsContext } from './settings-context';
@@ -33,24 +34,55 @@ interface SettingsProviderProps {
   settings?: Settings;
 }
 
+const normalizeSettings = (settings: Settings): Settings => {
+  const preset = settings.colorPreset;
+  const isDihPreset =
+    preset && DIH_COLOR_PRESETS.includes(preset as (typeof DIH_COLOR_PRESETS)[number]);
+
+  if (isDihPreset) {
+    return {
+      ...settings,
+      navColor:
+        !settings.navColor || settings.navColor === 'blend-in' || settings.navColor === 'evident'
+          ? 'dih'
+          : settings.navColor,
+    };
+  }
+
+  if (preset) {
+    return settings;
+  }
+
+  return {
+    ...settings,
+    colorPreset: 'petrol',
+    navColor:
+      !settings.navColor || settings.navColor === 'blend-in' || settings.navColor === 'evident'
+        ? 'dih'
+        : settings.navColor,
+  };
+};
+
 export const SettingsProvider: FC<SettingsProviderProps> = (props) => {
   const { children, onReset = () => {}, onUpdate = () => {}, settings: initialSettings } = props;
   const [state, setState] = useState<State>(initialState);
   
   // Make settings reactive by using state instead of useMemo
-  const [settings, setSettings] = useState<Settings>(() => ({
-    ...defaultSettings,
-    ...initialSettings,
-  }));
+  const [settings, setSettings] = useState<Settings>(() =>
+    normalizeSettings({
+      ...defaultSettings,
+      ...initialSettings,
+    })
+  );
 
   const handleUpdate = useCallback(
     (newSettings: Settings): void => {
       // Use functional update to avoid stale closure issues
       setSettings((prevSettings) => {
-        const updatedSettings = {
+        const updatedSettings = normalizeSettings({
           ...prevSettings,
           ...newSettings,
-        };
+        });
         
         // Call the parent onUpdate (which saves to cookies) with the updated settings
         onUpdate(updatedSettings);

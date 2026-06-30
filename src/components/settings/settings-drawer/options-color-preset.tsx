@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { ColorPreset } from 'src/theme';
-import { byzantium, claret, dogwoodRose, petrol } from 'src/theme/colors';
+import { dihDarkestTeal, dihNavy, dihTeal, petrol } from 'src/theme/colors';
 
 interface Option {
   label: string;
@@ -23,40 +23,25 @@ export const OptionsColorPreset: FC<OptionsColorPresetProps> = (props) => {
 
   const options: Option[] = [
     {
-      label: 'Petrol Blue (DIH)',
+      label: 'Petrol Blue',
       value: 'petrol',
       color: petrol.main,
     },
     {
-      label: 'Dogwood Rose',
-      value: 'dogwoodRose',
-      color: dogwoodRose.main,
+      label: 'DIH Teal',
+      value: 'dihTeal',
+      color: dihTeal.main,
     },
     {
-      label: 'Claret',
-      value: 'claret',
-      color: claret.main,
+      label: 'Deep Navy',
+      value: 'dihNavy',
+      color: dihNavy.main,
     },
     {
-      label: 'Byzantium',
-      value: 'byzantium',
-      color: byzantium.main,
+      label: 'Darkest Teal',
+      value: 'dihDarkestTeal',
+      color: dihDarkestTeal.main,
     },
-    // {
-    //   label: 'Space Cadet',
-    //   value: 'spaceCadet',
-    //   color: spaceCadet.main,
-    // },
-    // {
-    //   label: 'Gold',
-    //   value: 'gold',
-    //   color: gold.main,
-    // },
-    // {
-    //   label: 'Timberwolf',
-    //   value: 'timberwolf',
-    //   color: timberwolf.main,
-    // },
   ];
 
   return (

@@ -42,6 +42,8 @@ class RefreshTokenCookieService {
         body: JSON.stringify({ refreshToken }),
         skipAuth: true,
         skipTokenRefresh: true,
+        skipRateLimit: true,
+        timeout: 15000,
       });
 
       if (!response.ok) {
@@ -65,6 +67,8 @@ class RefreshTokenCookieService {
         headers: { 'Content-Type': 'application/json' },
         skipAuth: true,
         skipTokenRefresh: true,
+        skipRateLimit: true,
+        timeout: 15000,
       });
 
       if (!response.ok) {
@@ -94,6 +98,8 @@ class RefreshTokenCookieService {
         headers,
         skipAuth: true,
         skipTokenRefresh: true,
+        skipRateLimit: true,
+        timeout: 15000,
       });
     } catch (error) {
       const isTimeout =

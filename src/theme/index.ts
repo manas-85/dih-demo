@@ -8,7 +8,8 @@ import {
 import { createOptions as createBaseOptions } from './base/create-options';
 import { createOptions as createDarkOptions } from './dark/create-options';
 import { createOptions as createLightOptions } from './light/create-options';
-import { createDihTypography, createDihDrawerComponents, DIH_SHAPE } from './dih';
+import { createDihTypography, createDihComponents, DIH_SHAPE } from './dih';
+import { getPrimary, isDihColorPreset } from './utils';
 import type { Shadows } from '@mui/material/styles/shadows';
 
 declare module '@mui/material/styles/createPalette' {
@@ -49,7 +50,22 @@ declare module '@mui/material/styles/createPalette' {
   }
 }
 
-export type ColorPreset = 'blue' | 'green' | 'indigo' | 'pink' | 'purple' | 'byzantium' | 'dogwoodRose' | 'claret' | 'petrol' | 'spaceCadet' | 'gold' | 'timberwolf';
+export type ColorPreset =
+  | 'blue'
+  | 'green'
+  | 'indigo'
+  | 'pink'
+  | 'purple'
+  | 'byzantium'
+  | 'dogwoodRose'
+  | 'claret'
+  | 'petrol'
+  | 'dihTeal'
+  | 'dihNavy'
+  | 'dihDarkestTeal'
+  | 'spaceCadet'
+  | 'gold'
+  | 'timberwolf';
 
 export type Contrast = 'normal' | 'high';
 
@@ -87,21 +103,24 @@ export const createTheme = (config: ThemeConfig): Theme => {
     theme = responsiveFontSizes(theme);
   }
 
-  if (config.colorPreset === 'petrol') {
+  if (isDihColorPreset(config.colorPreset)) {
     const fontSize =
       typeof window !== 'undefined' ? localStorage.getItem('fontSize') || 'Medium' : 'Medium';
     const noShadows = Array(25).fill('none') as Shadows;
+    const primary = getPrimary(config.colorPreset);
     theme = createMuiTheme(theme, {
-      typography: createDihTypography(fontSize, config.paletteMode ?? 'light'),
+      typography: createDihTypography(fontSize, config.paletteMode ?? 'light', primary.main),
       shape: { borderRadius: DIH_SHAPE.borderRadius },
       shadows: noShadows,
-      components: createDihDrawerComponents(),
+      components: createDihComponents(),
     });
   }
 
-  theme.typography.h2 = {
-    fontSize: 20,
-  };
+  if (!isDihColorPreset(config.colorPreset)) {
+    theme.typography.h2 = {
+      fontSize: 20,
+    };
+  }
 
   return theme;
 };

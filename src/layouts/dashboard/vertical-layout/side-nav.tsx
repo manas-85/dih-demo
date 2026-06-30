@@ -4,15 +4,14 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import MuiDrawer from '@mui/material/Drawer';
 import Stack from '@mui/material/Stack';
-import SvgIcon from '@mui/material/SvgIcon';
 import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { LogoSymbol } from 'ui';
 import { Scrollbar } from 'src/components/scrollbar';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 import type { NavColor } from 'src/types/settings';
 import type { Section } from '../config';
 import { SideNavSection } from './side-nav-section';
+import { dihNavCssVars } from './dih-nav-theme';
 import { faArrowLeft, faBarsSort } from '@fortawesome/pro-light-svg-icons';
 import { useUI } from 'src/lib/hooks/use-ui';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -107,6 +106,9 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-logo-color': 'brightness(0)',
           };
         }
+
+      case 'dih':
+        return dihNavCssVars;
 
       case 'evident':
         if (theme.palette.mode === 'dark') {
@@ -250,11 +252,10 @@ const ToggleIconButton = styled(Button)(
   `
 );
 export const SideNav: FC<SideNavProps> = props => {
-  const { color = 'evident', userSystemAdmin, sections = [], open, hovered, handleDrawerToggle, handleHoverToggle, onMouseEnter, onMouseLeave } = props;
+  const { color = 'dih', userSystemAdmin, sections = [], open, hovered, handleDrawerToggle, handleHoverToggle, onMouseEnter, onMouseLeave } = props;
   const pathname = usePathname();
   const theme = useTheme();
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
-  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
   const user = useAuthStore(state => state.user);
   const uiMode = user?.uiMode;
   const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
@@ -267,15 +268,6 @@ export const SideNav: FC<SideNavProps> = props => {
   const [navMenu, setNavMenu] = useState<Boolean>(true);
   const { openDrawer, toggleDrawer } = useUI();
   const [drawerState, setDrawerState] = useState<Boolean>(true);
-
-  // Detect if running on DIH domain
-  const [isDihDomain, setIsDihDomain] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
-    }
-  }, []);
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
@@ -351,22 +343,61 @@ export const SideNav: FC<SideNavProps> = props => {
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <Stack alignItems='center' direction='row' spacing={2} sx={{ p: 2.5 }} minHeight='74px'>
+      <Stack alignItems='center' direction='row' spacing={1.5} sx={{ px: 2, py: 2, minHeight: 72, borderBottom: '1px solid', borderBottomColor: 'var(--nav-border-color)' }}>
         {openDrawer || hovered ? (
           <>
-            <Box
-              sx={{
-                display: 'inline-flex',
-                width: macDown ? '120px' : isDihDomain ? '140px' : '100px',
-              }}
-            >
+            <Box sx={{ display: 'inline-flex', flexShrink: 0, width: 36, height: 36 }}>
               <Image
-                src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/dih-logo/DIH.svg'}
-                alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
-                width={isDihDomain ? 140 : 100}
-                height={40}
+                src='/assets/dih-logo/DIH-Icon.svg'
+                alt='Digital Infrastructure'
+                width={36}
+                height={36}
                 style={{ objectFit: 'contain' }}
               />
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', flex: 1, gap: 2, minWidth: 0, pr: 4 }}>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  sx={{
+                    color: '#FFFFFF',
+                    fontFamily: 'Arial, Helvetica, sans-serif',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: 1.2,
+                    lineHeight: 1.25,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Digital
+                </Typography>
+                <Typography
+                  sx={{
+                    color: '#FFFFFF',
+                    fontFamily: 'Arial, Helvetica, sans-serif',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: 1.2,
+                    lineHeight: 1.25,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Infrastructure
+                </Typography>
+              </Box>
+              <Typography
+                sx={{
+                  color: '#94A3B8',
+                  flexShrink: 0,
+                  fontFamily: 'Arial, Helvetica, sans-serif',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: 0.8,
+                  lineHeight: 1.25,
+                  textTransform: 'uppercase',
+                }}
+              >
+                AI OS
+              </Typography>
             </Box>
             <ToggleNavButton
               disabled={macSize}
@@ -409,7 +440,8 @@ export const SideNav: FC<SideNavProps> = props => {
             spacing={2}
             sx={{
               flexGrow: 1,
-              px: 2,
+              px: 1.5,
+              py: 1,
             }}
           >
             {changeMenu && (
@@ -438,6 +470,8 @@ export const SideNav: FC<SideNavProps> = props => {
 
             {sections.map((section, index) => (
               <SideNavSection
+                count={(section as { count?: number }).count}
+                dividerBefore={(section as { dividerBefore?: boolean }).dividerBefore ?? false}
                 items={section.items}
                 key={index}
                 pathname={pathname}

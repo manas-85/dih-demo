@@ -15,6 +15,7 @@ import { usePathname } from 'src/lib/hooks/use-pathname';
 import type { NavColor } from 'src/types/settings';
 import type { Section } from '../config';
 import { MobileNavSection } from './mobile-nav-section';
+import { dihNavCssVars } from '../vertical-layout/dih-nav-theme';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 
@@ -64,6 +65,9 @@ const useCssVars = (color: NavColor): Record<string, string> => {
             '--nav-scrollbar-color': theme.palette.neutral[900],
           };
         }
+
+      case 'dih':
+        return dihNavCssVars;
 
       case 'evident':
         if (theme.palette.mode === 'dark') {
@@ -117,7 +121,7 @@ interface MobileNavProps {
 }
 
 export const MobileNav: FC<MobileNavProps> = (props) => {
-  const { color = 'evident', open, onClose, sections = [], userSystemAdmin } = props;
+  const { color = 'dih', open, onClose, sections = [], userSystemAdmin } = props;
   const pathname = usePathname();
   const cssVars = useCssVars(color);
   const { changeMenu, toggleMenu } = useUI();

@@ -1,8 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+async function parseJsonBody<T extends Record<string, unknown>>(request: NextRequest): Promise<T | null> {
+  const rawBody = await request.text();
+
+  if (!rawBody.trim()) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(rawBody) as T;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = await parseJsonBody<{ accessToken?: string; tenantId?: string }>(request);
+
+    if (!body) {
+      return NextResponse.json(
+        { error: 'Request body is required' },
+        { status: 400 }
+      );
+    }
+
     const { accessToken, tenantId } = body;
 
     if (!accessToken) {

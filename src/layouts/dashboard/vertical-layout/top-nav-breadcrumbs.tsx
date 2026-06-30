@@ -24,21 +24,14 @@ import { paths as pathSchema } from 'src/paths';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faCircleInfo,
-  faCirclePlus,
   faSlidersSimple,
   faHouse,
-  faLocationPlus,
-  faBallotCheck,
-  faTowerObservation,
-  faUser,
   faChevronDown,
   faChevronUp,
   faBookmark,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
-import { faConnectdevelop } from '@fortawesome/free-brands-svg-icons';
 import { useSettings } from 'src/lib/hooks/use-settings';
-import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { useRouter } from 'src/lib/hooks/use-router';
 import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 import { useAuthStore } from 'src/lib/stores/auth-store';
@@ -94,14 +87,6 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     setNavMenu(!navMenu);
   };
 
-  const [plusEl, setplusEl] = React.useState<null | HTMLElement>(null);
-  const openPlus = Boolean(plusEl);
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-    setplusEl(event.currentTarget);
-  };
-  const handleClose = () => {
-    setplusEl(null);
-  };
   // Get augment-ai sidebar state from Zustand store
   const augmentAiSidebarExpanded = useAugmentAiStore(s => s.sidebarExpanded);
 
@@ -293,81 +278,6 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                   Ask Athena
                 </Button>
               </Stack> */}
-              {!(uiMode?.toLowerCase() === 'ai') && (
-                <Tooltip title='Create'>
-                  <CustomMenuButton
-                    isIconButton={true}
-                    buttonIcon={faCirclePlus}
-                    iconButtonColor='success'
-                    menuIconColor='success'
-                    menuIconSizeLG={16}
-                    menuIconSizeXS={16}
-                    menuItems={[
-                      {
-                        icon: faTowerObservation,
-                        title: 'Create Project',
-                        onClick: () => {
-                          router.push(pathSchema.dashboard.myprojects.createProject.index);
-                          handleClose();
-                        },
-                      },
-                      {
-                        icon: faUser,
-                        title: 'Create User',
-                        onClick: () => {
-                          router.push(pathSchema.dashboard.users.createUser.index);
-                          handleClose();
-                        },
-                      },
-                      {
-                        icon: faLocationPlus,
-                        title: 'Create Location',
-                        onClick: () => {
-                          router.push(pathSchema.dashboard.locations.createLoc);
-                          handleClose();
-                        },
-                      },
-                      {
-                        icon: faBallotCheck,
-                        title: 'Create Ticket',
-                        onClick: () => {
-                          router.push(pathSchema.dashboard.tickets.index);
-                          handleClose();
-                          localStorage.setItem('createTicket', 'true');
-                        },
-                      },
-                    ]}
-                  />
-                </Tooltip>
-              )}
-              {!(uiMode?.toLowerCase() === 'ai') && (
-                <Tooltip title='Orchestrator'>
-                  <IconButton onClick={() => router.push('/dashboard/orchestrator')} sx={topBarIconButtonSx}>
-                    {/* Inline SVG so we can fill the glyph with a linear gradient — FontAwesome
-                        glyphs don't accept CSS gradients on `color`. */}
-                    <SvgIcon
-                      viewBox={`0 0 ${faConnectdevelop.icon[0]} ${faConnectdevelop.icon[1]}`}
-                      sx={{
-                        fontSize: { xs: 20, lg: 24 },
-                        animation: 'topbar-orchestrator-spin 6s linear infinite',
-                        '@keyframes topbar-orchestrator-spin': {
-                          from: { transform: 'rotate(0deg)' },
-                          to: { transform: 'rotate(360deg)' },
-                        },
-                      }}
-                    >
-                      <defs>
-                        <linearGradient id='topbar-orchestrator-grad' x1='0%' y1='0%' x2='100%' y2='100%'>
-                          <stop offset='0%' stopColor={theme.palette.primary.main} />
-                          <stop offset='50%' stopColor='#a855f7' />
-                          <stop offset='100%' stopColor='#ec4899' />
-                        </linearGradient>
-                      </defs>
-                      <path d={faConnectdevelop.icon[4] as string} fill='url(#topbar-orchestrator-grad)' />
-                    </SvgIcon>
-                  </IconButton>
-                </Tooltip>
-              )}
             </>
           )}
           {isAipage && (
