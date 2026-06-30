@@ -1,6 +1,3 @@
-import { useAuthStore } from '@/lib/stores/auth-store';
-import { unifiedTokenRefreshManager } from '@/lib/services/unified-token-refresh-manager';
-
 export interface SafeFetchOptions extends RequestInit {
   skipAuth?: boolean;
   skipTenant?: boolean;
@@ -16,9 +13,21 @@ const DEFAULT_MAX_RETRIES = 3;
 const DEFAULT_RETRY_DELAY = 1000;
 const DEFAULT_TIMEOUT = 30000;
 
+type AuthStoreModule = typeof import('@/lib/stores/auth-store');
+
+let authStoreModule: AuthStoreModule | undefined;
+
+function getAuthStore() {
+  if (!authStoreModule) {
+    // Lazy require breaks safe-fetch <-> auth-store circular dependency at module init.
+    authStoreModule = require('@/lib/stores/auth-store') as AuthStoreModule;
+  }
+  return authStoreModule.useAuthStore;
+}
+
 function getAuthToken(): string | null {
   try {
-    return useAuthStore.getState().token ?? null;
+    return getAuthStore().getState().token ?? null;
   } catch {
     return null;
   }
@@ -27,7 +36,7 @@ function getAuthToken(): string | null {
 function getTenantId(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    return useAuthStore.getState().user?.tenantId ?? null;
+    return getAuthStore().getState().user?.tenantId ?? null;
   } catch {
     return null;
   }
@@ -134,6 +143,7 @@ export async function safeFetch(
   // 401 token refresh: refresh once then retry the request with the new token
   if (response.status === 401 && !skipAuth && !skipTokenRefresh) {
     try {
+      const { unifiedTokenRefreshManager } = await import('@/lib/services/unified-token-refresh-manager');
       await unifiedTokenRefreshManager.manualRefresh();
       const refreshedHeaders = buildHeaders(callerHeaders, { skipAuth, skipTenant, skipCorrelationId });
       response = await doFetch(refreshedHeaders, callerSignal);

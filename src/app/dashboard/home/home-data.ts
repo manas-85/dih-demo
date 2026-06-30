@@ -12,6 +12,7 @@ export interface QueueActionItem {
   confidenceNote?: string;
   escalated?: boolean;
   source: string;
+  sourceHighlight?: string;
   authority?: string;
   deterministicNote?: string;
   actions: string[];
@@ -77,8 +78,9 @@ export const QUEUE_ACTION_ITEMS: QueueActionItem[] = [
     title: 'Exclusivity extension request — Project HABARI (Towers · MENA)',
     deadline: 'Reply by 12:00 today',
     confidence: 94,
-    source: 'Source: email from seller counsel · 08:14',
-    authority: 'Authority: PRIMARY on HABARI · ethical wall: none',
+    confidenceNote: 'counterparty & urgency',
+    source: 'Source: email from Latham & Watkins · Counterparty: Lawyers (Domain Dictionary, no AI) · Deal: HABARI_TOW_AE_2026',
+    sourceHighlight: 'Lawyers',
     actions: ['Approve extension', 'Delegate to deal lead', 'Open thread'],
   },
   {

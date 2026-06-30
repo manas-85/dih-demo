@@ -12,7 +12,7 @@ interface GuestGuardProps {
 
 export const GuestGuard: FC<GuestGuardProps> = props => {
   const { children } = props;
-  const { isAuthenticated, user, isInitializing } = useAuthStore();
+  const { isAuthenticated, user, isInitializing, token } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
   const [hasHydrated, setHasHydrated] = useState(useAuthStore.persist.hasHydrated());
@@ -20,17 +20,21 @@ export const GuestGuard: FC<GuestGuardProps> = props => {
 
   useEffect(() => {
     if (hasHydrated) return;
+
     const unsub = useAuthStore.persist.onFinishHydration(() => {
       setHasHydrated(true);
     });
+
     return unsub;
   }, [hasHydrated]);
 
   useEffect(() => {
     if (!hasHydrated || isInitializing) return;
 
-    // Allow /auth/verify even if authenticated (for account verification)
-    if (isAuthenticated && !pathname.startsWith('/auth/verify')) {
+    // Only redirect when we have an active in-memory session (token acquired).
+    // Persisted isAuthenticated alone can disagree with httpOnly cookies and
+    // would fight middleware redirects (login <-> dashboard loop).
+    if (isAuthenticated && token && !pathname.startsWith('/auth/verify')) {
       let redirectPath = paths.dashboard.index;
 
       if (user?.uiMode && user.uiMode.toLowerCase() === 'ai') {
@@ -38,10 +42,11 @@ export const GuestGuard: FC<GuestGuardProps> = props => {
       }
 
       router.replace(redirectPath);
-    } else {
-      setChecked(true);
+      return;
     }
-  }, [hasHydrated, isInitializing, isAuthenticated, router, pathname, user]);
+
+    setChecked(true);
+  }, [hasHydrated, isInitializing, isAuthenticated, token, router, pathname, user]);
 
   if (!checked) {
     return null;

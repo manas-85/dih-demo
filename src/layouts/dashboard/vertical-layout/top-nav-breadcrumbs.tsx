@@ -3,7 +3,6 @@ import React, { useEffect, useState } from 'react';
 import Menu01Icon from '@untitled-ui/icons-react/build/esm/Menu01';
 import { alpha } from '@mui/system/colorManipulator';
 import Box from '@mui/material/Box';
-import { OutlinedInput, InputAdornment } from '@mui/material';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
@@ -17,7 +16,7 @@ import { AccountButton } from '../account-button';
 import { NotificationsButton } from '../notifications-button';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import { Tooltip } from '@mui/material';
+import { Tooltip, Typography } from '@mui/material';
 import { LiPanelLeft } from 'src/icons/li-icons';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths as pathSchema } from 'src/paths';
@@ -30,12 +29,15 @@ import {
   faChevronUp,
   faBookmark,
 } from '@fortawesome/pro-light-svg-icons';
-import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useSettings } from 'src/lib/hooks/use-settings';
 import { useRouter } from 'src/lib/hooks/use-router';
 import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useAugmentAiStore } from 'src/lib/stores/augment-ai-store';
+import {
+  DashboardGlobalSearch,
+} from 'src/components/dashboard/page-layout';
+import { DIH_COLORS } from '@/theme/dih/tokens';
 
 const TOP_NAV_HEIGHT = 60;
 const SIDE_NAV_WIDTH = 280;
@@ -54,7 +56,19 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const { enableNotification, showAssetDetailsToggle } = useUI();
   const paths = usePathname();
   const pathNames = paths.split('/').filter(path => path);
-  const isDashboard = paths === pathSchema.dashboard.index;
+  const isWorkbenchRoute =
+    paths === pathSchema.dashboard.diligenceWorkbenchHome ||
+    paths === `${pathSchema.dashboard.diligenceWorkbenchHome}/` ||
+    paths.startsWith(`${pathSchema.dashboard.diligenceWorkbenchHome}/`);
+  const isProvisioningRoute =
+    paths === pathSchema.dashboard.diligenceProvisioning ||
+    paths === `${pathSchema.dashboard.diligenceProvisioning}/` ||
+    paths.startsWith(`${pathSchema.dashboard.diligenceProvisioning}/`);
+  const isHome =
+    paths === pathSchema.dashboard.home ||
+    paths === `${pathSchema.dashboard.home}/` ||
+    isWorkbenchRoute ||
+    isProvisioningRoute;
   const isAipage = paths === pathSchema.dashboard.aiPage.index;
   const isAugmentAi =
     paths === pathSchema.dashboard.augmentAi.index ||
@@ -145,12 +159,82 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     height: { xs: 36, lg: 40 },
   } as const;
 
+  const utilityIcons = (
+    <>
+      {(!isAipage || uiMode?.toLowerCase() === 'ai') && (
+        <>
+          {isAugmentAi && (
+            <Tooltip title='Bookmarks'>
+              <IconButton
+                onClick={() => {
+                  useAugmentAiStore.getState().setBookmarkDialogOpen(true);
+                }}
+                sx={topBarIconButtonSx}
+              >
+                <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+                  <FontAwesomeIcon icon={faBookmark} />
+                </SvgIcon>
+              </IconButton>
+            </Tooltip>
+          )}
+          {showAssetDetailsToggle && (
+            <Button
+              variant='outlined'
+              size='small'
+              onClick={handleToggleCollapseAll}
+              sx={{ fontSize: '14px', display: { xs: 'none', lg: 'inline-flex' } }}
+              endIcon={
+                <SvgIcon sx={{ fontSize: '14px !important' }}>
+                  <FontAwesomeIcon icon={arePanelsCollapsed ? faChevronDown : faChevronUp} />
+                </SvgIcon>
+              }
+            >
+              {arePanelsCollapsed ? 'Expand All' : 'Collapse All'}
+            </Button>
+          )}
+        </>
+      )}
+      {isAipage && (
+        <Tooltip title='Home'>
+          <IconButton onClick={() => router.push('/dashboard')} sx={topBarIconButtonSx}>
+            <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+              <FontAwesomeIcon icon={faHouse} />
+            </SvgIcon>
+          </IconButton>
+        </Tooltip>
+      )}
+      <Tooltip title='Settings'>
+        <IconButton onClick={settings.handleDrawerOpen} sx={topBarIconButtonSx}>
+          <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+            <FontAwesomeIcon icon={faSlidersSimple} />
+          </SvgIcon>
+        </IconButton>
+      </Tooltip>
+
+      {!isAipage && (
+        <>
+          <Tooltip title='Information'>
+            <IconButton sx={topBarIconButtonSx}>
+              <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
+                <FontAwesomeIcon icon={faCircleInfo} />
+              </SvgIcon>
+            </IconButton>
+          </Tooltip>
+          <NotificationsButton />
+        </>
+      )}
+      <AccountButton />
+    </>
+  );
+
   return (
     <Box
       component='header'
       sx={{
-        backdropFilter: 'blur(6px)',
-        backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
+        backdropFilter: isHome ? 'none' : 'blur(6px)',
+        backgroundColor: isHome
+          ? DIH_COLORS.white
+          : theme => alpha(theme.palette.background.default, 0.8),
         position: 'sticky',
         top: enableNotification ? 60 : 0,
         left: {
@@ -180,141 +264,74 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                   : `calc(100% - 64px)`,
         },
         zIndex: theme => theme.zIndex.appBar + 1,
-        pt: isSmallScreen ? 1 : 2,
-        px: isSmallScreen ? 1.5 : 2,
-        pb: isSmallScreen && (isAugmentAi || isOrchestrator) ? 0 : !isSmallScreen && (isAugmentAi || isOrchestrator) ? 2 : 0,
-        borderBottom:
-          isAugmentAi || isOrchestrator ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)') : 'none',
+        pt: isHome ? { xs: 1.5, sm: 2 } : isSmallScreen ? 1 : 2,
+        px: isHome ? { xs: 2, sm: 3 } : isSmallScreen ? 1.5 : 2,
+        pb: isHome ? { xs: 1.25, sm: 1.5 } : isSmallScreen && (isAugmentAi || isOrchestrator) ? 0 : !isSmallScreen && (isAugmentAi || isOrchestrator) ? 2 : 0,
+        borderBottom: isHome
+          ? `1px solid ${DIH_COLORS.divider}`
+          : isAugmentAi || isOrchestrator
+            ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)')
+            : 'none',
       }}
       {...other}
     >
-      <Stack alignItems='center' direction='row' justifyContent='space-between'>
-        {!lgUp && (
-          <Stack direction='row' alignItems='center' gap={0.5}>
-            <IconButton onClick={onMobileNavOpen}>
+      {isHome ? (
+        <Stack alignItems='center' direction='row' spacing={{ xs: 1, sm: 1.5 }} sx={{ width: '100%' }}>
+          {!lgUp && (
+            <IconButton onClick={onMobileNavOpen} sx={{ flexShrink: 0 }}>
               <SvgIcon>
                 <Menu01Icon />
               </SvgIcon>
             </IconButton>
-            {(uiMode?.toLowerCase() === 'ai' || isAugmentAi) && isSmallScreen && (
-              <IconButton
-                onClick={() => {
-                  const newState = !augmentAiSidebarExpanded;
-                  useAugmentAiStore.getState().setSidebarExpanded(newState);
-                  localStorage.setItem('augmentAiSidebarExpanded', JSON.stringify(newState));
-                }}
-                sx={{
-                  color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
-                }}
-                size='small'
-              >
-                <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
-              </IconButton>
-            )}
-          </Stack>
-        )}
-        {lgUp && <Stack gap={2}>{navComponent}</Stack>}
-        <Stack alignItems='center' direction='row' spacing={1.5} flex={1} justifyContent='flex-end'>
-          {(!isAipage || uiMode?.toLowerCase() === 'ai') && (
-            <>
-              {isAugmentAi && (
-                <Tooltip title='Bookmarks'>
-                  <IconButton
-                    onClick={() => {
-                      useAugmentAiStore.getState().setBookmarkDialogOpen(true);
-                    }}
-                    sx={topBarIconButtonSx}
-                  >
-                    <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                      <FontAwesomeIcon icon={faBookmark} />
-                    </SvgIcon>
-                  </IconButton>
-                </Tooltip>
-              )}
-              {showAssetDetailsToggle && (
-                <Button
-                  variant='outlined'
-                  size='small'
-                  onClick={handleToggleCollapseAll}
-                  sx={{ fontSize: '14px', display: { xs: 'none', lg: 'inline-flex' } }}
-                  endIcon={
-                    <SvgIcon sx={{ fontSize: '14px !important' }}>
-                      <FontAwesomeIcon icon={arePanelsCollapsed ? faChevronDown : faChevronUp} />
-                    </SvgIcon>
-                  }
-                >
-                  {arePanelsCollapsed ? 'Expand All' : 'Collapse All'}
-                </Button>
-              )}
-              {/* <Stack>
-                <Button
-                  variant="outlined"
-                  href="https://ai.getfieldforce.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  startIcon={
-                    <img
-                      src="/assets/logos/athena-logo.svg"
-                      alt="Athena Logo"
-                      width={24}
-                      height={24}
-                      style={{ objectFit: 'contain' }}
-                    />
-                  }
-                  sx={{
-                    color: 'primary.main',
-                    borderColor: 'transparent',
-                    transition: 'all 0.3s ease',
-                    padding: MobileSize ? '8px' : '8px 20px',
-                    whiteSpace: 'nowrap',
-                    '&:hover': {
-                      backgroundColor: (theme) =>
-                        theme.palette.mode === 'dark' ? 'neutral.800' : 'white',
-                      color: (theme) =>
-                        theme.palette.mode === 'dark' ? 'primary.main' : 'primary.dark',
-                    },
-                  }}
-                >
-                  Ask Athena
-                </Button>
-              </Stack> */}
-            </>
           )}
-          {isAipage && (
-            <Tooltip title='Home'>
-              <IconButton onClick={() => router.push('/dashboard')} sx={topBarIconButtonSx}>
-                <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                  <FontAwesomeIcon icon={faHouse} />
+          <Box
+            sx={{
+              flexShrink: 0,
+              maxWidth: { xs: '100%', sm: 360, md: 400 },
+              minWidth: 0,
+              width: { xs: '100%', sm: '32%' },
+            }}
+          >
+            <DashboardGlobalSearch fullWidth variant='header' />
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 16 }} />
+          <Stack alignItems='center' direction='row' flexShrink={0} spacing={0.75}>
+            {utilityIcons}
+          </Stack>
+        </Stack>
+      ) : (
+        <Stack alignItems='center' direction='row' justifyContent='space-between'>
+          {!lgUp && (
+            <Stack direction='row' alignItems='center' gap={0.5}>
+              <IconButton onClick={onMobileNavOpen}>
+                <SvgIcon>
+                  <Menu01Icon />
                 </SvgIcon>
               </IconButton>
-            </Tooltip>
-          )}
-          <Tooltip title='Settings'>
-            <IconButton onClick={settings.handleDrawerOpen} sx={topBarIconButtonSx}>
-              <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                <FontAwesomeIcon icon={faSlidersSimple} />
-              </SvgIcon>
-            </IconButton>
-          </Tooltip>
-
-          {!isAipage && (
-            <>
-              <Tooltip title='Information'>
-                <IconButton sx={topBarIconButtonSx}>
-                  <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
-                    <FontAwesomeIcon icon={faCircleInfo} />
-                  </SvgIcon>
+              {(uiMode?.toLowerCase() === 'ai' || isAugmentAi) && isSmallScreen && (
+                <IconButton
+                  onClick={() => {
+                    const newState = !augmentAiSidebarExpanded;
+                    useAugmentAiStore.getState().setSidebarExpanded(newState);
+                    localStorage.setItem('augmentAiSidebarExpanded', JSON.stringify(newState));
+                  }}
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
+                  }}
+                  size='small'
+                >
+                  <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
                 </IconButton>
-              </Tooltip>
-
-              {/* <ContactsButton /> */}
-              <NotificationsButton />
-            </>
+              )}
+            </Stack>
           )}
-          <AccountButton />
+          {lgUp && <Stack gap={2}>{navComponent}</Stack>}
+          <Stack alignItems='center' direction='row' flex={1} justifyContent='flex-end' spacing={1.5}>
+            {utilityIcons}
+          </Stack>
         </Stack>
-      </Stack>
-      {!lgUp && navComponent && <Stack sx={{ py: 2 }}>{navComponent}</Stack>}
+      )}
+      {!lgUp && !isHome && navComponent && <Stack sx={{ py: 2 }}>{navComponent}</Stack>}
     </Box>
   );
 };

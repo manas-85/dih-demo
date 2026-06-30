@@ -1,4 +1,5 @@
-﻿import { alpha, SxProps, Theme } from '@mui/system';
+﻿import type { SxProps, Theme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import { gridClasses } from '@mui/x-data-grid-pro';
 
 import { DIH_COLORS, DIH_TYPOGRAPHY } from '@/theme/dih/tokens';
@@ -9,12 +10,14 @@ const DIH_PRIMARY_COLORS = new Set(
   )
 );
 
-/** Shared DIH-aligned DataGrid surface styles (petrol header, card-fill stripes, Arial scale). */
+/** Shared DIH-aligned DataGrid surface styles (theme primary header, striped rows, Arial scale). */
 export const getDihDataGridBaseStyles = (theme: Theme): SxProps<Theme> => {
   const primary = theme.palette.primary.main?.toLowerCase() ?? '';
   if (!DIH_PRIMARY_COLORS.has(primary)) {
     return {};
   }
+
+  const isDark = theme.palette.mode === 'dark';
 
   return {
     border: 'none',
@@ -22,8 +25,8 @@ export const getDihDataGridBaseStyles = (theme: Theme): SxProps<Theme> => {
     fontFamily: 'Arial, Helvetica, sans-serif',
     fontSize: DIH_TYPOGRAPHY.dataGridCell,
     '& .MuiDataGrid-columnHeaders': {
-      backgroundColor: DIH_COLORS.petrol,
-      color: DIH_COLORS.white,
+      backgroundColor: isDark ? alpha(theme.palette.common.white, 0.08) : theme.palette.primary.main,
+      color: isDark ? theme.palette.text.primary : theme.palette.primary.contrastText,
       borderBottom: 'none',
       minHeight: '44px !important',
       maxHeight: '44px !important',
@@ -37,36 +40,36 @@ export const getDihDataGridBaseStyles = (theme: Theme): SxProps<Theme> => {
       color: 'transparent',
     },
     '& .MuiDataGrid-cell': {
-      color: DIH_COLORS.bodyText,
+      color: theme.palette.text.primary,
       fontSize: DIH_TYPOGRAPHY.dataGridCell,
-      borderBottom: `1px solid ${DIH_COLORS.white}`,
+      borderBottom: `1px solid ${theme.palette.background.paper}`,
       '& .MuiTypography-root': {
         fontSize: DIH_TYPOGRAPHY.dataGridCell,
       },
     },
     '& .MuiDataGrid-row:nth-of-type(even)': {
-      backgroundColor: DIH_COLORS.cardFill,
+      backgroundColor: isDark ? alpha(theme.palette.common.white, 0.03) : theme.palette.action.hover,
     },
     '& .MuiDataGrid-row:hover': {
-      backgroundColor: alpha(DIH_COLORS.petrol, 0.06),
+      backgroundColor: alpha(theme.palette.primary.main, isDark ? 0.12 : 0.06),
     },
     '& .MuiDataGrid-footerContainer': {
-      borderTop: `1px solid ${DIH_COLORS.divider}`,
+      borderTop: `1px solid ${theme.palette.divider}`,
     },
     '& .MuiDataGrid-toolbarContainer': {
-      borderBottom: `1px solid ${DIH_COLORS.divider}`,
+      borderBottom: `1px solid ${theme.palette.divider}`,
     },
   };
 };
 
-const performanceRowStyles: SxProps = {
+const performanceRowStyles: SxProps<Theme> = {
   '& .MuiDataGrid-row': {
     contentVisibility: 'auto',
     containIntrinsicSize: '0 52px',
   },
 };
 
-const focusStyles: SxProps = {
+const focusStyles: SxProps<Theme> = {
   [`& .${gridClasses.columnHeader}, & .${gridClasses.cell}`]: {
     outline: 'transparent',
   },
@@ -75,7 +78,7 @@ const focusStyles: SxProps = {
   },
 };
 
-const optionCellStyles: SxProps = {
+const optionCellStyles: SxProps<Theme> = {
   '& .MuiDataGrid-row .option-cell .MuiIconButton-root': {
     opacity: 0,
   },
@@ -85,16 +88,16 @@ const optionCellStyles: SxProps = {
     },
 };
 
-const mergeStyles = (...styles: SxProps[]): SxProps => styles;
+const mergeStyles = (...styles: SxProps<Theme>[]): SxProps<Theme> => styles as SxProps<Theme>;
 
-export const dataGridStylesListView: SxProps<Theme> = (theme) =>
+export const dataGridStylesListView = (theme: Theme): SxProps<Theme> =>
   mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
     '& .MuiDataGrid-columnHeaders:hover .MuiDataGrid-columnSeparator': {
       visibility: 'hidden',
     },
   });
 
-export const dataGridStylesDrawerFullpage: SxProps<Theme> = (theme) =>
+export const dataGridStylesDrawerFullpage = (theme: Theme): SxProps<Theme> =>
   mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
     '& .MuiDataGrid-columnSeparator': {
       color: 'transparent',
@@ -104,26 +107,7 @@ export const dataGridStylesDrawerFullpage: SxProps<Theme> = (theme) =>
     },
   });
 
-export const dataGridStylesDrawerListView: SxProps<Theme> = (theme) =>
-  mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
-    '& .MuiDataGrid-columnSeparator': {
-      color: 'transparent',
-    },
-    '& .MuiDataGrid-toolbarContainer': {
-      px: 2,
-      pt: 0,
-      borderBottom: `1px solid ${DIH_COLORS.divider}`,
-    },
-  });
-
-export const dataGridStylesMediaView: SxProps<Theme> = (theme) =>
-  mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
-    '& .MuiDataGrid-columnSeparator': {
-      color: 'transparent',
-    },
-  });
-
-export const dataGridStylesDrawerMediaView: SxProps<Theme> = (theme) =>
+export const dataGridStylesDrawerListView = (theme: Theme): SxProps<Theme> =>
   mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
     '& .MuiDataGrid-columnSeparator': {
       color: 'transparent',
@@ -135,7 +119,26 @@ export const dataGridStylesDrawerMediaView: SxProps<Theme> = (theme) =>
     },
   });
 
-export const dataGridStylesSummaryView: SxProps<Theme> = (theme) =>
+export const dataGridStylesMediaView = (theme: Theme): SxProps<Theme> =>
+  mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
+    '& .MuiDataGrid-columnSeparator': {
+      color: 'transparent',
+    },
+  });
+
+export const dataGridStylesDrawerMediaView = (theme: Theme): SxProps<Theme> =>
+  mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
+    '& .MuiDataGrid-columnSeparator': {
+      color: 'transparent',
+    },
+    '& .MuiDataGrid-toolbarContainer': {
+      px: 2,
+      pt: 0,
+      borderBottom: `1px solid ${DIH_COLORS.divider}`,
+    },
+  });
+
+export const dataGridStylesSummaryView = (theme: Theme): SxProps<Theme> =>
   mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
     '& .MuiDataGrid-columnSeparator': {
       color: 'transparent',

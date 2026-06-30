@@ -278,9 +278,8 @@ class UnifiedTokenRefreshManager {
             console.error('Failed to clear auth during refresh failure:', error);
         }
 
-        if (typeof window !== 'undefined') {
-            window.location.href = '/auth/login';
-        }
+        // Auth guards handle client navigation after clearAuth — avoid hard
+        // redirects that can fight middleware when the refresh cookie lingers.
     }
 
     /**

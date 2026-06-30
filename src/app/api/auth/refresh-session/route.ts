@@ -20,16 +20,28 @@ export async function POST(request: NextRequest) {
       headers['X-Tenant-Id'] = tenantId;
     }
 
-    const backendRes = await fetch(`${baseUrl}/api/v1/auth/refresh-token`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ refreshToken }),
-    });
+    let backendRes: Response;
+    try {
+      backendRes = await fetch(`${baseUrl}/api/v1/auth/refresh-token`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch (error) {
+      console.error('Backend refresh unreachable:', error);
+      return NextResponse.json(
+        { success: false, message: 'Auth service unavailable' },
+        { status: 503 }
+      );
+    }
 
     if (!backendRes.ok) {
+      // Normalize backend 404/401 to 401 so the client treats this as an auth failure,
+      // not a missing Next.js route.
+      const status = backendRes.status === 404 || backendRes.status === 401 ? 401 : backendRes.status;
       return NextResponse.json(
         { success: false, message: 'Backend refresh failed' },
-        { status: backendRes.status }
+        { status }
       );
     }
 

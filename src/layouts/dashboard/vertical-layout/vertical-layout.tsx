@@ -58,6 +58,7 @@ const VerticalLayoutContainer = styled('div')({
   flex: '1 1 auto',
   flexDirection: 'column',
   width: '100%',
+  minHeight: '100%',
 });
 
 interface VerticalLayoutProps {

@@ -38,6 +38,9 @@ export const paths = {
   dashboard: {
     index: '/dashboard/home',
     home: '/dashboard/home',
+    diligenceWorkbenchHome: '/dashboard/diligence/workbench-home',
+    diligenceWorkbenchDeal: (dealSlug: string) => `/dashboard/diligence/workbench-home/${dealSlug}`,
+    diligenceProvisioning: '/dashboard/diligence/provisioning',
     profileSettings: '/dashboard/profile-settings',
     academy: {
       index: '/dashboard/academy',

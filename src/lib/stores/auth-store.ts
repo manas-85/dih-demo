@@ -313,13 +313,27 @@ export const useAuthStore = create<AuthStore>()(
           _initPromise = (async () => {
             const { token, user, isAuthenticated } = get();
 
+            if (!isAuthenticated) {
+              // Drop stale httpOnly cookies so middleware does not bounce login <-> dashboard.
+              await refreshTokenCookieService.clearRefreshToken().catch(() => {});
+              await accessTokenCookieService.clearAccessToken().catch(() => {});
+              set({ isInitializing: false }, false, 'initializeLoggedOut');
+              return;
+            }
+
             // Returning users: show the shell immediately while session refresh runs.
-            if (isAuthenticated && user) {
+            if (user) {
               set({ isInitializing: false }, false, 'initializeEarlyUnlock');
             }
 
             try {
               if (token && user && isAuthenticated) {
+                // In-memory session still valid — avoid redundant refresh on HMR/remount.
+                if (!get().isTokenExpired() && !get().shouldRefreshToken()) {
+                  unifiedTokenRefreshManager.start();
+                  return;
+                }
+
                 try {
                   const sessionResult = await refreshTokenCookieService.refreshSession(user.tenantId);
                   await get().setAuth({
@@ -361,15 +375,21 @@ export const useAuthStore = create<AuthStore>()(
         isTokenExpired: () => {
           const { sessionExpiry } = get();
           if (!sessionExpiry) return true;
-          return new Date() > sessionExpiry;
+          const expiry =
+            sessionExpiry instanceof Date ? sessionExpiry : new Date(sessionExpiry);
+          if (Number.isNaN(expiry.getTime())) return true;
+          return new Date() > expiry;
         },
 
         shouldRefreshToken: () => {
           const { sessionExpiry } = get();
           if (!sessionExpiry) return false;
+          const expiry =
+            sessionExpiry instanceof Date ? sessionExpiry : new Date(sessionExpiry);
+          if (Number.isNaN(expiry.getTime())) return true;
           // Refresh if token expires in next 5 minutes
           const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000);
-          return fiveMinutesFromNow > sessionExpiry;
+          return fiveMinutesFromNow > expiry;
         },
       }),
       {
