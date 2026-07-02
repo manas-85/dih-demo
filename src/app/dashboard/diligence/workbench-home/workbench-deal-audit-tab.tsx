@@ -83,6 +83,8 @@ function AuditFilterSelect<T extends string>({
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const filterFontSize = EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption;
+  const controlBg = isDark ? alpha(theme.palette.common.white, 0.1) : alpha(theme.palette.common.white, 0.9);
+  const controlBorder = isDark ? alpha(theme.palette.common.white, 0.2) : alpha(theme.palette.common.black, 0.12);
   const controlFontSx = {
     fontFamily: DIH_FONT_FAMILY,
     fontSize: `${filterFontSize} !important`,
@@ -117,16 +119,17 @@ function AuditFilterSelect<T extends string>({
         onChange={event => onChange(event.target.value as T)}
         value={value}
         sx={{
-          bgcolor: isDark ? alpha(theme.palette.common.white, 0.06) : alpha(theme.palette.common.black, 0.04),
+          bgcolor: controlBg,
           borderRadius: '8px',
+          boxShadow: `0 1px 2px ${alpha(theme.palette.common.black, isDark ? 0.28 : 0.08)}`,
           color: 'text.primary',
           height: 36,
           ...controlFontSx,
           '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'divider',
+            borderColor: controlBorder,
           },
           '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'primary.main',
+            borderColor: alpha(theme.palette.primary.main, 0.55),
           },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
             borderColor: 'primary.main',
@@ -244,7 +247,28 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
                 fullWidth
                 onChange={setQuery}
                 placeholder='Filter events...'
-                sx={{ maxWidth: '100%' }}
+                sx={{
+                  maxWidth: '100%',
+                  '& .MuiOutlinedInput-root': {
+                    bgcolor: theme =>
+                      theme.palette.mode === 'dark'
+                        ? alpha(theme.palette.common.white, 0.1)
+                        : alpha(theme.palette.common.white, 0.9),
+                    boxShadow: theme =>
+                      `0 1px 2px ${alpha(theme.palette.common.black, theme.palette.mode === 'dark' ? 0.28 : 0.08)}`,
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      border: theme =>
+                        `1px solid ${
+                          theme.palette.mode === 'dark'
+                            ? alpha(theme.palette.common.white, 0.2)
+                            : alpha(theme.palette.common.black, 0.12)
+                        }`,
+                    },
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                      borderColor: theme => alpha(theme.palette.primary.main, 0.55),
+                    },
+                  },
+                }}
                 value={query}
                 variant='header'
               />

@@ -100,7 +100,7 @@ const mergeStyles = (...styles: SxProps<Theme>[]): SxProps<Theme> => styles as S
 export const dataGridStylesListView = (theme: Theme): SxProps<Theme> =>
   mergeStyles(performanceRowStyles, focusStyles, optionCellStyles, getDihDataGridBaseStyles(theme), {
     '& .MuiDataGrid-columnHeaders:hover .MuiDataGrid-columnSeparator': {
-      visibility: 'hidden',
+      visibility: 'visible',
     },
   });
 
