@@ -57,9 +57,9 @@ export const DIH_TYPOGRAPHY = {
   stat: '2.5rem',
   caption: '0.75rem',
   footer: '0.667rem',
-  tableHeader: '0.917rem',
+  tableHeader: '0.75rem',
   tableBody: '0.833rem',
-  dataGridHeader: '0.917rem',
+  dataGridHeader: '0.75rem',
   dataGridCell: '0.833rem',
 } as const;
 

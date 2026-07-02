@@ -3,7 +3,7 @@ import type { Theme } from '@mui/material/styles';
 import type { SxProps } from '@mui/system';
 import type { GridColDef } from '@mui/x-data-grid-premium';
 
-import { getExecutiveDashboardColors } from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { getExecutiveDashboardColors, getExecutiveDataGridHeaderSx } from '@/components/dashboard/page-layout/executive-dashboard-theme';
 import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from '@/components/dashboard/page-layout';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
@@ -18,49 +18,28 @@ const tableCellSx = {
   lineHeight: 1.4,
 } as const;
 
-const tableHeaderCellSx = {
-  ...tableCellSx,
-  fontWeight: 700,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase',
-} as const;
-
 export function getKeyDealsGridSx(theme: Theme): SxProps<Theme> {
   const colors = getExecutiveDashboardColors(theme);
   const listStyles =
     typeof dataGridStylesListView === 'function' ? dataGridStylesListView(theme) : dataGridStylesListView;
 
-  return {
-    ...(listStyles as object),
-    minWidth: KEY_DEALS_TABLE_MIN_WIDTH,
-    border: 'none',
-    '& .MuiDataGrid-columnHeaders': {
-      bgcolor: colors.tableHeader,
-      borderBottom: `1px solid ${colors.divider}`,
-      minHeight: '36px !important',
-      maxHeight: '36px !important',
+  return [
+    ...(Array.isArray(listStyles) ? listStyles : [listStyles]),
+    {
+      minWidth: KEY_DEALS_TABLE_MIN_WIDTH,
+      border: 'none',
+      ...getExecutiveDataGridHeaderSx(theme),
+      '& .MuiDataGrid-cell': {
+        ...tableCellSx,
+        alignItems: 'center',
+        display: 'flex',
+        py: 1,
+      },
+      '& .MuiDataGrid-row:nth-of-type(even)': {
+        bgcolor: colors.tableZebra,
+      },
     },
-    '& .MuiDataGrid-columnHeader': {
-      display: 'flex',
-      alignItems: 'center',
-    },
-    '& .MuiDataGrid-columnHeaderTitle': {
-      ...tableHeaderCellSx,
-      color: colors.textSecondary,
-      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableHeader,
-      overflow: 'visible',
-      textOverflow: 'clip',
-    },
-    '& .MuiDataGrid-cell': {
-      ...tableCellSx,
-      alignItems: 'center',
-      display: 'flex',
-      py: 1,
-    },
-    '& .MuiDataGrid-row:nth-of-type(even)': {
-      bgcolor: colors.tableZebra,
-    },
-  };
+  ];
 }
 
 export function createKeyDealColumns(theme: Theme): GridColDef<KeyDealRow>[] {

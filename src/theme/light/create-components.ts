@@ -252,7 +252,22 @@ export const createComponents = ({ palette }: Config): Components => {
           },
         },
         columnHeaders: {
-          backgroundColor: palette.neutral![100],
+          backgroundColor: (palette.primary as PaletteColor).main,
+          color: (palette.primary as PaletteColor).contrastText,
+          '& .MuiDataGrid-columnHeaderTitle': {
+            fontSize: '12px',
+            fontWeight: 700,
+          },
+          '& .MuiDataGrid-columnHeader': {
+            backgroundColor: `${(palette.primary as PaletteColor).main} !important`,
+            color: (palette.primary as PaletteColor).contrastText,
+          },
+          '& .MuiDataGrid-columnHeadersInner, & .MuiDataGrid-pinnedColumnHeaders': {
+            backgroundColor: `${(palette.primary as PaletteColor).main} !important`,
+          },
+          '& .MuiDataGrid-columnSeparator': {
+            color: alpha((palette.primary as PaletteColor).contrastText ?? '#fff', 0.35),
+          },
           '& .top-level-header': {
             backgroundColor: '#FFFFFF !important',
             borderBottomWidth: '2px',

@@ -9,7 +9,7 @@ import { SeverityPill } from 'src/components/severity-pill';
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 import type { DataRoomDocument, DataRoomDocumentStatus } from './workbench-deal-data-room-data';
-import { getWorkbenchGridSx } from './workbench-home-theme';
+import { extendWorkbenchGridSx } from './workbench-home-theme';
 
 const DOCUMENT_TABLE_MIN_WIDTH = 1180;
 
@@ -55,18 +55,15 @@ function EmptyCell() {
 }
 
 export function getDataRoomDocumentGridSx(theme: Theme): SxProps<Theme> {
-  return {
-    ...(getWorkbenchGridSx(theme) as object),
-    minWidth: DOCUMENT_TABLE_MIN_WIDTH,
-  };
+  return extendWorkbenchGridSx(theme, { minWidth: DOCUMENT_TABLE_MIN_WIDTH });
 }
 
 export function getScrollableDataRoomDocumentGridSx(theme: Theme): SxProps<Theme> {
-  return {
-    ...(getDataRoomDocumentGridSx(theme) as object),
+  return extendWorkbenchGridSx(theme, {
+    minWidth: DOCUMENT_TABLE_MIN_WIDTH,
     height: '100%',
     minHeight: 0,
-  };
+  });
 }
 
 export function createDataRoomDocumentColumns(theme: Theme): GridColDef<DataRoomDocument>[] {

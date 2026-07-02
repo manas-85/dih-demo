@@ -19,7 +19,7 @@ export const EXECUTIVE_DASHBOARD_TYPOGRAPHY = {
   kpiValue: '1.75rem',
   stageCount: '1.125rem',
   tableCell: '0.8125rem',
-  tableHeader: '0.6875rem',
+  tableHeader: '0.75rem',
   widgetBody: '0.8125rem',
   widgetLabel: '0.75rem',
   widgetMeta: '0.625rem',

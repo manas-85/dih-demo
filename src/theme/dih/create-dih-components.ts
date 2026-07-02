@@ -214,17 +214,21 @@ export const createDihComponents = (): Components =>
           fontFamily: DIH_FONT_FAMILY,
           fontSize: DIH_TYPOGRAPHY.dataGridCell,
           '& .MuiDataGrid-columnHeaders': {
-            backgroundColor: DIH_COLORS.petrol,
+            backgroundColor: `${DIH_COLORS.petrol} !important`,
             color: DIH_COLORS.white,
             borderBottom: 'none',
             minHeight: '44px !important',
             maxHeight: '44px !important',
+          },
+          '& .MuiDataGrid-columnHeadersInner, & .MuiDataGrid-pinnedColumnHeaders': {
+            backgroundColor: `${DIH_COLORS.petrol} !important`,
           },
           '& .MuiDataGrid-columnHeaderTitle': {
             fontSize: DIH_TYPOGRAPHY.dataGridHeader,
             fontWeight: 700,
           },
           '& .MuiDataGrid-columnHeader': {
+            backgroundColor: `${DIH_COLORS.petrol} !important`,
             color: DIH_COLORS.white,
           },
           '& .MuiDataGrid-columnSeparator': {

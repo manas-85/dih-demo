@@ -3,7 +3,7 @@ import { alpha, type Theme } from '@mui/material/styles';
 import type { SxProps } from '@mui/system';
 import type { GridColDef } from '@mui/x-data-grid-premium';
 
-import { getExecutiveDashboardColors } from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { getExecutiveDashboardColors, getExecutiveDataGridHeaderSx } from '@/components/dashboard/page-layout/executive-dashboard-theme';
 import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from '@/components/dashboard/page-layout';
 import { SeverityPill } from 'src/components/severity-pill';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
@@ -17,13 +17,6 @@ const tableCellSx = {
   fontFamily: DIH_FONT_FAMILY,
   fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell,
   lineHeight: 1.4,
-} as const;
-
-const tableHeaderCellSx = {
-  ...tableCellSx,
-  fontWeight: 700,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase',
 } as const;
 
 function getStagePillSx(stage: WorkbenchDealRow['stage'], colors: ReturnType<typeof getExecutiveDashboardColors>) {
@@ -44,40 +37,31 @@ export function getWorkbenchGridSx(theme: Theme): SxProps<Theme> {
   const listStyles =
     typeof dataGridStylesListView === 'function' ? dataGridStylesListView(theme) : dataGridStylesListView;
 
-  return {
-    ...(listStyles as object),
-    minWidth: WORKBENCH_TABLE_MIN_WIDTH,
-    border: 'none',
-    '& .MuiDataGrid-columnHeaders': {
-      bgcolor: colors.tableHeader,
-      borderBottom: `1px solid ${colors.divider}`,
-      minHeight: '36px !important',
-      maxHeight: '36px !important',
+  return [
+    ...(Array.isArray(listStyles) ? listStyles : [listStyles]),
+    {
+      minWidth: WORKBENCH_TABLE_MIN_WIDTH,
+      border: 'none',
+      ...getExecutiveDataGridHeaderSx(theme),
+      '& .MuiDataGrid-cell': {
+        ...tableCellSx,
+        alignItems: 'center',
+        display: 'flex',
+        py: 1,
+      },
+      '& .MuiDataGrid-row:nth-of-type(even)': {
+        bgcolor: colors.tableZebra,
+      },
+      '& .MuiDataGrid-row': {
+        cursor: 'pointer',
+      },
     },
-    '& .MuiDataGrid-columnHeader': {
-      display: 'flex',
-      alignItems: 'center',
-    },
-    '& .MuiDataGrid-columnHeaderTitle': {
-      ...tableHeaderCellSx,
-      color: colors.textSecondary,
-      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableHeader,
-      overflow: 'visible',
-      textOverflow: 'clip',
-    },
-    '& .MuiDataGrid-cell': {
-      ...tableCellSx,
-      alignItems: 'center',
-      display: 'flex',
-      py: 1,
-    },
-    '& .MuiDataGrid-row:nth-of-type(even)': {
-      bgcolor: colors.tableZebra,
-    },
-    '& .MuiDataGrid-row': {
-      cursor: 'pointer',
-    },
-  };
+  ];
+}
+
+export function extendWorkbenchGridSx(theme: Theme, extension: SxProps<Theme>): SxProps<Theme> {
+  const base = getWorkbenchGridSx(theme);
+  return [...(Array.isArray(base) ? base : [base]), extension];
 }
 
 export function createWorkbenchColumns(theme: Theme): GridColDef<WorkbenchDealRow>[] {

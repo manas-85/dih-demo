@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Box, Button, Card, CardContent, Stack, Typography, useTheme } from '@mui/material';
+import { Box, Button, Card, CardContent, FormControl, MenuItem, Select, Stack, Typography, useTheme } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDownToLine } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
@@ -68,33 +69,103 @@ const CATEGORY_FILTERS: { key: 'all' | AuditCategory; label: string }[] = [
   { key: 'activity', label: 'Activity' },
 ];
 
-function FilterPill({ label, isActive, onClick }: { label: string; isActive: boolean; onClick: () => void }) {
+function AuditFilterSelect<T extends string>({
+  value,
+  options,
+  onChange,
+  minWidth = 140,
+}: {
+  value: T;
+  options: { key: T; label: string }[];
+  onChange: (value: T) => void;
+  minWidth?: number;
+}) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+  const filterFontSize = EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption;
+  const controlFontSx = {
+    fontFamily: DIH_FONT_FAMILY,
+    fontSize: `${filterFontSize} !important`,
+    fontWeight: 500,
+    lineHeight: 1.25,
+  } as const;
+
   return (
-    <Button
-      onClick={onClick}
-      sx={{
-        ...actionButtonSx,
-        bgcolor: 'background.paper',
-        border: '1px solid',
-        borderColor: isActive ? 'primary.main' : 'divider',
-        borderRadius: '999px',
-        color: isActive ? 'primary.main' : 'text.secondary',
-        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
-        fontWeight: 600,
-        minHeight: 30,
-        px: 1.25,
-        py: 0.25,
-        textTransform: 'none',
-        '&:hover': {
-          bgcolor: 'background.paper',
-          borderColor: 'primary.main',
-          boxShadow: 'none',
-        },
-      }}
-      variant='outlined'
-    >
-      {label}
-    </Button>
+    <FormControl sx={{ flexShrink: 0, minWidth: { xs: '100%', sm: minWidth } }}>
+      <Select
+        displayEmpty
+        inputProps={{
+          style: {
+            fontFamily: DIH_FONT_FAMILY,
+            fontSize: filterFontSize,
+            fontWeight: 500,
+          },
+        }}
+        MenuProps={{
+          PaperProps: {
+            sx: {
+              '& .MuiMenuItem-root': {
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: `${filterFontSize} !important`,
+                fontWeight: 500,
+                minHeight: 30,
+                py: 0.5,
+              },
+            },
+          },
+        }}
+        onChange={event => onChange(event.target.value as T)}
+        value={value}
+        sx={{
+          bgcolor: isDark ? alpha(theme.palette.common.white, 0.06) : alpha(theme.palette.common.black, 0.04),
+          borderRadius: '8px',
+          color: 'text.primary',
+          height: 36,
+          ...controlFontSx,
+          '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'divider',
+          },
+          '&:hover .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'primary.main',
+          },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'primary.main',
+            borderWidth: 1,
+          },
+          '& .MuiSelect-select': {
+            ...controlFontSx,
+            alignItems: 'center',
+            display: 'flex',
+            minHeight: 'unset !important',
+            py: 0.625,
+            px: 1.25,
+          },
+          '& .MuiInputBase-input': {
+            ...controlFontSx,
+          },
+          '& .MuiSelect-icon': {
+            color: 'text.secondary',
+            fontSize: '0.75rem !important',
+            right: 8,
+            top: 'calc(50% - 0.4em)',
+          },
+        }}
+        variant='outlined'
+      >
+        {options.map(option => (
+          <MenuItem
+            key={option.key}
+            sx={{
+              ...controlFontSx,
+              fontWeight: option.key === value ? 600 : 500,
+            }}
+            value={option.key}
+          >
+            {option.label}
+          </MenuItem>
+        ))}
+      </Select>
+    </FormControl>
   );
 }
 
@@ -160,37 +231,14 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
           gap={1}
           useFlexGap
         >
-          <Stack alignItems='center' direction='row' flexWrap='wrap' gap={0.75} sx={{ minWidth: 0 }} useFlexGap>
-            {ACTOR_FILTERS.map(filter => (
-              <FilterPill
-                key={filter.key}
-                isActive={actorFilter === filter.key}
-                label={filter.label}
-                onClick={() => setActorFilter(filter.key)}
-              />
-            ))}
-
-            <Box
-              sx={{
-                alignSelf: 'center',
-                bgcolor: 'divider',
-                display: { xs: 'none', sm: 'block' },
-                flexShrink: 0,
-                height: 20,
-                mx: 0.25,
-                width: '1px',
-              }}
-            />
-
-            {CATEGORY_FILTERS.map(filter => (
-              <FilterPill
-                key={filter.key}
-                isActive={categoryFilter === filter.key}
-                label={filter.label}
-                onClick={() => setCategoryFilter(filter.key)}
-              />
-            ))}
-
+          <Stack
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            direction={{ xs: 'column', sm: 'row' }}
+            flexWrap='wrap'
+            gap={0.75}
+            sx={{ flex: { lg: 1 }, minWidth: 0 }}
+            useFlexGap
+          >
             <Box sx={{ minWidth: { xs: '100%', sm: 220 }, maxWidth: { sm: 320 }, width: { xs: '100%', sm: 320 } }}>
               <DashboardGlobalSearch
                 fullWidth
@@ -201,6 +249,20 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
                 variant='header'
               />
             </Box>
+
+            <AuditFilterSelect
+              minWidth={148}
+              onChange={setActorFilter}
+              options={ACTOR_FILTERS}
+              value={actorFilter}
+            />
+
+            <AuditFilterSelect
+              minWidth={168}
+              onChange={setCategoryFilter}
+              options={CATEGORY_FILTERS}
+              value={categoryFilter}
+            />
           </Stack>
 
           <Button

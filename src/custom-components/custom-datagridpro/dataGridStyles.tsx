@@ -25,12 +25,19 @@ export const getDihDataGridBaseStyles = (theme: Theme): SxProps<Theme> => {
     fontFamily: 'Arial, Helvetica, sans-serif',
     fontSize: DIH_TYPOGRAPHY.dataGridCell,
     '& .MuiDataGrid-columnHeaders': {
-      backgroundColor: isDark ? alpha(theme.palette.common.white, 0.08) : theme.palette.primary.main,
+      backgroundColor: isDark ? alpha(theme.palette.common.white, 0.08) : `${theme.palette.primary.main} !important`,
       color: isDark ? theme.palette.text.primary : theme.palette.primary.contrastText,
       borderBottom: 'none',
       minHeight: '44px !important',
       maxHeight: '44px !important',
       textTransform: 'none',
+    },
+    '& .MuiDataGrid-columnHeadersInner, & .MuiDataGrid-pinnedColumnHeaders': {
+      backgroundColor: isDark ? alpha(theme.palette.common.white, 0.08) : `${theme.palette.primary.main} !important`,
+    },
+    '& .MuiDataGrid-columnHeader': {
+      backgroundColor: isDark ? alpha(theme.palette.common.white, 0.08) : `${theme.palette.primary.main} !important`,
+      color: isDark ? theme.palette.text.primary : theme.palette.primary.contrastText,
     },
     '& .MuiDataGrid-columnHeaderTitle': {
       fontSize: DIH_TYPOGRAPHY.dataGridHeader,
