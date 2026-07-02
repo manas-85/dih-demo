@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Box, Button, Card, CardContent, FormControl, MenuItem, Select, Stack, Typography, useTheme } from '@mui/material';
+import { Box, Button, Card, CardContent, Checkbox, FormControl, ListItemText, MenuItem, Select, Stack, Typography, useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import type { SelectChangeEvent } from '@mui/material/Select';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDownToLine } from '@fortawesome/pro-regular-svg-icons';
 import type { IconProp } from '@fortawesome/fontawesome-svg-core';
@@ -17,12 +18,7 @@ import { StyledDataGrid } from 'src/custom-components/reusable-functions/functio
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 import type { WorkbenchDealDetail } from './workbench-deal-detail-data';
-import {
-  filterAuditEvents,
-  getWorkbenchDealAudit,
-  type AuditActorType,
-  type AuditCategory,
-} from './workbench-deal-audit-data';
+import { filterAuditEvents, getWorkbenchDealAudit, type AuditActorType, type AuditCategory } from './workbench-deal-audit-data';
 import { createAuditColumns, getScrollableAuditGridSx } from './workbench-deal-audit-theme';
 
 const captionSx = {
@@ -52,16 +48,14 @@ const kpiGridSx = {
   minWidth: 0,
 } as const;
 
-const ACTOR_FILTERS: { key: 'all' | AuditActorType; label: string }[] = [
-  { key: 'all', label: 'All actors' },
+const ACTOR_FILTERS: { key: AuditActorType; label: string }[] = [
   { key: 'agent', label: 'Agent' },
   { key: 'human', label: 'Human' },
   { key: 'rule', label: 'Rule' },
   { key: 'system', label: 'System' },
 ];
 
-const CATEGORY_FILTERS: { key: 'all' | AuditCategory; label: string }[] = [
-  { key: 'all', label: 'All' },
+const CATEGORY_FILTERS: { key: AuditCategory; label: string }[] = [
   { key: 'facts', label: 'Facts' },
   { key: 'discrepancies', label: 'Discrepancies' },
   { key: 'findings', label: 'Findings' },
@@ -70,14 +64,16 @@ const CATEGORY_FILTERS: { key: 'all' | AuditCategory; label: string }[] = [
 ];
 
 function AuditFilterSelect<T extends string>({
+  allLabel,
   value,
   options,
   onChange,
   minWidth = 140,
 }: {
-  value: T;
+  allLabel: string;
+  value: T[];
   options: { key: T; label: string }[];
-  onChange: (value: T) => void;
+  onChange: (value: T[]) => void;
   minWidth?: number;
 }) {
   const theme = useTheme();
@@ -92,10 +88,25 @@ function AuditFilterSelect<T extends string>({
     lineHeight: 1.25,
   } as const;
 
+  const labelsByValue = useMemo(() => new Map(options.map(option => [option.key, option.label])), [options]);
+
+  const handleChange = (event: SelectChangeEvent<T[]>) => {
+    const nextValue = event.target.value;
+    const normalized = typeof nextValue === 'string' ? (nextValue.split(',') as T[]) : (nextValue as T[]);
+
+    if (normalized.includes('__all__' as T)) {
+      onChange([]);
+      return;
+    }
+
+    onChange(normalized);
+  };
+
   return (
-    <FormControl sx={{ flexShrink: 0, minWidth: { xs: '100%', sm: minWidth } }}>
+    <FormControl sx={{ flexShrink: 0, minWidth: { xs: '100%', sm: minWidth }, width: { xs: '100%', sm: minWidth } }}>
       <Select
         displayEmpty
+        multiple
         inputProps={{
           style: {
             fontFamily: DIH_FONT_FAMILY,
@@ -116,7 +127,13 @@ function AuditFilterSelect<T extends string>({
             },
           },
         }}
-        onChange={event => onChange(event.target.value as T)}
+        onChange={handleChange}
+        renderValue={selectedValues => {
+          if (!selectedValues || selectedValues.length === 0) {
+            return allLabel;
+          }
+          return selectedValues.map(selectedValue => labelsByValue.get(selectedValue as T) ?? selectedValue).join(', ');
+        }}
         value={value}
         sx={{
           bgcolor: controlBg,
@@ -124,6 +141,7 @@ function AuditFilterSelect<T extends string>({
           boxShadow: `0 1px 2px ${alpha(theme.palette.common.black, isDark ? 0.28 : 0.08)}`,
           color: 'text.primary',
           height: 36,
+          minWidth: 0,
           ...controlFontSx,
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: controlBorder,
@@ -137,11 +155,16 @@ function AuditFilterSelect<T extends string>({
           },
           '& .MuiSelect-select': {
             ...controlFontSx,
-            alignItems: 'center',
-            display: 'flex',
+            boxSizing: 'border-box',
+            display: 'block',
             minHeight: 'unset !important',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
             py: 0.625,
-            px: 1.25,
+            pl: 1.25,
+            pr: 3.25,
+            width: '100%',
           },
           '& .MuiInputBase-input': {
             ...controlFontSx,
@@ -155,16 +178,21 @@ function AuditFilterSelect<T extends string>({
         }}
         variant='outlined'
       >
+        <MenuItem value='__all__'>
+          <Checkbox checked={value.length === 0} size='small' sx={{ p: 0.5, mr: 0.75 }} />
+          <ListItemText primary={allLabel} primaryTypographyProps={{ sx: controlFontSx }} />
+        </MenuItem>
         {options.map(option => (
           <MenuItem
             key={option.key}
             sx={{
               ...controlFontSx,
-              fontWeight: option.key === value ? 600 : 500,
+              fontWeight: value.includes(option.key) ? 600 : 500,
             }}
             value={option.key}
           >
-            {option.label}
+            <Checkbox checked={value.includes(option.key)} size='small' sx={{ p: 0.5, mr: 0.75 }} />
+            <ListItemText primary={option.label} primaryTypographyProps={{ sx: controlFontSx }} />
           </MenuItem>
         ))}
       </Select>
@@ -175,14 +203,11 @@ function AuditFilterSelect<T extends string>({
 export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail }) {
   const theme = useTheme();
   const audit = useMemo(() => getWorkbenchDealAudit(detail), [detail]);
-  const [actorFilter, setActorFilter] = useState<'all' | AuditActorType>('all');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | AuditCategory>('all');
+  const [actorFilter, setActorFilter] = useState<AuditActorType[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<AuditCategory[]>([]);
   const [query, setQuery] = useState('');
 
-  const filteredEvents = useMemo(
-    () => filterAuditEvents(audit.events, actorFilter, categoryFilter, query),
-    [actorFilter, audit.events, categoryFilter, query]
-  );
+  const filteredEvents = useMemo(() => filterAuditEvents(audit.events, actorFilter, categoryFilter, query), [actorFilter, audit.events, categoryFilter, query]);
 
   const columns = useMemo(() => createAuditColumns(theme), [theme]);
   const gridSx = useMemo(() => getScrollableAuditGridSx(theme), [theme]);
@@ -217,9 +242,7 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
                 >
                   {kpi.value}
                 </Typography>
-                <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', lineHeight: 1.4, mt: 0.75 }}>
-                  {kpi.sub}
-                </Typography>
+                <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', lineHeight: 1.4, mt: 0.75 }}>{kpi.sub}</Typography>
               </CardContent>
             </Card>
           ))}
@@ -227,13 +250,7 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
 
         <Typography sx={{ ...captionSx, color: 'text.secondary', lineHeight: 1.5 }}>{audit.actorSummary}</Typography>
 
-        <Stack
-          alignItems={{ xs: 'stretch', lg: 'center' }}
-          direction={{ xs: 'column', lg: 'row' }}
-          flexWrap='wrap'
-          gap={1}
-          useFlexGap
-        >
+        <Stack alignItems={{ xs: 'stretch', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' gap={1} useFlexGap>
           <Stack
             alignItems={{ xs: 'stretch', sm: 'center' }}
             direction={{ xs: 'column', sm: 'row' }}
@@ -246,23 +263,15 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
               <DashboardGlobalSearch
                 fullWidth
                 onChange={setQuery}
-                placeholder='Filter events...'
+                placeholder='Search events'
                 sx={{
                   maxWidth: '100%',
                   '& .MuiOutlinedInput-root': {
-                    bgcolor: theme =>
-                      theme.palette.mode === 'dark'
-                        ? alpha(theme.palette.common.white, 0.1)
-                        : alpha(theme.palette.common.white, 0.9),
-                    boxShadow: theme =>
-                      `0 1px 2px ${alpha(theme.palette.common.black, theme.palette.mode === 'dark' ? 0.28 : 0.08)}`,
+                    bgcolor: theme => (theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.1) : alpha(theme.palette.common.white, 0.9)),
+                    boxShadow: theme => `0 1px 2px ${alpha(theme.palette.common.black, theme.palette.mode === 'dark' ? 0.28 : 0.08)}`,
                     '& .MuiOutlinedInput-notchedOutline': {
                       border: theme =>
-                        `1px solid ${
-                          theme.palette.mode === 'dark'
-                            ? alpha(theme.palette.common.white, 0.2)
-                            : alpha(theme.palette.common.black, 0.12)
-                        }`,
+                        `1px solid ${theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.2) : alpha(theme.palette.common.black, 0.12)}`,
                     },
                     '&:hover .MuiOutlinedInput-notchedOutline': {
                       borderColor: theme => alpha(theme.palette.primary.main, 0.55),
@@ -274,19 +283,9 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
               />
             </Box>
 
-            <AuditFilterSelect
-              minWidth={148}
-              onChange={setActorFilter}
-              options={ACTOR_FILTERS}
-              value={actorFilter}
-            />
+            <AuditFilterSelect allLabel='All Actors' minWidth={148} onChange={setActorFilter} options={ACTOR_FILTERS} value={actorFilter} />
 
-            <AuditFilterSelect
-              minWidth={168}
-              onChange={setCategoryFilter}
-              options={CATEGORY_FILTERS}
-              value={categoryFilter}
-            />
+            <AuditFilterSelect allLabel='All Entities' minWidth={168} onChange={setCategoryFilter} options={CATEGORY_FILTERS} value={categoryFilter} />
           </Stack>
 
           <Button
@@ -307,15 +306,8 @@ export function WorkbenchDealAuditTab({ detail }: { detail: WorkbenchDealDetail 
           </Button>
         </Stack>
 
-        <Stack
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
-          direction={{ xs: 'column', sm: 'row' }}
-          justifyContent='space-between'
-          spacing={0.5}
-        >
-          <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'primary.main' }}>
-            Audit trail · {detail.deal}
-          </Typography>
+        <Stack alignItems={{ xs: 'flex-start', sm: 'center' }} direction={{ xs: 'column', sm: 'row' }} justifyContent='space-between' spacing={0.5}>
+          <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'primary.main' }}>Audit trail · {detail.deal}</Typography>
           <Typography sx={{ ...captionSx, color: 'text.secondary' }}>
             Showing {filteredEvents.length} of {audit.totalEvents} events · most recent first · click an entity for its lineage
           </Typography>

@@ -338,17 +338,17 @@ export function getWorkbenchDealAudit(detail: WorkbenchDealDetail): WorkbenchDea
 
 export function filterAuditEvents(
   events: AuditEventRow[],
-  actorFilter: 'all' | AuditActorType,
-  categoryFilter: 'all' | AuditCategory,
+  actorFilters: AuditActorType[],
+  categoryFilters: AuditCategory[],
   query: string
 ): AuditEventRow[] {
   const trimmed = query.trim().toLowerCase();
 
   return events.filter(event => {
-    if (actorFilter !== 'all' && event.actorType !== actorFilter) {
+    if (actorFilters.length > 0 && !actorFilters.includes(event.actorType)) {
       return false;
     }
-    if (categoryFilter !== 'all' && event.category !== categoryFilter) {
+    if (categoryFilters.length > 0 && !categoryFilters.includes(event.category)) {
       return false;
     }
     if (!trimmed) {

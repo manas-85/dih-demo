@@ -76,14 +76,12 @@ export function createAuditColumns(theme: Theme): GridColDef<AuditEventRow>[] {
       sortable: false,
       display: 'flex',
       align: 'left',
-      renderCell: params => (
-        <Typography sx={{ ...tableCellSx, color: colors.textSecondary, whiteSpace: 'nowrap' }}>{params.row.time}</Typography>
-      ),
+      renderCell: params => <Typography sx={{ ...tableCellSx, color: colors.textSecondary, whiteSpace: 'nowrap' }}>{params.row.time}</Typography>,
     },
     {
       field: 'actorName',
       headerName: 'ACTOR',
-      width: 150,
+      width: 200,
       minWidth: 150,
       sortable: false,
       display: 'flex',
@@ -145,11 +143,7 @@ export function createAuditColumns(theme: Theme): GridColDef<AuditEventRow>[] {
       display: 'flex',
       align: 'left',
       renderCell: params =>
-        params.row.entity ? (
-          <Typography sx={{ ...tableCellSx, color: colors.textPrimary, fontWeight: 700 }}>{params.row.entity}</Typography>
-        ) : (
-          <EmptyCell />
-        ),
+        params.row.entity ? <Typography sx={{ ...tableCellSx, color: colors.textPrimary, fontWeight: 700 }}>{params.row.entity}</Typography> : <EmptyCell />,
     },
     {
       field: 'workstream',
