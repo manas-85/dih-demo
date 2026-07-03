@@ -7,9 +7,7 @@ import {
   Button,
   Card,
   CardContent,
-  Chip,
   Collapse,
-  Divider,
   FormControl,
   IconButton,
   InputLabel,
@@ -21,20 +19,26 @@ import {
   Typography,
   type TextFieldProps,
 } from '@mui/material';
-import type { Theme } from '@mui/material/styles';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowUpRightFromSquare, faChevronDown, faChevronUp, faEnvelope, faListUl, faReply } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { useChartColors } from 'src/lib/hooks/use-chart-colors';
 import { getChartColors } from 'src/lib/chart/chart-colors';
 import { useSettings } from 'src/lib/hooks/use-settings';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+  dashboardSidebarSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
+import { getExecutiveDashboardColors } from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { SeverityPill } from 'src/components/severity-pill';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 
 type MatrixBucket = 'do-now' | 'schedule' | 'delegate' | 'drop';
 
@@ -274,12 +278,59 @@ const bucketPriorityHint: Record<MatrixBucket, string> = {
 };
 
 const kpiCards = [
-  { title: 'Awaiting your reply', value: 10, subtitle: 'Requires direct action' },
-  { title: 'To delegate', value: 9, subtitle: 'Can be routed to owners' },
-  { title: 'Awaiting counterparty', value: 2, subtitle: 'Monitor, chase if > 5 days' },
-  { title: 'Active projects', value: 14, subtitle: 'Across key workstreams' },
-  { title: 'Days without reply', value: 9, subtitle: 'Oldest thread needs follow-up' },
+  { title: 'Awaiting your reply', value: 10, subtitle: 'Requires direct action', accent: 'secondary.main' },
+  { title: 'To delegate', value: 9, subtitle: 'Can be routed to owners', accent: 'info.main' },
+  { title: 'Awaiting counterparty', value: 2, subtitle: 'Monitor, chase if > 5 days', accent: 'warning.dark' },
+  { title: 'Active projects', value: 14, subtitle: 'Across key workstreams', accent: 'success.main' },
+  { title: 'Days without reply', value: 9, subtitle: 'Oldest thread needs follow-up', accent: 'text.disabled' },
 ];
+
+const captionSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  lineHeight: 1.4,
+} as const;
+
+const tableCellSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell,
+  lineHeight: 1.4,
+} as const;
+
+const kpiGridSx = {
+  display: 'grid',
+  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(5, 1fr)' },
+  gap: 1.25,
+  width: '100%',
+  minWidth: 0,
+} as const;
+
+const actionButtonSx = {
+  borderRadius: '6px',
+  boxShadow: 'none',
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.button,
+  fontWeight: 600,
+  lineHeight: 1.25,
+  minHeight: 36,
+  px: 1.75,
+  py: 0.75,
+  textTransform: 'none',
+} as const;
+
+const drawerActionButtonSx = {
+  ...actionButtonSx,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  minHeight: 32,
+  px: 1.25,
+  py: 0.5,
+} as const;
+
+const drawerValueSx = {
+  ...captionSx,
+  color: 'text.primary',
+  fontWeight: 600,
+} as const;
 
 const DRAWER_QUADRANT_OPTIONS: { value: MatrixBucket; label: string }[] = [
   { value: 'do-now', label: 'Q1 — Do Now' },
@@ -296,22 +347,21 @@ const DRAWER_STATUS_OPTIONS_LIST: DropdownOption<string>[] = DRAWER_STATUS_OPTIO
 }));
 
 const drawerSectionLabelSx = {
-  variant: 'subtitle2' as const,
+  ...dashboardSidebarSectionTitleSx,
   color: 'primary.main',
-  fontWeight: 700,
-  fontSize: '16px',
-  textTransform: 'capitalize',
   display: 'block',
   mb: 0.5,
 };
 
-const drawerPanelSx = {
-  bgcolor: 'grey.100',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
-};
+function getDrawerPanelSx(colors: ReturnType<typeof getExecutiveDashboardColors>) {
+  return {
+    bgcolor: colors.subtlePanel,
+    border: '1px solid',
+    borderColor: 'divider',
+    borderRadius: '8px',
+    p: 1.5,
+  };
+}
 
 const drawerFieldInputSx = {
   backgroundColor: 'background.paper',
@@ -323,13 +373,56 @@ const drawerFieldInputSx = {
   },
 };
 
+const drawerCompactControlFontSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  fontWeight: 500,
+  lineHeight: 1.25,
+} as const;
+
+const drawerLabelSx = {
+  ...drawerCompactControlFontSx,
+  color: 'text.secondary',
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+  fontWeight: 600,
+  letterSpacing: '0.02em',
+  lineHeight: 1.2,
+  transform: 'translate(12px, 12px) scale(1)',
+  '&.MuiInputLabel-shrink': {
+    transform: 'translate(12px, 8px) scale(0.92)',
+  },
+} as const;
+
+const drawerFilledInputRootSx = {
+  minHeight: 40,
+  pt: 1.25,
+  pb: 0.625,
+  ...drawerFieldInputSx,
+  '& .MuiInputBase-input': {
+    padding: '7px 4px 2px',
+  },
+  '&.MuiInputBase-multiline': {
+    alignItems: 'flex-start',
+    pt: 1.5,
+    pb: 1,
+  },
+} as const;
+
+const drawerInputSx = {
+  ...drawerCompactControlFontSx,
+  marginTop: '8px',
+  py: 0.25,
+} as const;
+
 const createLocationInputSx = {
   flexGrow: 1,
-  '& .MuiFilledInput-root': {
-    pb: 0,
-    ...drawerFieldInputSx,
+  '& .MuiFilledInput-root': drawerFilledInputRootSx,
+  '& .MuiInputBase-input': drawerInputSx,
+  '& .MuiInputBase-inputMultiline': {
+    marginTop: '8px',
+    paddingTop: '2px',
   },
-  '& .MuiInputBase-input': { marginTop: '0' },
+  '& .MuiInputLabel-root': drawerLabelSx,
   '& .MuiOutlinedInput-notchedOutline': {
     borderStyle: 'solid',
   },
@@ -345,14 +438,9 @@ const createLocationInputSx = {
 };
 
 const drawerDropdownAutocompleteSx = {
-  '& .MuiFilledInput-root': {
-    pt: 1,
-    pb: 0,
-    ...drawerFieldInputSx,
-  },
-  '& .MuiInputBase-input': {
-    marginTop: '11px',
-  },
+  '& .MuiFilledInput-root': drawerFilledInputRootSx,
+  '& .MuiInputBase-input': drawerInputSx,
+  '& .MuiInputLabel-root': drawerLabelSx,
   '&.MuiAutocomplete-root': {
     '&.Mui-focused': {
       '& .MuiFormLabel-root.Mui-focused': {
@@ -362,10 +450,29 @@ const drawerDropdownAutocompleteSx = {
   },
 };
 
+const drawerAutocompleteListboxProps = {
+  sx: {
+    '& .MuiAutocomplete-option': {
+      ...drawerCompactControlFontSx,
+      minHeight: 32,
+      py: 0.5,
+    },
+  },
+};
+
 type DropdownOption<T extends string> = { label: string; value: T };
 
-function TriageFormTextField({ fieldSx, ...props }: Omit<TextFieldProps, 'sx'> & { fieldSx?: TextFieldProps['sx'] }) {
-  return <TextField {...props} sx={{ ...createLocationInputSx, ...fieldSx }} />;
+function TriageFormTextField({ fieldSx, InputLabelProps, ...props }: Omit<TextFieldProps, 'sx'> & { fieldSx?: TextFieldProps['sx'] }) {
+  return (
+    <TextField
+      {...props}
+      InputLabelProps={{
+        shrink: true,
+        ...InputLabelProps,
+      }}
+      sx={{ ...createLocationInputSx, ...fieldSx }}
+    />
+  );
 }
 
 function TriageDropdownField<T extends string>({
@@ -392,6 +499,7 @@ function TriageDropdownField<T extends string>({
       }}
       isOptionEqualToValue={(option, current) => option.value === current.value}
       disableClearable
+      ListboxProps={drawerAutocompleteListboxProps}
       sx={drawerDropdownAutocompleteSx}
       renderInput={params => (
         <TextField
@@ -419,6 +527,7 @@ function TriageProjectField({ options, value, onChange }: { options: string[]; v
       getOptionLabel={option => option}
       isOptionEqualToValue={(option, current) => option === current}
       disableClearable={Boolean(value)}
+      ListboxProps={drawerAutocompleteListboxProps}
       sx={drawerDropdownAutocompleteSx}
       renderInput={params => (
         <TextField
@@ -464,7 +573,7 @@ function getDrawerNextStep(item: TriageItem) {
 const scrollableListSx = {
   maxHeight: 280,
   overflowY: 'auto',
-  bgcolor: (theme: Theme) => (theme.palette.mode === 'dark' ? 'grey.900' : 'common.white'),
+  bgcolor: 'background.paper',
   p: 1,
   display: 'flex',
   flexDirection: 'column',
@@ -477,50 +586,41 @@ const scrollableListSx = {
 };
 
 const renderActionPill = (label: string, variant: 'open' | 'muted' = 'muted') => (
-  <Box
-    component='span'
+  <SeverityPill
     sx={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      height: 22,
-      px: 1.25,
-      borderRadius: '12px',
-      fontSize: '11px',
-      fontWeight: 600,
-      lineHeight: 1,
-      whiteSpace: 'nowrap',
-      bgcolor: variant === 'open' ? 'background.paper' : 'grey.100',
-      color: 'text.primary',
-      border: variant === 'open' ? '1px solid' : 'none',
-      borderColor: variant === 'open' ? 'grey.300' : undefined,
+      bgcolor: variant === 'open' ? 'background.paper' : 'action.hover',
+      border: '1px solid',
+      borderColor: variant === 'open' ? 'divider' : 'transparent',
+      color: 'text.secondary',
+      fontFamily: DIH_FONT_FAMILY,
+      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+      fontWeight: 700,
+      letterSpacing: '0.02em',
+      px: 0.75,
+      py: 0.15,
     }}
   >
     {label}
-  </Box>
+  </SeverityPill>
 );
 
-const renderProjectTag = (label: string, color: string) => {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 22,
-        px: 1.25,
-        borderRadius: '12px',
-        fontSize: '11px',
-        fontWeight: 700,
-        lineHeight: 1,
-        whiteSpace: 'nowrap',
-        bgcolor: color,
-        color: 'common.white',
-      }}
-    >
-      {label}
-    </Box>
-  );
-};
+const renderProjectTag = (label: string, color: string) => (
+  <SeverityPill
+    sx={{
+      bgcolor: color,
+      border: 'none',
+      color: 'common.white',
+      fontFamily: DIH_FONT_FAMILY,
+      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+      fontWeight: 700,
+      letterSpacing: '0.02em',
+      px: 0.75,
+      py: 0.15,
+    }}
+  >
+    {label}
+  </SeverityPill>
+);
 
 interface TriageItemRowProps {
   item: TriageItem;
@@ -532,6 +632,8 @@ interface TriageItemRowProps {
 }
 
 function TriageItemRow({ item, accentColor, projectColor, selected = false, onSelect, variant = 'matrix' }: TriageItemRowProps) {
+  const theme = useTheme();
+  const colors = getExecutiveDashboardColors(theme);
   const isOpen = !item.status.toLowerCase().includes('closed');
   const showAccent = variant === 'matrix' || selected;
   const accentBarColor = showAccent ? accentColor : 'divider';
@@ -540,50 +642,35 @@ function TriageItemRow({ item, accentColor, projectColor, selected = false, onSe
     <Box
       onClick={onSelect}
       sx={{
-        px: 1.75,
-        py: 1.25,
+        px: 1.5,
+        py: 1.1,
         cursor: 'pointer',
         bgcolor: 'background.paper',
         border: '1px solid',
         borderColor: selected ? accentColor : 'divider',
         borderLeft: '4px solid',
         borderLeftColor: accentBarColor,
-        borderRadius: 1.5,
+        borderRadius: '8px',
         flexShrink: 0,
         transition: 'background-color 0.15s ease, border-color 0.15s ease',
-        '&:hover': { bgcolor: 'action.hover' },
+        '&:hover': { bgcolor: colors.subtlePanel },
       }}
     >
-      <Stack direction='row' justifyContent='space-between' alignItems='flex-start' gap={1}>
-        <Typography
-          variant='body2'
-          fontWeight={700}
-          sx={{
-            color: 'text.primary',
-            lineHeight: 1.4,
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
+      <Stack alignItems='flex-start' direction='row' justifyContent='space-between' spacing={1}>
+        <Typography sx={{ ...tableCellSx, color: colors.textPrimary, fontWeight: 700, flex: 1, minWidth: 0 }} noWrap>
           {item.title}
         </Typography>
-        <Stack direction='row' alignItems='center' spacing={0.75} sx={{ flexShrink: 0, pt: 0.25 }}>
-          <Typography variant='caption' color='text.secondary' sx={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
-            {item.relativeDate}
-          </Typography>
-          <Box component='span' sx={{ color: selected ? accentColor : 'primary.main', fontSize: 13, lineHeight: 1 }}>
+        <Stack alignItems='center' direction='row' spacing={0.75} sx={{ flexShrink: 0, pt: 0.15 }}>
+          <Typography sx={{ ...captionSx, color: 'text.secondary', whiteSpace: 'nowrap' }}>{item.relativeDate}</Typography>
+          <Box component='span' sx={{ color: selected ? accentColor : colors.primary, fontSize: 12, lineHeight: 1 }}>
             <FontAwesomeIcon icon={faEnvelope} />
           </Box>
         </Stack>
       </Stack>
-      <Stack direction='row' spacing={0.75} alignItems='center' sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 0.5 }}>
-        <Typography variant='caption' color='text.secondary' sx={{ fontSize: '11px' }}>
-          {item.owner}
-        </Typography>
-        <Typography variant='caption' color='text.secondary' sx={{ fontSize: '11px' }}>
-          ·
-        </Typography>
-        <Typography variant='caption' color='text.secondary' sx={{ fontSize: '11px' }}>
+      <Stack alignItems='center' direction='row' flexWrap='wrap' rowGap={0.5} spacing={0.75} sx={{ mt: 0.65 }}>
+        <Typography sx={{ ...captionSx, color: 'text.secondary' }}>{item.owner}</Typography>
+        <Typography sx={{ ...captionSx, color: 'text.secondary' }}>·</Typography>
+        <Typography sx={{ ...captionSx, color: 'text.secondary' }}>
           {item.msgCount} {item.msgCount === 1 ? 'msg' : 'msgs'}
         </Typography>
         {isOpen && renderActionPill('Open', 'open')}
@@ -605,95 +692,81 @@ interface MatrixQuadrantProps {
 
 function MatrixQuadrant({ bucket, items, accentColor, getProjectColor, onItemClick, selectedItemId }: MatrixQuadrantProps) {
   return (
-    <Box
-      sx={{
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: 2,
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: 220,
-      }}
-    >
+    <Card sx={{ ...dashboardElevatedCardSx, display: 'flex', flexDirection: 'column', minHeight: 220, overflow: 'hidden' }}>
       <Box
         sx={{
-          px: 1.75,
-          py: 1.25,
+          px: 1.5,
+          py: 1.1,
           borderTop: '4px solid',
           borderTopColor: accentColor,
           bgcolor: 'action.hover',
         }}
       >
-        <Stack direction='row' justifyContent='space-between' alignItems='flex-start'>
+        <Stack alignItems='flex-start' direction='row' justifyContent='space-between'>
           <Box>
-            <Typography variant='subtitle2' fontWeight={700} sx={{ lineHeight: 1.3 }}>
+            <Typography sx={{ ...tableCellSx, color: 'primary.main', fontWeight: 700, lineHeight: 1.3 }}>
               {bucketQuarter[bucket]} {bucketLabel[bucket]}
             </Typography>
-            <Typography variant='caption' color='text.secondary' sx={{ fontSize: '11px' }}>
-              {bucketPriorityHint[bucket]}
-            </Typography>
+            <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', mt: 0.2 }}>{bucketPriorityHint[bucket]}</Typography>
           </Box>
           <Box
             sx={{
-              minWidth: 28,
-              height: 28,
-              px: 0.75,
-              borderRadius: '50%',
-              border: '1px solid',
-              borderColor: 'grey.300',
-              bgcolor: 'background.paper',
-              display: 'flex',
               alignItems: 'center',
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: '50%',
+              display: 'flex',
+              flexShrink: 0,
+              height: 28,
               justifyContent: 'center',
+              minWidth: 28,
+              px: 0.75,
             }}
           >
-            <Typography variant='caption' fontWeight={700} sx={{ fontSize: '12px' }}>
-              {items.length}
-            </Typography>
+            <Typography sx={{ ...captionSx, color: 'text.primary', fontWeight: 700 }}>{items.length}</Typography>
           </Box>
         </Stack>
       </Box>
       <Box sx={scrollableListSx}>
         {items.length === 0 ? (
-          <Box sx={{ px: 1.75, py: 2 }}>
-            <Typography variant='caption' color='text.secondary'>
-              No items in this quadrant
-            </Typography>
+          <Box sx={{ px: 1.5, py: 1.5 }}>
+            <Typography sx={{ ...captionSx, color: 'text.secondary' }}>No items in this quadrant</Typography>
           </Box>
         ) : (
           items.map(item => (
             <TriageItemRow
-              key={item.id}
-              item={item}
               accentColor={accentColor}
-              projectColor={getProjectColor(item.project)}
-              variant='matrix'
-              selected={selectedItemId === item.id}
+              item={item}
+              key={item.id}
               onSelect={() => onItemClick(item.id)}
+              projectColor={getProjectColor(item.project)}
+              selected={selectedItemId === item.id}
+              variant='matrix'
             />
           ))
         )}
       </Box>
-    </Box>
+    </Card>
   );
 }
 
 export default function Page() {
   const theme = useTheme();
+  const colors = getExecutiveDashboardColors(theme);
   const { colorPreset } = useSettings();
   const isMounted = useMounted();
   const { setComponent, showSnackbar } = useUI<UiContextType>();
   const projectOptions = useMemo(() => [...new Set(TRIAGE_ITEMS.map(item => item.project))], []);
-  const accentPalette = useChartColors(Math.max(kpiCards.length, BUCKET_ORDER.length, projectOptions.length));
-  const kpiAccentColors = accentPalette.slice(0, kpiCards.length);
   const bucketColors = useMemo(
     () =>
-      Object.fromEntries(BUCKET_ORDER.map((bucket, index) => [bucket, accentPalette[index] ?? theme.palette.primary.main])) as Record<
-        MatrixBucket,
-        string
-      >,
-    [accentPalette, theme.palette.primary.main]
+      ({
+        'do-now': colors.accent,
+        schedule: colors.primary,
+        delegate: colors.highlight,
+        drop: colors.textSecondary,
+      }) satisfies Record<MatrixBucket, string>,
+    [colors.accent, colors.highlight, colors.primary, colors.textSecondary]
   );
   const projectColorMap = useMemo(() => {
     const tagColors = getChartColors(theme, colorPreset, projectOptions.length);
@@ -749,18 +822,36 @@ export default function Page() {
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <Stack>
-              <Typography variant='overline' color='text.secondary'>
-                Email Ops Suite
-              </Typography>
-              <Typography variant='h2'>Triage</Typography>
-            </Stack>
-          }
-          showProjectInfo
-          subTitle='Priority quadrants across the 16 highest-signal items.'
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            Email Ops Suite
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Triage
+          </Typography>
+          <Typography sx={{ ...captionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            Priority quadrants across the 16 highest-signal items.
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
@@ -779,273 +870,318 @@ export default function Page() {
   const openItems = useMemo(() => filteredItems.filter(item => !item.status.toLowerCase().includes('closed')), [filteredItems]);
 
   return (
-    <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={{
-          borderBottom: '1px solid',
-          borderBottomColor: 'divider',
-          mt: -2,
-          mx: { xs: -1.5, md: -2.5 },
-        }}
-      />
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(5, 1fr)' }, gap: 1.5 }}>
-        {kpiCards.map((card, index) => (
-          <Card key={card.title} sx={{ borderLeft: '3px solid', borderLeftColor: kpiAccentColors[index] ?? theme.palette.primary.main }}>
-            <CardContent sx={{ py: '14px !important' }}>
-              <Typography variant='overline' color='text.secondary'>
-                {card.title}
-              </Typography>
-              <Typography variant='h4' sx={{ lineHeight: 1.2 }}>
-                {card.value}
-              </Typography>
-              <Typography variant='caption' color='text.secondary'>
-                {card.subtitle}
-              </Typography>
-            </CardContent>
-          </Card>
-        ))}
-      </Box>
-
-      <CustomWidgetCard
-        showOnlyContent
-        cardHeight='auto'
-        cardBackgroundColor='transparent'
-        content={
-          <Box sx={{ width: '100%' }}>
-            <Stack direction='row' alignItems='center' justifyContent='space-between' px={3} pt={3} pb={2}>
-              <Typography variant='h6'>Filters</Typography>
-            </Stack>
-            <Divider />
-            <Box sx={{ p: 2.5 }}>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
-                <FormControl size='small'>
-                  <InputLabel>Project</InputLabel>
-                  <Select value={projectFilter} label='Project' onChange={e => setProjectFilter(e.target.value)}>
-                    {['All', ...new Set(TRIAGE_ITEMS.map(item => item.project))].map(value => (
-                      <MenuItem key={value} value={value}>
-                        {value}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <FormControl size='small'>
-                  <InputLabel>Status</InputLabel>
-                  <Select value={statusFilter} label='Status' onChange={e => setStatusFilter(e.target.value)}>
-                    {['All', ...new Set(TRIAGE_ITEMS.map(item => item.status))].map(value => (
-                      <MenuItem key={value} value={value}>
-                        {value}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <FormControl size='small'>
-                  <InputLabel>Counterparty</InputLabel>
-                  <Select value={counterpartyFilter} label='Counterparty' onChange={e => setCounterpartyFilter(e.target.value)}>
-                    {['All', ...new Set(TRIAGE_ITEMS.map(item => item.owner))].map(value => (
-                      <MenuItem key={value} value={value}>
-                        {value}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Box>
-            </Box>
-          </Box>
-        }
-      />
-
-      <Box sx={{ width: '100%', mt: '24px !important' }}>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
-            gap: 1.5,
-            mb: 1,
-          }}
-        >
-          <Box sx={{ display: { xs: 'none', lg: 'block' } }} />
-          <Typography variant='overline' color='text.secondary' sx={{ textAlign: 'center' }}>
-            Urgent
-          </Typography>
-          <Typography variant='overline' color='text.secondary' sx={{ textAlign: 'center' }}>
-            Not Urgent
-          </Typography>
-        </Box>
-        <Stack spacing={1.5}>
-          {(
-            [
-              { rowLabel: 'IMPORTANT', buckets: ['do-now', 'schedule'] as MatrixBucket[] },
-              { rowLabel: 'NOT IMPORTANT', buckets: ['delegate', 'drop'] as MatrixBucket[] },
-            ] as const
-          ).map(row => (
-            <Box
-              key={row.rowLabel}
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
-                gap: 1.5,
-                alignItems: 'stretch',
-              }}
-            >
-              <Box
-                sx={{
-                  display: { xs: 'none', lg: 'flex' },
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  writingMode: 'vertical-rl',
-                  textOrientation: 'mixed',
-                  transform: 'rotate(180deg)',
-                }}
-              >
-                <Typography variant='overline' color='text.secondary' sx={{ letterSpacing: 1 }}>
-                  {row.rowLabel}
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.5}>
+        <Box sx={kpiGridSx}>
+          {kpiCards.map(card => (
+            <Card key={card.title} sx={{ ...dashboardElevatedCardSx, borderTop: '4px solid', borderTopColor: card.accent, height: '100%' }}>
+              <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                <Typography
+                  sx={{
+                    ...captionSx,
+                    color: 'text.secondary',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {card.title}
                 </Typography>
-              </Box>
-              {row.buckets.map(bucket => (
-                <MatrixQuadrant
-                  key={bucket}
-                  bucket={bucket}
-                  items={matrixItems(bucket)}
-                  accentColor={bucketColors[bucket]}
-                  getProjectColor={getProjectColor}
-                  onItemClick={handleItemClick}
-                  selectedItemId={selectedItemId}
-                />
-              ))}
-            </Box>
+                <Typography
+                  sx={{
+                    color: 'primary.main',
+                    fontFamily: DIH_FONT_FAMILY,
+                    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.kpiValue,
+                    fontWeight: 700,
+                    lineHeight: 1.1,
+                    mt: 0.75,
+                  }}
+                >
+                  {card.value}
+                </Typography>
+                <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', lineHeight: 1.4, mt: 0.75 }}>{card.subtitle}</Typography>
+              </CardContent>
+            </Card>
           ))}
-        </Stack>
-      </Box>
+        </Box>
 
-      <Box
-        sx={{
-          px: 1.5,
-          py: 1,
-          borderRadius: 1,
-          bgcolor: 'info.main',
-          color: 'common.white',
-        }}
-      >
-        <Typography variant='overline' sx={{ color: 'inherit' }}>
-          CEO TAKEAWAY:
-        </Typography>{' '}
-        <Typography component='span' variant='caption' sx={{ color: 'inherit' }}>
-          10 items require direct CEO action — Mesec workstream concentration (4 items) is the dominant signal this week.
-        </Typography>
-      </Box>
-
-      <CustomWidgetCard
-        showOnlyContent
-        cardHeight='auto'
-        cardBackgroundColor='transparent'
-        content={
-          <Box sx={{ width: '100%' }}>
-            <Box
-              onClick={() => setOpenItemsExpanded(prev => !prev)}
-              sx={{
-                px: 2.5,
-                py: 1.5,
-                borderTop: '3px solid',
-                borderTopColor: listAccentColor,
-                bgcolor: 'action.hover',
-                cursor: 'pointer',
-                borderRadius: '8px 8px 0 0',
-              }}
-            >
-              <Stack direction='row' alignItems='center' justifyContent='space-between'>
-                <Stack direction='row' alignItems='center' spacing={1.25}>
-                  <Box component='span' sx={{ color: 'text.secondary', fontSize: 16 }}>
-                    <FontAwesomeIcon icon={faListUl} />
-                  </Box>
-                  <Typography variant='subtitle1' fontWeight={600}>
-                    All Open Items
-                  </Typography>
-                </Stack>
-                <Stack direction='row' alignItems='center' spacing={1}>
-                  <Box
-                    sx={{
-                      minWidth: 28,
-                      height: 28,
-                      px: 0.75,
-                      borderRadius: '50%',
-                      border: '1px solid',
-                      borderColor: 'grey.300',
-                      bgcolor: 'background.paper',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Typography variant='caption' fontWeight={700}>
-                      {openItems.length}
-                    </Typography>
-                  </Box>
-                  <IconButton size='small' sx={{ color: 'text.secondary' }}>
-                    <FontAwesomeIcon icon={openItemsExpanded ? faChevronUp : faChevronDown} />
-                  </IconButton>
-                </Stack>
-              </Stack>
+        <Card sx={dashboardElevatedCardSx}>
+          <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
+            <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'primary.main', mb: 1.25 }}>Filters</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.25 }}>
+              <FormControl size='small'>
+                <InputLabel sx={{ ...captionSx }}>Project</InputLabel>
+                <Select label='Project' onChange={e => setProjectFilter(e.target.value)} sx={{ ...tableCellSx }} value={projectFilter}>
+                  {['All', ...new Set(TRIAGE_ITEMS.map(item => item.project))].map(value => (
+                    <MenuItem key={value} sx={{ ...tableCellSx }} value={value}>
+                      {value}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl size='small'>
+                <InputLabel sx={{ ...captionSx }}>Status</InputLabel>
+                <Select label='Status' onChange={e => setStatusFilter(e.target.value)} sx={{ ...tableCellSx }} value={statusFilter}>
+                  {['All', ...new Set(TRIAGE_ITEMS.map(item => item.status))].map(value => (
+                    <MenuItem key={value} sx={{ ...tableCellSx }} value={value}>
+                      {value}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl size='small'>
+                <InputLabel sx={{ ...captionSx }}>Counterparty</InputLabel>
+                <Select label='Counterparty' onChange={e => setCounterpartyFilter(e.target.value)} sx={{ ...tableCellSx }} value={counterpartyFilter}>
+                  {['All', ...new Set(TRIAGE_ITEMS.map(item => item.owner))].map(value => (
+                    <MenuItem key={value} sx={{ ...tableCellSx }} value={value}>
+                      {value}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
             </Box>
-            <Collapse in={openItemsExpanded}>
+          </CardContent>
+        </Card>
+
+        <Box sx={{ width: '100%' }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
+              gap: 1.5,
+              mb: 1,
+            }}
+          >
+            <Box sx={{ display: { xs: 'none', lg: 'block' } }} />
+            <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'text.secondary', textAlign: 'center' }}>Urgent</Typography>
+            <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'text.secondary', textAlign: 'center' }}>Not Urgent</Typography>
+          </Box>
+          <Stack spacing={1.5}>
+            {(
+              [
+                { rowLabel: 'IMPORTANT', buckets: ['do-now', 'schedule'] as MatrixBucket[] },
+                { rowLabel: 'NOT IMPORTANT', buckets: ['delegate', 'drop'] as MatrixBucket[] },
+              ] as const
+            ).map(row => (
               <Box
+                key={row.rowLabel}
                 sx={{
-                  ...scrollableListSx,
-                  maxHeight: 420,
-                  border: '1px solid',
-                  borderTop: 'none',
-                  borderColor: 'divider',
-                  borderRadius: '0 0 8px 8px',
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', lg: '28px 1fr 1fr' },
+                  gap: 1.5,
+                  alignItems: 'stretch',
                 }}
               >
-                {openItems.map(item => (
-                  <TriageItemRow
-                    key={item.id}
-                    item={item}
-                    accentColor={listAccentColor}
-                    projectColor={getProjectColor(item.project)}
-                    selected={selectedItemId === item.id}
-                    onSelect={() => handleItemClick(item.id)}
-                    variant='list'
+                <Box
+                  sx={{
+                    display: { xs: 'none', lg: 'flex' },
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    writingMode: 'vertical-rl',
+                    textOrientation: 'mixed',
+                    transform: 'rotate(180deg)',
+                  }}
+                >
+                  <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'text.secondary', letterSpacing: '0.08em' }}>{row.rowLabel}</Typography>
+                </Box>
+                {row.buckets.map(bucket => (
+                  <MatrixQuadrant
+                    key={bucket}
+                    bucket={bucket}
+                    items={matrixItems(bucket)}
+                    accentColor={bucketColors[bucket]}
+                    getProjectColor={getProjectColor}
+                    onItemClick={handleItemClick}
+                    selectedItemId={selectedItemId}
                   />
                 ))}
               </Box>
-            </Collapse>
+            ))}
+          </Stack>
+        </Box>
+
+        <Box
+          sx={{
+            px: 1.5,
+            py: 1,
+            borderRadius: '8px',
+            bgcolor: alpha(colors.primary, 0.08),
+            border: '1px solid',
+            borderColor: alpha(colors.primary, 0.16),
+          }}
+        >
+          <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'primary.main', display: 'inline' }}>CEO TAKEAWAY:</Typography>{' '}
+          <Typography component='span' sx={{ ...captionSx, color: 'text.secondary' }}>
+            10 items require direct CEO action — Mesec workstream concentration (4 items) is the dominant signal this week.
+          </Typography>
+        </Box>
+
+        <Card sx={{ ...dashboardElevatedCardSx, overflow: 'hidden' }}>
+          <Box
+            onClick={() => setOpenItemsExpanded(prev => !prev)}
+            sx={{
+              px: 1.5,
+              py: 1.1,
+              borderTop: '4px solid',
+              borderTopColor: listAccentColor,
+              bgcolor: 'action.hover',
+              cursor: 'pointer',
+            }}
+          >
+            <Stack alignItems='center' direction='row' justifyContent='space-between'>
+              <Stack alignItems='center' direction='row' spacing={1}>
+                <Box component='span' sx={{ color: 'text.secondary', fontSize: 14 }}>
+                  <FontAwesomeIcon icon={faListUl} />
+                </Box>
+                <Typography sx={{ ...tableCellSx, color: 'primary.main', fontWeight: 700 }}>All Open Items</Typography>
+              </Stack>
+              <Stack alignItems='center' direction='row' spacing={1}>
+                <Box
+                  sx={{
+                    alignItems: 'center',
+                    bgcolor: 'background.paper',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    height: 28,
+                    justifyContent: 'center',
+                    minWidth: 28,
+                    px: 0.75,
+                  }}
+                >
+                  <Typography sx={{ ...captionSx, color: 'text.primary', fontWeight: 700 }}>{openItems.length}</Typography>
+                </Box>
+                <IconButton size='small' sx={{ color: 'text.secondary' }}>
+                  <FontAwesomeIcon icon={openItemsExpanded ? faChevronUp : faChevronDown} />
+                </IconButton>
+              </Stack>
+            </Stack>
           </Box>
-        }
-      />
+          <Collapse in={openItemsExpanded}>
+            <Box
+              sx={{
+                ...scrollableListSx,
+                maxHeight: 420,
+                borderTop: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
+              {openItems.map(item => (
+                <TriageItemRow
+                  accentColor={listAccentColor}
+                  item={item}
+                  key={item.id}
+                  onSelect={() => handleItemClick(item.id)}
+                  projectColor={getProjectColor(item.project)}
+                  selected={selectedItemId === item.id}
+                  variant='list'
+                />
+              ))}
+            </Box>
+          </Collapse>
+        </Card>
+      </Stack>
 
       <CustomDrawer
         isOpen={Boolean(drawerItem)}
         onClose={handleCloseDrawer}
-        title='Triage'
-        subTitle={drawerItem?.title ?? ''}
         drawerWidth={1000}
         contentPadding={0}
+        hideHeader
+        compactTypography
+        headerContent={
+          <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+            <Typography
+              sx={{
+                ...dashboardSidebarSectionTitleSx,
+                color: 'text.secondary',
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Triage
+            </Typography>
+            <Typography sx={{ ...captionSx, color: 'primary.main', fontWeight: 700, lineHeight: 1.35 }} noWrap>
+              {drawerItem?.title ?? ''}
+            </Typography>
+          </Stack>
+        }
         actionButton={
-          <>
-            <Button onClick={handleCloseDrawer} variant='text' sx={{ color: 'inherit' }}>
+          <Stack direction='row' spacing={0.75} useFlexGap>
+            <Button
+              onClick={handleCloseDrawer}
+              size='small'
+              sx={{
+                ...drawerActionButtonSx,
+                bgcolor: 'background.paper',
+                border: '1px solid',
+                borderColor: 'divider',
+                color: 'text.secondary',
+                '&:hover': { bgcolor: 'background.paper', borderColor: 'primary.main', color: 'primary.main', boxShadow: 'none' },
+              }}
+              variant='outlined'
+            >
               Cancel
             </Button>
-            <Button variant='contained' color='primary' onClick={handleUpdateThread}>
+            <Button
+              onClick={handleUpdateThread}
+              size='small'
+              sx={{
+                ...drawerActionButtonSx,
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
+              }}
+              variant='contained'
+            >
               Update Thread
             </Button>
-          </>
+          </Stack>
         }
         content={
           drawerItem && drawerBucketMeta ? (
             <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
-              <Stack spacing={2.5} sx={{ px: 3, py: 2.5 }}>
-                <Stack direction='row' alignItems='center' spacing={1} flexWrap='wrap' useFlexGap>
-                  <Chip label={`${drawerBucketMeta.quarter} - ${drawerBucketMeta.label}`} color='primary' size='small' />
-                  {drawerIsOpenStatus && <Chip label='Open' variant='outlined' size='small' />}
-                  <Typography variant='caption' color='text.secondary'>
-                    (AI)
-                  </Typography>
+              <Stack spacing={1.5} sx={{ px: 2, py: 2 }}>
+                <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={0.75} useFlexGap>
+                  <SeverityPill
+                    sx={{
+                      bgcolor: alpha(colors.primary, 0.08),
+                      border: '1px solid',
+                      borderColor: alpha(colors.primary, 0.2),
+                      color: colors.primary,
+                      fontFamily: DIH_FONT_FAMILY,
+                      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+                      fontWeight: 700,
+                      px: 0.75,
+                      py: 0.15,
+                    }}
+                  >
+                    {drawerBucketMeta.quarter} — {drawerBucketMeta.label}
+                  </SeverityPill>
+                  {drawerIsOpenStatus ? (
+                    <SeverityPill
+                      sx={{
+                        bgcolor: 'background.paper',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        color: 'text.secondary',
+                        fontFamily: DIH_FONT_FAMILY,
+                        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+                        fontWeight: 700,
+                        px: 0.75,
+                        py: 0.15,
+                      }}
+                    >
+                      Open
+                    </SeverityPill>
+                  ) : null}
+                  <Typography sx={{ ...captionSx, color: 'text.secondary' }}>(AI)</Typography>
                 </Stack>
 
-                <Box sx={drawerPanelSx}>
-                  <Stack direction='row' alignItems='center' justifyContent='space-between' gap={1}>
-                    <Typography variant='body2' fontWeight={600} sx={{ wordBreak: 'break-all' }}>
+                <Box sx={getDrawerPanelSx(colors)}>
+                  <Stack alignItems='center' direction='row' justifyContent='space-between' spacing={1}>
+                    <Typography sx={{ ...drawerValueSx, wordBreak: 'break-all' }}>
                       From: {drawerItem.fromEmail ?? `${drawerItem.owner.toLowerCase().replace(/[^a-z0-9]/g, '')}@mail.example.com`}
                     </Typography>
                     <Stack direction='row' spacing={0.5}>
@@ -1061,85 +1197,74 @@ export default function Page() {
                       </IconButton>
                     </Stack>
                   </Stack>
-                  <Typography variant='caption' color='text.secondary' sx={{ mt: 0.75, display: 'block' }}>
+                  <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', mt: 0.75 }}>
                     {drawerItem.relativeDate} · {drawerItem.msgCount} {drawerItem.msgCount === 1 ? 'message' : 'messages'}
                   </Typography>
                 </Box>
 
                 <Box>
-                  <Typography {...drawerSectionLabelSx}>Details</Typography>
-                  <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
-                    Thread metadata and routing context
-                  </Typography>
-                  <Box sx={drawerPanelSx}>
-                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                  <Typography sx={drawerSectionLabelSx}>Details</Typography>
+                  <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', mb: 1 }}>Thread metadata and routing context</Typography>
+                  <Box sx={getDrawerPanelSx(colors)}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                       <Box>
-                        <Typography variant='caption' color='text.secondary' display='block'>
-                          Counterparty
-                        </Typography>
-                        <Typography variant='body2' fontWeight={600}>
-                          {drawerItem.scope}
-                        </Typography>
+                        <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block' }}>Counterparty</Typography>
+                        <Typography sx={{ ...drawerValueSx, mt: 0.25 }}>{drawerItem.scope}</Typography>
                       </Box>
                       <Box>
-                        <Typography variant='caption' color='text.secondary' display='block'>
-                          Project
-                        </Typography>
-                        <Typography variant='body2' fontWeight={600}>
-                          {drawerItem.project || '—'}
-                        </Typography>
+                        <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block' }}>Project</Typography>
+                        <Typography sx={{ ...drawerValueSx, mt: 0.25 }}>{drawerItem.project || '—'}</Typography>
                       </Box>
                     </Box>
-                    <Box sx={{ mt: 2 }}>
-                      <Typography variant='caption' color='text.secondary' display='block'>
-                        Participants
-                      </Typography>
-                      <Typography variant='body2' fontWeight={600}>
-                        {drawerItem.participants ?? `${drawerItem.owner} · ${drawerItem.scope}`}
-                      </Typography>
+                    <Box sx={{ mt: 1.5 }}>
+                      <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block' }}>Participants</Typography>
+                      <Typography sx={{ ...drawerValueSx, mt: 0.25 }}>{drawerItem.participants ?? `${drawerItem.owner} · ${drawerItem.scope}`}</Typography>
                     </Box>
                   </Box>
                 </Box>
 
                 <Box>
-                  <Typography {...drawerSectionLabelSx}>Summary</Typography>
-                  <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+                  <Typography sx={drawerSectionLabelSx}>Summary</Typography>
+                  <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', mb: 1 }}>
                     AI-generated thread overview and recommended next step
                   </Typography>
-                  <Box sx={drawerPanelSx}>
-                    <Typography variant='body2' color='text.secondary' sx={{ lineHeight: 1.6 }}>
-                      {getDrawerSummary(drawerItem)}
-                    </Typography>
+                  <Box sx={getDrawerPanelSx(colors)}>
+                    <Typography sx={{ ...captionSx, color: 'text.secondary', lineHeight: 1.65 }}>{getDrawerSummary(drawerItem)}</Typography>
                     <Box
                       sx={{
-                        mt: 2,
-                        p: 2,
-                        borderRadius: 2,
-                        bgcolor: 'primary.lightest',
+                        mt: 1.5,
+                        p: 1.5,
+                        borderRadius: '8px',
+                        bgcolor: alpha(colors.primary, 0.08),
                         border: '1px solid',
-                        borderColor: theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.light'),
+                        borderColor: alpha(colors.primary, 0.16),
                       }}
                     >
-                      <Typography variant='overline' color='primary.main' fontWeight={700} display='block' sx={{ mb: 0.5 }}>
+                      <Typography
+                        sx={{
+                          ...dashboardSidebarSectionTitleSx,
+                          color: 'primary.main',
+                          display: 'block',
+                          mb: 0.5,
+                        }}
+                      >
                         Next Step
                       </Typography>
-                      <Typography variant='body2' sx={{ lineHeight: 1.6 }}>
-                        {getDrawerNextStep(drawerItem)}
-                      </Typography>
+                      <Typography sx={{ ...captionSx, color: 'text.primary', lineHeight: 1.65 }}>{getDrawerNextStep(drawerItem)}</Typography>
                     </Box>
                   </Box>
                 </Box>
 
                 <Box>
-                  <Typography {...drawerSectionLabelSx}>Actions</Typography>
-                  <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+                  <Typography sx={drawerSectionLabelSx}>Actions</Typography>
+                  <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', mb: 1 }}>
                     Override project, quadrant, or status for this thread
                   </Typography>
-                  <Box sx={drawerPanelSx}>
-                    <Stack spacing={2}>
+                  <Box sx={getDrawerPanelSx(colors)}>
+                    <Stack spacing={1.5}>
                       <TriageProjectField options={projectOptions} value={drawerProject} onChange={setDrawerProject} />
 
-                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                         <TriageDropdownField label='Quadrant' options={DRAWER_QUADRANT_OPTIONS} value={drawerQuadrant} onChange={setDrawerQuadrant} />
                         <TriageDropdownField label='Status' options={DRAWER_STATUS_OPTIONS_LIST} value={drawerStatus} onChange={setDrawerStatus} />
                       </Box>
@@ -1161,6 +1286,6 @@ export default function Page() {
           ) : null
         }
       />
-    </Stack>
+    </DashboardPageShell>
   );
 }

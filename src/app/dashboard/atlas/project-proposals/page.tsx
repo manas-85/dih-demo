@@ -1,17 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Typography } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
-import { getSubtlePanelBg } from '@/lib/theme/dashboard-module-theme';
+import { Box, Button, Card, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import BannerComponent from 'src/components/bannercomponent/banner-component';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+
+import {
+  AtlasInfoBanner,
+  AtlasLlmBadge,
+  AtlasProposalPagination,
+  AtlasReviewStatusBadge,
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  atlasContactsCaptionSx,
+  atlasContactsTableCellSx,
+  atlasExecutiveTabsSx,
+  atlasProposalActionButtonSx,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from '../atlas-proposals-ui';
 
 type ProposalStatus = 'pending' | 'confirmed' | 'rejected';
 
@@ -97,136 +106,77 @@ function buildSeedProposals(): ProjectProposal[] {
   });
 }
 
-function StatusBadge({ status }: { status: ProposalStatus }) {
-  const theme = useTheme();
-
-  const styles = {
-    pending: {
-      color: theme.palette.warning.dark,
-      borderColor: theme.palette.warning.main,
-      bgcolor: alpha(theme.palette.warning.main, 0.08),
-    },
-    confirmed: {
-      color: theme.palette.success.dark,
-      borderColor: theme.palette.success.main,
-      bgcolor: alpha(theme.palette.success.main, 0.08),
-    },
-    rejected: {
-      color: theme.palette.text.secondary,
-      borderColor: theme.palette.divider,
-      bgcolor: theme.palette.background.paper,
-    },
-  }[status];
-
+function ProposalMetaLine({ proposal }: { proposal: ProjectProposal }) {
   return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 22,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        fontSize: '11px',
-        fontWeight: 600,
-        lineHeight: 1,
-        textTransform: 'capitalize',
-        ...styles,
-      }}
-    >
-      {status}
-    </Box>
+    <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={0.75} useFlexGap>
+      <Stack alignItems='center' direction='row' spacing={0.5}>
+        <Box sx={{ bgcolor: 'success.main', borderRadius: '50%', flexShrink: 0, height: 6, width: 6 }} />
+        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', fontWeight: 600 }}>
+          {proposal.confidence}%
+        </Typography>
+      </Stack>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>·</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>{proposal.seenCount}x seen</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>·</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>via {proposal.sourcePerson}</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: { xs: 'none', md: 'inline' } }}>·</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: { xs: 'none', md: 'inline' } }}>
+        {formatDateRange(proposal.dateFrom, proposal.dateTo)}
+      </Typography>
+    </Stack>
   );
 }
-
-function LlmBadge() {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 22,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        borderColor: 'divider',
-        bgcolor: 'background.paper',
-        fontSize: '11px',
-        fontWeight: 600,
-        lineHeight: 1,
-        color: 'text.secondary',
-      }}
-    >
-      LLM
-    </Box>
-  );
-}
-
-const paginationButtonSx = {
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '0.8125rem',
-  minHeight: 32,
-  minWidth: { xs: 36, sm: 96 },
-  px: { xs: 1, sm: 1.5 },
-  py: 0.5,
-  borderRadius: 0,
-  color: 'text.secondary',
-  boxShadow: 'none',
-  '&:hover': {
-    bgcolor: 'action.hover',
-  },
-  '&.Mui-disabled': {
-    opacity: 0.38,
-  },
-} as const;
-
-const actionButtonSx = {
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '0.8125rem',
-  minHeight: 30,
-  px: 1.25,
-  py: 0.25,
-  borderRadius: 1,
-  whiteSpace: 'nowrap',
-} as const;
 
 export default function Page() {
-  const theme = useTheme();
   const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+  const { setComponent, showSnackbar } = useUI<UiContextType>();
   const [proposals, setProposals] = useState<ProjectProposal[]>(() => buildSeedProposals());
   const [activeTab, setActiveTab] = useState<TabValue>('pending');
   const [page, setPage] = useState(0);
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string }>({ open: false, message: '' });
   const [isBannerClosed, setIsBannerClosed] = useState<boolean | null>(null);
 
   useEffect(() => {
     setIsBannerClosed(localStorage.getItem('Banner') === 'true');
   }, []);
 
-  const handleBannerStateChange = (closed: boolean) => {
-    setIsBannerClosed(closed);
-  };
+  const handleCloseBanner = useCallback(() => {
+    setIsBannerClosed(true);
+    localStorage.setItem('Banner', 'true');
+  }, []);
 
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <Stack>
-              <Typography variant='overline' color='text.secondary'>
-                DIH ATLAS Dashboard
-              </Typography>
-              <Typography variant='h2'>Project proposals</Typography>
-            </Stack>
-          }
-          showProjectInfo={false}
-          subTitle='Names extracted by the LLM awaiting review.'
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Atlas
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Project Proposals
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            Names extracted by the LLM awaiting review.
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
@@ -263,52 +213,39 @@ export default function Page() {
     setPage(0);
   };
 
-  const updateProposalStatus = useCallback((id: number, status: ProposalStatus, message: string) => {
-    setProposals(prev => prev.map(proposal => (proposal.id === id ? { ...proposal, status } : proposal)));
-    setSnackbar({ open: true, message });
-  }, []);
+  const updateProposalStatus = useCallback(
+    (id: number, status: ProposalStatus, message: string) => {
+      setProposals(prev => prev.map(proposal => (proposal.id === id ? { ...proposal, status } : proposal)));
+      showSnackbar('success', message);
+    },
+    [showSnackbar]
+  );
 
   const handleReject = useCallback((id: number) => updateProposalStatus(id, 'rejected', 'Project proposal rejected.'), [updateProposalStatus]);
 
   const handleConfirm = useCallback((id: number) => updateProposalStatus(id, 'confirmed', 'Project confirmed successfully.'), [updateProposalStatus]);
 
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='project proposal tabs'>
-          <Tab value='pending' label={`Pending (${counts.pending})`} />
-          <Tab value='confirmed' label={`Confirmed (${counts.confirmed})`} />
-          <Tab value='rejected' label={`Rejected (${counts.rejected})`} />
-        </PrimaryUnderlineTabs>
-      </Box>
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.5}>
+        <Tabs aria-label='project proposal tabs' onChange={handleTabChange} sx={atlasExecutiveTabsSx} value={activeTab}>
+          <Tab label={`Pending (${counts.pending})`} value='pending' />
+          <Tab label={`Confirmed (${counts.confirmed})`} value='confirmed' />
+          <Tab label={`Rejected (${counts.rejected})`} value='rejected' />
+        </Tabs>
 
-      <Box sx={{ pt: 2 }}>
-        {activeTab === 'pending' && isBannerClosed === false && (
-          <Box
-            sx={{
-              flexShrink: 0,
-              mb: 2,
-              '& .MuiStack-root': {
-                marginBottom: '0 !important',
-              },
-            }}
-          >
-            <BannerComponent
-              isButtonsVisible={false}
-              title='Project proposals'
-              bannerText='Names extracted by the LLM awaiting review.'
-              bannerBorderColor='info.main'
-              /* statValue={counts.pending}
-              statLabel='pending proposals' */
-              onBannerStateChange={handleBannerStateChange}
-            />
-          </Box>
-        )}
+        {activeTab === 'pending' && isBannerClosed === false ? (
+          <AtlasInfoBanner
+            label='Project proposals:'
+            onClose={handleCloseBanner}
+            text='Names extracted by the LLM awaiting review.'
+          />
+        ) : null}
 
-        <Stack spacing={1.25} sx={{ flex: 1, minHeight: 0, pb: 1 }}>
+        <Stack spacing={1.25} sx={{ flex: 1, minHeight: 0 }}>
           {paginatedProposals.length === 0 ? (
-            <Card sx={{ borderRadius: 1.5, p: 3, border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
-              <Typography variant='body2' color='text.secondary' textAlign='center'>
+            <Card sx={{ ...dashboardElevatedCardSx, p: 3 }}>
+              <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', textAlign: 'center' }}>
                 No {activeTab} project proposals.
               </Typography>
             </Card>
@@ -317,84 +254,53 @@ export default function Page() {
               <Card
                 key={proposal.id}
                 sx={{
-                  borderRadius: 1.5,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderLeft: '2px solid',
+                  ...dashboardElevatedCardSx,
+                  borderLeft: '4px solid',
                   borderLeftColor: 'primary.main',
-                  boxShadow: 'none',
                   overflow: 'hidden',
                 }}
               >
-                <Stack spacing={1} sx={{ px: 1.5, py: 1.25 }}>
-                  <Stack direction='row' alignItems='flex-start' justifyContent='space-between' spacing={1}>
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography variant='body2' sx={{ fontWeight: 700, fontSize: '0.9375rem', lineHeight: 1.3, mb: 0.5 }} noWrap>
+                <Stack spacing={1} sx={{ px: 1.75, py: 1.5 }}>
+                  <Stack alignItems='flex-start' direction='row' justifyContent='space-between' spacing={1}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography noWrap sx={{ ...atlasContactsTableCellSx, color: 'text.primary', fontWeight: 700, lineHeight: 1.3, mb: 0.5 }}>
                         {proposal.name}
                       </Typography>
-                      <Stack direction='row' alignItems='center' spacing={0.75} flexWrap='wrap' useFlexGap>
-                        <Stack direction='row' alignItems='center' spacing={0.5}>
-                          <Box
-                            sx={{
-                              width: 6,
-                              height: 6,
-                              borderRadius: '50%',
-                              bgcolor: 'success.main',
-                              flexShrink: 0,
-                            }}
-                          />
-                          <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
-                            {proposal.confidence}%
-                          </Typography>
-                        </Stack>
-                        <Typography variant='caption' color='text.secondary'>
-                          ·
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          {proposal.seenCount}x seen
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          ·
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          via {proposal.sourcePerson}
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary' sx={{ display: { xs: 'none', md: 'inline' } }}>
-                          ·
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary' sx={{ display: { xs: 'none', md: 'inline' } }}>
-                          {formatDateRange(proposal.dateFrom, proposal.dateTo)}
-                        </Typography>
-                      </Stack>
+                      <ProposalMetaLine proposal={proposal} />
                     </Box>
 
-                    <Stack direction='row' alignItems='center' spacing={0.75} sx={{ flexShrink: 0 }}>
-                      <LlmBadge />
-                      <StatusBadge status={proposal.status} />
+                    <Stack alignItems='center' direction='row' spacing={0.75} sx={{ flexShrink: 0 }}>
+                      <AtlasLlmBadge />
+                      <AtlasReviewStatusBadge status={proposal.status} />
                     </Stack>
                   </Stack>
 
-                  <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent='space-between' spacing={1}>
-                    <Typography variant='caption' color='text.secondary' sx={{ lineHeight: 1.4 }} noWrap>
+                  <Stack
+                    alignItems={{ xs: 'flex-start', sm: 'center' }}
+                    direction={{ xs: 'column', sm: 'row' }}
+                    justifyContent='space-between'
+                    spacing={1}
+                  >
+                    <Typography noWrap sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.4 }}>
                       {proposal.subject}
                     </Typography>
 
-                    {proposal.status === 'pending' && (
-                      <Stack direction='row' alignItems='center' spacing={0.75} sx={{ flexShrink: 0 }}>
+                    {proposal.status === 'pending' ? (
+                      <Stack alignItems='center' direction='row' spacing={0.75} sx={{ flexShrink: 0 }}>
                         <Button
-                          size='small'
-                          variant='text'
                           color='inherit'
                           onClick={() => handleReject(proposal.id)}
-                          sx={{ ...actionButtonSx, color: 'text.secondary', minWidth: 'auto', px: 1 }}
+                          size='small'
+                          sx={{ ...atlasProposalActionButtonSx, color: 'text.secondary', minWidth: 'auto', px: 1 }}
+                          variant='text'
                         >
                           Reject
                         </Button>
-                        <Button size='small' variant='contained' onClick={() => handleConfirm(proposal.id)} sx={actionButtonSx}>
+                        <Button onClick={() => handleConfirm(proposal.id)} size='small' sx={atlasProposalActionButtonSx} variant='contained'>
                           Confirm as project
                         </Button>
                       </Stack>
-                    )}
+                    ) : null}
                   </Stack>
                 </Stack>
               </Card>
@@ -402,101 +308,15 @@ export default function Page() {
           )}
         </Stack>
 
-        {filteredProposals.length > 0 && (
-          <Box
-            sx={{
-              mt: 1.5,
-              pt: 1.5,
-              borderTop: 1,
-              borderColor: 'divider',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 2,
-              flexWrap: 'wrap',
-            }}
-          >
-            <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 500, letterSpacing: 0.1 }}>
-              {rangeStart}–{rangeEnd} of {filteredProposals.length.toLocaleString()}
-            </Typography>
-
-            <Stack
-              direction='row'
-              alignItems='center'
-              sx={{
-                border: '1px solid',
-                borderColor: 'divider',
-                borderRadius: 1,
-                overflow: 'hidden',
-                bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.02) : 'background.paper',
-              }}
-            >
-              <Button
-                size='small'
-                variant='text'
-                color='inherit'
-                disabled={page === 0}
-                onClick={() => setPage(prev => prev - 1)}
-                startIcon={<FontAwesomeIcon icon={faChevronLeft} style={{ fontSize: 11 }} />}
-                sx={{
-                  ...paginationButtonSx,
-                  borderRight: '1px solid',
-                  borderColor: 'divider',
-                  '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0, sm: -0.25 } },
-                }}
-              >
-                <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                  Previous
-                </Box>
-              </Button>
-
-              <Typography
-                variant='caption'
-                color='text.secondary'
-                sx={{
-                  px: { xs: 1.5, sm: 2 },
-                  py: 0.875,
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                  borderRight: '1px solid',
-                  borderColor: 'divider',
-                  bgcolor: theme => getSubtlePanelBg(theme),
-                }}
-              >
-                Page {page + 1} of {totalPages}
-              </Typography>
-
-              <Button
-                size='small'
-                variant='text'
-                color='inherit'
-                disabled={page >= totalPages - 1}
-                onClick={() => setPage(prev => prev + 1)}
-                endIcon={<FontAwesomeIcon icon={faChevronRight} style={{ fontSize: 11 }} />}
-                sx={{
-                  ...paginationButtonSx,
-                  '& .MuiButton-endIcon': { ml: { xs: 0, sm: 0.75 }, mr: { xs: 0, sm: -0.25 } },
-                }}
-              >
-                <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                  Next
-                </Box>
-              </Button>
-            </Stack>
-          </Box>
-        )}
-      </Box>
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={2200}
-        onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      >
-        <Alert onClose={() => setSnackbar(prev => ({ ...prev, open: false }))} severity='success' variant='filled' sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </Stack>
+        <AtlasProposalPagination
+          onPageChange={setPage}
+          page={page}
+          rangeEnd={rangeEnd}
+          rangeStart={rangeStart}
+          totalItems={filteredProposals.length}
+          totalPages={totalPages}
+        />
+      </Stack>
+    </DashboardPageShell>
   );
 }

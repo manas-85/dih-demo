@@ -1,17 +1,28 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Card, Snackbar, Stack, Tab, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, IconButton, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
-import { getSubtlePanelBg, pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
+import { faArrowRight, faChevronLeft, faChevronRight, faXmark } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import BannerComponent from 'src/components/bannercomponent/banner-component';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
+import { getExecutiveDashboardColors } from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { SeverityPill } from 'src/components/severity-pill';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+
+import {
+  atlasContactsCaptionSx,
+  atlasContactsTableCellSx,
+  getAtlasContactsOutlinePillSx,
+} from '../contacts/atlas-contacts-theme';
 
 type MergeStatus = 'pending' | 'merged' | 'dismissed';
 
@@ -33,6 +44,59 @@ type MergeCandidate = {
 type TabValue = MergeStatus;
 
 const PAGE_SIZE = 20;
+
+const captionSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  lineHeight: 1.4,
+} as const;
+
+const actionButtonSx = {
+  borderRadius: '6px',
+  boxShadow: 'none',
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.button,
+  fontWeight: 600,
+  lineHeight: 1.25,
+  minHeight: 32,
+  px: 1.25,
+  py: 0.5,
+  textTransform: 'none',
+  whiteSpace: 'nowrap',
+} as const;
+
+const paginationButtonSx = {
+  ...captionSx,
+  borderRadius: 0,
+  boxShadow: 'none',
+  color: 'text.secondary',
+  fontWeight: 600,
+  minHeight: 32,
+  minWidth: { xs: 36, sm: 96 },
+  px: { xs: 1, sm: 1.5 },
+  py: 0.5,
+  textTransform: 'none',
+  '&:hover': {
+    bgcolor: 'action.hover',
+  },
+  '&.Mui-disabled': {
+    opacity: 0.38,
+  },
+} as const;
+
+const mergeTabsSx = {
+  borderBottom: '1px solid',
+  borderColor: 'divider',
+  minHeight: 40,
+  '& .MuiTab-root': {
+    ...captionSx,
+    fontWeight: 600,
+    letterSpacing: '0.02em',
+    minHeight: 40,
+    px: 1.5,
+    textTransform: 'none',
+  },
+} as const;
 
 const BASE_PAIRS: Omit<MergeCandidate, 'id' | 'status'>[] = [
   {
@@ -102,86 +166,64 @@ function buildSeedCandidates(): MergeCandidate[] {
 function StatusBadge({ status }: { status: MergeStatus }) {
   const theme = useTheme();
 
-  const styles = {
-    pending: {
-      color: theme.palette.warning.dark,
-      borderColor: theme.palette.warning.main,
-      bgcolor: alpha(theme.palette.warning.main, 0.08),
-    },
-    merged: {
-      color: theme.palette.success.dark,
-      borderColor: theme.palette.success.main,
-      bgcolor: alpha(theme.palette.success.main, 0.08),
-    },
-    dismissed: {
-      color: theme.palette.text.secondary,
-      borderColor: theme.palette.divider,
-      bgcolor: theme.palette.background.paper,
-    },
-  }[status];
+  const accent =
+    status === 'pending'
+      ? theme.palette.warning.dark
+      : status === 'merged'
+        ? theme.palette.success.dark
+        : theme.palette.text.secondary;
 
   return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 22,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        fontSize: '11px',
-        fontWeight: 600,
-        lineHeight: 1,
-        textTransform: 'capitalize',
-        ...styles,
-      }}
-    >
-      {status}
-    </Box>
+    <SeverityPill sx={getAtlasContactsOutlinePillSx(theme, accent)}>
+      {status.charAt(0).toUpperCase() + status.slice(1)}
+    </SeverityPill>
   );
 }
 
 function ContactPanel({ label, contact }: { label: 'A' | 'B'; contact: MergeContact }) {
   const theme = useTheme();
+  const colors = getExecutiveDashboardColors(theme);
 
   return (
     <Box
       sx={{
-        flex: 1,
-        minWidth: 0,
-        display: 'flex',
         alignItems: 'flex-start',
+        bgcolor: colors.subtlePanel,
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: '8px',
+        display: 'flex',
+        flex: 1,
         gap: 1,
-        borderRadius: 1,
+        minWidth: 0,
         px: 1.25,
         py: 1,
-        bgcolor: theme => getSubtlePanelBg(theme),
       }}
     >
       <Box
         sx={{
-          width: 20,
-          height: 20,
-          flexShrink: 0,
-          display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 0.75,
           bgcolor: alpha(theme.palette.primary.main, 0.1),
+          borderRadius: '6px',
           color: 'primary.main',
-          fontSize: '11px',
+          display: 'flex',
+          flexShrink: 0,
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
           fontWeight: 700,
+          height: 20,
+          justifyContent: 'center',
           lineHeight: 1,
+          width: 20,
         }}
       >
         {label}
       </Box>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant='body2' sx={{ fontWeight: 600, fontSize: '0.8125rem', lineHeight: 1.3 }} noWrap>
+        <Typography noWrap sx={{ ...atlasContactsTableCellSx, color: 'text.primary', fontWeight: 600, lineHeight: 1.3 }}>
           {contact.name}
         </Typography>
-        <Typography variant='caption' color='text.secondary' sx={{ display: 'block', lineHeight: 1.3 }} noWrap>
+        <Typography noWrap sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
           {contact.email} · {contact.domain}
         </Typography>
       </Box>
@@ -189,69 +231,58 @@ function ContactPanel({ label, contact }: { label: 'A' | 'B'; contact: MergeCont
   );
 }
 
-const paginationButtonSx = {
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '0.8125rem',
-  minHeight: 32,
-  minWidth: { xs: 36, sm: 96 },
-  px: { xs: 1, sm: 1.5 },
-  py: 0.5,
-  borderRadius: 0,
-  color: 'text.secondary',
-  boxShadow: 'none',
-  '&:hover': {
-    bgcolor: 'action.hover',
-  },
-  '&.Mui-disabled': {
-    opacity: 0.38,
-  },
-} as const;
-
-const actionButtonSx = {
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '0.8125rem',
-  minHeight: 30,
-  px: 1.25,
-  py: 0.25,
-  borderRadius: 1,
-  whiteSpace: 'nowrap',
-} as const;
-
 export default function Page() {
   const theme = useTheme();
+  const colors = getExecutiveDashboardColors(theme);
   const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+  const { setComponent, showSnackbar } = useUI<UiContextType>();
   const [candidates, setCandidates] = useState<MergeCandidate[]>(() => buildSeedCandidates());
   const [activeTab, setActiveTab] = useState<TabValue>('pending');
   const [page, setPage] = useState(0);
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string }>({ open: false, message: '' });
   const [isBannerClosed, setIsBannerClosed] = useState<boolean | null>(null);
 
   useEffect(() => {
     setIsBannerClosed(localStorage.getItem('Banner') === 'true');
   }, []);
 
-  const handleBannerStateChange = (closed: boolean) => {
-    setIsBannerClosed(closed);
-  };
+  const handleCloseBanner = useCallback(() => {
+    setIsBannerClosed(true);
+    localStorage.setItem('Banner', 'true');
+  }, []);
 
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <Stack>
-              <Typography variant='overline' color='text.secondary'>
-                DIH ATLAS Dashboard
-              </Typography>
-              <Typography variant='h2'>Merge candidates</Typography>
-            </Stack>
-          }
-          showProjectInfo={false}
-          subTitle='Duplicate contact pairs suggested for merge.'
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Atlas
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Merge Candidates
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            Duplicate contact pairs suggested for merge.
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
@@ -288,10 +319,13 @@ export default function Page() {
     setPage(0);
   };
 
-  const updateCandidateStatus = useCallback((id: number, status: MergeStatus, message: string) => {
-    setCandidates(prev => prev.map(candidate => (candidate.id === id ? { ...candidate, status } : candidate)));
-    setSnackbar({ open: true, message });
-  }, []);
+  const updateCandidateStatus = useCallback(
+    (id: number, status: MergeStatus, message: string) => {
+      setCandidates(prev => prev.map(candidate => (candidate.id === id ? { ...candidate, status } : candidate)));
+      showSnackbar('success', message);
+    },
+    [showSnackbar]
+  );
 
   const handleDismiss = useCallback((id: number) => updateCandidateStatus(id, 'dismissed', 'Merge candidate dismissed.'), [updateCandidateStatus]);
 
@@ -304,48 +338,44 @@ export default function Page() {
   );
 
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      {/* <Box
-        sx={pageTopDividerInsetSx}
-      /> */}
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.5}>
+        <Tabs aria-label='merge candidate tabs' onChange={handleTabChange} sx={mergeTabsSx} value={activeTab}>
+          <Tab label={`Pending (${counts.pending})`} value='pending' />
+          <Tab label={`Merged (${counts.merged})`} value='merged' />
+          <Tab label={`Dismissed (${counts.dismissed})`} value='dismissed' />
+        </Tabs>
 
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs
-          value={activeTab}
-          onChange={handleTabChange}
-          aria-label='merge candidate tabs'
-        >
-          <Tab value='pending' label={`Pending (${counts.pending})`} />
-          <Tab value='merged' label={`Merged (${counts.merged})`} />
-          <Tab value='dismissed' label={`Dismissed (${counts.dismissed})`} />
-        </PrimaryUnderlineTabs>
-      </Box>
+        {activeTab === 'pending' && isBannerClosed === false ? (
+          <Card sx={{ ...dashboardElevatedCardSx, borderLeft: '4px solid', borderLeftColor: 'info.main', flexShrink: 0 }}>
+            <CardContent
+              sx={{
+                alignItems: 'center',
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 1,
+                px: 1.75,
+                py: 1.25,
+                '&:last-child': { pb: 1.25 },
+              }}
+            >
+              <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>
+                <Box component='span' sx={{ color: 'primary.main', fontWeight: 700 }}>
+                  Merge candidates:
+                </Box>{' '}
+                {counts.pending.toLocaleString()} pending pairs
+              </Typography>
+              <IconButton aria-label='Dismiss banner' onClick={handleCloseBanner} size='small' sx={{ color: 'text.secondary', flexShrink: 0 }}>
+                <FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />
+              </IconButton>
+            </CardContent>
+          </Card>
+        ) : null}
 
-      <Box sx={{ pt: 2 }}>
-        {activeTab === 'pending' && isBannerClosed === false && (
-          <Box
-            sx={{
-              flexShrink: 0,
-              mb: 2,
-              '& .MuiStack-root': {
-                marginBottom: '0 !important',
-              },
-            }}
-          >
-            <BannerComponent
-              isButtonsVisible={false}
-              title='Merge candidates'
-              bannerText={`${counts.pending.toLocaleString()} pending pairs`}
-              bannerBorderColor='info.main'
-              onBannerStateChange={handleBannerStateChange}
-            />
-          </Box>
-        )}
-
-        <Stack spacing={1.25} sx={{ flex: 1, minHeight: 0, pb: 1 }}>
+        <Stack spacing={1.25} sx={{ flex: 1, minHeight: 0 }}>
           {paginatedCandidates.length === 0 ? (
-            <Card sx={{ borderRadius: 1.5, p: 3, border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
-              <Typography variant='body2' color='text.secondary' textAlign='center'>
+            <Card sx={{ ...dashboardElevatedCardSx, p: 3 }}>
+              <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', textAlign: 'center' }}>
                 No {activeTab} merge candidates.
               </Typography>
             </Card>
@@ -354,72 +384,69 @@ export default function Page() {
               <Card
                 key={candidate.id}
                 sx={{
-                  borderRadius: 1.5,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderLeft: '2px solid',
+                  ...dashboardElevatedCardSx,
+                  borderLeft: '4px solid',
                   borderLeftColor: 'primary.main',
-                  boxShadow: 'none',
                   overflow: 'hidden',
                 }}
               >
-                <Stack spacing={1.25} sx={{ px: 1.5, py: 1.25 }}>
-                  <Stack direction='row' alignItems='center' justifyContent='space-between' spacing={1}>
-                    <Typography variant='caption' color='text.secondary' sx={{ lineHeight: 1.2 }}>
+                <Stack spacing={1.25} sx={{ px: 1.75, py: 1.5 }}>
+                  <Stack alignItems='center' direction='row' justifyContent='space-between' spacing={1}>
+                    <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.2 }}>
                       Found {formatFoundDate(candidate.foundDate)} · similarity {candidate.similarity.toFixed(2)}
                     </Typography>
                     <StatusBadge status={candidate.status} />
                   </Stack>
 
                   <Stack
-                    direction={{ xs: 'column', lg: 'row' }}
                     alignItems={{ xs: 'stretch', lg: 'center' }}
+                    direction={{ xs: 'column', lg: 'row' }}
                     spacing={1}
                   >
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-                      <ContactPanel label='A' contact={candidate.contactA} />
-                      <ContactPanel label='B' contact={candidate.contactB} />
+                      <ContactPanel contact={candidate.contactA} label='A' />
+                      <ContactPanel contact={candidate.contactB} label='B' />
                     </Stack>
 
-                    {candidate.status === 'pending' && (
+                    {candidate.status === 'pending' ? (
                       <Stack
-                        direction='row'
-                        justifyContent={{ xs: 'flex-end', lg: 'flex-end' }}
                         alignItems='center'
-                        spacing={0.75}
+                        direction='row'
                         flexWrap='wrap'
-                        useFlexGap
+                        justifyContent={{ xs: 'flex-end', lg: 'flex-end' }}
+                        spacing={0.75}
                         sx={{ flexShrink: 0, pt: { xs: 0.25, lg: 0 } }}
+                        useFlexGap
                       >
                         <Button
-                          size='small'
-                          variant='outlined'
                           color='inherit'
                           onClick={() => handleDismiss(candidate.id)}
-                          sx={{ ...actionButtonSx, borderColor: 'divider', color: 'text.secondary' }}
+                          size='small'
+                          sx={{ ...actionButtonSx, border: '1px solid', borderColor: 'divider', color: 'text.secondary' }}
+                          variant='outlined'
                         >
                           Dismiss
                         </Button>
                         <Button
-                          size='small'
-                          variant='contained'
-                          onClick={() => handleMerge(candidate.id, 'b-into-a')}
                           endIcon={<FontAwesomeIcon icon={faArrowRight} style={{ fontSize: 10 }} />}
+                          onClick={() => handleMerge(candidate.id, 'b-into-a')}
+                          size='small'
                           sx={actionButtonSx}
+                          variant='contained'
                         >
                           B → A
                         </Button>
                         <Button
-                          size='small'
-                          variant='contained'
-                          onClick={() => handleMerge(candidate.id, 'a-into-b')}
                           endIcon={<FontAwesomeIcon icon={faArrowRight} style={{ fontSize: 10 }} />}
+                          onClick={() => handleMerge(candidate.id, 'a-into-b')}
+                          size='small'
                           sx={actionButtonSx}
+                          variant='contained'
                         >
                           A → B
                         </Button>
                       </Stack>
-                    )}
+                    ) : null}
                   </Stack>
                 </Stack>
               </Card>
@@ -427,41 +454,39 @@ export default function Page() {
           )}
         </Stack>
 
-        {filteredCandidates.length > 0 && (
+        {filteredCandidates.length > 0 ? (
           <Box
             sx={{
-              mt: 1.5,
-              pt: 1.5,
-              borderTop: 1,
+              alignItems: 'center',
+              borderTop: '1px solid',
               borderColor: 'divider',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 2,
               flexWrap: 'wrap',
+              gap: 2,
+              justifyContent: 'space-between',
+              pt: 1.25,
             }}
           >
-            <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 500, letterSpacing: 0.1 }}>
+            <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', fontWeight: 500 }}>
               {rangeStart}–{rangeEnd} of {filteredCandidates.length.toLocaleString()}
             </Typography>
 
             <Stack
-              direction='row'
               alignItems='center'
+              direction='row'
               sx={{
+                bgcolor: colors.card,
                 border: '1px solid',
                 borderColor: 'divider',
-                borderRadius: 1,
+                borderRadius: '8px',
                 overflow: 'hidden',
-                bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.02) : 'background.paper',
               }}
             >
               <Button
-                size='small'
-                variant='text'
                 color='inherit'
                 disabled={page === 0}
                 onClick={() => setPage(prev => prev - 1)}
+                size='small'
                 startIcon={<FontAwesomeIcon icon={faChevronLeft} style={{ fontSize: 11 }} />}
                 sx={{
                   ...paginationButtonSx,
@@ -469,6 +494,7 @@ export default function Page() {
                   borderColor: 'divider',
                   '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0, sm: -0.25 } },
                 }}
+                variant='text'
               >
                 <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>
                   Previous
@@ -476,32 +502,32 @@ export default function Page() {
               </Button>
 
               <Typography
-                variant='caption'
-                color='text.secondary'
                 sx={{
-                  px: { xs: 1.5, sm: 2 },
-                  py: 0.875,
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
+                  ...captionSx,
+                  bgcolor: colors.subtlePanel,
                   borderRight: '1px solid',
                   borderColor: 'divider',
-                  bgcolor: theme => getSubtlePanelBg(theme),
+                  color: 'text.secondary',
+                  fontWeight: 600,
+                  px: { xs: 1.5, sm: 2 },
+                  py: 0.875,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 Page {page + 1} of {totalPages}
               </Typography>
 
               <Button
-                size='small'
-                variant='text'
                 color='inherit'
                 disabled={page >= totalPages - 1}
-                onClick={() => setPage(prev => prev + 1)}
                 endIcon={<FontAwesomeIcon icon={faChevronRight} style={{ fontSize: 11 }} />}
+                onClick={() => setPage(prev => prev + 1)}
+                size='small'
                 sx={{
                   ...paginationButtonSx,
                   '& .MuiButton-endIcon': { ml: { xs: 0, sm: 0.75 }, mr: { xs: 0, sm: -0.25 } },
                 }}
+                variant='text'
               >
                 <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>
                   Next
@@ -509,19 +535,8 @@ export default function Page() {
               </Button>
             </Stack>
           </Box>
-        )}
-      </Box>
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={2200}
-        onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      >
-        <Alert onClose={() => setSnackbar(prev => ({ ...prev, open: false }))} severity='success' variant='filled' sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </Stack>
+        ) : null}
+      </Stack>
+    </DashboardPageShell>
   );
 }

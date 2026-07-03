@@ -21,4 +21,11 @@ export {
   dashboardSidebarSectionTitleSx,
   dashboardTwoColumnGridSx,
 } from './tokens';
-export { getExecutiveDashboardColors, getExecutiveDataGridHeaderSx, getElevatedCardShadow } from './executive-dashboard-theme';
+export {
+  getExecutiveDashboardColors,
+  getExecutiveDataGridHeaderSx,
+  getExecutiveDataGridFillHeightSx,
+  getExecutiveHeaderSearchFieldSx,
+  getExecutiveHeaderSearchOutlinedInputSx,
+  getElevatedCardShadow,
+} from './executive-dashboard-theme';

@@ -64,6 +64,8 @@ interface CustomDrawerProps {
   selectableBackground?: boolean;
   hideHeader?: boolean;
   headerContent?: React.ReactNode;
+  /** Opt out of DIH drawer bodyLarge typography — use executive / per-component sx instead. */
+  compactTypography?: boolean;
 }
 
 const CustomDrawer: FC<CustomDrawerProps> = ({
@@ -88,8 +90,10 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
   selectableBackground = false,
   hideHeader = false,
   headerContent,
+  compactTypography = false,
 }) => {
   const drawerWidthCss = typeof drawerWidth === 'number' ? `${drawerWidth}px` : drawerWidth;
+  const paperClassName = compactTypography ? 'dih-drawer-compact' : undefined;
 
   return (
     <Drawer
@@ -101,6 +105,7 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
         pointerEvents: selectableBackground ? 'none' : 'auto',
       }}
       PaperProps={{
+        className: paperClassName,
         sx: {
           maxWidth: {
             xs: '100vw',
@@ -125,27 +130,20 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
       {hideHeader ? (
         headerContent ? (
           <Stack
-            direction="row"
+            alignItems='center'
+            direction='row'
             gap={2}
-            justifyContent="space-between"
-            alignItems="center"
-            py={0}
-            px={0}
+            justifyContent='space-between'
+            sx={{ borderBottom: '1px solid', borderColor: 'divider', px: 2, py: 1.5 }}
           >
-            <Box sx={{ flex: 1 }}>{headerContent}</Box>
-            <DialogActions sx={{ padding: 0, pr: 2 }}>
-              <Stack
-                direction="row"
-                spacing={2}
-              >
+            <Box sx={{ flex: 1, minWidth: 0 }}>{headerContent}</Box>
+            <DialogActions sx={{ flexShrink: 0, p: 0 }}>
+              <Stack direction='row' spacing={0.75}>
                 {actionButton ? (
                   actionButton
                 ) : (
-                  <IconButton
-                    onClick={onClose}
-                    sx={{ minWidth: 44, minHeight: 44 }}
-                  >
-                    <SvgIcon fontSize="small">
+                  <IconButton onClick={onClose} sx={{ minHeight: 36, minWidth: 36 }}>
+                    <SvgIcon fontSize='small'>
                       <FontAwesomeIcon icon={faTimes} />
                     </SvgIcon>
                   </IconButton>
@@ -223,7 +221,6 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
         </Stack>
       )}
       <DialogContent
-        dividers
         sx={{ p: contentPadding }}
       >
         {content}

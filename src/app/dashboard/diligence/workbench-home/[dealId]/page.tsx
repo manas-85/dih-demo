@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useParams } from 'next/navigation';
 import NextLink from 'next/link';
 import { Link, Stack, Typography } from '@mui/material';
@@ -10,7 +11,7 @@ import { paths } from 'src/paths';
 import { getWorkbenchDealDetail } from '../workbench-deal-detail-data';
 import { WorkbenchDealDetailView } from '../workbench-deal-detail-view';
 
-export default function WorkbenchDealDetailPage() {
+function WorkbenchDealDetailPageContent() {
   const params = useParams<{ dealId: string }>();
   const slug = params.dealId ?? '';
   const detail = getWorkbenchDealDetail(slug);
@@ -34,4 +35,12 @@ export default function WorkbenchDealDetailPage() {
   }
 
   return <WorkbenchDealDetailView detail={detail} />;
+}
+
+export default function WorkbenchDealDetailPage() {
+  return (
+    <Suspense>
+      <WorkbenchDealDetailPageContent />
+    </Suspense>
+  );
 }

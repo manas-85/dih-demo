@@ -2,6 +2,35 @@ import { Snackbar, SlideProps, Slide } from '@mui/material';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
 import React, { useState, useEffect } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+
+const SNACKBAR_FONT_SIZE = '0.8125rem';
+
+const snackbarAlertSx = {
+  alignItems: 'center',
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: SNACKBAR_FONT_SIZE,
+  fontWeight: 600,
+  height: 'auto',
+  minHeight: 40,
+  py: 0.75,
+  '& .MuiAlert-message': {
+    fontSize: SNACKBAR_FONT_SIZE,
+    lineHeight: 1.25,
+    p: 0,
+  },
+  '& .MuiAlert-icon': {
+    fontSize: '1.125rem',
+    mr: 1,
+    p: 0,
+  },
+  '& .MuiAlert-action': {
+    pt: 0,
+    '& .MuiSvgIcon-root': {
+      fontSize: '1rem',
+    },
+  },
+} as const;
 
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(props, ref) {
   return (
@@ -76,6 +105,7 @@ export const CustomSnackbar = () => {
             anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
             sx={{
               '& .MuiAlert-root': {
+                ...snackbarAlertSx,
                 minWidth: 'calc(100vw - 32px)',
                 '@media (min-width: 600px)': {
                   minWidth: '300px',

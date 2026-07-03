@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import NextLink from 'next/link';
 import {
   Box,
@@ -33,7 +34,10 @@ import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 import type { WorkbenchDealDetail, WorkbenchDealTab } from './workbench-deal-detail-data';
 import { WorkbenchDealAuditTab } from './workbench-deal-audit-tab';
 import { WorkbenchDealDataRoomTab } from './workbench-deal-data-room-tab';
+import { WorkbenchDealDiligenceTab } from './workbench-deal-diligence-tab';
+import { WorkbenchDealIcMemoTab } from './workbench-deal-ic-memo-tab';
 import { WorkbenchDealOrchestratorTab } from './workbench-deal-orchestrator-tab';
+import { parseDiligenceSubTab, parseWorkbenchDealTab } from './workbench-deal-navigation';
 
 const captionSx = {
   fontFamily: DIH_FONT_FAMILY,
@@ -144,7 +148,11 @@ function ProgressRow({
 export function WorkbenchDealDetailView({ detail }: { detail: WorkbenchDealDetail }) {
   const theme = useTheme();
   const colors = getExecutiveDashboardColors(theme);
-  const [activeTab, setActiveTab] = useState<WorkbenchDealTab>('overview');
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState<WorkbenchDealTab>(
+    () => parseWorkbenchDealTab(searchParams.get('tab')) ?? 'overview'
+  );
+  const initialDiligenceSubTab = parseDiligenceSubTab(searchParams.get('subTab'));
 
   return (
     <DashboardPageShell search={false}>
@@ -559,6 +567,8 @@ export function WorkbenchDealDetailView({ detail }: { detail: WorkbenchDealDetai
         >
           <WorkbenchDealDataRoomTab detail={detail} />
         </Box>
+      ) : activeTab === 'diligence' ? (
+        <WorkbenchDealDiligenceTab detail={detail} initialSubTab={initialDiligenceSubTab ?? undefined} />
       ) : activeTab === 'audit' ? (
         <Box
           sx={{
@@ -571,6 +581,19 @@ export function WorkbenchDealDetailView({ detail }: { detail: WorkbenchDealDetai
           }}
         >
           <WorkbenchDealAuditTab detail={detail} />
+        </Box>
+      ) : activeTab === 'ic-memo' ? (
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            height: { xs: 'calc(100dvh - 268px)', md: 'calc(100dvh - 312px)' },
+            mb: -2,
+            minHeight: 0,
+            overflow: 'hidden',
+          }}
+        >
+          <WorkbenchDealIcMemoTab detail={detail} />
         </Box>
       ) : (
         <Card sx={{ ...dashboardElevatedCardSx, minWidth: 0 }}>

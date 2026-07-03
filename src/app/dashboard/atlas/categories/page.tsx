@@ -1,26 +1,51 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Card, IconButton, Stack, Tab, Table, TableBody, TableCell, TableRow, TextField, Tooltip, Typography, useMediaQuery } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { Box, Button, Card, Chip, IconButton, Stack, Tab, Tabs, TextField, Tooltip, Typography, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronLeft, faChevronRight, faPenToSquare } from '@fortawesome/pro-light-svg-icons';
+import { faPenToSquare } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
-import { SeverityPill } from 'src/components/severity-pill';
-import { getSemanticBadgeStyle, getSubtlePanelBg, type SemanticTone } from '@/lib/theme/dashboard-module-theme';
+import { dashboardSidebarSectionTitleSx } from 'src/components/dashboard/page-layout';
 import { useGridDensity } from '@/custom-hooks';
-import { SecondaryChipTabs } from 'src/custom-components/secondary-chip-tabs/secondary-chip-tabs';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
+import {
+  executiveDrawerActionButtonSx,
+  executiveDrawerSectionLabelSx,
+  executiveDrawerTextFieldSx,
+  executiveDrawerValueSx,
+  getExecutiveDashboardColors,
+  getExecutiveDrawerPanelSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { SeverityPill } from 'src/components/severity-pill';
+import {
+  AtlasLlmBadge,
+  AtlasProposalPagination,
+  AtlasReviewStatusBadge,
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  atlasExecutiveChipTabSx,
+  atlasExecutiveTabsSx,
+  atlasProposalActionButtonSx,
+  atlasContactsCaptionSx,
+  atlasContactsTableCellSx,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from '../atlas-proposals-ui';
+import {
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  getAtlasContactsGridSx,
+  getAtlasContactsOutlinePillSx,
+} from '../contacts/atlas-contacts-theme';
 
 const MAX_DISPLAY_NAME_LENGTH = 200;
 const MAX_DESCRIPTION_LENGTH = 2000;
@@ -58,20 +83,12 @@ type CategoryProposal = {
 type TabValue = 'categories' | 'proposals';
 type ProposalTabValue = ProposalStatus;
 
-const renderOutlinePill = (label: string, accentColor: string) => (
-  <SeverityPill
-    sx={theme => ({
-      color: accentColor,
-      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper,
-      borderColor: convertHexToRGBA(accentColor, theme.palette.mode === 'dark' ? 72 : 40),
-      borderStyle: 'solid',
-      borderWidth: 1,
-      whiteSpace: 'nowrap',
-    })}
-  >
-    {label}
-  </SeverityPill>
-);
+function TypeBadge({ label }: { label: CategoryType }) {
+  const theme = useTheme();
+  const accent = label === 'Built-in' ? theme.palette.primary.main : theme.palette.info.main;
+
+  return <SeverityPill sx={getAtlasContactsOutlinePillSx(theme, accent)}>{label}</SeverityPill>;
+}
 
 const CATEGORIES: Omit<ContactCategory, 'id'>[] = [
   {
@@ -207,119 +224,46 @@ function formatProposalDateRange(from: Date, to: Date) {
   return `${from.toLocaleDateString('en-US', options)} – ${to.toLocaleDateString('en-US', options)}`;
 }
 
+function CategoryProposalMetaLine({ proposal }: { proposal: CategoryProposal }) {
+  return (
+    <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={0.75} useFlexGap>
+      <Stack alignItems='center' direction='row' spacing={0.5}>
+        <Box sx={{ bgcolor: 'success.main', borderRadius: '50%', flexShrink: 0, height: 6, width: 6 }} />
+        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', fontWeight: 600 }}>
+          {proposal.confidence}%
+        </Typography>
+      </Stack>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>·</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>{proposal.seenCount}x seen</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>·</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>domain: {proposal.domain}</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>·</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>via {proposal.sourceEmail}</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: { xs: 'none', md: 'inline' } }}>·</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: { xs: 'none', md: 'inline' } }}>
+        {formatProposalDateRange(proposal.dateFrom, proposal.dateTo)}
+      </Typography>
+    </Stack>
+  );
+}
+
 function buildSeedCategories(): ContactCategory[] {
   return CATEGORIES.map((category, idx) => ({ ...category, id: idx + 1 }));
 }
 
-function TypeBadge({ label }: { label: CategoryType }) {
-  const theme = useTheme();
-  const tone: SemanticTone = label === 'Built-in' ? 'primary' : 'info';
-  const style = getSemanticBadgeStyle(theme, tone);
-  return renderOutlinePill(label, style.color);
-}
-
-function ProposalStatusBadge({ status }: { status: ProposalStatus }) {
-  const theme = useTheme();
-
-  const styles = {
-    pending: {
-      color: theme.palette.warning.dark,
-      borderColor: theme.palette.warning.main,
-      bgcolor: alpha(theme.palette.warning.main, 0.08),
-    },
-    confirmed: {
-      color: theme.palette.success.dark,
-      borderColor: theme.palette.success.main,
-      bgcolor: alpha(theme.palette.success.main, 0.08),
-    },
-    rejected: {
-      color: theme.palette.text.secondary,
-      borderColor: theme.palette.divider,
-      bgcolor: theme.palette.background.paper,
-    },
-  }[status];
-
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 22,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        fontSize: '11px',
-        fontWeight: 600,
-        lineHeight: 1,
-        textTransform: 'capitalize',
-        ...styles,
-      }}
-    >
-      {status}
-    </Box>
-  );
-}
-
-function LlmBadge() {
-  return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 22,
-        px: 1,
-        borderRadius: '6px',
-        border: '1px solid',
-        borderColor: 'divider',
-        bgcolor: 'background.paper',
-        fontSize: '11px',
-        fontWeight: 600,
-        lineHeight: 1,
-        color: 'text.secondary',
-      }}
-    >
-      LLM
-    </Box>
-  );
-}
-
-const paginationButtonSx = {
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '0.8125rem',
-  minHeight: 32,
-  minWidth: { xs: 36, sm: 96 },
-  px: { xs: 1, sm: 1.5 },
-  py: 0.5,
-  borderRadius: 0,
-  color: 'text.secondary',
-  boxShadow: 'none',
-  '&:hover': {
-    bgcolor: 'action.hover',
-  },
-  '&.Mui-disabled': {
-    opacity: 0.38,
-  },
-} as const;
-
-const actionButtonSx = {
-  textTransform: 'none',
-  fontWeight: 600,
-  fontSize: '0.8125rem',
-  minHeight: 30,
-  px: 1.25,
-  py: 0.25,
-  borderRadius: 1,
-  whiteSpace: 'nowrap',
-} as const;
-
 export default function Page() {
   const theme = useTheme();
+  const executiveColors = getExecutiveDashboardColors(theme);
   const isMounted = useMounted();
   const isMdDown = useMediaQuery(theme.breakpoints.down('md'));
   const { setComponent, showSnackbar } = useUI<UiContextType>();
+  const gridSx = useMemo(
+    () =>
+      getAtlasContactsGridSx(theme, {
+        minWidth: isMdDown ? CATEGORIES_TABLE_COMPACT_MIN_WIDTH : CATEGORIES_TABLE_MIN_WIDTH,
+      }),
+    [isMdDown, theme]
+  );
   const [density, setDensity] = useGridDensity();
   const [activeTab, setActiveTab] = useState<TabValue>('categories');
   const [searchQuery, setSearchQuery] = useState('');
@@ -339,18 +283,36 @@ export default function Page() {
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <Stack>
-              <Typography variant='overline' color='text.secondary'>
-                DIH ATLAS Dashboard
-              </Typography>
-              <Typography variant='h2'>Categories</Typography>
-            </Stack>
-          }
-          showProjectInfo={false}
-          subTitle='Manage the contact taxonomy. Editing a description also changes how the LLM categorises future contacts.'
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Atlas
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Categories
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            Manage the contact taxonomy. Editing a description also changes how the LLM categorises future contacts.
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
@@ -555,419 +517,311 @@ export default function Page() {
   );
 
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2, width: '100%', minWidth: 0, overflowX: 'hidden', boxSizing: 'border-box' }}>
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='category tabs'>
-          <Tab value='categories' label='Categories' />
-          <Tab value='proposals' label='Proposals' />
-        </PrimaryUnderlineTabs>
-      </Box>
+    <>
+      <DashboardPageShell search={false}>
+        <Stack spacing={1.5} sx={atlasContactsPageGridStackSx}>
+          <Tabs aria-label='category tabs' onChange={handleTabChange} sx={{ ...atlasExecutiveTabsSx, flexShrink: 0 }} value={activeTab}>
+            <Tab label='Categories' value='categories' />
+            <Tab label='Proposals' value='proposals' />
+          </Tabs>
 
-      {activeTab === 'proposals' && (
-        <Box
-          sx={{
-            mx: { xs: -1.5, md: -2.5 },
-            px: { xs: 1.5, md: 2.5 },
-            py: 2,
-          }}
-        >
-          <SecondaryChipTabs value={proposalSubTab} items={proposalSubTabItems} onChange={handleProposalSubTabChange} aria-label='category proposal sub-tabs' />
-        </Box>
-      )}
+          {activeTab === 'proposals' ? (
+            <Stack direction='row' flexShrink={0} flexWrap='wrap' spacing={1} useFlexGap>
+              {proposalSubTabItems.map(item => (
+                <Chip
+                  key={item.value}
+                  clickable
+                  label={item.label}
+                  onClick={() => handleProposalSubTabChange(item.value)}
+                  sx={atlasExecutiveChipTabSx(proposalSubTab === item.value)}
+                  variant='outlined'
+                />
+              ))}
+            </Stack>
+          ) : null}
 
-      <Box sx={{ pt: activeTab === 'proposals' ? 0 : 2 }}>
-        {activeTab === 'categories' ? (
-          <Card
-            sx={{
-              flex: 1,
-              minHeight: 0,
-              borderRadius: 2,
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-            }}
-          >
-            <Box sx={{ height: 'calc(100dvh - 128px)', width: '100%', minWidth: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-              <StyledDataGrid
-                rows={filteredRows}
-                columns={columns}
-                columnVisibilityModel={columnVisibilityModel}
-                density={density}
-                onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                sx={{
-                  ...dataGridStylesListView,
-                  minWidth: isMdDown ? CATEGORIES_TABLE_COMPACT_MIN_WIDTH : CATEGORIES_TABLE_MIN_WIDTH,
-                  border: 'none',
-                  '& .MuiDataGrid-columnHeaderTitle': {
-                    overflow: 'visible',
-                    textOverflow: 'clip',
-                  },
-                }}
-                initialState={{
-                  pagination: {
-                    paginationModel: {
-                      pageSize: 25,
+          {activeTab === 'categories' ? (
+            <Card sx={{ ...dashboardElevatedCardSx, ...atlasContactsGridFillSx, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <Box sx={atlasContactsGridFillSx}>
+                <StyledDataGrid
+                  columnHeaderHeight={36}
+                  columns={columns}
+                  columnVisibilityModel={columnVisibilityModel}
+                  density={density}
+                  disableAggregation
+                  disableRowGrouping
+                  disableRowSelectionOnClick
+                  getRowClassName={() => 'super-app-theme--active'}
+                  initialState={{
+                    pagination: {
+                      paginationModel: {
+                        pageSize: 25,
+                      },
                     },
-                  },
-                }}
-                getRowClassName={() => 'super-app-theme--active'}
-                pageSizeOptions={[25, 50, 100]}
-                pagination
-                disableRowSelectionOnClick
-                disableAggregation
-                disableRowGrouping
-                slots={{
-                  toolbar: CustomToolbar,
-                  noRowsOverlay: CustomNoRowsOverlay,
-                  noResultsOverlay: CustomNoResultOverlay,
-                }}
-                slotProps={{
-                  panel: {
-                    anchorEl: columnsButtonEl,
-                    placement: 'bottom-end',
-                  },
-                  toolbar: {
-                    setColumnsButtonEl,
-                    setFilterActive,
-                    loadingState: false,
-                    showEllipsisButton: false,
-                    showEllipsisMenuButton: false,
-                    showCreateButton: false,
-                    showFilterButton: false,
-                    showCustomFilterButton: false,
-                    showSearchBar: true,
-                    searchPlaceholder: 'Search',
-                    searchValue: searchQuery,
-                    enableRealTimeFiltering: true,
-                    onSearchSubmit: setSearchQuery,
-                    showExportButton: true,
-                  } as CustomToolbarProps,
-                }}
+                  }}
+                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+                  pageSizeOptions={[25, 50, 100]}
+                  pagination
+                  rows={filteredRows}
+                  rowHeight={44}
+                  slotProps={{
+                    panel: {
+                      anchorEl: columnsButtonEl,
+                      placement: 'bottom-end',
+                    },
+                    toolbar: {
+                      compactTypography: true,
+                      enableRealTimeFiltering: true,
+                      loadingState: false,
+                      onSearchSubmit: setSearchQuery,
+                      searchPlaceholder: 'Search categories...',
+                      searchValue: searchQuery,
+                      setColumnsButtonEl,
+                      setFilterActive,
+                      showCreateButton: false,
+                      showCustomFilterButton: false,
+                      showEllipsisButton: false,
+                      showEllipsisMenuButton: false,
+                      showExportButton: true,
+                      showFilterButton: false,
+                      showSearchBar: true,
+                    } as CustomToolbarProps,
+                  }}
+                  slots={{
+                    noResultsOverlay: CustomNoResultOverlay,
+                    noRowsOverlay: CustomNoRowsOverlay,
+                    toolbar: CustomToolbar,
+                  }}
+                  sx={gridSx}
+                />
+              </Box>
+            </Card>
+          ) : (
+            <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, overflow: 'auto', width: '100%' }}>
+              <Stack spacing={1.25} sx={{ flex: 1, minHeight: 0 }}>
+                {paginatedProposals.length === 0 ? (
+                  <Card sx={{ ...dashboardElevatedCardSx, p: 3 }}>
+                    <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', textAlign: 'center' }}>
+                      No {proposalSubTab} category proposals.
+                    </Typography>
+                  </Card>
+                ) : (
+                  paginatedProposals.map(proposal => (
+                    <Card
+                      key={proposal.id}
+                      sx={{
+                        ...dashboardElevatedCardSx,
+                        borderLeft: '4px solid',
+                        borderLeftColor: 'primary.main',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <Stack spacing={1} sx={{ px: 1.75, py: 1.5 }}>
+                        <Stack alignItems='flex-start' direction='row' justifyContent='space-between' spacing={1}>
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography noWrap sx={{ ...atlasContactsTableCellSx, color: 'text.primary', fontWeight: 700, lineHeight: 1.3 }}>
+                              {proposal.displayName}
+                            </Typography>
+                            <Typography
+                              sx={{
+                                ...atlasContactsCaptionSx,
+                                color: 'text.secondary',
+                                display: 'block',
+                                fontFamily: 'monospace',
+                                mt: 0.25,
+                              }}
+                            >
+                              {proposal.systemName}
+                            </Typography>
+                          </Box>
+
+                          <Stack alignItems='center' direction='row' spacing={0.75} sx={{ flexShrink: 0 }}>
+                            <AtlasLlmBadge />
+                            <AtlasReviewStatusBadge status={proposal.status} />
+                          </Stack>
+                        </Stack>
+
+                        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5 }}>
+                          {proposal.description}
+                        </Typography>
+
+                        <CategoryProposalMetaLine proposal={proposal} />
+
+                        <Stack
+                          alignItems={{ xs: 'flex-start', sm: 'center' }}
+                          direction={{ xs: 'column', sm: 'row' }}
+                          justifyContent='space-between'
+                          spacing={1}
+                        >
+                          <Typography noWrap sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.4 }}>
+                            {proposal.subject}
+                          </Typography>
+
+                          {proposal.status === 'pending' ? (
+                            <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={0.75} sx={{ flexShrink: 0 }} useFlexGap>
+                              <Button
+                                color='inherit'
+                                onClick={() => handleRejectProposal(proposal.id)}
+                                size='small'
+                                sx={{ ...atlasProposalActionButtonSx, color: 'text.secondary', minWidth: 'auto', px: 1 }}
+                                variant='text'
+                              >
+                                Reject
+                              </Button>
+                              <Button
+                                color='inherit'
+                                onClick={() => handleMapToExisting(proposal.id)}
+                                size='small'
+                                sx={{ ...atlasProposalActionButtonSx, color: 'primary.main', minWidth: 'auto', px: 1 }}
+                                variant='text'
+                              >
+                                Map to existing
+                              </Button>
+                              <Button onClick={() => handleConfirmProposal(proposal.id)} size='small' sx={atlasProposalActionButtonSx} variant='contained'>
+                                Confirm as new category
+                              </Button>
+                            </Stack>
+                          ) : null}
+                        </Stack>
+                      </Stack>
+                    </Card>
+                  ))
+                )}
+              </Stack>
+
+              <AtlasProposalPagination
+                onPageChange={setProposalPage}
+                page={proposalPage}
+                rangeEnd={proposalRangeEnd}
+                rangeStart={proposalRangeStart}
+                totalItems={filteredProposals.length}
+                totalPages={proposalTotalPages}
               />
             </Box>
-          </Card>
-        ) : (
-          <>
-            <Stack spacing={1.25} sx={{ flex: 1, minHeight: 0, pb: 1 }}>
-              {paginatedProposals.length === 0 ? (
-                <Card sx={{ borderRadius: 1.5, p: 3, border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
-                  <Typography variant='body2' color='text.secondary' textAlign='center'>
-                    No {proposalSubTab} category proposals.
-                  </Typography>
-                </Card>
-              ) : (
-                paginatedProposals.map(proposal => (
-                  <Card
-                    key={proposal.id}
-                    sx={{
-                      borderRadius: 1.5,
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderLeft: '2px solid',
-                      borderLeftColor: 'primary.main',
-                      boxShadow: 'none',
-                      overflow: 'hidden',
-                      bgcolor: getSubtlePanelBg(theme),
-                    }}
-                  >
-                    <Stack spacing={1.25} sx={{ px: 1.5, py: 1.5 }}>
-                      <Stack direction='row' alignItems='flex-start' justifyContent='space-between' spacing={1}>
-                        <Box sx={{ minWidth: 0, flex: 1 }}>
-                          <Typography variant='body2' sx={{ fontWeight: 700, fontSize: '0.9375rem', lineHeight: 1.3 }}>
-                            {proposal.displayName}
-                          </Typography>
-                          <Typography variant='caption' color='text.secondary' sx={{ fontFamily: 'monospace', display: 'block', mt: 0.25 }}>
-                            {proposal.systemName}
-                          </Typography>
-                        </Box>
-
-                        <Stack direction='row' alignItems='center' spacing={0.75} sx={{ flexShrink: 0 }}>
-                          <LlmBadge />
-                          <ProposalStatusBadge status={proposal.status} />
-                        </Stack>
-                      </Stack>
-
-                      <Typography variant='body2' color='text.secondary' sx={{ lineHeight: 1.5 }}>
-                        {proposal.description}
-                      </Typography>
-
-                      <Stack direction='row' alignItems='center' spacing={0.75} flexWrap='wrap' useFlexGap>
-                        <Stack direction='row' alignItems='center' spacing={0.5}>
-                          <Box
-                            sx={{
-                              width: 6,
-                              height: 6,
-                              borderRadius: '50%',
-                              bgcolor: 'success.main',
-                              flexShrink: 0,
-                            }}
-                          />
-                          <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 600 }}>
-                            {proposal.confidence}%
-                          </Typography>
-                        </Stack>
-                        <Typography variant='caption' color='text.secondary'>
-                          ·
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          {proposal.seenCount}x seen
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          ·
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          domain: {proposal.domain}
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          ·
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary'>
-                          via {proposal.sourceEmail}
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary' sx={{ display: { xs: 'none', md: 'inline' } }}>
-                          ·
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary' sx={{ display: { xs: 'none', md: 'inline' } }}>
-                          {formatProposalDateRange(proposal.dateFrom, proposal.dateTo)}
-                        </Typography>
-                      </Stack>
-
-                      <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent='space-between' spacing={1}>
-                        <Typography variant='caption' color='text.secondary' sx={{ lineHeight: 1.4 }} noWrap>
-                          {proposal.subject}
-                        </Typography>
-
-                        {proposal.status === 'pending' && (
-                          <Stack direction='row' alignItems='center' spacing={0.75} sx={{ flexShrink: 0, flexWrap: 'wrap' }} useFlexGap>
-                            <Button
-                              size='small'
-                              variant='outlined'
-                              color='inherit'
-                              onClick={() => handleRejectProposal(proposal.id)}
-                              sx={{ ...actionButtonSx, borderColor: 'divider', color: 'text.secondary' }}
-                            >
-                              Reject
-                            </Button>
-                            <Button
-                              size='small'
-                              variant='outlined'
-                              color='inherit'
-                              onClick={() => handleMapToExisting(proposal.id)}
-                              sx={{ ...actionButtonSx, borderColor: 'divider', color: 'text.secondary' }}
-                            >
-                              Map to existing
-                            </Button>
-                            <Button size='small' variant='contained' onClick={() => handleConfirmProposal(proposal.id)} sx={actionButtonSx}>
-                              Confirm as new category
-                            </Button>
-                          </Stack>
-                        )}
-                      </Stack>
-                    </Stack>
-                  </Card>
-                ))
-              )}
-            </Stack>
-
-            {filteredProposals.length > 0 && (
-              <Box
-                sx={{
-                  mt: 1.5,
-                  pt: 1.5,
-                  borderTop: 1,
-                  borderColor: 'divider',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 2,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <Typography variant='caption' color='text.secondary' sx={{ fontWeight: 500, letterSpacing: 0.1 }}>
-                  {proposalRangeStart}–{proposalRangeEnd} of {filteredProposals.length.toLocaleString()}
-                </Typography>
-
-                <Stack
-                  direction='row'
-                  alignItems='center'
-                  sx={{
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    borderRadius: 1,
-                    overflow: 'hidden',
-                    bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.02) : 'background.paper',
-                  }}
-                >
-                  <Button
-                    size='small'
-                    variant='text'
-                    color='inherit'
-                    disabled={proposalPage === 0}
-                    onClick={() => setProposalPage(prev => prev - 1)}
-                    startIcon={<FontAwesomeIcon icon={faChevronLeft} style={{ fontSize: 11 }} />}
-                    sx={{
-                      ...paginationButtonSx,
-                      borderRight: '1px solid',
-                      borderColor: 'divider',
-                      '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0, sm: -0.25 } },
-                    }}
-                  >
-                    <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                      Previous
-                    </Box>
-                  </Button>
-
-                  <Typography
-                    variant='caption'
-                    color='text.secondary'
-                    sx={{
-                      px: { xs: 1.5, sm: 2 },
-                      py: 0.875,
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                      borderRight: '1px solid',
-                      borderColor: 'divider',
-                      bgcolor: getSubtlePanelBg(theme),
-                    }}
-                  >
-                    Page {proposalPage + 1} of {proposalTotalPages}
-                  </Typography>
-
-                  <Button
-                    size='small'
-                    variant='text'
-                    color='inherit'
-                    disabled={proposalPage >= proposalTotalPages - 1}
-                    onClick={() => setProposalPage(prev => prev + 1)}
-                    endIcon={<FontAwesomeIcon icon={faChevronRight} style={{ fontSize: 11 }} />}
-                    sx={{
-                      ...paginationButtonSx,
-                      '& .MuiButton-endIcon': { ml: { xs: 0, sm: 0.75 }, mr: { xs: 0, sm: -0.25 } },
-                    }}
-                  >
-                    <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                      Next
-                    </Box>
-                  </Button>
-                </Stack>
-              </Box>
-            )}
-          </>
-        )}
-      </Box>
+          )}
+        </Stack>
+      </DashboardPageShell>
 
       <CustomDrawer
-        isOpen={editDrawerOpen}
-        onClose={handleCloseEditDrawer}
-        title='Categories'
-        subTitle='Edit Category'
-        drawerWidth={1000}
-        contentPadding={2}
-        actionButton={
-          <>
-            <Button onClick={handleCloseEditDrawer} variant='text' sx={{ color: 'inherit' }}>
-              Cancel
-            </Button>
-            <Button onClick={handleSaveCategory} disabled={isSaveDisabled} color='primary' variant='contained'>
-              Save
-            </Button>
-          </>
-        }
+        compactTypography
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
-            <Table
-              className='editable-tasks-drawer noRowBorders standardPadding'
+          editingCategory ? (
+            <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
+              <Stack spacing={1.5} sx={{ px: 2, py: 2 }}>
+                <Box>
+                  <Typography sx={executiveDrawerSectionLabelSx}>Category</Typography>
+                  <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mb: 1 }}>
+                    Read-only taxonomy entry being edited
+                  </Typography>
+                  <Box sx={getExecutiveDrawerPanelSx(executiveColors)}>
+                    <Typography sx={executiveDrawerValueSx}>{editingCategory.displayName}</Typography>
+                  </Box>
+                </Box>
+
+                <Box>
+                  <Typography sx={executiveDrawerSectionLabelSx}>Details</Typography>
+                  <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mb: 1 }}>
+                    Update how this category appears and guides the LLM categorizer
+                  </Typography>
+                  <Box sx={getExecutiveDrawerPanelSx(executiveColors)}>
+                    <Stack spacing={1.5}>
+                      <Box>
+                        <TextField
+                          fullWidth
+                          InputLabelProps={{ shrink: true }}
+                          inputProps={{ maxLength: MAX_DISPLAY_NAME_LENGTH }}
+                          label='Display name'
+                          onChange={event => setFormDisplayName(event.target.value.slice(0, MAX_DISPLAY_NAME_LENGTH))}
+                          required
+                          sx={executiveDrawerTextFieldSx}
+                          value={formDisplayName}
+                        />
+                        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mt: 0.75, textAlign: 'right' }}>
+                          {formDisplayName.length}/{MAX_DISPLAY_NAME_LENGTH}
+                        </Typography>
+                      </Box>
+
+                      <Box>
+                        <TextField
+                          fullWidth
+                          InputLabelProps={{ shrink: true }}
+                          inputProps={{ maxLength: MAX_DESCRIPTION_LENGTH }}
+                          label='Description'
+                          minRows={4}
+                          multiline
+                          onChange={event => setFormDescription(event.target.value.slice(0, MAX_DESCRIPTION_LENGTH))}
+                          required
+                          sx={executiveDrawerTextFieldSx}
+                          value={formDescription}
+                        />
+                        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mt: 0.75, textAlign: 'right' }}>
+                          {formDescription.length}/{MAX_DESCRIPTION_LENGTH}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Box>
+                </Box>
+              </Stack>
+            </Scrollbar>
+          ) : null
+        }
+        contentPadding={0}
+        drawerWidth={1000}
+        headerContent={
+          <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+            <Typography
               sx={{
-                minWidth: { xs: 'auto', sm: 700 },
-                '& .MuiTableCell-body:first-child': {
-                  width: { xs: 'auto', sm: '226px' },
-                  color: 'text.secondary',
-                  verticalAlign: 'top',
-                  pt: 2.25,
-                },
-                '& .MuiTableCell-body:last-child': {
-                  verticalAlign: 'top',
-                },
+                ...dashboardSidebarSectionTitleSx,
+                color: 'text.secondary',
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
               }}
             >
-              <TableBody>
-                {editingCategory && (
-                  <TableRow>
-                    <TableCell>Category</TableCell>
-                    <TableCell>
-                      <Box
-                        component='span'
-                        sx={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          height: 28,
-                          px: 1.25,
-                          borderRadius: 1,
-                          border: '1px solid',
-                          borderColor: 'divider',
-                          bgcolor: getSubtlePanelBg(theme),
-                          fontSize: '0.8125rem',
-                          fontWeight: 600,
-                          color: 'text.primary',
-                        }}
-                      >
-                        {editingCategory.displayName}
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                )}
-
-                <TableRow>
-                  <TableCell>
-                    Display name <sup className='required-asterisk'>*</sup>
-                  </TableCell>
-                  <TableCell>
-                    <TextField
-                      fullWidth
-                      value={formDisplayName}
-                      onChange={event => setFormDisplayName(event.target.value.slice(0, MAX_DISPLAY_NAME_LENGTH))}
-                      inputProps={{ maxLength: MAX_DISPLAY_NAME_LENGTH }}
-                      sx={{
-                        '& .MuiInputBase-input': { paddingTop: 1.75, paddingBottom: 2.375 },
-                      }}
-                    />
-                    <Typography variant='caption' color='text.secondary' sx={{ display: 'block', textAlign: 'right', mt: 0.75 }}>
-                      {formDisplayName.length}/{MAX_DISPLAY_NAME_LENGTH}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-
-                <TableRow>
-                  <TableCell>
-                    <Box>
-                      Description <sup className='required-asterisk'>*</sup>
-                      <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mt: 0.25 }}>
-                        (also shown to the LLM categorizer)
-                      </Typography>
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <TextField
-                      fullWidth
-                      multiline
-                      minRows={4}
-                      value={formDescription}
-                      onChange={event => setFormDescription(event.target.value.slice(0, MAX_DESCRIPTION_LENGTH))}
-                      inputProps={{ maxLength: MAX_DESCRIPTION_LENGTH }}
-                      sx={{
-                        '& .MuiFilledInput-root': { paddingTop: 1.75 },
-                      }}
-                    />
-                    <Typography variant='caption' color='text.secondary' sx={{ display: 'block', textAlign: 'right', mt: 0.75 }}>
-                      {formDescription.length}/{MAX_DESCRIPTION_LENGTH}
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </Scrollbar>
+              Categories
+            </Typography>
+            <Typography noWrap sx={{ ...atlasContactsCaptionSx, color: 'primary.main', fontWeight: 700, lineHeight: 1.35 }}>
+              {editingCategory?.displayName ?? 'Edit Category'}
+            </Typography>
+          </Stack>
+        }
+        hideHeader
+        isOpen={editDrawerOpen}
+        onClose={handleCloseEditDrawer}
+        actionButton={
+          <Stack direction='row' spacing={0.75} useFlexGap>
+            <Button
+              onClick={handleCloseEditDrawer}
+              size='small'
+              sx={{
+                ...executiveDrawerActionButtonSx,
+                bgcolor: 'background.paper',
+                border: '1px solid',
+                borderColor: 'divider',
+                color: 'text.secondary',
+                '&:hover': { bgcolor: 'background.paper', borderColor: 'primary.main', color: 'primary.main', boxShadow: 'none' },
+              }}
+              variant='outlined'
+            >
+              Cancel
+            </Button>
+            <Button
+              color='primary'
+              disabled={isSaveDisabled}
+              onClick={handleSaveCategory}
+              size='small'
+              sx={{
+                ...executiveDrawerActionButtonSx,
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
+              }}
+              variant='contained'
+            >
+              Save
+            </Button>
+          </Stack>
         }
       />
-    </Stack>
+    </>
   );
 }

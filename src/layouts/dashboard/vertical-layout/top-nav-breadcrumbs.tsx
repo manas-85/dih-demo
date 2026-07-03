@@ -64,11 +64,25 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     paths === pathSchema.dashboard.diligenceProvisioning ||
     paths === `${pathSchema.dashboard.diligenceProvisioning}/` ||
     paths.startsWith(`${pathSchema.dashboard.diligenceProvisioning}/`);
+  const isMyReviewsRoute =
+    paths === pathSchema.dashboard.diligenceMyReviews ||
+    paths === `${pathSchema.dashboard.diligenceMyReviews}/` ||
+    paths.startsWith(`${pathSchema.dashboard.diligenceMyReviews}/`);
+  const isTriageRoute =
+    paths === pathSchema.dashboard.triage ||
+    paths === `${pathSchema.dashboard.triage}/` ||
+    paths.startsWith(`${pathSchema.dashboard.triage}/`);
+  const isAtlasRoute =
+    paths === pathSchema.dashboard.atlas ||
+    paths === `${pathSchema.dashboard.atlas}/` ||
+    paths.startsWith(`${pathSchema.dashboard.atlas}/`);
   const isHome =
     paths === pathSchema.dashboard.home ||
     paths === `${pathSchema.dashboard.home}/` ||
     isWorkbenchRoute ||
-    isProvisioningRoute;
+    isProvisioningRoute ||
+    isMyReviewsRoute;
+  const showExecutiveHeaderBorder = isHome || isTriageRoute || isAtlasRoute;
   const isAipage = paths === pathSchema.dashboard.aiPage.index;
   const isAugmentAi =
     paths === pathSchema.dashboard.augmentAi.index ||
@@ -232,7 +246,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
       component='header'
       sx={{
         backdropFilter: isHome ? 'none' : 'blur(6px)',
-        backgroundColor: isHome
+        backgroundColor: showExecutiveHeaderBorder
           ? DIH_COLORS.white
           : theme => alpha(theme.palette.background.default, 0.8),
         position: 'sticky',
@@ -266,8 +280,16 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         zIndex: theme => theme.zIndex.appBar + 1,
         pt: isHome ? { xs: 1.5, sm: 2 } : isSmallScreen ? 1 : 2,
         px: isHome ? { xs: 2, sm: 3 } : isSmallScreen ? 1.5 : 2,
-        pb: isHome ? { xs: 1.25, sm: 1.5 } : isSmallScreen && (isAugmentAi || isOrchestrator) ? 0 : !isSmallScreen && (isAugmentAi || isOrchestrator) ? 2 : 0,
-        borderBottom: isHome
+        pb: isHome
+          ? { xs: 1.25, sm: 1.5 }
+          : isTriageRoute || isAtlasRoute
+            ? { xs: 1.25, sm: 1.5 }
+            : isSmallScreen && (isAugmentAi || isOrchestrator)
+              ? 0
+              : !isSmallScreen && (isAugmentAi || isOrchestrator)
+                ? 2
+                : 0,
+        borderBottom: showExecutiveHeaderBorder
           ? `1px solid ${DIH_COLORS.divider}`
           : isAugmentAi || isOrchestrator
             ? theme => (theme.palette.mode === 'dark' ? '1px solid #2D3748' : '1px solid rgba(159, 159, 159, 0.2)')

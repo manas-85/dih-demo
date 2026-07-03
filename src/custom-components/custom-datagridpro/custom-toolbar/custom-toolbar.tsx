@@ -66,6 +66,10 @@ import { useTheme } from '@mui/material/styles';
 import Badge from '@mui/material/Badge'; // Importing Badge from Material-UI
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CloseIcon from '@mui/icons-material/Close';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import { getExecutiveHeaderSearchFieldSx } from '@/components/dashboard/page-layout/executive-dashboard-theme';
+
+const COMPACT_TOOLBAR_FONT_SIZE = '0.6875rem';
 
 //import PropTypes from 'prop-types';
 
@@ -96,26 +100,36 @@ const BUTTON_START_ICON_SX = {
   },
 } as const;
 
-// fontSize: '0px' hides MUI's default button label text, showing only the icon
-const EXPORT_BUTTON_SX = {
-  fontSize: '0px',
+// Icon-only toolbar buttons — hide MUI label text, show startIcon only
+const ICON_ONLY_TOOLBAR_BUTTON_SX = {
+  fontSize: 0,
+  lineHeight: 0,
+  maxWidth: 40,
   minWidth: 40,
+  px: 1,
   '& .MuiButton-startIcon': {
-    mr: 0,
+    margin: 0,
   },
 } as const;
 
+const EXPORT_BUTTON_SX = {
+  ...ICON_ONLY_TOOLBAR_BUTTON_SX,
+} as const;
+
 const DENSITY_BUTTON_SX = {
-  fontSize: '0px',
-  minWidth: 40,
-  '& .MuiButton-startIcon': {
-    mr: 0,
-  },
+  ...ICON_ONLY_TOOLBAR_BUTTON_SX,
 } as const;
 
 const FILTER_BUTTON_SX = { fontSize: '14px', fontWeight: 500 } as const;
 
 const COLUMNS_BUTTON_SX = { fontSize: '14px' } as const;
+
+const COMPACT_TOOLBAR_BUTTON_SX = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: COMPACT_TOOLBAR_FONT_SIZE,
+  fontWeight: 600,
+  lineHeight: 1.25,
+} as const;
 
 /** Item descriptor for dynamic ellipsis/action dropdown menus */
 interface MenuItemInfo {
@@ -282,6 +296,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   showCustomFilterButton?: boolean;
   appliedFilterCount?: number;
   resetFilters?: () => void;
+  compactTypography?: boolean;
   // =========================boolean=================================================================-- Drawer Toolbar Ad-ons
 }
 
@@ -427,6 +442,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   showCustomFilterButton = false,
   appliedFilterCount = 0, // Default to 0 if not passed
   resetFilters,
+  compactTypography = false,
   // ==========================================================================================-- Drawer Toolbar Ad-ons
 }) => {
   // ── State & Refs ──────────────────────────────────────────
@@ -446,6 +462,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down(1025));
   const isCompact = useMediaQuery(theme.breakpoints.down('lg'));
+  const filterButtonSx = compactTypography ? { ...COMPACT_TOOLBAR_BUTTON_SX, height: 'auto', minHeight: 32, padding: '6px 12px' } : FILTER_BUTTON_SX;
+  const columnsButtonSx = compactTypography ? { ...COMPACT_TOOLBAR_BUTTON_SX, height: 'auto', minHeight: 32, padding: '6px 12px' } : COLUMNS_BUTTON_SX;
+  const iconOnlyToolbarButtonSx = compactTypography ? ICON_ONLY_TOOLBAR_BUTTON_SX : DENSITY_BUTTON_SX;
   // SSR-safe localStorage access
   const [isFeatureEnabled] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -541,12 +560,15 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const toolbarContainerSx = useMemo(
     () => ({
       ...TOOLBAR_CONTAINER_BASE_SX,
-      height: isTablet ? 'auto' : '70px',
+      height: compactTypography || isTablet ? 'auto' : '70px',
+      minHeight: compactTypography ? 48 : undefined,
       backgroundColor: drawerViewToolbarColor,
       borderBottom: `1px solid ${theme.palette.divider}`,
     }),
-    [isTablet, drawerViewToolbarColor, theme.palette.divider]
+    [compactTypography, isTablet, drawerViewToolbarColor, theme.palette.divider]
   );
+
+  const executiveHeaderSearchFieldSx = useMemo(() => (compactTypography ? getExecutiveHeaderSearchFieldSx(theme) : {}), [compactTypography, theme]);
 
   const allRowSelectionSx = useMemo(
     () => ({
@@ -583,13 +605,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   // ── Render ────────────────────────────────────────────────
   return (
     <GridToolbarContainer sx={toolbarContainerSx}>
-      <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding ? 0 : 2} direction='row' sx={{ width: '100%' }}>
+      <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding || compactTypography ? 0 : 2} direction='row' sx={{ width: '100%' }}>
         {/* ── Left panel: primary actions, search, filters, row-selection actions ── */}
-        <Grid
-          item
-          xs={isTablet ? 12 : 9}
-          sx={{ display: 'flex', justifyContent: 'flex-start' }}
-        >
+        <Grid item xs={isTablet ? 12 : 9} sx={{ display: 'flex', justifyContent: 'flex-start' }}>
           <Stack
             alignItems='center'
             direction='row'
@@ -724,7 +742,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
             {showSearchBar && (
               <Box component='form' sx={{ borderRadius: '8px', flex: isTablet ? 1 : 0, minWidth: isMobile ? 0 : 'auto' }}>
                 {loadingState ? (
-                  <Skeleton animation='wave' variant='rounded' width={285} height={40} />
+                  <Skeleton animation='wave' variant='rounded' width={285} height={compactTypography ? 36 : 40} />
                 ) : (
                   <GridToolbarQuickFilter
                     placeholder={searchPlaceholder}
@@ -735,9 +753,10 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     onKeyDown={handleSearchKeyDown}
                     sx={{
                       width: '100%',
-                      maxWidth: isTablet ? '100%' : '300px',
+                      maxWidth: isTablet ? '100%' : compactTypography ? 320 : '300px',
+                      ...executiveHeaderSearchFieldSx,
                       '& .MuiInputBase-input': {
-                        py: 1.375,
+                        py: compactTypography ? 0.75 : 1.375,
                         minWidth: isMobile ? 0 : '210px',
                       },
                       '&.MuiFormControl-root': {
@@ -746,8 +765,8 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     }}
                     InputProps={{
                       startAdornment: (
-                        <InputAdornment position='start' sx={{ color: 'neutral.500' }}>
-                          <FontAwesomeIcon icon={faMagnifyingGlass} />
+                        <InputAdornment position='start' sx={{ color: compactTypography ? 'text.secondary' : 'neutral.500' }}>
+                          <FontAwesomeIcon icon={faMagnifyingGlass} style={compactTypography ? { fontSize: 12 } : undefined} />
                         </InputAdornment>
                       ),
                       endAdornment: (
@@ -801,7 +820,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                         ref={setFilterButtonEl}
                         slotProps={{
                           button: {
-                            sx: FILTER_BUTTON_SX,
+                            sx: filterButtonSx,
                             className: 'toolbar-filter-button',
                             startIcon: <FontAwesomeIcon icon={faBarsFilter} />,
                             onClick: handleFilterButtonClick,
@@ -838,8 +857,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                   ) : (
                     <Button
                       sx={{
-                        fontSize: '14px',
-                        fontWeight: 500,
+                        ...(compactTypography ? COMPACT_TOOLBAR_BUTTON_SX : { fontSize: '14px', fontWeight: 500 }),
                         marginLeft: 1,
                         display: { xs: 'none', sm: 'inline-flex' },
                       }}
@@ -862,7 +880,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                         <FontAwesomeIcon
                           icon={faTimes}
                           style={{ marginLeft: '8px', cursor: 'pointer' }}
-                          onClick={(e) => {
+                          onClick={e => {
                             e.stopPropagation();
                             resetFilters?.();
                           }}
@@ -1143,7 +1161,14 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                             <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                         )}
-                        <Menu anchorEl={anchorEllipsisMenu.current} open={openEllipsisMenu} onClose={() => { setOpenEllipsisMenu(false); setOpenNestedOptions(false); }}>
+                        <Menu
+                          anchorEl={anchorEllipsisMenu.current}
+                          open={openEllipsisMenu}
+                          onClose={() => {
+                            setOpenEllipsisMenu(false);
+                            setOpenNestedOptions(false);
+                          }}
+                        >
                           <MenuItem
                             // onClick={() => {
                             //   setOpenOptions(false);
@@ -1302,7 +1327,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           button: {
                             className: 'toolbar-export-button',
                             startIcon: <FontAwesomeIcon icon={faFileArrowUp} />,
-                            sx: EXPORT_BUTTON_SX,
+                            sx: iconOnlyToolbarButtonSx,
                           },
                           tooltip: { title: 'Export' },
                         }}
@@ -1357,7 +1382,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           className: 'toolbar-column-button',
                           startIcon: <FontAwesomeIcon icon={faTableColumns} />,
                           onClick: handleColumnsButtonClick,
-                          sx: COLUMNS_BUTTON_SX,
+                          sx: columnsButtonSx,
                         },
                         tooltip: { title: 'Columns' },
                       }}
@@ -1376,7 +1401,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           className: 'toolbar-density-button',
                           startIcon: <FontAwesomeIcon icon={faBars} />,
                           onClick: onDensitySelectorClick,
-                          sx: DENSITY_BUTTON_SX,
+                          sx: iconOnlyToolbarButtonSx,
                         },
                         tooltip: { title: 'Density' },
                       }}
@@ -1403,7 +1428,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                         button: {
                           className: 'toolbar-export-button',
                           startIcon: <FontAwesomeIcon icon={faFileArrowUp} />,
-                          sx: EXPORT_BUTTON_SX,
+                          sx: iconOnlyToolbarButtonSx,
                         },
                         tooltip: { title: 'Export' },
                       }}

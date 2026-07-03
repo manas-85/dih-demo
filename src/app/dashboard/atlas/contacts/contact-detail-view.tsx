@@ -1,17 +1,31 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import Breadcrumbs from '@mui/material/Breadcrumbs';
-import Link from '@mui/material/Link';
-import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import { Box, Card, Stack, Typography, useTheme } from '@mui/material';
-import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
+import NextLink from 'next/link';
+import {
+  Box,
+  Breadcrumbs,
+  Card,
+  CardContent,
+  Link,
+  Stack,
+  Typography,
+} from '@mui/material';
+
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+  dashboardSidebarSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { RouterLink } from 'src/components/router-link';
 import { paths } from '@/paths';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+
+import { atlasContactsCaptionSx } from './atlas-contacts-theme';
 import {
   formatShortDate,
   getCompanyFromContact,
@@ -23,42 +37,55 @@ import {
   type ContactRow,
 } from './contact-data';
 
-const sectionLabelSx = {
-  variant: 'subtitle2' as const,
-  color: 'primary.main',
-  fontWeight: 700,
-  fontSize: '16px',
-  textTransform: 'capitalize',
-  display: 'block',
-  mb: 1,
-};
+const captionSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  lineHeight: 1.4,
+} as const;
 
-const sectionPanelSx = {
-  bgcolor: 'grey.100',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
-};
+const fieldValueSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell,
+  fontWeight: 700,
+  lineHeight: 1.4,
+} as const;
+
+const detailGridSx = {
+  display: 'grid',
+  gap: 1.25,
+  gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' },
+  width: '100%',
+  minWidth: 0,
+} as const;
+
+const fieldsGridSx = {
+  display: 'grid',
+  gap: 1.25,
+  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+  width: '100%',
+  minWidth: 0,
+} as const;
 
 function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Box>
-      <Typography {...sectionLabelSx}>{title}</Typography>
-      <Box sx={sectionPanelSx}>{children}</Box>
-    </Box>
+    <Card sx={{ ...dashboardElevatedCardSx, height: '100%', minWidth: 0 }}>
+      <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
+        <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'primary.main', mb: 1.25 }}>
+          {title}
+        </Typography>
+        {children}
+      </CardContent>
+    </Card>
   );
 }
 
 function DetailField({ label, value }: { label: string; value: string }) {
   return (
     <Box>
-      <Typography variant='body2' color='text.secondary' display='block' sx={{ fontSize: '14px', mb: 0.25, lineHeight: 1.4 }}>
+      <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', mb: 0.25 }}>
         {label}
       </Typography>
-      <Typography variant='body2' fontWeight={700} sx={{ color: 'text.primary', fontSize: '16px', lineHeight: 1.4 }}>
-        {value}
-      </Typography>
+      <Typography sx={{ ...fieldValueSx, color: 'text.primary' }}>{value}</Typography>
     </Box>
   );
 }
@@ -72,10 +99,10 @@ function InteractionTypePill({ type }: { type: ContactInteractionType }) {
         alignItems: 'center',
         height: 22,
         px: 0.75,
-        borderRadius: 1,
-        fontSize: '11px',
+        borderRadius: '999px',
+        ...captionSx,
         fontWeight: 700,
-        letterSpacing: 0.4,
+        letterSpacing: '0.04em',
         color: 'text.secondary',
         bgcolor: 'background.paper',
         border: '1px solid',
@@ -103,36 +130,29 @@ function InteractionRow({ interaction }: { interaction: ContactInteraction }) {
   return (
     <Box
       sx={{
-        py: 1.25,
+        py: 1,
         borderBottom: '1px solid',
         borderColor: 'divider',
         '&:last-of-type': { borderBottom: 'none', pb: 0 },
       }}
     >
-      <Stack direction='row' justifyContent='space-between' alignItems='flex-start' gap={1.5}>
-        <Stack direction='row' spacing={1} alignItems='flex-start' sx={{ minWidth: 0, flex: 1 }}>
+      <Stack alignItems='flex-start' direction='row' justifyContent='space-between' spacing={1.5}>
+        <Stack alignItems='flex-start' direction='row' spacing={1} sx={{ flex: 1, minWidth: 0 }}>
           <InteractionTypePill type={interaction.type} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant='body2' fontWeight={700} sx={{ fontSize: '16px', lineHeight: 1.4 }}>
-              {interaction.subject}
-            </Typography>
+            <Typography sx={{ ...fieldValueSx, color: 'text.primary' }}>{interaction.subject}</Typography>
             {participants ? (
-              <Typography component='div' sx={{ mt: 0.25, lineHeight: 1.4 }}>
-                <Box component='span' sx={{ fontSize: '14px', color: 'text.secondary' }}>
-                  {participants.label}{' '}
-                </Box>
-                <Box component='span' sx={{ fontSize: '14px', color: 'text.secondary' }}>
-                  {participants.names}
-                </Box>
+              <Typography sx={{ ...captionSx, color: 'text.secondary', mt: 0.25 }}>
+                {participants.label} {participants.names}
               </Typography>
             ) : (
-              <Typography variant='body2' color='text.secondary' display='block' sx={{ fontSize: '14px', mt: 0.25, lineHeight: 1.4 }}>
+              <Typography sx={{ ...captionSx, color: 'text.secondary', display: 'block', mt: 0.25 }}>
                 {interaction.participants}
               </Typography>
             )}
           </Box>
         </Stack>
-        <Typography variant='body2' color='text.secondary' sx={{ fontSize: '14px', whiteSpace: 'nowrap', flexShrink: 0, pt: 0.25, lineHeight: 1.4 }}>
+        <Typography sx={{ ...captionSx, color: 'text.secondary', flexShrink: 0, pt: 0.25, whiteSpace: 'nowrap' }}>
           {interaction.date}
         </Typography>
       </Stack>
@@ -140,51 +160,101 @@ function InteractionRow({ interaction }: { interaction: ContactInteraction }) {
   );
 }
 
-function ContactDetailBreadcrumb({ contactName }: { contactName: string }) {
-  return (
-    <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
-      <Link
-        color='text.primary'
-        component={RouterLink}
-        href={paths.dashboard.atlasContacts}
-        variant='h2'
-        sx={{ textDecoration: 'none', textTransform: 'none', fontWeight: 500, fontSize: '20px' }}
-      >
-        Contacts
-      </Link>
-      <Typography color='text.primary' fontWeight={700} sx={{ fontSize: '20px' }}>
-        {contactName}
-      </Typography>
-    </Breadcrumbs>
-  );
-}
-
 export function ContactDetailView({ contact }: { contact: ContactRow }) {
-  const theme = useTheme();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const interactions = useMemo(() => getContactInteractions(contact), [contact]);
+  const contactEmail = getContactEmail(contact);
 
   useEffect(() => {
     if (isMounted()) {
-      setComponent(<NavInfo title={<ContactDetailBreadcrumb contactName={contact.name} />} showProjectInfo={true} subTitle={getContactEmail(contact)} />);
+      setComponent(
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Atlas
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            {contact.name}
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            {contactEmail}
+          </Typography>
+        </Stack>
+      );
     }
-  }, [contact, isMounted, setComponent]);
+  }, [contact.name, contactEmail, isMounted, setComponent]);
 
   return (
-    <Stack spacing={2} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={{ ...pageTopDividerInsetSx, mb: 2 }}
-      />
-      <Card sx={{ borderRadius: 2, p: { xs: 2, md: 3 } }}>
-        <Stack spacing={3}>
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.5}>
+        <Breadcrumbs
+          aria-label='contact breadcrumb'
+          separator={
+            <Typography component='span' sx={{ ...captionSx, color: 'text.secondary', lineHeight: 1 }}>
+              /
+            </Typography>
+          }
+          sx={{
+            '& .MuiBreadcrumbs-ol': {
+              alignItems: 'center',
+              flexWrap: 'nowrap',
+            },
+            '& .MuiBreadcrumbs-li': {
+              alignItems: 'center',
+              display: 'inline-flex',
+            },
+            '& .MuiBreadcrumbs-separator': {
+              mx: 0.5,
+            },
+          }}
+        >
+          <Link
+            component={NextLink}
+            href={paths.dashboard.atlasContacts}
+            sx={{
+              ...captionSx,
+              alignItems: 'center',
+              color: 'text.secondary',
+              display: 'inline-flex',
+              lineHeight: 1,
+              textDecoration: 'none',
+            }}
+            underline='hover'
+          >
+            Contacts
+          </Link>
+          <Typography component='span' sx={{ ...captionSx, color: 'primary.main', fontWeight: 700, lineHeight: 1 }}>
+            {contact.name}
+          </Typography>
+        </Breadcrumbs>
+
+        <Box sx={detailGridSx}>
           <DetailSection title='Profile'>
-            <Stack spacing={2}>
+            <Box sx={fieldsGridSx}>
               <DetailField label='Name' value={contact.name} />
-              <DetailField label='Email' value={getContactEmail(contact)} />
+              <DetailField label='Email' value={contactEmail} />
               <DetailField label='Category' value={getProfileCategory(contact)} />
               <DetailField label='Owner' value={contact.owner === 'Unassigned' ? 'No owner' : contact.owner} />
-            </Stack>
+            </Box>
           </DetailSection>
 
           <DetailSection title='Recent Interactions'>
@@ -192,31 +262,35 @@ export function ContactDetailView({ contact }: { contact: ContactRow }) {
               <InteractionRow key={`${interaction.type}-${interaction.subject}`} interaction={interaction} />
             ))}
           </DetailSection>
+        </Box>
 
+        <Box sx={detailGridSx}>
           <DetailSection title='Identity'>
-            <Stack spacing={2}>
-              <DetailField label='Domain' value={getContactEmail(contact).split('@')[1] ?? '—'} />
+            <Box sx={fieldsGridSx}>
+              <DetailField label='Domain' value={contactEmail.split('@')[1] ?? '—'} />
               <DetailField label='Company' value={getCompanyFromContact(contact)} />
               <DetailField label='Role' value='—' />
               <DetailField label='Shared inbox' value='Yes' />
               <DetailField label='Freemail' value='No' />
-            </Stack>
+            </Box>
           </DetailSection>
 
           <DetailSection title='Categorisation'>
-            <Stack spacing={2}>
+            <Box sx={fieldsGridSx}>
               <DetailField label='Source' value={contact.source} />
               <DetailField label='Confidence' value={contact.source === 'Rule' ? '1.00' : '0.85'} />
               <DetailField label='Classified at' value={formatShortDate(contact.lastSeen)} />
-            </Stack>
+            </Box>
           </DetailSection>
+        </Box>
 
+        <Box sx={detailGridSx}>
           <DetailSection title='Ownership'>
             <DetailField label='Source' value={contact.owner === 'Unassigned' ? 'Unassigned' : contact.owner} />
           </DetailSection>
 
           <DetailSection title='Activity'>
-            <Stack spacing={2}>
+            <Box sx={fieldsGridSx}>
               <DetailField
                 label='First seen'
                 value={new Date(Date.now() - contact.id * 86400000).toLocaleDateString('en-US', {
@@ -227,18 +301,18 @@ export function ContactDetailView({ contact }: { contact: ContactRow }) {
               />
               <DetailField label='Last seen' value={formatShortDate(contact.lastSeen)} />
               <DetailField label='Interactions' value={contact.interactions.toLocaleString()} />
-            </Stack>
+            </Box>
           </DetailSection>
+        </Box>
 
-          {interactions.length > 3 && (
-            <DetailSection title='More Interactions'>
-              {interactions.slice(3).map(interaction => (
-                <InteractionRow key={`${interaction.type}-${interaction.subject}-more`} interaction={interaction} />
-              ))}
-            </DetailSection>
-          )}
-        </Stack>
-      </Card>
-    </Stack>
+        {interactions.length > 3 ? (
+          <DetailSection title='More Interactions'>
+            {interactions.slice(3).map(interaction => (
+              <InteractionRow key={`${interaction.type}-${interaction.subject}-more`} interaction={interaction} />
+            ))}
+          </DetailSection>
+        ) : null}
+      </Stack>
+    </DashboardPageShell>
   );
 }

@@ -4,6 +4,8 @@ import { Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Chart } from 'src/components/chart';
 import { useChartColors } from '@/lib/hooks/use-chart-colors';
+import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from 'src/components/dashboard/page-layout';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 interface CategoryItem {
   label: string;
@@ -52,6 +54,8 @@ export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ cate
         },
         labels: {
           colors: theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black,
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
           useSeriesColors: false,
         },
         formatter: (seriesName, opts) => {
@@ -70,20 +74,27 @@ export const ContactsByCategoryChart: FC<ContactsByCategoryChartProps> = ({ cate
             size: '70%',
             labels: {
               show: true,
-              name: { show: true },
+              name: {
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+              },
               value: {
-                show: true,
                 color: textColor,
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell,
+                fontWeight: 700,
                 formatter: (val: string) => Math.round(Number(val)).toLocaleString(),
               },
               total: {
-                label: 'Total Count',
-                showAlways: true,
-                show: true,
                 color: textColor,
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                 formatter(w: { globals: { seriesTotals: number[] } }) {
                   return w.globals.seriesTotals.reduce((sum, value) => sum + value, 0).toLocaleString();
                 },
+                label: 'Total Count',
+                show: true,
+                showAlways: true,
               },
             },
           },

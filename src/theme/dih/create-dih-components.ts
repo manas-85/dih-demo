@@ -270,8 +270,40 @@ export const createDihComponents = (): Components =>
         root: {
           borderRadius: 8,
           fontFamily: DIH_FONT_FAMILY,
-          fontSize: DIH_TYPOGRAPHY.body,
+          fontSize: DIH_TYPOGRAPHY.caption,
           boxShadow: 'none',
+        },
+      },
+    },
+    MuiSnackbar: {
+      styleOverrides: {
+        root: {
+          '& .MuiAlert-root': {
+            alignItems: 'center',
+            color: 'white',
+            fontFamily: DIH_FONT_FAMILY,
+            fontSize: '0.8125rem',
+            fontWeight: 600,
+            height: 'auto',
+            minHeight: 40,
+            py: 0.75,
+          },
+          '& .MuiAlert-message': {
+            fontSize: '0.8125rem',
+            lineHeight: 1.25,
+            padding: 0,
+          },
+          '& .MuiAlert-icon': {
+            fontSize: '1.125rem',
+            marginRight: 8,
+            padding: 0,
+          },
+          '& .MuiAlert-action': {
+            paddingTop: 0,
+            '& .MuiSvgIcon-root': {
+              fontSize: '1rem',
+            },
+          },
         },
       },
     },
@@ -338,10 +370,10 @@ export const createDihComponents = (): Components =>
             fontStyle: 'italic',
             lineHeight: 1.4,
           },
-          '& .MuiDialogActions-root .MuiButton-root': {
+          '&:not(.dih-drawer-compact) .MuiDialogActions-root .MuiButton-root': {
             fontSize: DIH_TYPOGRAPHY.bodyLarge,
           },
-          '& .MuiDialogContent-root': {
+          '&:not(.dih-drawer-compact) .MuiDialogContent-root': {
             fontSize: DIH_TYPOGRAPHY.bodyLarge,
             '& .MuiTypography-body1': {
               fontSize: DIH_TYPOGRAPHY.bodyLarge,

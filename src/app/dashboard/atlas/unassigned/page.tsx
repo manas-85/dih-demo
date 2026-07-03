@@ -1,21 +1,36 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Avatar, Box, Card, MenuItem, Select, SelectChangeEvent, Snackbar, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Card, CardContent, IconButton, MenuItem, Select, SelectChangeEvent, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
-import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faXmark } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, stringAvatar } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useGridDensity } from '@/custom-hooks';
-import BannerComponent from 'src/components/bannercomponent/banner-component';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+
+import {
+  atlasContactsBorderlessSelectSx,
+  atlasContactsCaptionSx,
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  atlasContactsSelectMenuItemSx,
+  atlasContactsTableCellSx,
+  getAtlasContactsGridSx,
+} from '../contacts/atlas-contacts-theme';
 
 type UnassignedContact = {
   id: number;
@@ -54,6 +69,8 @@ const BASE_CONTACTS: Omit<UnassignedContact, 'id' | 'owner'>[] = [
   { name: 'Mohamed FARAMAWY', email: 'mohamed.faramawy@25hours-hotels.com', company: '25hours Hotels', initials: 'MF', lastSeen: '3mo ago' },
 ];
 
+const UNASSIGNED_TABLE_MIN_WIDTH = 760;
+
 function buildSeedContacts(totalRows: number): UnassignedContact[] {
   return Array.from({ length: totalRows }, (_, idx) => {
     const base = BASE_CONTACTS[idx % BASE_CONTACTS.length];
@@ -65,75 +82,81 @@ function buildSeedContacts(totalRows: number): UnassignedContact[] {
   });
 }
 
-const borderlessSelectSx = {
-  width: '100%',
-  minWidth: 0,
-  maxWidth: '100%',
-  '& .MuiSelect-select': {
-    display: 'block',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    py: 0.5,
-    pl: 0,
-    pr: '28px !important',
-    minWidth: 0,
-  },
-  '& .MuiSelect-icon': {
-    right: 0,
-    color: 'text.secondary',
-  },
-  '&:before, &:after': {
-    display: 'none',
-  },
-};
-
 export default function Page() {
   const theme = useTheme();
   const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+  const { setComponent, showSnackbar } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
   const [searchQuery, setSearchQuery] = useState('');
   const [contacts, setContacts] = useState<UnassignedContact[]>(() => buildSeedContacts(72));
-  const [showAssignSnackbar, setShowAssignSnackbar] = useState(false);
   const [isBannerClosed, setIsBannerClosed] = useState<boolean | null>(null);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [, setFilterActive] = useState(false);
 
+  const gridSx = useMemo(
+    () =>
+      getAtlasContactsGridSx(theme, {
+        minWidth: UNASSIGNED_TABLE_MIN_WIDTH,
+      }),
+    [theme]
+  );
+
   useEffect(() => {
     setIsBannerClosed(localStorage.getItem('Banner') === 'true');
   }, []);
 
-  const handleBannerStateChange = (closed: boolean) => {
-    setIsBannerClosed(closed);
-  };
+  const handleCloseBanner = useCallback(() => {
+    setIsBannerClosed(true);
+    localStorage.setItem('Banner', 'true');
+  }, []);
 
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <Stack>
-              <Typography variant='overline' color='text.secondary'>
-                DIH ATLAS Dashboard
-              </Typography>
-              <Typography variant='h2'>Unassigned</Typography>
-            </Stack>
-          }
-          showProjectInfo
-          subTitle='Contacts without an assigned owner.'
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Atlas
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Unassigned
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            Contacts without an assigned owner.
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
 
-  const handleOwnerChange = useCallback((id: number, value: string) => {
-    setContacts(prev => prev.map(contact => (contact.id === id ? { ...contact, owner: value } : contact)));
-    if (value !== 'Unassigned') {
-      setShowAssignSnackbar(true);
-    }
-  }, []);
+  const handleOwnerChange = useCallback(
+    (id: number, value: string) => {
+      setContacts(prev => prev.map(contact => (contact.id === id ? { ...contact, owner: value } : contact)));
+      if (value !== 'Unassigned') {
+        showSnackbar('success', 'Owner assigned successfully.');
+      }
+    },
+    [showSnackbar]
+  );
 
   useEffect(() => {
     setAvatarBackgroundColors(
@@ -155,6 +178,7 @@ export default function Page() {
   }, [contacts, searchQuery]);
 
   const unassignedCount = useMemo(() => contacts.filter(contact => contact.owner === 'Unassigned').length, [contacts]);
+
   const columns = useMemo<GridColDef<UnassignedContact>[]>(
     () => [
       {
@@ -168,21 +192,30 @@ export default function Page() {
           const row = params.row;
           const subtitle = row.company || row.email;
           return (
-            <Stack direction='row' gap={1} alignItems='center' sx={{ minWidth: 0 }}>
+            <Stack alignItems='center' direction='row' gap={1} sx={{ minWidth: 0 }}>
               <Avatar
                 sx={{
-                  width: '25px',
-                  height: '25px',
-                  fontSize: '12px',
+                  width: 24,
+                  height: 24,
+                  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                   backgroundColor: avatarBackgroundColors.find(color => color.id === row.id)?.color || theme.palette.background.paper,
                 }}
                 {...stringAvatar(row.name)}
               />
               <Stack spacing={0} sx={{ minWidth: 0 }}>
-                <Typography variant='body2' noWrap>
+                <Typography noWrap sx={{ ...atlasContactsTableCellSx, color: 'text.primary', fontWeight: 600 }}>
                   {row.name}
                 </Typography>
-                <Typography variant='caption' color='text.secondary' sx={{ textTransform: 'lowercase', letterSpacing: 0.3, lineHeight: 1.2 }} noWrap>
+                <Typography
+                  noWrap
+                  sx={{
+                    ...atlasContactsCaptionSx,
+                    color: 'text.secondary',
+                    letterSpacing: '0.02em',
+                    lineHeight: 1.2,
+                    textTransform: 'lowercase',
+                  }}
+                >
                   {subtitle}
                 </Typography>
               </Stack>
@@ -190,7 +223,13 @@ export default function Page() {
           );
         },
       },
-      { field: 'lastSeen', headerName: 'LAST SEEN', flex: 1, minWidth: 170, sortable: false },
+      {
+        field: 'lastSeen',
+        headerName: 'LAST SEEN',
+        flex: 1,
+        minWidth: 170,
+        sortable: false,
+      },
       {
         field: 'owner',
         headerName: 'ASSIGN OWNER',
@@ -201,40 +240,40 @@ export default function Page() {
         renderCell: params => {
           const owner = params.row.owner;
           return (
-            <Box sx={{ width: '100%', minWidth: 0, overflow: 'hidden' }}>
+            <Box sx={{ minWidth: 0, overflow: 'hidden', width: '100%' }}>
               <Select
-                size='small'
-                value={owner}
-                onChange={(event: SelectChangeEvent<string>) => handleOwnerChange(params.row.id, event.target.value)}
-                variant='standard'
                 disableUnderline
+                onChange={(event: SelectChangeEvent<string>) => handleOwnerChange(params.row.id, event.target.value)}
                 renderValue={selected => (
-                  <Stack direction='row' gap={1} alignItems='center' sx={{ minWidth: 0, width: '100%', overflow: 'hidden' }}>
+                  <Stack alignItems='center' direction='row' gap={1} sx={{ minWidth: 0, overflow: 'hidden', width: '100%' }}>
                     <Avatar
                       sx={{
-                        width: '25px',
-                        height: '25px',
-                        fontSize: '12px',
-                        flexShrink: 0,
+                        width: 24,
+                        height: 24,
+                        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                         backgroundColor: ownerAvatarColors[selected as string] || theme.palette.background.paper,
+                        flexShrink: 0,
                       }}
                       {...stringAvatar(selected as string)}
                     />
-                    <Typography variant='body2' component='span' noWrap sx={{ minWidth: 0 }}>
+                    <Typography component='span' noWrap sx={{ ...atlasContactsTableCellSx, minWidth: 0 }}>
                       {selected}
                     </Typography>
                   </Stack>
                 )}
-                sx={borderlessSelectSx}
+                size='small'
+                sx={atlasContactsBorderlessSelectSx}
+                value={owner}
+                variant='standard'
               >
                 {OWNER_OPTIONS.map(option => (
-                  <MenuItem key={option} value={option}>
-                    <Stack direction='row' gap={1} alignItems='center'>
+                  <MenuItem key={option} sx={{ ...atlasContactsSelectMenuItemSx }} value={option}>
+                    <Stack alignItems='center' direction='row' gap={1}>
                       <Avatar
                         sx={{
-                          width: '25px',
-                          height: '25px',
-                          fontSize: '12px',
+                          width: 24,
+                          height: 24,
+                          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                           backgroundColor: ownerAvatarColors[option] || theme.palette.background.paper,
                         }}
                         {...stringAvatar(option)}
@@ -249,112 +288,102 @@ export default function Page() {
         },
       },
     ],
-    [avatarBackgroundColors, handleOwnerChange, ownerAvatarColors]
+    [avatarBackgroundColors, handleOwnerChange, ownerAvatarColors, theme.palette.background.paper]
   );
 
   return (
-    <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={pageTopDividerInsetSx}
-      />
+    <DashboardPageShell search={false}>
+      <Stack sx={atlasContactsPageGridStackSx}>
+        {isBannerClosed === false ? (
+          <Card sx={{ ...dashboardElevatedCardSx, borderLeft: '4px solid', borderLeftColor: 'info.main', flexShrink: 0 }}>
+            <CardContent
+              sx={{
+                alignItems: 'center',
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 1,
+                px: 1.75,
+                py: 1.25,
+                '&:last-child': { pb: 1.25 },
+              }}
+            >
+              <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>
+                <Box component='span' sx={{ color: 'primary.main', fontWeight: 700 }}>
+                  Unassigned:
+                </Box>{' '}
+                {unassignedCount.toLocaleString()} contacts need owner assignment.
+              </Typography>
+              <IconButton aria-label='Dismiss banner' onClick={handleCloseBanner} size='small' sx={{ color: 'text.secondary', flexShrink: 0 }}>
+                <FontAwesomeIcon icon={faXmark} style={{ fontSize: 14 }} />
+              </IconButton>
+            </CardContent>
+          </Card>
+        ) : null}
 
-      {isBannerClosed === false && (
-        <Box
+        <Card
           sx={{
-            flexShrink: 0,
-            my: 2,
-            '& .MuiStack-root': {
-              marginBottom: '0 !important',
-            },
+            ...dashboardElevatedCardSx,
+            ...atlasContactsGridFillSx,
+            overflow: 'hidden',
           }}
         >
-          <BannerComponent
-            isButtonsVisible={false}
-            title='Unassigned'
-            bannerText={`${unassignedCount.toLocaleString()} contacts need owner assignment.`}
-            bannerBorderColor='info.main'
-            onBannerStateChange={handleBannerStateChange}
-          />
-        </Box>
-      )}
-
-      <Card
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          mt: isBannerClosed ? 0.5 : 0,
-          borderRadius: 2,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        <Box sx={{ height: isBannerClosed ? 'calc(100dvh - 142px)' : 'calc(100dvh - 246px)', width: '100%' }}>
-          <StyledDataGrid
-            rows={filteredContacts}
-            columns={columns}
-            density={density}
-            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-            sx={{
-              ...dataGridStylesListView,
-            }}
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: 25,
+          <Box sx={atlasContactsGridFillSx}>
+            <StyledDataGrid
+              columnHeaderHeight={36}
+              columns={columns}
+              density={density}
+              disableAggregation
+              disableRowGrouping
+              disableRowSelectionOnClick
+              getRowClassName={() => 'super-app-theme--active'}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 25,
+                  },
                 },
-              },
-              pinnedColumns: {
-                left: ['name'],
-              },
-            }}
-            getRowClassName={() => 'super-app-theme--active'}
-            pageSizeOptions={[25, 50, 100]}
-            pagination
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
-              noResultsOverlay: CustomNoResultOverlay,
-            }}
-            slotProps={{
-              panel: {
-                anchorEl: columnsButtonEl,
-                placement: 'bottom-end',
-              },
-              toolbar: {
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: false,
-                showEllipsisButton: false,
-                showEllipsisMenuButton: false,
-                showCreateButton: false,
-                showFilterButton: false,
-                showCustomFilterButton: false,
-                showSearchBar: true,
-                searchPlaceholder: 'Search',
-                searchValue: searchQuery,
-                enableRealTimeFiltering: true,
-                onSearchSubmit: setSearchQuery,
-                showExportButton: true,
-              } as CustomToolbarProps,
-            }}
-          />
-        </Box>
-      </Card>
-
-      <Snackbar
-        open={showAssignSnackbar}
-        autoHideDuration={2200}
-        onClose={() => setShowAssignSnackbar(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      >
-        <Alert onClose={() => setShowAssignSnackbar(false)} severity='success' variant='filled' sx={{ width: '100%' }}>
-          Owner assigned successfully.
-        </Alert>
-      </Snackbar>
-    </Stack>
+                pinnedColumns: {
+                  left: ['name'],
+                },
+              }}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              pageSizeOptions={[25, 50, 100]}
+              pagination
+              rowHeight={44}
+              rows={filteredContacts}
+              slotProps={{
+                panel: {
+                  anchorEl: columnsButtonEl,
+                  placement: 'bottom-end',
+                },
+                toolbar: {
+                  setColumnsButtonEl,
+                  setFilterActive,
+                  loadingState: false,
+                  showEllipsisButton: false,
+                  showEllipsisMenuButton: false,
+                  showCreateButton: false,
+                  showFilterButton: false,
+                  showCustomFilterButton: false,
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search contacts...',
+                  searchValue: searchQuery,
+                  enableRealTimeFiltering: true,
+                  onSearchSubmit: setSearchQuery,
+                  showExportButton: true,
+                  compactTypography: true,
+                } as CustomToolbarProps,
+              }}
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              sx={gridSx}
+            />
+          </Box>
+        </Card>
+      </Stack>
+    </DashboardPageShell>
   );
 }

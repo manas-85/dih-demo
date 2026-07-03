@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Card, IconButton, ListItemText, Menu, MenuItem, Select, Snackbar, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Card, IconButton, ListItemText, Menu, MenuItem, Select, Stack, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
 import { GridColDef, GridDensity, GridRenderCellParams, GridRowClassNameParams, GridRowSelectionModel, GRID_CHECKBOX_SELECTION_COL_DEF } from '@mui/x-data-grid-premium';
@@ -11,19 +11,33 @@ import { faEllipsisStrokeVertical, faTrashCan } from '@fortawesome/pro-light-svg
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA, stringAvatar } from 'src/custom-components/reusable-functions/functions';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { SeverityPill } from 'src/components/severity-pill';
 import { useFilterPanel, useGridDensity } from '@/custom-hooks';
 import { useChartColors } from '@/lib/hooks/use-chart-colors';
-import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import AdvancedFiltersPanel, { FilterCategoryMapping, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 import { paths } from '@/paths';
+import {
+  atlasContactsBorderlessSelectSx,
+  atlasContactsCaptionSx,
+  atlasContactsSelectMenuItemSx,
+  atlasContactsTableCellSx,
+  getAtlasContactsAccentPillSx,
+  getAtlasContactsGridSx,
+  getAtlasContactsOutlinePillSx,
+  atlasContactsGridContainerSx,
+} from './atlas-contacts-theme';
 import {
   buildGeneratedContacts,
   type ContactRow,
@@ -38,55 +52,12 @@ type AppliedFilters = {
 };
 
 const renderAccentPill = (label: string, accentColor: string) => (
-  <SeverityPill
-    sx={theme => ({
-      color: accentColor,
-      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(accentColor, 12),
-      borderColor: accentColor,
-      borderStyle: 'solid',
-      borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-    })}
-  >
-    {label}
-  </SeverityPill>
+  <SeverityPill sx={theme => getAtlasContactsAccentPillSx(theme, accentColor)}>{label}</SeverityPill>
 );
 
 const renderOutlinePill = (label: string, accentColor: string) => (
-  <SeverityPill
-    sx={theme => ({
-      color: accentColor,
-      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper,
-      borderColor: convertHexToRGBA(accentColor, theme.palette.mode === 'dark' ? 72 : 40),
-      borderStyle: 'solid',
-      borderWidth: 1,
-    })}
-  >
-    {label}
-  </SeverityPill>
+  <SeverityPill sx={theme => getAtlasContactsOutlinePillSx(theme, accentColor)}>{label}</SeverityPill>
 );
-
-const borderlessSelectSx = {
-  width: '100%',
-  minWidth: 0,
-  maxWidth: '100%',
-  '& .MuiSelect-select': {
-    display: 'block',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    py: 0.5,
-    pl: 0,
-    pr: '28px !important',
-    minWidth: 0,
-  },
-  '& .MuiSelect-icon': {
-    right: 0,
-    color: 'text.secondary',
-  },
-  '&:before, &:after': {
-    display: 'none',
-  },
-};
 
 function buildFilterItems(values: string[]): filterHeaderType[] {
   const counts = values.reduce<Record<string, number>>((acc, val) => {
@@ -109,7 +80,19 @@ export default function Page() {
   const tagAccentColors = useChartColors(8);
   const router = useRouter();
   const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+  const { setComponent, showSnackbar } = useUI<UiContextType>();
+  const gridSx = useMemo(
+    () =>
+      getAtlasContactsGridSx(theme, {
+        '& .MuiDataGrid-row.option-menu-open .option-cell .MuiIconButton-root': {
+          opacity: 1,
+        },
+        '& .MuiDataGrid-row.option-menu-open': {
+          bgcolor: (muiTheme: Theme) => alpha(muiTheme.palette.primary.main, muiTheme.palette.mode === 'dark' ? 0.12 : 0.06),
+        },
+      }),
+    [theme]
+  );
   const [density, setDensity] = useGridDensity();
   const {
     filterButtonEl,
@@ -128,8 +111,6 @@ export default function Page() {
   const [selectedRowIds, setSelectedRowIds] = useState<GridRowSelectionModel>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [showDeleteSnackbar, setShowDeleteSnackbar] = useState(false);
-  const [deletedCount, setDeletedCount] = useState(0);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [rowActionsAnchor, setRowActionsAnchor] = useState<null | HTMLElement>(null);
   const [rowActionRowId, setRowActionRowId] = useState<number | null>(null);
@@ -154,26 +135,49 @@ export default function Page() {
     project: [],
   });
 
-  useEffect(() => {
-    if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title={
-            <Stack>
-              <Typography variant='h2'>Contacts</Typography>
-            </Stack>
-          }
-        />
-      );
-    }
-  }, [isMounted, setComponent]);
-
   const generatedContacts = useMemo(() => buildGeneratedContacts(), []);
   const [allContacts, setAllContacts] = useState<ContactRow[]>([]);
 
   useEffect(() => {
     setAllContacts(generatedContacts);
   }, [generatedContacts]);
+
+  useEffect(() => {
+    if (isMounted()) {
+      setComponent(
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Atlas
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Contacts
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            Search, filter, and manage contacts across projects, categories, and owners.
+          </Typography>
+        </Stack>
+      );
+    }
+  }, [isMounted, setComponent]);
 
   useEffect(() => {
     setAvatarBackgroundColors(
@@ -320,13 +324,12 @@ export default function Page() {
 
   const handleConfirmDelete = useCallback(() => {
     const deletedIds = new Set(selectedRowIds as Array<string | number>);
-    setDeletedCount(deletedIds.size);
     setAllContacts(prev => prev.filter(row => !deletedIds.has(row.id)));
     setSelectedRowIds([]);
     setRowSelectionModel(false);
     setDeleteDialogOpen(false);
-    setShowDeleteSnackbar(true);
-  }, [selectedRowIds]);
+    showSnackbar('success', `${deletedIds.size} contact${deletedIds.size === 1 ? '' : 's'} deleted successfully.`);
+  }, [selectedRowIds, showSnackbar]);
 
   const columns = useMemo<GridColDef<ContactRow>[]>(
     () => [
@@ -343,29 +346,40 @@ export default function Page() {
             <Stack direction='row' gap={1} alignItems='center' sx={{ minWidth: 0 }}>
               <Avatar
                 sx={{
-                  width: '25px',
-                  height: '25px',
-                  fontSize: '12px',
+                  width: 24,
+                  height: 24,
+                  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                   backgroundColor: avatarBackgroundColors.find(color => color.id === row.id)?.color || theme.palette.background.paper,
                 }}
                 {...stringAvatar(row.name)}
               />
               <Stack spacing={0} sx={{ minWidth: 0 }}>
                 <Typography
-                  variant='body2'
                   noWrap
                   onClick={event => {
                     event.stopPropagation();
                     handleOpenContactDetails(row.id);
                   }}
                   sx={{
+                    ...atlasContactsTableCellSx,
+                    color: 'text.primary',
                     cursor: 'pointer',
+                    fontWeight: 600,
                     '&:hover': { color: 'primary.main' },
                   }}
                 >
                   {row.name}
                 </Typography>
-                <Typography variant='caption' color='text.secondary' sx={{ textTransform: 'uppercase', letterSpacing: 0.3, lineHeight: 1.2 }} noWrap>
+                <Typography
+                  noWrap
+                  sx={{
+                    ...atlasContactsCaptionSx,
+                    color: 'text.secondary',
+                    letterSpacing: '0.04em',
+                    lineHeight: 1.2,
+                    textTransform: 'uppercase',
+                  }}
+                >
                   {row.project}
                 </Typography>
               </Stack>
@@ -388,15 +402,15 @@ export default function Page() {
               onChange={e => handleCategoryCellChange(params.row.id, e.target.value)}
               variant='standard'
               disableUnderline
-              sx={borderlessSelectSx}
+              sx={atlasContactsBorderlessSelectSx}
               renderValue={selected => (
-                <Typography variant='body2' noWrap sx={{ minWidth: 0 }}>
+                <Typography noWrap sx={{ ...atlasContactsTableCellSx, minWidth: 0 }}>
                   {selected as string}
                 </Typography>
               )}
             >
               {categoryOptions.map(option => (
-                <MenuItem key={option} value={option}>
+                <MenuItem key={option} sx={{ ...atlasContactsSelectMenuItemSx }} value={option}>
                   {option}
                 </MenuItem>
               ))}
@@ -426,29 +440,29 @@ export default function Page() {
                   <Stack direction='row' gap={1} alignItems='center' sx={{ minWidth: 0, width: '100%', overflow: 'hidden' }}>
                     <Avatar
                       sx={{
-                        width: '25px',
-                        height: '25px',
-                        fontSize: '12px',
+                        width: 24,
+                        height: 24,
+                        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                         flexShrink: 0,
                         backgroundColor: ownerAvatarColors[selected as string] || theme.palette.background.paper,
                       }}
                       {...stringAvatar(selected as string)}
                     />
-                    <Typography variant='body2' component='span' noWrap sx={{ minWidth: 0 }}>
+                    <Typography component='span' noWrap sx={{ ...atlasContactsTableCellSx, minWidth: 0 }}>
                       {selected}
                     </Typography>
                   </Stack>
                 )}
-                sx={borderlessSelectSx}
+                sx={atlasContactsBorderlessSelectSx}
               >
                 {ownerOptions.map(option => (
-                  <MenuItem key={option} value={option}>
+                  <MenuItem key={option} sx={{ ...atlasContactsSelectMenuItemSx }} value={option}>
                     <Stack direction='row' gap={1} alignItems='center'>
                       <Avatar
                         sx={{
-                          width: '25px',
-                          height: '25px',
-                          fontSize: '12px',
+                          width: 24,
+                          height: 24,
+                          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                           backgroundColor: ownerAvatarColors[option] || theme.palette.background.paper,
                         }}
                         {...stringAvatar(option)}
@@ -522,10 +536,10 @@ export default function Page() {
               aria-haspopup='true'
               aria-expanded={isMenuOpen}
               size='small'
-              sx={{ width: 34, opacity: isMenuOpen ? 1 : undefined }}
+              sx={{ width: 30, opacity: isMenuOpen ? 1 : undefined }}
               onClick={event => handleOpenRowActions(event, params.row.id)}
             >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} style={{ fontSize: 18 }} />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} style={{ fontSize: 14 }} />
             </IconButton>
           );
         },
@@ -556,91 +570,90 @@ export default function Page() {
 
   return (
     <>
-      <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-        <Box
+      <DashboardPageShell search={false}>
+        <Card
           sx={{
-            ...pageTopDividerInsetSx,
+            ...dashboardElevatedCardSx,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: 0,
+            minWidth: 0,
+            overflow: 'hidden',
+            width: '100%',
           }}
-        />
-
-        <Card sx={{ mt: 0.5 }}>
-          <Box sx={{ height: 'calc(100dvh - 122px)', width: '100%' }}>
-            <StyledDataGrid
-              rows={filteredContacts}
-              columns={columns}
-              density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-              sx={{
-                ...dataGridStylesListView,
-                '& .MuiDataGrid-row.option-menu-open .option-cell .MuiIconButton-root': {
-                  opacity: 1,
-                },
-                '& .MuiDataGrid-row.option-menu-open': {
-                  bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.06),
-                },
-              }}
-              initialState={{
-                pagination: {
-                  paginationModel: {
-                    pageSize: 25,
-                  },
-                },
-                pinnedColumns: {
-                  left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'name'],
-                },
-              }}
-              getRowClassName={(params: GridRowClassNameParams) =>
-                rowActionRowId === params.id ? 'super-app-theme--active option-menu-open' : 'super-app-theme--active'
-              }
-              pageSizeOptions={[25, 50, 100]}
-              pagination
-              checkboxSelection
-              disableRowSelectionOnClick
-              disableAggregation
-              disableRowGrouping
-              slots={{
-                toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
-              }}
-              slotProps={{
-                panel: {
-                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                  ...(isFilterActive === false && {
-                    placement: 'bottom-end',
-                  }),
-                },
-                toolbar: {
-                  setColumnsButtonEl,
-                  setFilterButtonEl,
-                  setFilterActive,
-                  loadingState: false,
-                  RowSelectionModel: rowSelectionModel,
-                  onTrashButtonClick: handleOpenDeleteDialog,
-                  showEllipsisButton: false,
-                  showEllipsisMenuButton: false,
-                  showCreateButton: false,
-                  showFilterButton: false,
-                  onCustomFilterButtonClick,
-                  showCustomFilterButton: true,
-                  appliedFilterCount,
-                  resetFilters,
-                  showSearchBar: true,
-                  searchPlaceholder: 'Search',
-                  searchValue: searchQuery,
-                  enableRealTimeFiltering: true,
-                  onSearchSubmit: setSearchQuery,
-                  showExportButton: true,
-                } as CustomToolbarProps,
-              }}
-              onRowSelectionModelChange={(selection: GridRowSelectionModel) => {
-                setSelectedRowIds(selection);
-                setRowSelectionModel(selection.length > 0);
-              }}
-            />
+        >
+          <Box sx={atlasContactsGridContainerSx}>
+                <StyledDataGrid
+                  rows={filteredContacts}
+                  columns={columns}
+                  density={density}
+                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+                  sx={gridSx}
+                  rowHeight={44}
+                  columnHeaderHeight={36}
+                  initialState={{
+                    pagination: {
+                      paginationModel: {
+                        pageSize: 25,
+                      },
+                    },
+                    pinnedColumns: {
+                      left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'name'],
+                    },
+                  }}
+                  getRowClassName={(params: GridRowClassNameParams) =>
+                    rowActionRowId === params.id ? 'super-app-theme--active option-menu-open' : 'super-app-theme--active'
+                  }
+                  pageSizeOptions={[25, 50, 100]}
+                  pagination
+                  checkboxSelection
+                  disableRowSelectionOnClick
+                  disableAggregation
+                  disableRowGrouping
+                  slots={{
+                    toolbar: CustomToolbar,
+                    noRowsOverlay: CustomNoRowsOverlay,
+                    noResultsOverlay: CustomNoResultOverlay,
+                  }}
+                  slotProps={{
+                    panel: {
+                      anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                      ...(isFilterActive === false && {
+                        placement: 'bottom-end',
+                      }),
+                    },
+                    toolbar: {
+                      setColumnsButtonEl,
+                      setFilterButtonEl,
+                      setFilterActive,
+                      loadingState: false,
+                      RowSelectionModel: rowSelectionModel,
+                      onTrashButtonClick: handleOpenDeleteDialog,
+                      showEllipsisButton: false,
+                      showEllipsisMenuButton: false,
+                      showCreateButton: false,
+                      showFilterButton: false,
+                      onCustomFilterButtonClick,
+                      showCustomFilterButton: true,
+                      appliedFilterCount,
+                      resetFilters,
+                      showSearchBar: true,
+                      searchPlaceholder: 'Search contacts...',
+                      searchValue: searchQuery,
+                      enableRealTimeFiltering: true,
+                      onSearchSubmit: setSearchQuery,
+                      showExportButton: true,
+                      compactTypography: true,
+                    } as CustomToolbarProps,
+                  }}
+                  onRowSelectionModelChange={(selection: GridRowSelectionModel) => {
+                    setSelectedRowIds(selection);
+                    setRowSelectionModel(selection.length > 0);
+                  }}
+                />
           </Box>
         </Card>
-      </Stack>
+      </DashboardPageShell>
       <CustomDialog
         isOpen={deleteDialogOpen}
         onClose={handleCloseDeleteDialog}
@@ -666,25 +679,15 @@ export default function Page() {
         }}
       >
         <MenuItem onClick={handleCloseRowActions}>
-          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Email</ListItemText>
+          <ListItemText primary='Email' primaryTypographyProps={{ sx: atlasContactsTableCellSx }} />
         </MenuItem>
         <MenuItem onClick={handleCloseRowActions}>
-          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Call</ListItemText>
+          <ListItemText primary='Call' primaryTypographyProps={{ sx: atlasContactsTableCellSx }} />
         </MenuItem>
         <MenuItem onClick={handleCloseRowActions}>
-          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Add contact</ListItemText>
+          <ListItemText primary='Add contact' primaryTypographyProps={{ sx: atlasContactsTableCellSx }} />
         </MenuItem>
       </Menu>
-      <Snackbar
-        open={showDeleteSnackbar}
-        autoHideDuration={2500}
-        onClose={() => setShowDeleteSnackbar(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      >
-        <Alert onClose={() => setShowDeleteSnackbar(false)} severity='success' variant='filled' sx={{ width: '100%' }}>
-          {deletedCount} contact{deletedCount === 1 ? '' : 's'} deleted successfully.
-        </Alert>
-      </Snackbar>
       <AdvancedFiltersPanel
         ref={advancedFiltersPanelRef}
         open={openAdvanceFilters}

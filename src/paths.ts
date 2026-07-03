@@ -40,6 +40,14 @@ export const paths = {
     home: '/dashboard/home',
     diligenceWorkbenchHome: '/dashboard/diligence/workbench-home',
     diligenceWorkbenchDeal: (dealSlug: string) => `/dashboard/diligence/workbench-home/${dealSlug}`,
+    diligenceWorkbenchDealTab: (dealSlug: string, tab: string, subTab?: string) => {
+      const params = new URLSearchParams({ tab });
+      if (subTab) {
+        params.set('subTab', subTab);
+      }
+      return `/dashboard/diligence/workbench-home/${dealSlug}?${params.toString()}`;
+    },
+    diligenceMyReviews: '/dashboard/diligence/my-reviews',
     diligenceProvisioning: '/dashboard/diligence/provisioning',
     profileSettings: '/dashboard/profile-settings',
     academy: {

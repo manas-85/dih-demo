@@ -2,7 +2,7 @@ import type { SxProps, Theme } from '@mui/material/styles';
 
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
-import { getElevatedCardShadow } from './executive-dashboard-theme';
+import { getElevatedCardShadow } from './elevated-card-shadow';
 
 /** Executive dashboard type ramp — compact sizes from Home mockup (px at 16px root). */
 export const EXECUTIVE_DASHBOARD_TYPOGRAPHY = {

@@ -416,7 +416,7 @@ export const useSectionsManager = () => {
           items: [
             { title: 'Workbench Home', path: paths.dashboard.diligenceWorkbenchHome },
 
-            { title: 'My Reviews', disabled: true, label: countBadge(39) },
+            { title: 'My Reviews', path: paths.dashboard.diligenceMyReviews, label: countBadge(39) },
 
             { title: 'Provisioning', path: paths.dashboard.diligenceProvisioning },
           ],
