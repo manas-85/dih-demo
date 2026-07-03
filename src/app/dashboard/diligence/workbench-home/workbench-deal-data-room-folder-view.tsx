@@ -35,6 +35,14 @@ import {
   createDataRoomDocumentColumns,
   getScrollableDataRoomDocumentGridSx,
 } from './workbench-deal-data-room-documents-theme';
+import { getWorkbenchSearchFieldSx, WorkbenchFilterSelect } from './workbench-filter-select';
+
+const DOCUMENT_STATUS_FILTERS: { key: DataRoomDocumentStatus; label: string }[] = [
+  { key: 'REVIEWED', label: 'Reviewed' },
+  { key: 'REQUESTED', label: 'Requested' },
+  { key: 'PENDING', label: 'Pending' },
+  { key: 'MISSING', label: 'Missing' },
+];
 
 const captionSx = {
   fontFamily: DIH_FONT_FAMILY,
@@ -55,15 +63,6 @@ const actionButtonSx = {
   textTransform: 'none',
 } as const;
 
-type DocumentStatusFilter = 'all' | DataRoomDocumentStatus;
-
-const DOCUMENT_STATUS_FILTERS: { key: DocumentStatusFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'REVIEWED', label: 'Reviewed' },
-  { key: 'REQUESTED', label: 'Requested' },
-  { key: 'PENDING', label: 'Pending' },
-];
-
 export function WorkbenchDealDataRoomFolderView({
   detail,
   folder,
@@ -75,26 +74,16 @@ export function WorkbenchDealDataRoomFolderView({
 }) {
   const theme = useTheme();
   const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<DocumentStatusFilter>('all');
+  const [statusFilters, setStatusFilters] = useState<DataRoomDocumentStatus[]>([]);
 
   const documents = useMemo(() => getDataRoomFolderDocuments(folder), [folder]);
-
-  const statusCounts = useMemo(
-    () => ({
-      all: documents.length,
-      REVIEWED: documents.filter(doc => doc.status === 'REVIEWED').length,
-      REQUESTED: documents.filter(doc => doc.status === 'REQUESTED').length,
-      PENDING: documents.filter(doc => doc.status === 'PENDING').length,
-      MISSING: documents.filter(doc => doc.status === 'MISSING').length,
-    }),
-    [documents]
-  );
+  const searchFieldSx = useMemo(() => getWorkbenchSearchFieldSx(theme), [theme]);
 
   const filteredDocuments = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
 
     return documents.filter(doc => {
-      if (statusFilter !== 'all' && doc.status !== statusFilter) {
+      if (statusFilters.length > 0 && !statusFilters.includes(doc.status)) {
         return false;
       }
       if (!trimmed) {
@@ -102,7 +91,7 @@ export function WorkbenchDealDataRoomFolderView({
       }
       return doc.name.toLowerCase().includes(trimmed) || doc.fileType.toLowerCase().includes(trimmed);
     });
-  }, [documents, query, statusFilter]);
+  }, [documents, query, statusFilters]);
 
   const columns = useMemo(() => createDataRoomDocumentColumns(theme), [theme]);
   const gridSx = useMemo(() => getScrollableDataRoomDocumentGridSx(theme), [theme]);
@@ -174,56 +163,33 @@ export function WorkbenchDealDataRoomFolderView({
         gap={1}
         useFlexGap
       >
-        <Stack direction='row' flexWrap='wrap' gap={0.75} useFlexGap>
-          {DOCUMENT_STATUS_FILTERS.map(filter => {
-            const isActive = statusFilter === filter.key;
-            const count = statusCounts[filter.key];
+        <Stack
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+          direction={{ xs: 'column', sm: 'row' }}
+          flexWrap='wrap'
+          gap={0.75}
+          sx={{ flex: { lg: 1 }, minWidth: 0 }}
+          useFlexGap
+        >
+          <Box sx={{ minWidth: { xs: '100%', sm: 220 }, maxWidth: { sm: 320 }, width: { xs: '100%', sm: 320 } }}>
+            <DashboardGlobalSearch
+              fullWidth
+              onChange={setQuery}
+              placeholder='Filter documents...'
+              sx={searchFieldSx}
+              value={query}
+              variant='header'
+            />
+          </Box>
 
-            return (
-              <Button
-                key={filter.key}
-                onClick={() => {
-                  setStatusFilter(filter.key);
-                }}
-                sx={{
-                  ...actionButtonSx,
-                  bgcolor: 'background.paper',
-                  border: '1px solid',
-                  borderColor: isActive ? 'primary.main' : 'divider',
-                  borderRadius: '999px',
-                  color: isActive ? 'primary.main' : 'text.secondary',
-                  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
-                  fontWeight: 600,
-                  minHeight: 30,
-                  px: 1.25,
-                  py: 0.25,
-                  textTransform: 'none',
-                  '&:hover': {
-                    bgcolor: 'background.paper',
-                    borderColor: 'primary.main',
-                    boxShadow: 'none',
-                  },
-                }}
-                variant='outlined'
-              >
-                {filter.label} {count}
-              </Button>
-            );
-          })}
-        </Stack>
-
-        <Box sx={{ flex: { lg: 1 }, minWidth: { xs: '100%', lg: 220 }, maxWidth: { lg: 320 } }}>
-          <DashboardGlobalSearch
-            fullWidth
-            onChange={value => {
-              setQuery(value);
-            }}
-            placeholder='Filter documents...'
-            sx={{ maxWidth: '100%' }}
-            value={query}
-            variant='header'
+          <WorkbenchFilterSelect
+            allLabel='All Statuses'
+            minWidth={148}
+            onChange={setStatusFilters}
+            options={DOCUMENT_STATUS_FILTERS}
+            value={statusFilters}
           />
-        </Box>
+        </Stack>
 
         <Button
           startIcon={<FontAwesomeIcon icon={faPlus as IconProp} style={{ fontSize: 12 }} />}
@@ -295,7 +261,7 @@ export function WorkbenchDealDataRoomFolderView({
         >
           <Typography sx={{ ...captionSx, color: 'text.secondary' }}>
             Showing {filteredDocuments.length} of {folder.docCount}
-            {remainingInFolder > 0 && statusFilter === 'all' && !query.trim()
+            {remainingInFolder > 0 && statusFilters.length === 0 && !query.trim()
               ? ` · ${remainingInFolder} more in ${folder.displayName}`
               : ''}
           </Typography>

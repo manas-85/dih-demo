@@ -12,7 +12,7 @@ import { SeverityPill } from 'src/components/severity-pill';
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 import type { DataRoomFinding, DataRoomFolderRow } from './workbench-deal-data-room-data';
-import { extendWorkbenchGridSx } from './workbench-home-theme';
+import { extendWorkbenchGridSx, getScrollableWorkbenchGridSx } from './workbench-home-theme';
 
 const DATA_ROOM_TABLE_MIN_WIDTH = 1060;
 
@@ -27,11 +27,7 @@ export function getDataRoomGridSx(theme: Theme): SxProps<Theme> {
 }
 
 export function getScrollableDataRoomGridSx(theme: Theme): SxProps<Theme> {
-  return extendWorkbenchGridSx(theme, {
-    minWidth: DATA_ROOM_TABLE_MIN_WIDTH,
-    height: '100%',
-    minHeight: 0,
-  });
+  return getScrollableWorkbenchGridSx(theme, { minWidth: DATA_ROOM_TABLE_MIN_WIDTH });
 }
 
 function FindingPill({ finding, colors, theme }: { finding: DataRoomFinding; colors: ReturnType<typeof getExecutiveDashboardColors>; theme: Theme }) {

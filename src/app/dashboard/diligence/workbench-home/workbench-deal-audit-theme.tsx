@@ -9,7 +9,7 @@ import { SeverityPill } from 'src/components/severity-pill';
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 import type { AuditActorType, AuditEventRow } from './workbench-deal-audit-data';
-import { extendWorkbenchGridSx } from './workbench-home-theme';
+import { extendWorkbenchGridSx, getScrollableWorkbenchGridSx } from './workbench-home-theme';
 
 const AUDIT_TABLE_MIN_WIDTH = 1080;
 
@@ -57,11 +57,7 @@ export function getAuditGridSx(theme: Theme): SxProps<Theme> {
 }
 
 export function getScrollableAuditGridSx(theme: Theme): SxProps<Theme> {
-  return extendWorkbenchGridSx(theme, {
-    minWidth: AUDIT_TABLE_MIN_WIDTH,
-    height: '100%',
-    minHeight: 0,
-  });
+  return getScrollableWorkbenchGridSx(theme, { minWidth: AUDIT_TABLE_MIN_WIDTH });
 }
 
 export function createAuditColumns(theme: Theme): GridColDef<AuditEventRow>[] {

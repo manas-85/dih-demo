@@ -31,14 +31,23 @@ import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 import {
   WORKBENCH_DEALS,
-  WORKBENCH_FILTERS,
   WORKBENCH_KPIS,
   filterWorkbenchDeals,
   getWorkbenchDealSlug,
   type WorkbenchDealRow,
-  type WorkbenchFilterKey,
+  type WorkbenchStageFilter,
 } from './workbench-home-data';
 import { createWorkbenchColumns, getWorkbenchGridSx } from './workbench-home-theme';
+import { getWorkbenchSearchFieldSx, WorkbenchFilterSelect } from './workbench-filter-select';
+
+const STAGE_FILTERS: { key: WorkbenchStageFilter; label: string }[] = [
+  { key: 'sourced', label: 'Sourced' },
+  { key: 'in-review', label: 'In Review' },
+  { key: 'active', label: 'Active' },
+  { key: 'at-ic', label: 'At IC' },
+  { key: 'signed', label: 'Signed' },
+  { key: 'closed', label: 'Closed' },
+];
 
 const captionSx = {
   fontFamily: DIH_FONT_FAMILY,
@@ -80,7 +89,7 @@ export default function WorkbenchHomePage() {
   const router = useRouter();
   const colors = getExecutiveDashboardColors(theme);
   const [view, setView] = useState<'grid' | 'card'>('grid');
-  const [activeFilter, setActiveFilter] = useState<WorkbenchFilterKey>('all');
+  const [stageFilters, setStageFilters] = useState<WorkbenchStageFilter[]>([]);
   const [query, setQuery] = useState('');
 
   const openDeal = useCallback(
@@ -92,13 +101,14 @@ export default function WorkbenchHomePage() {
 
   const columns = useMemo(() => createWorkbenchColumns(theme), [theme]);
   const gridSx = useMemo(() => getWorkbenchGridSx(theme), [theme]);
+  const searchFieldSx = useMemo(() => getWorkbenchSearchFieldSx(theme), [theme]);
 
   const filteredDeals = useMemo(
-    () => filterWorkbenchDeals(WORKBENCH_DEALS, activeFilter, query),
-    [activeFilter, query]
+    () => filterWorkbenchDeals(WORKBENCH_DEALS, stageFilters, query),
+    [stageFilters, query]
   );
 
-  const totalCount = WORKBENCH_FILTERS[0]?.count ?? filteredDeals.length;
+  const totalCount = WORKBENCH_DEALS.length;
 
   return (
     <DashboardPageShell search={false}>
@@ -202,47 +212,33 @@ export default function WorkbenchHomePage() {
           gap={1}
           useFlexGap
         >
-          <Stack direction='row' flexWrap='wrap' gap={0.75} useFlexGap>
-            {WORKBENCH_FILTERS.map(filter => {
-              const isActive = activeFilter === filter.key;
-              return (
-                <Button
-                  key={filter.key}
-                  onClick={() => setActiveFilter(filter.key)}
-                  variant='outlined'
-                  sx={{
-                    ...actionButtonSx,
-                    bgcolor: 'background.paper',
-                    borderColor: isActive ? 'primary.main' : 'divider',
-                    borderRadius: '999px',
-                    color: isActive ? 'primary.main' : 'text.secondary',
-                    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
-                    fontWeight: 600,
-                    minHeight: 30,
-                    px: 1.25,
-                    py: 0.25,
-                    '&:hover': {
-                      bgcolor: 'background.paper',
-                      borderColor: 'primary.main',
-                    },
-                  }}
-                >
-                  {filter.label} {filter.count}
-                </Button>
-              );
-            })}
-          </Stack>
+          <Stack
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            direction={{ xs: 'column', sm: 'row' }}
+            flexWrap='wrap'
+            gap={0.75}
+            sx={{ flex: { lg: 1 }, minWidth: 0 }}
+            useFlexGap
+          >
+            <Box sx={{ minWidth: { xs: '100%', sm: 220 }, maxWidth: { sm: 320 }, width: { xs: '100%', sm: 320 } }}>
+              <DashboardGlobalSearch
+                fullWidth
+                variant='header'
+                placeholder='Filter by name, sector, partner...'
+                value={query}
+                onChange={setQuery}
+                sx={searchFieldSx}
+              />
+            </Box>
 
-          <Box sx={{ flex: { lg: 1 }, minWidth: { xs: '100%', lg: 220 }, maxWidth: { lg: 320 } }}>
-            <DashboardGlobalSearch
-              fullWidth
-              variant='header'
-              placeholder='Filter by name, sector, partner...'
-              value={query}
-              onChange={setQuery}
-              sx={{ maxWidth: '100%' }}
+            <WorkbenchFilterSelect
+              allLabel='All Stages'
+              minWidth={148}
+              onChange={setStageFilters}
+              options={STAGE_FILTERS}
+              value={stageFilters}
             />
-          </Box>
+          </Stack>
 
           <Stack alignItems='center' direction='row' spacing={0.75} sx={{ flexShrink: 0, ml: { lg: 'auto' } }}>
             <Typography

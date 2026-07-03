@@ -73,8 +73,29 @@ export function getExecutiveDataGridHeaderSx(theme: Theme): SxProps<Theme> {
     '& .MuiDataGrid-iconButtonContainer .MuiIconButton-root, & .MuiDataGrid-sortIcon': {
       color: `${headerText} !important`,
     },
-    '& .MuiDataGrid-filler, & .MuiDataGrid-scrollbarFiller--header': {
+    '& .MuiDataGrid-columnHeaders .MuiDataGrid-filler, & .MuiDataGrid-scrollbarFiller--header': {
       backgroundColor: `${headerBg} !important`,
+    },
+  };
+}
+
+/** Body/overlay surfaces for fixed-height grids — keeps empty space white like autoHeight grids. */
+export function getExecutiveDataGridBodySx(theme: Theme): SxProps<Theme> {
+  const colors = getExecutiveDashboardColors(theme);
+
+  return {
+    bgcolor: colors.card,
+    '& .MuiDataGrid-main': {
+      bgcolor: colors.card,
+    },
+    '& .MuiDataGrid-virtualScroller': {
+      bgcolor: colors.card,
+    },
+    '& .MuiDataGrid-virtualScrollerContent .MuiDataGrid-filler': {
+      backgroundColor: `${colors.card} !important`,
+    },
+    '& .MuiDataGrid-overlayWrapper, & .MuiDataGrid-overlayWrapperInner, & .MuiDataGrid-overlay': {
+      bgcolor: colors.card,
     },
   };
 }

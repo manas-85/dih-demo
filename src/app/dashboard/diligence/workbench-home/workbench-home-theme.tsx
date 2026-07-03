@@ -3,7 +3,7 @@ import { alpha, type Theme } from '@mui/material/styles';
 import type { SxProps } from '@mui/system';
 import type { GridColDef } from '@mui/x-data-grid-premium';
 
-import { getExecutiveDashboardColors, getExecutiveDataGridHeaderSx } from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { getExecutiveDashboardColors, getExecutiveDataGridBodySx, getExecutiveDataGridHeaderSx } from '@/components/dashboard/page-layout/executive-dashboard-theme';
 import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from '@/components/dashboard/page-layout';
 import { SeverityPill } from 'src/components/severity-pill';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
@@ -62,6 +62,15 @@ export function getWorkbenchGridSx(theme: Theme): SxProps<Theme> {
 export function extendWorkbenchGridSx(theme: Theme, extension: SxProps<Theme>): SxProps<Theme> {
   const base = getWorkbenchGridSx(theme);
   return [...(Array.isArray(base) ? base : [base]), extension];
+}
+
+export function getScrollableWorkbenchGridSx(theme: Theme, extension: SxProps<Theme> = {}): SxProps<Theme> {
+  return extendWorkbenchGridSx(theme, {
+    ...getExecutiveDataGridBodySx(theme),
+    height: '100%',
+    minHeight: 0,
+    ...(typeof extension === 'object' && extension !== null && !Array.isArray(extension) ? extension : {}),
+  });
 }
 
 export function createWorkbenchColumns(theme: Theme): GridColDef<WorkbenchDealRow>[] {

@@ -24,6 +24,8 @@ export type WorkbenchFilterKey =
   | 'signed'
   | 'closed';
 
+export type WorkbenchStageFilter = Exclude<WorkbenchFilterKey, 'all'>;
+
 export const WORKBENCH_FILTERS: { key: WorkbenchFilterKey; label: string; count: number }[] = [
   { key: 'all', label: 'All', count: 79 },
   { key: 'sourced', label: 'Sourced', count: 58 },
@@ -185,36 +187,40 @@ export function getWorkbenchDealRowBySlug(slug: string): WorkbenchDealRow | unde
   return WORKBENCH_DEALS.find(deal => getWorkbenchDealSlug(deal) === slug.toLowerCase());
 }
 
+function matchesStageFilter(deal: WorkbenchDealRow, filter: WorkbenchStageFilter): boolean {
+  switch (filter) {
+    case 'active':
+      return deal.stage === 'DD';
+    case 'at-ic':
+      return deal.stage === 'AT IC';
+    case 'signed':
+      return deal.stage === 'SIGNED';
+    case 'in-review':
+      return deal.stage === 'IN REVIEW';
+    case 'sourced':
+      return deal.stage === 'SOURCED';
+    case 'closed':
+      return deal.stage === 'CLOSED';
+    default:
+      return true;
+  }
+}
+
 export function filterWorkbenchDeals(
   deals: WorkbenchDealRow[],
-  filter: WorkbenchFilterKey,
+  stageFilters: WorkbenchStageFilter[],
   query: string
 ): WorkbenchDealRow[] {
   const q = query.trim().toLowerCase();
 
-  const byTab = deals.filter(deal => {
-    switch (filter) {
-      case 'active':
-        return deal.stage === 'DD';
-      case 'at-ic':
-        return deal.stage === 'AT IC';
-      case 'signed':
-        return deal.stage === 'SIGNED';
-      case 'in-review':
-        return deal.stage === 'IN REVIEW';
-      case 'sourced':
-        return deal.stage === 'SOURCED';
-      case 'closed':
-        return deal.stage === 'CLOSED';
-      case 'all':
-      default:
-        return true;
-    }
-  });
+  const byStage =
+    stageFilters.length === 0
+      ? deals
+      : deals.filter(deal => stageFilters.some(filter => matchesStageFilter(deal, filter)));
 
-  if (!q) return byTab;
+  if (!q) return byStage;
 
-  return byTab.filter(
+  return byStage.filter(
     deal =>
       deal.deal.toLowerCase().includes(q) ||
       deal.subtitle.toLowerCase().includes(q) ||
