@@ -380,6 +380,8 @@ const drawerCompactControlFontSx = {
   lineHeight: 1.25,
 } as const;
 
+const DRAWER_FIELD_PADDING_X = 12;
+
 const drawerLabelSx = {
   ...drawerCompactControlFontSx,
   color: 'text.secondary',
@@ -387,9 +389,10 @@ const drawerLabelSx = {
   fontWeight: 600,
   letterSpacing: '0.02em',
   lineHeight: 1.2,
-  transform: 'translate(12px, 12px) scale(1)',
+  transformOrigin: 'top left',
+  transform: `translate(${DRAWER_FIELD_PADDING_X}px, 16px) scale(1)`,
   '&.MuiInputLabel-shrink': {
-    transform: 'translate(12px, 8px) scale(0.92)',
+    transform: `translate(${DRAWER_FIELD_PADDING_X}px, 8px) scale(0.92)`,
   },
 } as const;
 
@@ -397,31 +400,28 @@ const drawerFilledInputRootSx = {
   minHeight: 40,
   pt: 1.25,
   pb: 0.625,
+  px: 0,
   ...drawerFieldInputSx,
   '& .MuiInputBase-input': {
-    padding: '7px 4px 2px',
+    ...drawerCompactControlFontSx,
+    boxSizing: 'border-box',
+    marginTop: '8px',
+    paddingTop: '8px',
+    paddingBottom: '4px',
+    paddingLeft: `${DRAWER_FIELD_PADDING_X}px`,
+    paddingRight: `${DRAWER_FIELD_PADDING_X}px`,
   },
   '&.MuiInputBase-multiline': {
     alignItems: 'flex-start',
     pt: 1.5,
     pb: 1,
+    px: 0,
   },
-} as const;
-
-const drawerInputSx = {
-  ...drawerCompactControlFontSx,
-  marginTop: '8px',
-  py: 0.25,
 } as const;
 
 const createLocationInputSx = {
   flexGrow: 1,
   '& .MuiFilledInput-root': drawerFilledInputRootSx,
-  '& .MuiInputBase-input': drawerInputSx,
-  '& .MuiInputBase-inputMultiline': {
-    marginTop: '8px',
-    paddingTop: '2px',
-  },
   '& .MuiInputLabel-root': drawerLabelSx,
   '& .MuiOutlinedInput-notchedOutline': {
     borderStyle: 'solid',
@@ -439,7 +439,6 @@ const createLocationInputSx = {
 
 const drawerDropdownAutocompleteSx = {
   '& .MuiFilledInput-root': drawerFilledInputRootSx,
-  '& .MuiInputBase-input': drawerInputSx,
   '& .MuiInputLabel-root': drawerLabelSx,
   '&.MuiAutocomplete-root': {
     '&.Mui-focused': {
@@ -462,17 +461,8 @@ const drawerAutocompleteListboxProps = {
 
 type DropdownOption<T extends string> = { label: string; value: T };
 
-function TriageFormTextField({ fieldSx, InputLabelProps, ...props }: Omit<TextFieldProps, 'sx'> & { fieldSx?: TextFieldProps['sx'] }) {
-  return (
-    <TextField
-      {...props}
-      InputLabelProps={{
-        shrink: true,
-        ...InputLabelProps,
-      }}
-      sx={{ ...createLocationInputSx, ...fieldSx }}
-    />
-  );
+function TriageFormTextField({ fieldSx, ...props }: Omit<TextFieldProps, 'sx'> & { fieldSx?: TextFieldProps['sx'] }) {
+  return <TextField {...props} sx={{ ...createLocationInputSx, ...fieldSx }} />;
 }
 
 function TriageDropdownField<T extends string>({
@@ -507,10 +497,6 @@ function TriageDropdownField<T extends string>({
           fullWidth
           label={label}
           sx={createLocationInputSx}
-          InputLabelProps={{
-            ...params.InputLabelProps,
-            shrink: true,
-          }}
         />
       )}
     />
@@ -536,10 +522,6 @@ function TriageProjectField({ options, value, onChange }: { options: string[]; v
           label='Project'
           sx={createLocationInputSx}
           placeholder={value ? undefined : 'Select project…'}
-          InputLabelProps={{
-            ...params.InputLabelProps,
-            shrink: true,
-          }}
         />
       )}
     />

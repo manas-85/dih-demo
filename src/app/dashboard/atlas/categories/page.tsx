@@ -45,6 +45,8 @@ import {
   atlasContactsPageGridStackSx,
   getAtlasContactsGridSx,
   getAtlasContactsOutlinePillSx,
+  mergeExecutiveDataGridSlotProps,
+  mergeExecutiveDataGridClasses,
 } from '../contacts/atlas-contacts-theme';
 
 const MAX_DISPLAY_NAME_LENGTH = 200;
@@ -564,7 +566,8 @@ export default function Page() {
                   pagination
                   rows={filteredRows}
                   rowHeight={44}
-                  slotProps={{
+                  classes={mergeExecutiveDataGridClasses()}
+                  slotProps={mergeExecutiveDataGridSlotProps({
                     panel: {
                       anchorEl: columnsButtonEl,
                       placement: 'bottom-end',
@@ -586,7 +589,7 @@ export default function Page() {
                       showFilterButton: false,
                       showSearchBar: true,
                     } as CustomToolbarProps,
-                  }}
+                  })}
                   slots={{
                     noResultsOverlay: CustomNoResultOverlay,
                     noRowsOverlay: CustomNoRowsOverlay,
@@ -728,7 +731,6 @@ export default function Page() {
                       <Box>
                         <TextField
                           fullWidth
-                          InputLabelProps={{ shrink: true }}
                           inputProps={{ maxLength: MAX_DISPLAY_NAME_LENGTH }}
                           label='Display name'
                           onChange={event => setFormDisplayName(event.target.value.slice(0, MAX_DISPLAY_NAME_LENGTH))}
@@ -744,7 +746,6 @@ export default function Page() {
                       <Box>
                         <TextField
                           fullWidth
-                          InputLabelProps={{ shrink: true }}
                           inputProps={{ maxLength: MAX_DESCRIPTION_LENGTH }}
                           label='Description'
                           minRows={4}

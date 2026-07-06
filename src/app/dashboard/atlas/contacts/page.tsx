@@ -37,6 +37,8 @@ import {
   getAtlasContactsGridSx,
   getAtlasContactsOutlinePillSx,
   atlasContactsGridContainerSx,
+  mergeExecutiveDataGridSlotProps,
+  mergeExecutiveDataGridClasses,
 } from './atlas-contacts-theme';
 import {
   buildGeneratedContacts,
@@ -615,7 +617,8 @@ export default function Page() {
                     noRowsOverlay: CustomNoRowsOverlay,
                     noResultsOverlay: CustomNoResultOverlay,
                   }}
-                  slotProps={{
+                  classes={mergeExecutiveDataGridClasses()}
+                  slotProps={mergeExecutiveDataGridSlotProps({
                     panel: {
                       anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                       ...(isFilterActive === false && {
@@ -645,7 +648,7 @@ export default function Page() {
                       showExportButton: true,
                       compactTypography: true,
                     } as CustomToolbarProps,
-                  }}
+                  })}
                   onRowSelectionModelChange={(selection: GridRowSelectionModel) => {
                     setSelectedRowIds(selection);
                     setRowSelectionModel(selection.length > 0);
@@ -696,6 +699,7 @@ export default function Page() {
         filterCategories={filterCategories}
         onDockChange={handleDockChange}
         appliedFilters={appliedFilters}
+        compactTypography
       />
 
     </>

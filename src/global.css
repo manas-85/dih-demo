@@ -338,6 +338,7 @@ body {
 .MuiDataGrid-panel .MuiDataGrid-panelFooter .MuiButtonBase-root,
 .MuiDataGrid-panel .MuiDataGrid-columnsManagementFooter .MuiButtonBase-root {
   font-weight: 500;
+  font-size: 11px;
 }
 
 /* .MuiDataGrid-panel .MuiFormControlLabel-label {
@@ -433,7 +434,7 @@ body {
   padding-bottom: 6px;
   margin-bottom: 4px;
   margin-top: 4px;
-  font-size: 16px;
+  /*font-size: 16px;*/
   line-height: 1;
   min-height: 36px;
 }
@@ -482,7 +483,7 @@ body {
   .MuiFormControlLabel-root
   .MuiTypography-root {
   line-height: 1;
-  font-size: 16px;
+  font-size: 11px;
 }
 
 .MuiDataGrid-panel .MuiPaper-root .MuiDataGrid-columnsManagement .MuiFormControlLabel-root {
@@ -493,7 +494,7 @@ body {
   padding-top: 6px;
   padding-bottom: 6px;
   margin-bottom: 4px;
-  font-size: 16px;
+  /*font-size: 16px;*/
   line-height: 1;
   min-height: 36px;
   width: 100%;
@@ -519,7 +520,7 @@ body {
   .MuiFormControlLabel-root
   .MuiTypography-root {
   line-height: 1;
-  font-size: 16px;
+  font-size: 11px;
 }
 
 .MuiDataGrid-panel
@@ -527,6 +528,223 @@ body {
   .MuiDataGrid-columnsManagement
   .MuiFormControlLabel-root:last-child {
   margin-bottom: 0;
+}
+
+/* Executive dashboard grids — compact panel/menu typography (overrides 16px rules above) */
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagement .MuiFormControlLabel-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagement .MuiFormControlLabel-root .MuiTypography-root,
+.MuiDataGrid-panel.executive-data-grid-panel
+  .MuiPaper-root
+  .MuiDataGrid-columnsManagementFooter
+  .MuiFormControlLabel-root
+  .MuiTypography-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-label,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-label,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiButtonBase-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiButton-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiButtonBase-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiButton-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-panelFooter .MuiButtonBase-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterForm .MuiFormLabel-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterForm .MuiInputLabel-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterForm .MuiInputBase-input,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterForm .MuiSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterForm .MuiNativeSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterForm .MuiTypography-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterFormColumnInput .MuiSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterFormOperatorInput .MuiSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-filterFormValueInput .MuiInputBase-input,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementHeader .MuiInputBase-input,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiFormLabel-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiInputLabel-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiInputBase-input,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiInput-input,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiNativeSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiTypography-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiSelect-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterForm .MuiInput-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterFormColumnInput .MuiSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterFormOperatorInput .MuiSelect-select,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterFormValueInput .MuiInputBase-input,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterFormValueInput .MuiInput-input,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-panelWrapper .MuiDataGrid-panelFooter .MuiButtonBase-root {
+  font-size: 0.6875rem !important;
+  line-height: 1.25 !important;
+}
+
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterFormValueInput .MuiInputBase-input::placeholder,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-filterFormValueInput .MuiInput-input::placeholder {
+  font-size: 0.6875rem !important;
+  line-height: 1.25 !important;
+  opacity: 1 !important;
+}
+
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagement .MuiFormControlLabel-root {
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.MuiDataGrid-panel.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiButton-root,
+.MuiDataGrid-panel.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiButton-root {
+  font-weight: 600 !important;
+  min-height: unset !important;
+  padding: 4px 8px !important;
+  text-transform: none !important;
+}
+
+.MuiDataGrid-menu.executive-data-grid-menu .MuiList-root .MuiMenuItem-root,
+.MuiDataGrid-menu.executive-data-grid-menu .MuiList-root .MuiMenuItem-root .MuiListItemText-root .MuiTypography-root {
+  font-size: 0.6875rem !important;
+  line-height: 1.25 !important;
+  min-height: 32px;
+}
+
+.MuiDataGrid-menu.executive-data-grid-menu .MuiList-root .MuiMenuItem-root {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* Executive dashboard grids — compact toolbar filter/columns buttons */
+.executive-data-grid .MuiDataGrid-toolbarContainer .MuiButtonBase-root.toolbar-filter-button,
+.executive-data-grid .MuiDataGrid-toolbarContainer .MuiButtonBase-root.toolbar-column-button {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  height: auto !important;
+  min-height: 32px !important;
+  padding: 6px 12px !important;
+}
+
+.executive-data-grid .MuiDataGrid-toolbarContainer .MuiButtonBase-root.toolbar-filter-button .MuiButton-startIcon,
+.executive-data-grid .MuiDataGrid-toolbarContainer .MuiButtonBase-root.toolbar-column-button .MuiButton-startIcon {
+  margin-right: 4px;
+}
+
+.executive-data-grid .MuiDataGrid-toolbarContainer .MuiButtonBase-root.toolbar-filter-button .MuiButton-startIcon .svg-inline--fa,
+.executive-data-grid .MuiDataGrid-toolbarContainer .MuiButtonBase-root.toolbar-column-button .MuiButton-startIcon .svg-inline--fa {
+  font-size: 12px !important;
+}
+
+.executive-data-grid .MuiDataGrid-toolbarContainer .executive-toolbar-search-form {
+  flex: 0 0 auto;
+  min-width: 320px;
+  width: 320px;
+}
+
+.executive-data-grid .MuiDataGrid-toolbarContainer .executive-toolbar-search-form .MuiFormControl-root {
+  min-width: 100%;
+  width: 100%;
+}
+
+.executive-data-grid .MuiDataGrid-overlayWrapper .MuiTypography-h5,
+.executive-data-grid .MuiDataGrid-overlayWrapper .MuiTypography-h6 {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em;
+  line-height: 1.25 !important;
+  text-transform: uppercase;
+}
+
+.executive-data-grid .MuiDataGrid-overlayWrapper .MuiTypography-body2 {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.625rem !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+}
+
+.executive-data-grid .MuiDataGrid-overlayWrapper svg {
+  height: 80px;
+  width: 96px;
+}
+
+.executive-data-grid .MuiDataGrid-footerContainer .MuiTablePagination-selectLabel,
+.executive-data-grid .MuiDataGrid-footerContainer .MuiTablePagination-displayedRows,
+.executive-data-grid .MuiDataGrid-footerContainer .MuiTablePagination-select,
+.executive-data-grid .MuiDataGrid-footerContainer .MuiInputBase-input,
+.executive-data-grid .MuiDataGrid-footerContainer .MuiSelect-select {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+}
+
+.executive-data-grid .MuiDataGrid-footerContainer .MuiTablePagination-toolbar {
+  min-height: 40px !important;
+}
+
+.MuiMenu-paper.executive-data-grid-pagination-menu .MuiMenuItem-root,
+.executive-data-grid-pagination-menu .MuiMenuItem-root {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.executive-advanced-filters-panel .MuiTypography-button,
+.executive-advanced-filters-panel .MuiTypography-subtitle2,
+.executive-advanced-filters-panel .MuiFormControlLabel-label,
+.executive-advanced-filters-panel .MuiTypography-body2 {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+}
+
+.executive-advanced-filters-panel .MuiChip-label {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.625rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+}
+
+.executive-advanced-filters-panel .MuiTab-root {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  min-height: 36px !important;
+  text-transform: none !important;
+}
+
+.executive-advanced-filters-panel .MuiCardActions-root .MuiButton-root {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  min-height: 32px !important;
+  text-transform: none !important;
+}
+
+.executive-advanced-filters-panel .MuiOutlinedInput-root {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.8125rem !important;
+  width: 100% !important;
+}
+
+.executive-advanced-filters-panel .MuiOutlinedInput-input {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.8125rem !important;
+}
+
+.executive-advanced-filters-panel .MuiFormControlLabel-root {
+  min-height: 28px;
+}
+
+.executive-advanced-filters-panel .MuiAccordionSummary-root {
+  min-height: 32px !important;
+}
+
+.executive-advanced-filters-panel .MuiAccordionSummary-root.Mui-expanded {
+  min-height: 32px !important;
 }
 
 .StyledDatePicker .MuiInputBase-root .MuiInputBase-input {

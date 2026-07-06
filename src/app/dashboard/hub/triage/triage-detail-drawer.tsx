@@ -7,6 +7,18 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileArrowDown } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
+import { dashboardSidebarSectionTitleSx } from 'src/components/dashboard/page-layout';
+import {
+  executiveDrawerActionButtonSx,
+  executiveDrawerAutocompleteListboxProps,
+  executiveDrawerAutocompleteSx,
+  executiveDrawerSectionLabelSx,
+  executiveDrawerTextFieldSx,
+  executiveDrawerValueSx,
+  getExecutiveDashboardColors,
+  getExecutiveDrawerPanelSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { atlasContactsCaptionSx } from '../../atlas/atlas-proposals-ui';
 
 export type TriageDrawerRecord = {
   id: number;
@@ -33,97 +45,40 @@ const RESOLUTION_OPTIONS = [
   'Dismiss (file nowhere)',
 ] as const;
 
-const drawerSectionLabelSx = {
-  variant: 'subtitle2' as const,
-  color: 'primary.main',
-  fontWeight: 700,
-  fontSize: '16px',
-  textTransform: 'capitalize',
-  display: 'block',
-  mb: 0.5,
-};
-
-const drawerPanelSx = {
-  bgcolor: 'grey.100',
-  border: '1px solid',
-  borderColor: 'divider',
-  borderRadius: 2,
-  p: 2,
-};
-
-const drawerFieldInputSx = {
-  backgroundColor: 'background.paper',
-  '&:hover': {
-    backgroundColor: 'background.paper',
-  },
-  '&.Mui-focused': {
-    backgroundColor: 'background.paper',
-  },
-};
-
-const createLocationInputSx = {
-  flexGrow: 1,
-  '& .MuiFilledInput-root': {
-    pb: 0,
-    ...drawerFieldInputSx,
-  },
-  '& .MuiInputBase-input': { marginTop: '0' },
-  '& .MuiOutlinedInput-notchedOutline': {
-    borderStyle: 'solid',
-  },
-  '&.MuiTextField-root .MuiInputBase-root:hover': {
-    borderColor: 'neutral.200',
-  },
-  '& .MuiFormLabel-asterisk': {
-    color: 'error.main',
-  },
-  '& .MuiInputBase-root': {
-    overflow: 'hidden',
-  },
-};
-
-const drawerDropdownAutocompleteSx = {
-  '& .MuiFilledInput-root': {
-    pt: 1,
-    pb: 0,
-    ...drawerFieldInputSx,
-  },
-  '& .MuiInputBase-input': {
-    marginTop: '11px',
-  },
-  '&.MuiAutocomplete-root': {
-    '&.Mui-focused': {
-      '& .MuiFormLabel-root.Mui-focused': {
-        color: 'primary.main',
-      },
-    },
-  },
-};
-
 function DrawerSection({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <Box>
-      <Typography {...drawerSectionLabelSx}>{title}</Typography>
+      <Typography sx={executiveDrawerSectionLabelSx}>{title}</Typography>
       {subtitle ? (
-        <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mb: 1 }}>
           {subtitle}
         </Typography>
       ) : null}
-      <Box sx={drawerPanelSx}>{children}</Box>
+      {children}
     </Box>
   );
 }
 
-function DrawerDetailItem({ label, value, valueColor, monospace = false }: { label: string; value: string; valueColor?: string; monospace?: boolean }) {
+function DrawerDetailItem({
+  label,
+  value,
+  valueColor,
+  monospace = false,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+  monospace?: boolean;
+}) {
   return (
     <Box>
-      <Typography variant='caption' color='text.secondary' display='block'>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block' }}>
         {label}
       </Typography>
       <Typography
-        variant='body2'
-        fontWeight={600}
         sx={{
+          ...executiveDrawerValueSx,
+          mt: 0.25,
           ...(valueColor && { color: valueColor }),
           ...(monospace && { fontFamily: 'monospace', fontSize: '13px', wordBreak: 'break-all' }),
         }}
@@ -136,12 +91,12 @@ function DrawerDetailItem({ label, value, valueColor, monospace = false }: { lab
 
 const detailGridSx = {
   display: 'grid',
-  gridTemplateColumns: { xs: '1fr', sm: '1fr' },
-  gap: 2,
+  gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+  gap: 1.5,
 } as const;
 
 function DrawerFormTextField({ fieldSx, ...props }: Omit<TextFieldProps, 'sx'> & { fieldSx?: TextFieldProps['sx'] }) {
-  return <TextField {...props} sx={{ ...createLocationInputSx, ...fieldSx }} />;
+  return <TextField {...props} sx={{ ...executiveDrawerTextFieldSx, ...fieldSx }} />;
 }
 
 function DrawerDropdownField({
@@ -164,17 +119,14 @@ function DrawerDropdownField({
         if (option) onChange(option);
       }}
       disableClearable
-      sx={drawerDropdownAutocompleteSx}
+      ListboxProps={executiveDrawerAutocompleteListboxProps}
+      sx={executiveDrawerAutocompleteSx}
       renderInput={params => (
         <TextField
           {...params}
           fullWidth
           label={label}
-          sx={createLocationInputSx}
-          InputLabelProps={{
-            ...params.InputLabelProps,
-            shrink: true,
-          }}
+          sx={executiveDrawerTextFieldSx}
         />
       )}
     />
@@ -209,89 +161,87 @@ function SpreadsheetPreview({ filename }: { filename: string }) {
   ];
 
   return (
-    <Box>
+    <Box
+      sx={{
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: '8px',
+        overflow: 'hidden',
+        bgcolor: 'background.paper',
+      }}
+    >
       <Box
         sx={{
-          border: '1px solid',
+          px: 1.5,
+          py: 0.75,
+          borderBottom: '1px solid',
           borderColor: 'divider',
-          borderRadius: 1,
-          overflow: 'hidden',
           bgcolor: 'background.default',
         }}
       >
-        <Box
-          sx={{
-            px: 1.5,
-            py: 0.75,
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'neutral.50',
-          }}
-        >
-          <Typography variant='caption' color='text.secondary' fontWeight={600}>
-            {filename}
-          </Typography>
-        </Box>
-        <Box sx={{ overflow: 'auto', minHeight: FILE_PREVIEW_MIN_HEIGHT }}>
-          <Box component='table' sx={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-            <tbody>
-              {rows.map((row, rowIndex) => (
-                <tr key={row.join('-')}>
-                  {row.map((cell, cellIndex) => (
-                    <Box
-                      key={`${rowIndex}-${cellIndex}`}
-                      component='td'
-                      sx={{
-                        border: '1px solid',
-                        borderColor: 'divider',
-                        px: 1,
-                        py: 0.75,
-                        minWidth: cellIndex === 0 ? 28 : 120,
-                        bgcolor: rowIndex === 0 || cellIndex === 0 ? 'neutral.100' : 'background.paper',
-                        fontWeight: rowIndex <= 2 ? 600 : 400,
-                        color: rowIndex === 0 ? 'text.secondary' : 'text.primary',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {cell}
-                    </Box>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </Box>
-        </Box>
-        <Stack
-          direction='row'
-          spacing={1}
-          alignItems='center'
-          sx={{
-            px: 1.5,
-            py: 0.75,
-            borderTop: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'neutral.50',
-          }}
-        >
-          {['Overview', 'Tareq - Corp'].map(tab => (
-            <Typography
-              key={tab}
-              variant='caption'
-              sx={{
-                px: 1,
-                py: 0.25,
-                borderRadius: 0.5,
-                bgcolor: tab === 'Overview' ? 'background.paper' : 'transparent',
-                border: tab === 'Overview' ? '1px solid' : 'none',
-                borderColor: 'divider',
-                fontWeight: tab === 'Overview' ? 600 : 400,
-              }}
-            >
-              {tab}
-            </Typography>
-          ))}
-        </Stack>
+        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', fontWeight: 600 }}>
+          {filename}
+        </Typography>
       </Box>
+      <Box sx={{ overflow: 'auto', minHeight: FILE_PREVIEW_MIN_HEIGHT }}>
+        <Box component='table' sx={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={row.join('-')}>
+                {row.map((cell, cellIndex) => (
+                  <Box
+                    key={`${rowIndex}-${cellIndex}`}
+                    component='td'
+                    sx={{
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      px: 1,
+                      py: 0.75,
+                      minWidth: cellIndex === 0 ? 28 : 120,
+                      bgcolor: rowIndex === 0 || cellIndex === 0 ? 'neutral.100' : 'background.paper',
+                      fontWeight: rowIndex <= 2 ? 600 : 400,
+                      color: rowIndex === 0 ? 'text.secondary' : 'text.primary',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {cell}
+                  </Box>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </Box>
+      </Box>
+      <Stack
+        direction='row'
+        spacing={1}
+        alignItems='center'
+        sx={{
+          px: 1.5,
+          py: 0.75,
+          borderTop: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.default',
+        }}
+      >
+        {['Overview', 'Tareq - Corp'].map(tab => (
+          <Typography
+            key={tab}
+            sx={{
+              ...atlasContactsCaptionSx,
+              px: 1,
+              py: 0.25,
+              borderRadius: '6px',
+              bgcolor: tab === 'Overview' ? 'background.paper' : 'transparent',
+              border: tab === 'Overview' ? '1px solid' : 'none',
+              borderColor: 'divider',
+              fontWeight: tab === 'Overview' ? 600 : 400,
+            }}
+          >
+            {tab}
+          </Typography>
+        ))}
+      </Stack>
     </Box>
   );
 }
@@ -313,19 +263,19 @@ function FilePreview({ filename }: { filename: string }) {
       sx={{
         minHeight: FILE_PREVIEW_MIN_HEIGHT,
         p: 4,
-        bgcolor: 'neutral.50',
-        borderRadius: 1,
+        bgcolor: 'background.default',
+        borderRadius: '8px',
         border: '1px dashed',
         borderColor: 'divider',
       }}
     >
-      <Typography variant='body2' color='text.secondary' textAlign='center'>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', textAlign: 'center' }}>
         {isPdf ? 'PDF preview' : isImage ? 'Image preview' : 'File preview'} for
       </Typography>
-      <Typography variant='subtitle2' color='text.primary' fontWeight={600} textAlign='center'>
+      <Typography sx={{ ...executiveDrawerValueSx, textAlign: 'center' }}>
         {filename}
       </Typography>
-      <Typography variant='caption' color='text.secondary' textAlign='center'>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', textAlign: 'center' }}>
         Office Online preview is not available in this environment.
       </Typography>
     </Stack>
@@ -339,6 +289,9 @@ interface TriageDetailDrawerProps {
 }
 
 export function TriageDetailDrawer({ record, onClose, onApply }: TriageDetailDrawerProps) {
+  const theme = useTheme();
+  const executiveColors = getExecutiveDashboardColors(theme);
+  const panelSx = getExecutiveDrawerPanelSx(executiveColors);
   const [resolution, setResolution] = useState<string>(RESOLUTION_OPTIONS[0]);
   const [notes, setNotes] = useState('');
 
@@ -354,76 +307,52 @@ export function TriageDetailDrawer({ record, onClose, onApply }: TriageDetailDra
 
   return (
     <CustomDrawer
-      isOpen={Boolean(record)}
-      onClose={onClose}
-      title='Triage'
-      subTitle={record?.filename ?? ''}
-      drawerWidth={1180}
-      contentPadding={0}
-      actionButton={
-        <Stack direction='row' alignItems='center' spacing={1}>
-          <Button onClick={onClose} variant='text' sx={{ color: 'inherit' }}>
-            Cancel
-          </Button>
-          <Button
-            variant='contained'
-            color='primary'
-            disabled={!record}
-            onClick={() => {
-              if (!record) return;
-              onApply?.(record, resolution, notes);
-              onClose();
-            }}
-          >
-            Apply resolution
-          </Button>
-        </Stack>
-      }
+      compactTypography
       content={
         record && sourceMeta ? (
           <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
-            <Box sx={{ px: 3, py: 2.5 }}>
-              <Grid container spacing={3}>
+            <Box sx={{ px: 2, py: 2 }}>
+              <Grid container spacing={2}>
                 <Grid item xs={12} md={5}>
-                  <Stack spacing={2.5}>
+                  <Stack spacing={1.5}>
                     <DrawerSection title='Routing decision' subtitle='Suggested destination and confidence from the routing engine'>
-                      <Box sx={detailGridSx}>
-                        <DrawerDetailItem label='Suggested' value={sourceMeta.suggestedPath} monospace />
-                        <DrawerDetailItem label='Source' value={record.source} />
-                        <DrawerDetailItem label='Confidence' value={`${record.confidencePercent}% ${record.confidenceLevel}`} valueColor={confidenceColor} />
-                        <DrawerDetailItem label='Reason' value={record.reason} />
+                      <Box sx={panelSx}>
+                        <Box sx={detailGridSx}>
+                          <DrawerDetailItem label='Suggested' value={sourceMeta.suggestedPath} monospace />
+                          <DrawerDetailItem label='Source' value={record.source} />
+                          <DrawerDetailItem
+                            label='Confidence'
+                            value={`${record.confidencePercent}% ${record.confidenceLevel}`}
+                            valueColor={confidenceColor}
+                          />
+                          <DrawerDetailItem label='Reason' value={record.reason} />
+                        </Box>
                       </Box>
                     </DrawerSection>
 
                     <DrawerSection title='Source' subtitle='Inbound channel and ownership metadata'>
-                      <Box sx={detailGridSx}>
-                        <DrawerDetailItem label='Channel' value={sourceMeta.channel} />
-                        <DrawerDetailItem label='Sender' value={sourceMeta.sender} />
-                      </Box>
-                      <Box sx={{ mt: 2 }}>
-                        <DrawerDetailItem label='Subject' value={sourceMeta.subject} />
-                      </Box>
-                      <Box sx={{ mt: 2 }}>
-                        <DrawerDetailItem label='Owner' value={sourceMeta.owner} />
+                      <Box sx={panelSx}>
+                        <Box sx={detailGridSx}>
+                          <DrawerDetailItem label='Channel' value={sourceMeta.channel} />
+                          <DrawerDetailItem label='Sender' value={sourceMeta.sender} />
+                        </Box>
+                        <Box sx={{ mt: 1.5 }}>
+                          <DrawerDetailItem label='Subject' value={sourceMeta.subject} />
+                        </Box>
+                        <Box sx={{ mt: 1.5 }}>
+                          <DrawerDetailItem label='Owner' value={sourceMeta.owner} />
+                        </Box>
                       </Box>
                     </DrawerSection>
 
-                    <Box>
-                      <Typography {...drawerSectionLabelSx}>Resolution</Typography>
-                      <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
-                        Choose how this file should be routed
-                      </Typography>
-                      <Box sx={drawerPanelSx}>
+                    <DrawerSection title='Resolution' subtitle='Choose how this file should be routed'>
+                      <Box sx={panelSx}>
                         <DrawerDropdownField label='Resolution' options={RESOLUTION_OPTIONS} value={resolution} onChange={setResolution} />
                       </Box>
-                    </Box>
+                    </DrawerSection>
 
-                    <Box>
-                      <Typography {...drawerSectionLabelSx}>Notes</Typography>
-                      <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
-                        Optional context for this routing decision
-                      </Typography>
-                      <Box sx={drawerPanelSx}>
+                    <DrawerSection title='Notes' subtitle='Optional context for this routing decision'>
+                      <Box sx={panelSx}>
                         <DrawerFormTextField
                           fullWidth
                           multiline
@@ -434,25 +363,17 @@ export function TriageDetailDrawer({ record, onClose, onApply }: TriageDetailDra
                           onChange={event => setNotes(event.target.value)}
                         />
                       </Box>
-                    </Box>
+                    </DrawerSection>
                   </Stack>
                 </Grid>
 
                 <Grid item xs={12} md={7}>
                   <DrawerSection title='File preview' subtitle='Embedded document preview'>
-                    <Stack spacing={0}>
+                    <Stack spacing={1}>
                       <FilePreview filename={record.filename} />
-                      <Stack
-                        direction='row'
-                        alignItems='center'
-                        spacing={1}
-                        sx={{
-                          px: 0.5,
-                          pt: 1.5,
-                        }}
-                      >
+                      <Stack direction='row' alignItems='center' spacing={1}>
                         <FontAwesomeIcon icon={faFileArrowDown} style={{ fontSize: 14 }} />
-                        <Typography variant='caption' color='text.secondary'>
+                        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>
                           Rendered via Office Online.{' '}
                           <Link href='#' underline='hover' sx={{ fontWeight: 600 }}>
                             Download original
@@ -467,6 +388,66 @@ export function TriageDetailDrawer({ record, onClose, onApply }: TriageDetailDra
             </Box>
           </Scrollbar>
         ) : null
+      }
+      contentPadding={0}
+      drawerWidth={1180}
+      headerContent={
+        <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSidebarSectionTitleSx,
+              color: 'text.secondary',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Triage
+          </Typography>
+          <Typography noWrap sx={{ ...atlasContactsCaptionSx, color: 'primary.main', fontWeight: 700, lineHeight: 1.35 }}>
+            {record?.filename ?? 'Document'}
+          </Typography>
+        </Stack>
+      }
+      hideHeader
+      isOpen={Boolean(record)}
+      onClose={onClose}
+      actionButton={
+        <Stack direction='row' spacing={0.75} useFlexGap>
+          <Button
+            onClick={onClose}
+            size='small'
+            sx={{
+              ...executiveDrawerActionButtonSx,
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: 'divider',
+              color: 'text.secondary',
+              '&:hover': { bgcolor: 'background.paper', borderColor: 'primary.main', color: 'primary.main', boxShadow: 'none' },
+            }}
+            variant='outlined'
+          >
+            Cancel
+          </Button>
+          <Button
+            color='primary'
+            disabled={!record}
+            onClick={() => {
+              if (!record) return;
+              onApply?.(record, resolution, notes);
+              onClose();
+            }}
+            size='small'
+            sx={{
+              ...executiveDrawerActionButtonSx,
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
+            }}
+            variant='contained'
+          >
+            Apply resolution
+          </Button>
+        </Stack>
       }
     />
   );

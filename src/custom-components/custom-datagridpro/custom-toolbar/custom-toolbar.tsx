@@ -67,7 +67,11 @@ import Badge from '@mui/material/Badge'; // Importing Badge from Material-UI
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CloseIcon from '@mui/icons-material/Close';
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
-import { getExecutiveHeaderSearchFieldSx } from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import {
+  EXECUTIVE_TOOLBAR_SEARCH_WIDTH,
+  getExecutiveDataGridToolbarMenuSlotProps,
+  getExecutiveHeaderSearchFieldSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
 
 const COMPACT_TOOLBAR_FONT_SIZE = '0.6875rem';
 
@@ -126,9 +130,12 @@ const COLUMNS_BUTTON_SX = { fontSize: '14px' } as const;
 
 const COMPACT_TOOLBAR_BUTTON_SX = {
   fontFamily: DIH_FONT_FAMILY,
-  fontSize: COMPACT_TOOLBAR_FONT_SIZE,
-  fontWeight: 600,
-  lineHeight: 1.25,
+  fontSize: `${COMPACT_TOOLBAR_FONT_SIZE} !important`,
+  fontWeight: '600 !important',
+  lineHeight: '1.25 !important',
+  height: 'auto !important',
+  minHeight: '32px !important',
+  padding: '6px 12px !important',
 } as const;
 
 /** Item descriptor for dynamic ellipsis/action dropdown menus */
@@ -462,9 +469,25 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down(1025));
   const isCompact = useMediaQuery(theme.breakpoints.down('lg'));
-  const filterButtonSx = compactTypography ? { ...COMPACT_TOOLBAR_BUTTON_SX, height: 'auto', minHeight: 32, padding: '6px 12px' } : FILTER_BUTTON_SX;
-  const columnsButtonSx = compactTypography ? { ...COMPACT_TOOLBAR_BUTTON_SX, height: 'auto', minHeight: 32, padding: '6px 12px' } : COLUMNS_BUTTON_SX;
+  const filterButtonSx = compactTypography ? COMPACT_TOOLBAR_BUTTON_SX : FILTER_BUTTON_SX;
+  const columnsButtonSx = compactTypography ? COMPACT_TOOLBAR_BUTTON_SX : COLUMNS_BUTTON_SX;
   const iconOnlyToolbarButtonSx = compactTypography ? ICON_ONLY_TOOLBAR_BUTTON_SX : DENSITY_BUTTON_SX;
+  const toolbarMenuSlotProps = useMemo(
+    () => (compactTypography ? getExecutiveDataGridToolbarMenuSlotProps() : undefined),
+    [compactTypography]
+  );
+  const menuItemTextSx = useMemo(
+    () =>
+      compactTypography
+        ? {
+            fontFamily: DIH_FONT_FAMILY,
+            fontSize: COMPACT_TOOLBAR_FONT_SIZE,
+            fontWeight: 500,
+            lineHeight: 1.25,
+          }
+        : MENU_ITEM_TEXT_SX,
+    [compactTypography]
+  );
   // SSR-safe localStorage access
   const [isFeatureEnabled] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -740,9 +763,19 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                filtering to the parent. Otherwise, uncontrolled quick filter lets DataGrid
                filter internally when enableRealTimeFiltering is on. */}
             {showSearchBar && (
-              <Box component='form' sx={{ borderRadius: '8px', flex: isTablet ? 1 : 0, minWidth: isMobile ? 0 : 'auto' }}>
+              <Box
+                component='form'
+                className={compactTypography ? 'executive-toolbar-search-form' : undefined}
+                sx={{
+                  borderRadius: '8px',
+                  flex: isTablet ? 1 : compactTypography ? '0 0 auto' : 0,
+                  flexShrink: compactTypography ? 0 : undefined,
+                  minWidth: compactTypography ? (isTablet ? 0 : EXECUTIVE_TOOLBAR_SEARCH_WIDTH) : isMobile ? 0 : 'auto',
+                  width: compactTypography && !isTablet ? EXECUTIVE_TOOLBAR_SEARCH_WIDTH : undefined,
+                }}
+              >
                 {loadingState ? (
-                  <Skeleton animation='wave' variant='rounded' width={285} height={compactTypography ? 36 : 40} />
+                  <Skeleton animation='wave' variant='rounded' width={EXECUTIVE_TOOLBAR_SEARCH_WIDTH} height={compactTypography ? 36 : 40} />
                 ) : (
                   <GridToolbarQuickFilter
                     placeholder={searchPlaceholder}
@@ -753,7 +786,9 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     onKeyDown={handleSearchKeyDown}
                     sx={{
                       width: '100%',
-                      maxWidth: isTablet ? '100%' : compactTypography ? 320 : '300px',
+                      minWidth: compactTypography && !isTablet ? EXECUTIVE_TOOLBAR_SEARCH_WIDTH : undefined,
+                      maxWidth: isTablet ? '100%' : compactTypography ? EXECUTIVE_TOOLBAR_SEARCH_WIDTH : '300px',
+                      flexShrink: 0,
                       ...executiveHeaderSearchFieldSx,
                       '& .MuiInputBase-input': {
                         py: compactTypography ? 0.75 : 1.375,
@@ -926,7 +961,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                   <Menu anchorEl={anchorExpandAction.current} open={openExpandAction} onClose={() => setOpenExpandAction(false)}>
                     {menuItems.map((item, index) => (
                       <MenuItem key={item.text ?? `expand-item-${index}`} onClick={createMenuItemHandler(item.onClick, setOpenExpandAction)}>
-                        <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
+                        <Typography variant='body2' sx={menuItemTextSx}>
                           {item.text}
                         </Typography>
                       </MenuItem>
@@ -1015,7 +1050,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                   <Menu anchorEl={anchorEllipsisNoCheck.current} open={openEllipsisNoCheck} onClose={() => setOpenEllipsisNoCheck(false)}>
                     {menuItemsNoCheck.map((item, index) => (
                       <MenuItem key={item.text ?? `nocheck-item-${index}`} onClick={createMenuItemHandler(item.onClick, setOpenEllipsisNoCheck)}>
-                        <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
+                        <Typography variant='body2' sx={menuItemTextSx}>
                           {item.text}
                         </Typography>
                       </MenuItem>
@@ -1134,7 +1169,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           <Menu anchorEl={anchorEllipsisSelect.current} open={openEllipsisSelect} onClose={() => setOpenEllipsisSelect(false)}>
                             {menuItems.map((item, index) => (
                               <MenuItem key={item.text ?? `select-item-${index}`} onClick={createMenuItemHandler(item.onClick, setOpenEllipsisSelect)}>
-                                <Typography variant='body2' sx={MENU_ITEM_TEXT_SX}>
+                                <Typography variant='body2' sx={menuItemTextSx}>
                                   {item.text}
                                 </Typography>
                               </MenuItem>
@@ -1330,6 +1365,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                             sx: iconOnlyToolbarButtonSx,
                           },
                           tooltip: { title: 'Export' },
+                          ...(toolbarMenuSlotProps ?? {}),
                         }}
                       />
                     )}
@@ -1404,6 +1440,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           sx: iconOnlyToolbarButtonSx,
                         },
                         tooltip: { title: 'Density' },
+                        ...(toolbarMenuSlotProps ?? {}),
                       }}
                     />
                   )}
@@ -1431,6 +1468,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                           sx: iconOnlyToolbarButtonSx,
                         },
                         tooltip: { title: 'Export' },
+                        ...(toolbarMenuSlotProps ?? {}),
                       }}
                     />
                   )}

@@ -76,13 +76,17 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
     paths === pathSchema.dashboard.atlas ||
     paths === `${pathSchema.dashboard.atlas}/` ||
     paths.startsWith(`${pathSchema.dashboard.atlas}/`);
+  const isHubRoute =
+    paths === pathSchema.dashboard.hub ||
+    paths === `${pathSchema.dashboard.hub}/` ||
+    paths.startsWith(`${pathSchema.dashboard.hub}/`);
   const isHome =
     paths === pathSchema.dashboard.home ||
     paths === `${pathSchema.dashboard.home}/` ||
     isWorkbenchRoute ||
     isProvisioningRoute ||
     isMyReviewsRoute;
-  const showExecutiveHeaderBorder = isHome || isTriageRoute || isAtlasRoute;
+  const showExecutiveHeaderBorder = isHome || isTriageRoute || isAtlasRoute || isHubRoute;
   const isAipage = paths === pathSchema.dashboard.aiPage.index;
   const isAugmentAi =
     paths === pathSchema.dashboard.augmentAi.index ||
@@ -282,7 +286,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         px: isHome ? { xs: 2, sm: 3 } : isSmallScreen ? 1.5 : 2,
         pb: isHome
           ? { xs: 1.25, sm: 1.5 }
-          : isTriageRoute || isAtlasRoute
+          : isTriageRoute || isAtlasRoute || isHubRoute
             ? { xs: 1.25, sm: 1.5 }
             : isSmallScreen && (isAugmentAi || isOrchestrator)
               ? 0

@@ -3,7 +3,11 @@ import type { SxProps, SystemStyleObject } from '@mui/system';
 
 import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
+import { getElevatedCardShadow } from './elevated-card-shadow';
 import { EXECUTIVE_DASHBOARD_TYPOGRAPHY, dashboardSidebarSectionTitleSx } from './tokens';
+
+/** Minimum width for executive DataGrid toolbar search (matches header search field). */
+export const EXECUTIVE_TOOLBAR_SEARCH_WIDTH = 320;
 
 /** Semantic executive-dashboard colors derived from the active MUI theme. */
 export function getExecutiveDashboardColors(theme: Theme) {
@@ -194,6 +198,352 @@ export function getExecutiveHeaderSearchOutlinedInputSx(theme: Theme): SystemSty
   };
 }
 
+/** Compact font for portaled DataGrid panel/menu popovers (overrides MUI 16px defaults). */
+function getExecutiveDataGridCompactFontSx(important = false) {
+  const suffix = important ? ' !important' : '';
+  return {
+    fontFamily: DIH_FONT_FAMILY,
+    fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption}${suffix}`,
+    fontWeight: `500${suffix}`,
+    lineHeight: `1.25${suffix}`,
+  } as const;
+}
+
+/** Compact menu item styling for DataGrid density/export dropdowns. */
+export function getExecutiveDataGridToolbarMenuSlotProps() {
+  const menuItemSx = {
+    ...getExecutiveDataGridCompactFontSx(true),
+    minHeight: '32px !important',
+    py: '4px !important',
+  } as const;
+
+  return {
+    menu: {
+      sx: {
+        '& .MuiMenuItem-root': menuItemSx,
+        '& .MuiList-root .MuiMenuItem-root': menuItemSx,
+      },
+    },
+    menuItem: {
+      sx: menuItemSx,
+    },
+  } as const;
+}
+
+/** Filter panel wrapper — column/operator/value inputs and footer actions. */
+export function getExecutiveDataGridFilterPanelSx(): SxProps<Theme> {
+  const compactFont = getExecutiveDataGridCompactFontSx(true);
+  const compactPlaceholder = {
+    ...compactFont,
+    opacity: '1 !important',
+  };
+
+  return {
+    '& .MuiDataGrid-filterFormColumnInput .MuiSelect-select, & .MuiDataGrid-filterFormOperatorInput .MuiSelect-select':
+      compactFont,
+    '& .MuiDataGrid-filterFormValueInput .MuiInputBase-input, & .MuiDataGrid-filterFormValueInput .MuiInput-input':
+      {
+        ...compactFont,
+        '&::placeholder': compactPlaceholder,
+      },
+    '& .MuiDataGrid-filterForm .MuiSelect-root, & .MuiDataGrid-filterForm .MuiInput-root': compactFont,
+    '& .MuiDataGrid-filterForm .MuiInputBase-input, & .MuiDataGrid-filterForm .MuiInput-input, & .MuiDataGrid-filterForm .MuiSelect-select':
+      compactFont,
+    '& .MuiDataGrid-panelFooter .MuiButton-root, & .MuiDataGrid-panelFooter .MuiButtonBase-root': {
+      ...compactFont,
+      fontWeight: '600 !important',
+    },
+  };
+}
+
+/** Shared compact styling for filter form select/input primitives (panel only). */
+function getExecutiveDataGridFilterControlSlotProps() {
+  const compactFont = getExecutiveDataGridCompactFontSx(true);
+  const compactMenuItemSx = {
+    ...compactFont,
+    minHeight: '32px !important',
+    py: '4px !important',
+  };
+
+  return {
+    baseSelect: {
+      sx: {
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        '& .MuiSelect-select, & .MuiInputBase-input, & .MuiInput-input': compactFont,
+      },
+      MenuProps: {
+        sx: {
+          '& .MuiMenuItem-root': compactMenuItemSx,
+        },
+      },
+    },
+    baseTextField: {
+      sx: {
+        '& .MuiInputBase-input, & .MuiInput-input': {
+          ...compactFont,
+          '&::placeholder': {
+            ...compactFont,
+            opacity: '1 !important',
+          },
+        },
+      },
+    },
+  } as const;
+}
+
+/** Panel popover typography — filter form, columns management, footer actions. */
+export function getExecutiveDataGridPanelMenuSx(): SxProps<Theme> {
+  const compactFont = getExecutiveDataGridCompactFontSx(true);
+  const compactLabel = {
+    ...compactFont,
+    fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta} !important`,
+    fontWeight: '600 !important',
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase' as const,
+  };
+
+  return {
+    '&.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagement .MuiFormControlLabel-root': {
+      ...compactFont,
+      minHeight: '32px !important',
+      paddingTop: '4px !important',
+      paddingBottom: '4px !important',
+    },
+    '&.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagement .MuiFormControlLabel-root .MuiTypography-root':
+      compactFont,
+    '&.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root':
+      compactFont,
+    '&.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root .MuiTypography-root':
+      compactFont,
+    '&.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-label':
+      compactFont,
+    '&.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiButtonBase-root, &.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementFooter .MuiButton-root':
+      {
+        ...compactFont,
+        fontWeight: '600 !important',
+        minHeight: 'unset !important',
+        padding: '4px 8px !important',
+        textTransform: 'none !important',
+      },
+    '&.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root, &.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-label, &.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiButton-root, &.executive-data-grid-panel .MuiDataGrid-columnsManagementFooter .MuiButtonBase-root':
+      compactFont,
+    '&.executive-data-grid-panel .MuiPaper-root .MuiDataGrid-columnsManagementHeader .MuiInputBase-input':
+      compactFont,
+    '& .MuiDataGrid-columnsManagement .MuiFormControlLabel-root .MuiTypography-root': compactFont,
+    '& .MuiDataGrid-filterForm .MuiInputBase-input, & .MuiDataGrid-filterForm .MuiInput-input, & .MuiDataGrid-filterForm .MuiSelect-select, & .MuiDataGrid-filterForm .MuiNativeSelect-select':
+      compactFont,
+    '& .MuiDataGrid-filterFormColumnInput .MuiSelect-select, & .MuiDataGrid-filterFormOperatorInput .MuiSelect-select':
+      compactFont,
+    '& .MuiDataGrid-filterFormValueInput .MuiInputBase-input, & .MuiDataGrid-filterFormValueInput .MuiInput-input':
+      {
+        ...compactFont,
+        '&::placeholder': {
+          ...compactFont,
+          opacity: '1 !important',
+        },
+      },
+    '& .MuiDataGrid-filterForm .MuiSelect-root, & .MuiDataGrid-filterForm .MuiInput-root, & .MuiDataGrid-filterForm .MuiInputBase-root':
+      compactFont,
+    '& .MuiDataGrid-filterForm .MuiFormLabel-root, & .MuiDataGrid-filterForm .MuiInputLabel-root': compactLabel,
+    '& .MuiDataGrid-filterForm .MuiTypography-root': compactFont,
+    '& .MuiDataGrid-panelFooter .MuiButton-root': {
+      ...compactFont,
+      fontWeight: '600 !important',
+    },
+    '& .MuiFormControlLabel-label': compactFont,
+    '& .MuiInputBase-input': compactFont,
+  };
+}
+
+/** Menu popover typography — density selector, export menu. */
+export function getExecutiveDataGridMenuPopperSx(): SxProps<Theme> {
+  const menuItemSx = {
+    ...getExecutiveDataGridCompactFontSx(true),
+    minHeight: '32px !important',
+    py: '4px !important',
+  };
+
+  return {
+    '&.executive-data-grid-menu.MuiDataGrid-menu .MuiList-root .MuiMenuItem-root': menuItemSx,
+    '&.executive-data-grid-menu .MuiList-root .MuiMenuItem-root .MuiListItemText-root .MuiTypography-root': menuItemSx,
+    '&.MuiDataGrid-menu .MuiList-root .MuiMenuItem-root': menuItemSx,
+    '& .MuiMenuItem-root': menuItemSx,
+    '& .MuiList-root .MuiMenuItem-root': menuItemSx,
+  };
+}
+
+/** Pagination rows-per-page select + portaled menu options. */
+function getExecutiveDataGridPaginationSlotProps() {
+  const compactFont = getExecutiveDataGridCompactFontSx(true);
+  const compactMenuItemSx = {
+    ...compactFont,
+    minHeight: '32px !important',
+    py: '4px !important',
+  };
+
+  return {
+    pagination: {
+      SelectProps: {
+        sx: {
+          fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+          '& .MuiSelect-select': compactFont,
+        },
+        MenuProps: {
+          PaperProps: {
+            className: 'executive-data-grid-pagination-menu',
+            sx: {
+              '& .MuiMenuItem-root': compactMenuItemSx,
+              '& .MuiList-root .MuiMenuItem-root': compactMenuItemSx,
+            },
+          },
+        },
+      },
+    },
+  } as const;
+}
+
+/** Slot props for portaled DataGrid panels/menus on executive grids. */
+export function getExecutiveDataGridSlotProps() {
+  const filterControls = getExecutiveDataGridFilterControlSlotProps();
+  const pagination = getExecutiveDataGridPaginationSlotProps();
+
+  return {
+    ...filterControls,
+    ...pagination,
+    filterPanel: {
+      sx: getExecutiveDataGridFilterPanelSx(),
+    },
+    panel: {
+      className: 'executive-data-grid-panel',
+      sx: getExecutiveDataGridPanelMenuSx(),
+    },
+    basePopper: {
+      className: 'executive-data-grid-menu',
+      sx: getExecutiveDataGridMenuPopperSx(),
+    },
+  } as const;
+}
+
+/** MUI `classes` map — applies executive panel/menu class names on portaled nodes. */
+export function getExecutiveDataGridClasses() {
+  return {
+    root: 'executive-data-grid',
+    panel: 'executive-data-grid-panel',
+    menu: 'executive-data-grid-menu',
+  } as const;
+}
+
+export function mergeExecutiveDataGridClasses<T extends Record<string, string> | undefined>(classes?: T) {
+  const executive = getExecutiveDataGridClasses();
+
+  return {
+    ...executive,
+    ...classes,
+    root: [executive.root, classes?.root].filter(Boolean).join(' '),
+    panel: [executive.panel, classes?.panel].filter(Boolean).join(' '),
+    menu: [executive.menu, classes?.menu].filter(Boolean).join(' '),
+  };
+}
+
+export function mergeExecutiveDataGridSlotProps<T extends Record<string, unknown>>(slotProps: T) {
+  const executive = getExecutiveDataGridSlotProps();
+  const panelSlot = slotProps.panel as { className?: string; sx?: SxProps<Theme> } | undefined;
+  const basePopperSlot = slotProps.basePopper as { className?: string; sx?: SxProps<Theme> } | undefined;
+  const filterPanelSlot = slotProps.filterPanel as { sx?: SxProps<Theme> } | undefined;
+  const baseSelectSlot = slotProps.baseSelect as
+    | { sx?: SxProps<Theme>; MenuProps?: { sx?: SxProps<Theme> } }
+    | undefined;
+  const baseTextFieldSlot = slotProps.baseTextField as { sx?: SxProps<Theme> } | undefined;
+  const paginationSlot = slotProps.pagination as
+    | { SelectProps?: { sx?: SxProps<Theme>; MenuProps?: { PaperProps?: { className?: string; sx?: SxProps<Theme> } } } }
+    | undefined;
+
+  return {
+    ...executive,
+    ...slotProps,
+    filterPanel: {
+      ...executive.filterPanel,
+      ...filterPanelSlot,
+      sx: {
+        ...executive.filterPanel.sx,
+        ...(filterPanelSlot?.sx ?? {}),
+      },
+    },
+    baseSelect: {
+      ...executive.baseSelect,
+      ...baseSelectSlot,
+      sx: {
+        ...executive.baseSelect.sx,
+        ...(baseSelectSlot?.sx ?? {}),
+      },
+      MenuProps: {
+        ...executive.baseSelect.MenuProps,
+        ...baseSelectSlot?.MenuProps,
+        sx: {
+          ...executive.baseSelect.MenuProps?.sx,
+          ...(baseSelectSlot?.MenuProps?.sx ?? {}),
+        },
+      },
+    },
+    baseTextField: {
+      ...executive.baseTextField,
+      ...baseTextFieldSlot,
+      sx: {
+        ...executive.baseTextField.sx,
+        ...(baseTextFieldSlot?.sx ?? {}),
+      },
+    },
+    pagination: {
+      ...executive.pagination,
+      ...paginationSlot,
+      SelectProps: {
+        ...executive.pagination.SelectProps,
+        ...paginationSlot?.SelectProps,
+        sx: {
+          ...executive.pagination.SelectProps?.sx,
+          ...(paginationSlot?.SelectProps?.sx ?? {}),
+        },
+        MenuProps: {
+          ...executive.pagination.SelectProps?.MenuProps,
+          ...paginationSlot?.SelectProps?.MenuProps,
+          PaperProps: {
+            ...executive.pagination.SelectProps?.MenuProps?.PaperProps,
+            ...paginationSlot?.SelectProps?.MenuProps?.PaperProps,
+            className: [
+              executive.pagination.SelectProps?.MenuProps?.PaperProps?.className,
+              paginationSlot?.SelectProps?.MenuProps?.PaperProps?.className,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined,
+            sx: {
+              ...executive.pagination.SelectProps?.MenuProps?.PaperProps?.sx,
+              ...(paginationSlot?.SelectProps?.MenuProps?.PaperProps?.sx ?? {}),
+            },
+          },
+        },
+      },
+    },
+    panel: {
+      ...executive.panel,
+      ...panelSlot,
+      className: [executive.panel.className, panelSlot?.className].filter(Boolean).join(' ') || undefined,
+      sx: {
+        ...executive.panel.sx,
+        ...(panelSlot?.sx ?? {}),
+      },
+    },
+    basePopper: {
+      ...executive.basePopper,
+      ...basePopperSlot,
+      className: [executive.basePopper.className, basePopperSlot?.className].filter(Boolean).join(' ') || undefined,
+      sx: {
+        ...executive.basePopper.sx,
+        ...(basePopperSlot?.sx ?? {}),
+      },
+    },
+  };
+}
+
 /** Compact toolbar search, filter/columns buttons, and pagination for executive dashboards. */
 export function getExecutiveDataGridToolbarFooterSx(theme: Theme): SxProps<Theme> {
   const executiveGridControlFontSx = {
@@ -203,12 +553,29 @@ export function getExecutiveDataGridToolbarFooterSx(theme: Theme): SxProps<Theme
     lineHeight: 1.25,
   } as const;
 
+  const executiveGridPanelLabelSx = {
+    ...executiveGridControlFontSx,
+    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+    fontWeight: 600,
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+  } as const;
+
   return {
     '& .MuiDataGrid-toolbarContainer': {
       minHeight: 'unset',
       /* padding: '0 !important', */
       '& .MuiGrid-container': {
         padding: '0 !important',
+      },
+      '& .executive-toolbar-search-form': {
+        flex: '0 0 auto',
+        minWidth: EXECUTIVE_TOOLBAR_SEARCH_WIDTH,
+        width: EXECUTIVE_TOOLBAR_SEARCH_WIDTH,
+      },
+      '& .executive-toolbar-search-form .MuiFormControl-root': {
+        minWidth: '100%',
+        width: '100%',
       },
       ...getExecutiveHeaderSearchFieldSx(theme),
       '& .MuiInputBase-input': {
@@ -248,19 +615,89 @@ export function getExecutiveDataGridToolbarFooterSx(theme: Theme): SxProps<Theme
           },
         },
     },
+    '& .MuiDataGrid-panelContent': {
+      '& .MuiFormLabel-root, & .MuiInputLabel-root': executiveGridPanelLabelSx,
+      '& .MuiInputBase-input, & .MuiSelect-select, & .MuiNativeSelect-select, & .MuiTypography-root, & .MuiFormControlLabel-label':
+        {
+          ...executiveGridControlFontSx,
+          fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        },
+      '& .MuiButton-root': {
+        ...executiveGridControlFontSx,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        fontWeight: 600,
+      },
+      '& .MuiDataGrid-filterFormColumnInput, & .MuiDataGrid-filterFormOperatorInput, & .MuiDataGrid-filterFormValueInput':
+        executiveGridControlFontSx,
+      '& .MuiDataGrid-columnsPanelRow': executiveGridControlFontSx,
+      '& .MuiDataGrid-panelFooter': executiveGridControlFontSx,
+    },
+    '& .MuiDataGrid-columnsManagement .MuiFormControlLabel-root .MuiTypography-root': {
+      ...executiveGridControlFontSx,
+      fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+    },
+    '& .MuiDataGrid-menu .MuiList-root .MuiMenuItem-root, & .MuiDataGrid-menuList .MuiMenuItem-root': {
+      ...executiveGridControlFontSx,
+      fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+      minHeight: '32px !important',
+      py: '4px !important',
+    },
+    '& .MuiDataGrid-overlayWrapper': {
+      '& svg': {
+        height: 80,
+        width: 96,
+      },
+      '& .MuiTypography-h5, & .MuiTypography-h6': {
+        color: theme.palette.primary.main,
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        fontWeight: '700 !important',
+        letterSpacing: '0.04em',
+        lineHeight: '1.25 !important',
+        textTransform: 'uppercase',
+      },
+      '& .MuiTypography-body2': {
+        color: theme.palette.text.secondary,
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta} !important`,
+        fontWeight: '500 !important',
+        lineHeight: '1.25 !important',
+      },
+    },
     '& .MuiDataGrid-footerContainer': {
+      minHeight: 40,
       '& .MuiTablePagination-toolbar': {
-        minHeight: 40,
+        minHeight: '40px !important',
+        pl: 1,
       },
       '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': {
         ...executiveGridControlFontSx,
         color: theme.palette.text.secondary,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        fontWeight: '500 !important',
+        m: 0,
       },
-      '& .MuiTablePagination-select': {
+      '& .MuiTablePagination-select, & .MuiTablePagination-input': {
         ...executiveGridControlFontSx,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        fontWeight: '500 !important',
+      },
+      '& .MuiInputBase-input, & .MuiSelect-select': {
+        ...executiveGridControlFontSx,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        fontWeight: '500 !important',
       },
       '& .MuiInputBase-root': {
         ...executiveGridControlFontSx,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        marginLeft: '4px !important',
+        marginRight: '8px !important',
+      },
+      '& .MuiTablePagination-actions .MuiIconButton-root': {
+        padding: '4px !important',
+        '& .MuiSvgIcon-root': {
+          fontSize: '1rem !important',
+        },
       },
     },
   };
@@ -311,6 +748,8 @@ const executiveDrawerFieldInputSx = {
   },
 } as const;
 
+const EXECUTIVE_DRAWER_FIELD_PADDING_X = 12;
+
 const executiveDrawerLabelSx = {
   ...executiveDrawerCompactControlFontSx,
   color: 'text.secondary',
@@ -318,9 +757,10 @@ const executiveDrawerLabelSx = {
   fontWeight: 600,
   letterSpacing: '0.02em',
   lineHeight: 1.2,
-  transform: 'translate(12px, 12px) scale(1)',
+  transformOrigin: 'top left',
+  transform: `translate(${EXECUTIVE_DRAWER_FIELD_PADDING_X}px, 16px) scale(1)`,
   '&.MuiInputLabel-shrink': {
-    transform: 'translate(12px, 8px) scale(0.92)',
+    transform: `translate(${EXECUTIVE_DRAWER_FIELD_PADDING_X}px, 8px) scale(0.92)`,
   },
 } as const;
 
@@ -328,31 +768,28 @@ const executiveDrawerFilledInputRootSx = {
   minHeight: 40,
   pt: 1.25,
   pb: 0.625,
+  px: 0,
   ...executiveDrawerFieldInputSx,
   '& .MuiInputBase-input': {
-    padding: '7px 4px 2px',
+    ...executiveDrawerCompactControlFontSx,
+    boxSizing: 'border-box',
+    marginTop: '8px',
+    paddingTop: '8px',
+    paddingBottom: '4px',
+    paddingLeft: `${EXECUTIVE_DRAWER_FIELD_PADDING_X}px`,
+    paddingRight: `${EXECUTIVE_DRAWER_FIELD_PADDING_X}px`,
   },
   '&.MuiInputBase-multiline': {
     alignItems: 'flex-start',
     pt: 1.5,
     pb: 1,
+    px: 0,
   },
-} as const;
-
-const executiveDrawerInputSx = {
-  ...executiveDrawerCompactControlFontSx,
-  marginTop: '8px',
-  py: 0.25,
 } as const;
 
 /** Filled drawer TextField styling — matches Triage / executive drawer forms. */
 export const executiveDrawerTextFieldSx = {
   '& .MuiFilledInput-root': executiveDrawerFilledInputRootSx,
-  '& .MuiInputBase-input': executiveDrawerInputSx,
-  '& .MuiInputBase-inputMultiline': {
-    marginTop: '8px',
-    paddingTop: '2px',
-  },
   '& .MuiInputLabel-root': executiveDrawerLabelSx,
   '& .MuiOutlinedInput-notchedOutline': {
     borderStyle: 'solid',
@@ -368,6 +805,30 @@ export const executiveDrawerTextFieldSx = {
   },
 } as const;
 
+/** Filled drawer Autocomplete styling — matches executive drawer TextFields. */
+export const executiveDrawerAutocompleteSx = {
+  '& .MuiFilledInput-root': executiveDrawerFilledInputRootSx,
+  '& .MuiInputLabel-root': executiveDrawerLabelSx,
+  '&.MuiAutocomplete-root': {
+    '&.Mui-focused': {
+      '& .MuiFormLabel-root.Mui-focused': {
+        color: 'primary.main',
+      },
+    },
+  },
+} as const;
+
+export const executiveDrawerAutocompleteListboxProps = {
+  sx: {
+    '& .MuiAutocomplete-option': {
+      ...executiveDrawerCompactControlFontSx,
+      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+      minHeight: 32,
+      py: 0.5,
+    },
+  },
+} as const;
+
 export function getExecutiveDrawerPanelSx(colors: ReturnType<typeof getExecutiveDashboardColors>) {
   return {
     bgcolor: colors.subtlePanel,
@@ -375,5 +836,138 @@ export function getExecutiveDrawerPanelSx(colors: ReturnType<typeof getExecutive
     borderColor: 'divider',
     borderRadius: '8px',
     p: 1.5,
+  };
+}
+
+export const executiveAdvancedFiltersTabsSx = {
+  borderBottom: '1px solid',
+  borderColor: 'divider',
+  minHeight: 36,
+  '& .MuiTab-root': {
+    fontFamily: DIH_FONT_FAMILY,
+    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+    fontWeight: 600,
+    letterSpacing: '0.02em',
+    lineHeight: 1.25,
+    minHeight: 36,
+    px: 1.5,
+    textTransform: 'none',
+  },
+} as const;
+
+/** Advanced filter panel (Contacts, Atlas, etc.) — compact executive typography and controls. */
+export function getExecutiveAdvancedFiltersPanelSx(theme: Theme): SxProps<Theme> {
+  const isDark = theme.palette.mode === 'dark';
+  const searchFill = isDark
+    ? alpha(theme.palette.common.white, 0.06)
+    : alpha(theme.palette.common.black, 0.04);
+
+  return {
+    border: '1px solid',
+    borderColor: 'divider',
+    borderRadius: '12px',
+    boxShadow: getElevatedCardShadow(theme),
+    overflow: 'hidden',
+    '& .MuiCardContent-root': {
+      p: 1.5,
+      '&:last-child': { pb: 1 },
+    },
+    '& .MuiTabs-root': executiveAdvancedFiltersTabsSx,
+    '& .MuiAccordionSummary-root': {
+      minHeight: '32px !important',
+      px: '4px !important',
+      '&.Mui-expanded': {
+        minHeight: '32px !important',
+      },
+    },
+    '& .MuiAccordionDetails-root': {
+      px: '0 !important',
+      py: 0,
+    },
+    '& .MuiTypography-button, & .MuiTypography-subtitle2, & .MuiFormControlLabel-label': {
+      fontFamily: DIH_FONT_FAMILY,
+      fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+      fontWeight: '600 !important',
+      lineHeight: '1.25 !important',
+    },
+    '& .MuiTypography-body2': {
+      fontFamily: DIH_FONT_FAMILY,
+      fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+      lineHeight: '1.25 !important',
+    },
+    '& .MuiFormControlLabel-root': {
+      height: 28,
+      mr: 0,
+      py: 0,
+    },
+    '& .MuiCheckbox-root': {
+      p: 0.5,
+    },
+    '& .MuiChip-root': {
+      height: 22,
+      minWidth: 36,
+      borderColor: 'primary.main',
+      bgcolor: 'background.paper',
+      '& .MuiChip-label': {
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta} !important`,
+        fontWeight: 600,
+        lineHeight: 1.25,
+        px: 0.75,
+      },
+    },
+    '& .MuiOutlinedInput-root': {
+      bgcolor: searchFill,
+      borderRadius: '8px',
+      fontFamily: DIH_FONT_FAMILY,
+      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.search,
+      height: 36,
+      width: '100%',
+      '& fieldset': { border: 'none' },
+      '&:hover fieldset': { border: 'none' },
+      '&.Mui-focused fieldset': {
+        border: `1px solid ${theme.palette.primary.main}`,
+      },
+      '& .MuiOutlinedInput-input': {
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.search,
+        fontWeight: 500,
+        py: 0.75,
+        '&::placeholder': {
+          color: theme.palette.text.secondary,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.search,
+          opacity: 1,
+        },
+      },
+    },
+    '& .MuiInputAdornment-root .svg-inline--fa': {
+      fontSize: 12,
+    },
+    '& .MuiSvgIcon-root': {
+      fontSize: '12px !important',
+    },
+    '& .MuiCardActions-root .MuiButton-root': {
+      ...executiveDrawerActionButtonSx,
+      fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+    },
+    '& .MuiCardActions-root .MuiButton-text': {
+      color: theme.palette.text.secondary,
+      fontWeight: 600,
+    },
+    '& .MuiCardActions-root .MuiButton-contained': {
+      boxShadow: 'none',
+    },
+  };
+}
+
+export function getExecutiveAdvancedFiltersSearchInputSx(theme: Theme): SystemStyleObject<Theme> {
+  return {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    ...getExecutiveHeaderSearchOutlinedInputSx(theme),
+    '& .MuiOutlinedInput-input': {
+      py: 0.75,
+    },
   };
 }

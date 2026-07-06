@@ -1,20 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Card, Link, Stack, Tab, Typography, useTheme } from '@mui/material';
+import { Box, Card, Link, Stack, Tab, Tabs, Typography, useTheme } from '@mui/material';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
 import { getConfidenceTone, getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import { SeverityPill } from 'src/components/severity-pill';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  atlasExecutiveTabsSx,
+  atlasContactsCaptionSx,
+  atlasContactsTableCellSx,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from '../../atlas/atlas-proposals-ui';
+import {
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  getAtlasContactsGridSx,
+  getAtlasContactsOutlinePillSx,
+  mergeExecutiveDataGridSlotProps,
+  mergeExecutiveDataGridClasses,
+} from '../../atlas/contacts/atlas-contacts-theme';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 import { TriageDetailDrawer } from './triage-detail-drawer';
 
 type TriageSource = 'Deterministic' | 'LLM (full)' | 'LLM (mini)';
@@ -36,6 +51,7 @@ interface TriageRecord {
 
 const TOTAL_OPEN = 5873;
 const AUTO_FILED_TODAY = 0;
+const TRIAGE_TABLE_MIN_WIDTH = 1180;
 
 const BASE_OPEN_RECORDS: Omit<TriageRecord, 'id' | 'tab'>[] = [
   {
@@ -212,40 +228,29 @@ function ConfidenceCell({ percent, level }: { percent: number; level: Confidence
   const color = getSemanticToneColor(theme, getConfidenceTone(level));
 
   return (
-    <Typography variant='body2' sx={{ color, fontWeight: 600, whiteSpace: 'nowrap' }}>
+    <Typography sx={{ ...atlasContactsTableCellSx, color, fontWeight: 600, whiteSpace: 'nowrap' }}>
       {percent}% {level}
     </Typography>
   );
 }
 
-const renderOutlinePill = (label: string, accentColor: string) => (
-  <SeverityPill
-    sx={theme => ({
-      color: accentColor,
-      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper,
-      borderColor: convertHexToRGBA(accentColor, theme.palette.mode === 'dark' ? 72 : 40),
-      borderStyle: 'solid',
-      borderWidth: 1,
-    })}
-  >
-    {label}
-  </SeverityPill>
-);
-
 function OpenStatusPill() {
   const theme = useTheme();
-  return renderOutlinePill('OPEN', getSemanticToneColor(theme, 'warning'));
+  const accentColor = getSemanticToneColor(theme, 'warning');
+
+  return <SeverityPill sx={getAtlasContactsOutlinePillSx(theme, accentColor)}>OPEN</SeverityPill>;
 }
 
 function EmptyPath() {
   return (
-    <Typography variant='body2' color='text.disabled'>
+    <Typography sx={{ ...atlasContactsTableCellSx, color: 'text.disabled' }}>
       —
     </Typography>
   );
 }
 
 export default function Page() {
+  const theme = useTheme();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
@@ -256,11 +261,50 @@ export default function Page() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRecord, setSelectedRecord] = useState<TriageRecord | null>(null);
 
+  const gridSx = useMemo(
+    () =>
+      getAtlasContactsGridSx(theme, {
+        minWidth: TRIAGE_TABLE_MIN_WIDTH,
+      }),
+    [theme]
+  );
+
   const allOpenRecords = useMemo(() => buildOpenRecords(), []);
 
   useEffect(() => {
     if (isMounted()) {
-      setComponent(<NavInfo title='Triage' subTitle="Documents the engine couldn't auto-file — pick a destination or dismiss" />);
+      setComponent(
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Hub
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Triage
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 640, mt: 0.35 }}>
+            Documents the engine couldn&apos;t auto-file — pick a destination or dismiss.
+          </Typography>
+        </Stack>
+      );
     }
   }, [isMounted, setComponent]);
 
@@ -302,11 +346,12 @@ export default function Page() {
           return (
             <Link
               component='button'
-              variant='body2'
               underline='hover'
               onClick={() => handleOpenRecord(params.row)}
               sx={{
-                fontWeight: 500,
+                ...atlasContactsTableCellSx,
+                color: 'primary.main',
+                fontWeight: 600,
                 textAlign: 'left',
                 maxWidth: '100%',
                 display: 'block',
@@ -329,7 +374,7 @@ export default function Page() {
         display: 'flex',
         renderCell: params =>
           params.row.suggestedPath ? (
-            <Typography variant='body2' color='text.secondary' noWrap title={params.row.suggestedPath}>
+            <Typography sx={{ ...atlasContactsTableCellSx, color: 'text.secondary' }} noWrap title={params.row.suggestedPath}>
               {params.row.suggestedPath}
             </Typography>
           ) : (
@@ -342,6 +387,8 @@ export default function Page() {
         flex: 0.7,
         minWidth: 120,
         sortable: false,
+        display: 'flex',
+        renderCell: params => <Typography sx={atlasContactsTableCellSx}>{params.row.source}</Typography>,
       },
       {
         field: 'confidencePercent',
@@ -360,7 +407,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' noWrap title={params.row.reason}>
+          <Typography sx={atlasContactsTableCellSx} noWrap title={params.row.reason}>
             {params.row.reason}
           </Typography>
         ),
@@ -374,7 +421,7 @@ export default function Page() {
         display: 'flex',
         renderCell: params =>
           params.row.reclassifier ? (
-            <Typography variant='body2' noWrap>
+            <Typography sx={atlasContactsTableCellSx} noWrap>
               {params.row.reclassifier}
             </Typography>
           ) : (
@@ -389,8 +436,6 @@ export default function Page() {
         sortable: false,
         filterable: false,
         display: 'flex',
-        align: 'center',
-        headerAlign: 'center',
         renderCell: () => <OpenStatusPill />,
       },
       {
@@ -401,7 +446,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary'>
+          <Typography sx={{ ...atlasContactsTableCellSx, color: 'text.secondary' }}>
             {params.row.createdAgo}
           </Typography>
         ),
@@ -411,81 +456,76 @@ export default function Page() {
   );
 
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='hub triage tabs'>
-          <Tab value='open' label={`Open (${TOTAL_OPEN.toLocaleString()})`} />
-          <Tab value='auto-filed' label={`Auto-filed today (${AUTO_FILED_TODAY.toLocaleString()})`} />
-        </PrimaryUnderlineTabs>
-      </Box>
+    <>
+      <DashboardPageShell search={false}>
+        <Stack spacing={1.5} sx={atlasContactsPageGridStackSx}>
+          <Tabs aria-label='hub triage tabs' onChange={handleTabChange} sx={{ ...atlasExecutiveTabsSx, flexShrink: 0 }} value={activeTab}>
+            <Tab label={`Open (${TOTAL_OPEN.toLocaleString()})`} value='open' />
+            <Tab label={`Auto-filed today (${AUTO_FILED_TODAY.toLocaleString()})`} value='auto-filed' />
+          </Tabs>
 
-      <Box sx={{ pt: 2 }}>
-        <Card
-          sx={{
-            flex: 1,
-            minHeight: 0,
-            borderRadius: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
-          <Box sx={{ height: 'calc(100dvh - 130px)', minHeight: 420, width: '100%' }}>
-            <StyledDataGrid
-              rows={filteredRecords}
-              columns={columns}
-              density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-              sx={dataGridStylesListView}
-              initialState={{
-                pagination: {
-                  paginationModel: {
-                    pageSize: 25,
+          <Card sx={{ ...dashboardElevatedCardSx, ...atlasContactsGridFillSx, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <Box sx={atlasContactsGridFillSx}>
+              <StyledDataGrid
+                rows={filteredRecords}
+                columns={columns}
+                columnHeaderHeight={36}
+                rowHeight={44}
+                density={density}
+                onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+                sx={gridSx}
+                initialState={{
+                  pagination: {
+                    paginationModel: {
+                      pageSize: 25,
+                    },
                   },
-                },
-              }}
-              getRowClassName={() => 'super-app-theme--active'}
-              pageSizeOptions={[25, 50, 100]}
-              pagination
-              disableRowSelectionOnClick
-              disableAggregation
-              disableRowGrouping
-              slots={{
-                toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
-              }}
-              slotProps={{
-                panel: {
-                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                  ...(isFilterActive === false && {
-                    placement: 'bottom-end',
-                  }),
-                },
-                toolbar: {
-                  setColumnsButtonEl,
-                  setFilterButtonEl,
-                  setFilterActive,
-                  loadingState: false,
-                  showEllipsisButton: false,
-                  showEllipsisMenuButton: false,
-                  showCreateButton: false,
-                  showFilterButton: true,
-                  showCustomFilterButton: false,
-                  showSearchBar: true,
-                  searchPlaceholder: 'Search',
-                  searchValue: searchQuery,
-                  enableRealTimeFiltering: true,
-                  onSearchSubmit: setSearchQuery,
-                  showExportButton: true,
-                } as CustomToolbarProps,
-              }}
-            />
-          </Box>
-        </Card>
-      </Box>
+                }}
+                getRowClassName={() => 'super-app-theme--active'}
+                pageSizeOptions={[25, 50, 100]}
+                pagination
+                disableRowSelectionOnClick
+                disableAggregation
+                disableRowGrouping
+                slots={{
+                  toolbar: CustomToolbar,
+                  noRowsOverlay: CustomNoRowsOverlay,
+                  noResultsOverlay: CustomNoResultOverlay,
+                }}
+                classes={mergeExecutiveDataGridClasses()}
+                slotProps={mergeExecutiveDataGridSlotProps({
+                  panel: {
+                    anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                    ...(isFilterActive === false && {
+                      placement: 'bottom-end',
+                    }),
+                  },
+                  toolbar: {
+                    compactTypography: true,
+                    setColumnsButtonEl,
+                    setFilterButtonEl,
+                    setFilterActive,
+                    loadingState: false,
+                    showEllipsisButton: false,
+                    showEllipsisMenuButton: false,
+                    showCreateButton: false,
+                    showFilterButton: true,
+                    showCustomFilterButton: false,
+                    showSearchBar: true,
+                    searchPlaceholder: 'Search',
+                    searchValue: searchQuery,
+                    enableRealTimeFiltering: true,
+                    onSearchSubmit: setSearchQuery,
+                    showExportButton: true,
+                  } as CustomToolbarProps,
+                })}
+              />
+            </Box>
+          </Card>
+        </Stack>
+      </DashboardPageShell>
 
       <TriageDetailDrawer record={selectedRecord} onClose={handleCloseDrawer} />
-    </Stack>
+    </>
   );
 }

@@ -37,6 +37,7 @@ import {
   FormControl,
   InputLabel,
   SvgIcon,
+  useTheme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -62,6 +63,14 @@ import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDa
 import Calendar from '@mui/icons-material/Event';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { formatNumber } from 'src/lib/utils/helpers';
+import {
+  executiveAdvancedFiltersTabsSx,
+  getExecutiveAdvancedFiltersPanelSx,
+  getExecutiveAdvancedFiltersSearchInputSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { dashboardElevatedCardSx } from '@/components/dashboard/page-layout/tokens';
+import type { Theme } from '@mui/material/styles';
+import type { SxProps } from '@mui/system';
 
 /**
  * Module: CustomComponents/CustomFilterView
@@ -169,8 +178,8 @@ interface SavedFilter {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function FiltersTabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
+function FiltersTabPanel(props: TabPanelProps & { compactTypography?: boolean }) {
+  const { children, value, index, compactTypography = false, ...other } = props;
 
   return (
     <div
@@ -180,7 +189,7 @@ function FiltersTabPanel(props: TabPanelProps) {
       aria-labelledby={`simple-tab-${index}`}
       {...other}
     >
-      {value === index && <Box sx={{ px: 0, py: 2 }}>{children}</Box>}
+      {value === index && <Box sx={{ px: 0, py: compactTypography ? 1 : 2 }}>{children}</Box>}
     </div>
   );
 }
@@ -823,16 +832,30 @@ interface SearchInputProps {
   value: string;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onClear: () => void;
+  compactTypography?: boolean;
+  placeholder?: string;
 }
 
 /** Full-width search field for filtering category names and item labels in real time. */
-function SearchInput({ value, onChange, onClear }: SearchInputProps) {
+function SearchInput({
+  value,
+  onChange,
+  onClear,
+  compactTypography = false,
+  placeholder = 'Search in filters',
+}: SearchInputProps) {
+  const theme = useTheme();
+
   return (
     <OutlinedInput
-      sx={{ width: '100%', maxWidth: '100%', minWidth: { xs: 0, md: '285px' } }}
+      sx={
+        compactTypography
+          ? getExecutiveAdvancedFiltersSearchInputSx(theme)
+          : { width: '100%', maxWidth: '100%', minWidth: { xs: 0, md: '285px' } }
+      }
       fullWidth
-      inputProps={{ sx: { py: 1.375, ml: '4px' } }}
-      placeholder="Search in filters"
+      inputProps={{ sx: compactTypography ? undefined : { py: 1.375, ml: '4px' } }}
+      placeholder={placeholder}
       startAdornment={
         <InputAdornment position="start">
           <FontAwesomeIcon icon={faMagnifyingGlass} color="palette.neutral[500]" />
@@ -886,6 +909,8 @@ interface AdvancedFiltersPanelProps {
   appliedFilters: AppliedFilters;
   /** When true, renders as an inline sidebar; when false, renders as a slide-in Backdrop overlay. */
   isDrawer?: boolean;
+  /** Executive dashboard compact typography and control sizing. */
+  compactTypography?: boolean;
 }
 
 /**
@@ -907,9 +932,11 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
       handleDateChange,
       appliedFilters,
       isDrawer = false,
+      compactTypography = false,
     },
     ref
   ) => {
+    const theme = useTheme();
     const { showSnackbar } = useUI();
 
     // ── State & Refs ──────────────────────────────────────────────────
@@ -1472,11 +1499,30 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
         ? 'calc(100dvh - 268px)'
         : isView
           ? 'calc(100dvh - 247px)'
-          : 'calc(100dvh - 216px)';
+          : 'calc(100dvh - 190px)';
+
+    const panelCardSx: SxProps<Theme> = compactTypography
+      ? ([{ height: '100%' }, dashboardElevatedCardSx, getExecutiveAdvancedFiltersPanelSx(theme)] as SxProps<Theme>)
+      : { height: '100%' };
+
+    const panelCardClassName = compactTypography ? 'executive-advanced-filters-panel' : undefined;
+
+    const tabsSx = compactTypography
+      ? executiveAdvancedFiltersTabsSx
+      : {
+          '&.MuiTabs-root': {
+            minHeight: '42px',
+            '& .MuiTab-root': { minHeight: '42px' },
+          },
+        };
+
+    const cardContentSx = compactTypography
+      ? { p: 1.5, '&:last-child': { py: 1 } }
+      : { p: 2, '&:last-child': { py: '8px !important' } };
 
     // ── Render ─────────────────────────────────────────────────────
     const renderFilterContent = () => (
-      <CardContent sx={{ p: 2, '&:last-child': { py: '8px !important' } }}>
+      <CardContent sx={cardContentSx}>
         <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Stack
             direction="row"
@@ -1487,12 +1533,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
             <Tabs
               value={initialFilterTabvalue}
               onChange={handleFilterTabsChange}
-              sx={{
-                '&.MuiTabs-root': {
-                  minHeight: '42px',
-                  '& .MuiTab-root': { minHeight: '42px' },
-                },
-              }}
+              sx={tabsSx}
             >
               <Tab label="Filters" {...filterTabsIndex(0)} />
               <Tab label="Saved" {...filterTabsIndex(1)} />
@@ -1575,11 +1616,16 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
         </Box>
 
         {/* ---- Filters tab (index 0) ---- */}
-        <FiltersTabPanel value={initialFilterTabvalue} index={0}>
+        <FiltersTabPanel value={initialFilterTabvalue} index={0} compactTypography={compactTypography}>
           {/* Default mode: not editing, not viewing */}
           {!isEdit && !isView && (
             <Stack>
-              <SearchInput value={searchTerm} onChange={handleSearchChange} onClear={clearSearch} />
+              <SearchInput
+                value={searchTerm}
+                onChange={handleSearchChange}
+                onClear={clearSearch}
+                compactTypography={compactTypography}
+              />
               <Scrollbar sx={{ height: scrollbarHeight, paddingRight: '10px' }}>
                 <Stack pt={2} spacing={2}>
                   {showQuickFilterAccordion && (
@@ -1620,7 +1666,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
           {/* Edit mode */}
           {isEdit && !isView && (
             <Stack>
-              <SearchInput value={searchTerm} onChange={handleSearchChange} onClear={clearSearch} />
+              <SearchInput
+                value={searchTerm}
+                onChange={handleSearchChange}
+                onClear={clearSearch}
+                compactTypography={compactTypography}
+              />
               <FormControl
                 sx={{ width: '100%', maxWidth: '100%', minWidth: { xs: 0, md: '285px' }, mt: 2 }}
               >
@@ -1688,7 +1739,12 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
           {/* View mode */}
           {isView && (
             <Stack>
-              <SearchInput value={searchTerm} onChange={handleSearchChange} onClear={clearSearch} />
+              <SearchInput
+                value={searchTerm}
+                onChange={handleSearchChange}
+                onClear={clearSearch}
+                compactTypography={compactTypography}
+              />
               <Typography
                 sx={{
                   width: '100%',
@@ -1799,7 +1855,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
         </FiltersTabPanel>
 
         {/* ---- Saved tab (index 1) ---- */}
-        <FiltersTabPanel value={initialFilterTabvalue} index={1}>
+        <FiltersTabPanel value={initialFilterTabvalue} index={1} compactTypography={compactTypography}>
           <Stack>
             {savedFilters.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
@@ -1807,35 +1863,15 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
               </Typography>
             ) : (
               <>
-                <OutlinedInput
-                  sx={{
-                    width: '100%',
-                    maxWidth: '100%',
-                    minWidth: { xs: 0, md: '285px' },
-                    marginBottom: '16px',
-                  }}
-                  fullWidth
-                  inputProps={{ sx: { py: 1.375, ml: '4px' } }}
-                  onChange={handleSavedSearchChange}
-                  placeholder="Search"
-                  startAdornment={
-                    <InputAdornment position="start">
-                      <FontAwesomeIcon icon={faMagnifyingGlass} color="palette.neutral[500]" />
-                    </InputAdornment>
-                  }
-                  endAdornment={
-                    <InputAdornment position="end">
-                      {savedSearchTerm && (
-                        <FontAwesomeIcon
-                          icon={faXmark}
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => setSavedSearchTerm('')}
-                        />
-                      )}
-                    </InputAdornment>
-                  }
-                  value={savedSearchTerm}
-                />
+                <Box sx={{ mb: compactTypography ? 1.5 : 2 }}>
+                  <SearchInput
+                    value={savedSearchTerm}
+                    onChange={handleSavedSearchChange}
+                    onClear={() => setSavedSearchTerm('')}
+                    compactTypography={compactTypography}
+                    placeholder="Search"
+                  />
+                </Box>
                 <Scrollbar
                   sx={{
                     height: isDrawer ? 'calc(100dvh - 306px)' : 'calc(100dvh - 226px)',
@@ -1956,7 +1992,9 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
             position: 'relative',
           }}
         >
-          <Card sx={{ height: '100%' }}>{renderFilterContent()}</Card>
+          <Card className={panelCardClassName} sx={panelCardSx}>
+            {renderFilterContent()}
+          </Card>
         </Stack>
       );
     }
@@ -1979,7 +2017,9 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
           }}
         >
           <Slide direction="left" in={open}>
-            <Card sx={{ height: '100%' }}>{renderFilterContent()}</Card>
+            <Card className={panelCardClassName} sx={panelCardSx}>
+            {renderFilterContent()}
+          </Card>
           </Slide>
         </Stack>
       </Backdrop>

@@ -7,6 +7,8 @@ import {
   getExecutiveDataGridFillHeightSx,
   getExecutiveDataGridHeaderSx,
   getExecutiveDataGridToolbarFooterSx,
+  mergeExecutiveDataGridSlotProps,
+  mergeExecutiveDataGridClasses,
 } from '@/components/dashboard/page-layout/executive-dashboard-theme';
 import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from '@/components/dashboard/page-layout/tokens';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
@@ -47,6 +49,8 @@ export const atlasContactsGridFillSx = {
   minWidth: 0,
   width: '100%',
 } as const;
+
+export { mergeExecutiveDataGridSlotProps, mergeExecutiveDataGridClasses };
 
 export const atlasContactsCaptionSx = {
   fontFamily: DIH_FONT_FAMILY,

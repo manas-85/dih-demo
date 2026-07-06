@@ -32,6 +32,8 @@ import {
   atlasContactsTableCellSx,
   getAtlasContactsGridSx,
   getAtlasContactsOutlinePillSx,
+  mergeExecutiveDataGridSlotProps,
+  mergeExecutiveDataGridClasses,
 } from '../contacts/atlas-contacts-theme';
 
 type ReviewQueueContact = {
@@ -431,7 +433,8 @@ export default function Page() {
               pagination
               rowHeight={44}
               rows={filteredContacts}
-              slotProps={{
+              classes={mergeExecutiveDataGridClasses()}
+              slotProps={mergeExecutiveDataGridSlotProps({
                 panel: {
                   anchorEl: columnsButtonEl,
                   placement: 'bottom-end',
@@ -453,7 +456,7 @@ export default function Page() {
                   showExportButton: true,
                   compactTypography: true,
                 } as CustomToolbarProps,
-              }}
+              })}
               slots={{
                 toolbar: CustomToolbar,
                 noRowsOverlay: CustomNoRowsOverlay,
