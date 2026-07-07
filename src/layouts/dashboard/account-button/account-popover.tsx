@@ -24,6 +24,12 @@ import { Stack } from '@mui/system';
 import { Chip } from '@mui/material';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccountsOutlined';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+import {
+  executiveHeaderPopoverBodySx,
+  executiveHeaderPopoverMetaSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from '@/components/dashboard/page-layout/tokens';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 interface AccountPopoverProps {
   anchorEl: null | Element;
@@ -92,10 +98,25 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
     >
       <Box sx={{ p: 2 }}>
         <Stack alignItems='center' direction='row' gap={1}>
-          <Typography variant='body1'>{user?.name || user?.firstName}</Typography>
-          <Chip label={user?.role} variant='outlined' size='small' color='primary' />
+          <Typography sx={{ ...executiveHeaderPopoverBodySx, color: 'text.primary', fontWeight: 600 }}>
+            {user?.name || user?.firstName}
+          </Typography>
+          <Chip
+            label={user?.role}
+            variant='outlined'
+            size='small'
+            color='primary'
+            sx={{
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+              fontWeight: 600,
+              height: 22,
+              letterSpacing: '0.04em',
+              textTransform: 'capitalize',
+            }}
+          />
         </Stack>
-        <Typography color='text.secondary' variant='body2'>
+        <Typography sx={{ ...executiveHeaderPopoverMetaSx, color: 'text.secondary', mt: 0.35 }}>
           {user?.email}
         </Typography>
       </Box>
@@ -138,7 +159,13 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
               <ManageAccountsIcon />
             </SvgIcon>
           </ListItemIcon>
-          <ListItemText primary={<Typography variant='body1'>Profile Settings</Typography>} />
+          <ListItemText
+            primary={
+              <Typography sx={{ ...executiveHeaderPopoverBodySx, color: 'text.primary', fontWeight: 500 }}>
+                Profile Settings
+              </Typography>
+            }
+          />
         </ListItemButton>
         <ListItemButton
           component={RouterLink}
@@ -155,7 +182,13 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
               <Settings04Icon />
             </SvgIcon>
           </ListItemIcon>
-          <ListItemText primary={<Typography variant='body1'>Preferences</Typography>} />
+          <ListItemText
+            primary={
+              <Typography sx={{ ...executiveHeaderPopoverBodySx, color: 'text.primary', fontWeight: 500 }}>
+                Preferences
+              </Typography>
+            }
+          />
         </ListItemButton>
       </Box>
       <Divider sx={{ my: '0 !important' }} />
@@ -166,7 +199,17 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
           justifyContent: 'center',
         }}
       >
-        <Button color='inherit' onClick={handleLogout} size='small'>
+        <Button
+          color='inherit'
+          onClick={handleLogout}
+          size='small'
+          sx={{
+            ...executiveHeaderPopoverBodySx,
+            color: 'text.primary',
+            fontWeight: 600,
+            textTransform: 'none',
+          }}
+        >
           Logout
         </Button>
       </Box>

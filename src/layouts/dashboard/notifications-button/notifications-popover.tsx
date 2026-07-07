@@ -27,6 +27,14 @@ import { useShallow } from 'zustand/shallow';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useNotificationStore } from '@/lib/stores/notification-store';
 import type { NotificationItem, NotificationCategory } from '@/types/notifications';
+import {
+  executiveHeaderPopoverBodySx,
+  executiveHeaderPopoverLinkSx,
+  executiveHeaderPopoverMetaSx,
+  executiveHeaderPopoverTitleSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from '@/components/dashboard/page-layout/tokens';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 type NotificationTab = 'all' | 'unread' | 'assigned';
 
@@ -155,20 +163,20 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
         }}
       >
         <Stack direction="row" alignItems="center" spacing={1}>
-          <Typography color="inherit" variant="h6" fontWeight={600}>
+          <Typography sx={{ ...executiveHeaderPopoverTitleSx, color: 'text.primary' }}>
             Notifications
           </Typography>
           {unreadCount > 0 && (
             <Box
               sx={{
-                px: 1,
-                py: 0.25,
+                px: 0.75,
+                py: 0.125,
                 borderRadius: 1,
                 backgroundColor: 'primary.lighter',
                 color: 'primary.main',
               }}
             >
-              <Typography variant="caption" fontWeight={600}>
+              <Typography sx={{ ...executiveHeaderPopoverMetaSx, fontWeight: 600 }}>
                 {unreadCount} new
               </Typography>
             </Box>
@@ -188,9 +196,8 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
           {unreadCount > 0 && (
             <Link
               component="button"
-              variant="body2"
               onClick={onMarkAllAsRead}
-              sx={{ textDecoration: 'none', cursor: 'pointer' }}
+              sx={{ ...executiveHeaderPopoverLinkSx, color: 'primary.main', cursor: 'pointer' }}
             >
               Mark all read
             </Link>
@@ -228,11 +235,15 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
               mr: 1,
               borderRadius: 1,
               textTransform: 'none',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
               fontWeight: 500,
+              lineHeight: 1.25,
               color: 'text.secondary',
               '&.Mui-selected': {
                 color: 'primary.main',
                 backgroundColor: 'primary.lighter',
+                fontWeight: 600,
               },
             },
           }}
@@ -251,7 +262,8 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
                     backgroundColor:
                       activeTab === 'all' ? 'primary.main' : 'grey.200',
                     color: activeTab === 'all' ? 'white' : 'text.secondary',
-                    fontSize: '0.75rem',
+                    fontFamily: DIH_FONT_FAMILY,
+                    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                     fontWeight: 600,
                   }}
                 >
@@ -274,7 +286,8 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
                     backgroundColor:
                       activeTab === 'unread' ? 'primary.main' : 'grey.200',
                     color: activeTab === 'unread' ? 'white' : 'text.secondary',
-                    fontSize: '0.75rem',
+                    fontFamily: DIH_FONT_FAMILY,
+                    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                     fontWeight: 600,
                   }}
                 >
@@ -297,7 +310,8 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
                     backgroundColor:
                       activeTab === 'assigned' ? 'primary.main' : 'grey.200',
                     color: activeTab === 'assigned' ? 'white' : 'text.secondary',
-                    fontSize: '0.75rem',
+                    fontFamily: DIH_FONT_FAMILY,
+                    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
                     fontWeight: 600,
                   }}
                 >
@@ -314,7 +328,7 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
       {/* Notification list */}
       {isEmpty && !isLoading ? (
         <Box sx={{ p: 4, textAlign: 'center' }}>
-          <Typography variant="subtitle2" color="text.secondary">
+          <Typography sx={{ ...executiveHeaderPopoverBodySx, color: 'text.secondary' }}>
             No notifications
           </Typography>
         </Box>
@@ -340,6 +354,7 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
                 onClick={onLoadMore}
                 disabled={isLoading}
                 startIcon={isLoading ? <CircularProgress size={16} /> : null}
+                sx={{ ...executiveHeaderPopoverLinkSx, color: 'primary.main' }}
               >
                 {isLoading ? 'Loading...' : 'Load more'}
               </Button>
@@ -364,17 +379,13 @@ export const NotificationsPopover: FC<NotificationsPopoverProps> = (props) => {
       >
         <Link
           href="/dashboard/notifications"
-          variant="body2"
-          color="primary"
-          sx={{ textDecoration: 'none' }}
+          sx={{ ...executiveHeaderPopoverLinkSx, color: 'primary.main' }}
         >
           View all notifications
         </Link>
         <Link
           href="/dashboard/preferences"
-          variant="body2"
-          color="text.secondary"
-          sx={{ textDecoration: 'none' }}
+          sx={{ ...executiveHeaderPopoverBodySx, color: 'text.secondary', textDecoration: 'none' }}
         >
           Notification settings
         </Link>
@@ -477,8 +488,12 @@ const NotificationListItem: FC<NotificationListItemProps> = memo(function Notifi
             }}
           >
             <Typography
-              sx={{ mr: 0.5, fontWeight: notification.isRead ? 400 : 600 }}
-              variant="subtitle2"
+              sx={{
+                ...executiveHeaderPopoverBodySx,
+                mr: 0.5,
+                fontWeight: notification.isRead ? 500 : 600,
+                color: 'text.primary',
+              }}
             >
               {notification.title}
             </Typography>
@@ -487,9 +502,9 @@ const NotificationListItem: FC<NotificationListItemProps> = memo(function Notifi
         secondary={
           <Stack spacing={0.5}>
             <Typography
-              color="text.secondary"
-              variant="body2"
               sx={{
+                ...executiveHeaderPopoverBodySx,
+                color: 'text.secondary',
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: 'vertical',
@@ -498,7 +513,7 @@ const NotificationListItem: FC<NotificationListItemProps> = memo(function Notifi
             >
               {notification.message}
             </Typography>
-            <Typography color="text.secondary" variant="caption">
+            <Typography sx={{ ...executiveHeaderPopoverMetaSx, color: 'text.secondary' }}>
               {createdAt}
             </Typography>
           </Stack>

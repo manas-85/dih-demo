@@ -725,6 +725,36 @@ export const executiveDrawerActionButtonSx = {
   textTransform: 'none',
 } as const;
 
+/** Compact typography for top-nav notification / account popovers. */
+export const executiveHeaderPopoverTitleSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  fontWeight: 700,
+  letterSpacing: '0.08em',
+  lineHeight: 1.3,
+  textTransform: 'uppercase',
+} as const;
+
+export const executiveHeaderPopoverBodySx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  fontWeight: 500,
+  lineHeight: 1.4,
+} as const;
+
+export const executiveHeaderPopoverMetaSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+  fontWeight: 500,
+  lineHeight: 1.35,
+} as const;
+
+export const executiveHeaderPopoverLinkSx = {
+  ...executiveHeaderPopoverBodySx,
+  fontWeight: 600,
+  textDecoration: 'none',
+} as const;
+
 export const executiveDrawerSectionLabelSx = {
   ...dashboardSidebarSectionTitleSx,
   color: 'primary.main',
