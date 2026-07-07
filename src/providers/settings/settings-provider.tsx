@@ -38,14 +38,12 @@ const normalizeSettings = (settings: Settings): Settings => {
   const preset = settings.colorPreset;
   const isDihPreset =
     preset && DIH_COLOR_PRESETS.includes(preset as (typeof DIH_COLOR_PRESETS)[number]);
+  const navColor = settings.navColor ?? 'dih';
 
   if (isDihPreset) {
     return {
       ...settings,
-      navColor:
-        !settings.navColor || settings.navColor === 'blend-in' || settings.navColor === 'evident'
-          ? 'dih'
-          : settings.navColor,
+      navColor,
     };
   }
 
@@ -56,10 +54,7 @@ const normalizeSettings = (settings: Settings): Settings => {
   return {
     ...settings,
     colorPreset: 'petrol',
-    navColor:
-      !settings.navColor || settings.navColor === 'blend-in' || settings.navColor === 'evident'
-        ? 'dih'
-        : settings.navColor,
+    navColor,
   };
 };
 
