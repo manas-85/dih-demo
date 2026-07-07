@@ -11,6 +11,7 @@ import {
   getSemanticToneColor,
   type SemanticTone,
 } from '@/lib/theme/dashboard-module-theme';
+import { atlasContactsCaptionSx } from '../../atlas/contacts/atlas-contacts-theme';
 import type { EntityBucket, GroupLifecycle, GroupLayer, KycReviewStatus } from './group-structure-data';
 
 export type EntityStatus = 'ACTIVE' | 'NOTINCORPORATED' | 'WINDDOWN';
@@ -62,7 +63,7 @@ export function LifecyclePill({ lifecycle }: { lifecycle: GroupLifecycle }) {
 export function KycPill({ status }: { status: KycReviewStatus }) {
   if (status === '-') {
     return (
-      <Typography variant='body2' color='text.secondary'>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>
         —
       </Typography>
     );
@@ -74,7 +75,7 @@ export function KycPill({ status }: { status: KycReviewStatus }) {
 export function LayerPill({ layer }: { layer: GroupLayer }) {
   if (layer === '-') {
     return (
-      <Typography variant='body2' color='text.secondary'>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>
         —
       </Typography>
     );

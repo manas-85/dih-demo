@@ -2,6 +2,7 @@ import type { FC, ReactNode } from 'react';
 import type { SxProps } from '@mui/system/styleFunctionSx';
 import type { Theme } from '@mui/material/styles/createTheme';
 import { styled } from '@mui/material/styles';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 export type SeverityPillColor = 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
 
@@ -28,28 +29,24 @@ const SeverityPillRoot = styled('span')<SeverityPillRootProps>(({ theme, ownerSt
   return {
     alignItems: 'center',
     backgroundColor,
-    borderRadius: 12,
+    borderRadius: 999,
+    border: '1px solid transparent',
     color,
     cursor: 'default',
     display: 'inline-flex',
     flexGrow: 0,
     flexShrink: 0,
-    fontFamily: theme.typography.fontFamily,
-    /* fontSize: theme.typography.pxToRem(12), */
-    fontSize: theme.typography.pxToRem(14),
-    /* lineHeight: 1.667, */
-    lineHeight: 1,
-    /* fontWeight: 500, */
-    fontWeight: 400,
+    fontFamily: DIH_FONT_FAMILY,
+    fontSize: theme.typography.pxToRem(11),
+    lineHeight: 1.25,
+    fontWeight: 600,
     justifyContent: 'center',
-    letterSpacing: 0.5,
-    minWidth: 20,
-    /* paddingLeft: theme.spacing(1),
-    paddingRight: theme.spacing(1), */
-    paddingLeft: theme.spacing(1.25),
-    paddingRight: theme.spacing(1.25),
-    paddingTop: theme.spacing(0.75),
-    paddingBottom: theme.spacing(0.75),
+    letterSpacing: '0.02em',
+    minWidth: 0,
+    paddingLeft: theme.spacing(0.75),
+    paddingRight: theme.spacing(0.75),
+    paddingTop: theme.spacing(0.2),
+    paddingBottom: theme.spacing(0.2),
     whiteSpace: 'nowrap',
   };
 });

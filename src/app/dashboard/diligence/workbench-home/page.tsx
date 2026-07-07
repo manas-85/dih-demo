@@ -39,6 +39,7 @@ import {
 } from './workbench-home-data';
 import { createWorkbenchColumns, getWorkbenchGridSx } from './workbench-home-theme';
 import { getWorkbenchSearchFieldSx, WorkbenchFilterSelect } from './workbench-filter-select';
+import { ProvisionDealDrawer } from '../provisioning/provision-deal-drawer';
 
 const STAGE_FILTERS: { key: WorkbenchStageFilter; label: string }[] = [
   { key: 'sourced', label: 'Sourced' },
@@ -91,6 +92,7 @@ export default function WorkbenchHomePage() {
   const [view, setView] = useState<'grid' | 'card'>('grid');
   const [stageFilters, setStageFilters] = useState<WorkbenchStageFilter[]>([]);
   const [query, setQuery] = useState('');
+  const [provisionDrawerOpen, setProvisionDrawerOpen] = useState(false);
 
   const openDeal = useCallback(
     (deal: WorkbenchDealRow) => {
@@ -139,6 +141,7 @@ export default function WorkbenchHomePage() {
         </Box>
         <Button
           variant='contained'
+          onClick={() => setProvisionDrawerOpen(true)}
           sx={{
             ...actionButtonSx,
             alignSelf: { xs: 'flex-start', md: 'center' },
@@ -410,6 +413,8 @@ export default function WorkbenchHomePage() {
           </Box>
         )}
       </Stack>
+
+      <ProvisionDealDrawer open={provisionDrawerOpen} onClose={() => setProvisionDrawerOpen(false)} />
     </DashboardPageShell>
   );
 }

@@ -9,7 +9,6 @@ import {
   Checkbox,
   FormControl,
   FormControlLabel,
-  InputLabel,
   MenuItem,
   Select,
   Stack,
@@ -23,6 +22,17 @@ import {
   getSemanticBadgeStyle,
   getSemanticToneColor,
 } from '@/lib/theme/dashboard-module-theme';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from 'src/components/dashboard/page-layout';
+import {
+  executiveDrawerActionButtonSx,
+  executiveFilterExternalLabelSx,
+  executiveFilterOutlinedFieldSx,
+  executiveFilterSelectMenuProps,
+  executiveFilterSelectSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { dashboardElevatedCardSx } from '../../atlas/atlas-proposals-ui';
+import { atlasContactsCaptionSx, atlasContactsSelectMenuItemSx } from '../../atlas/contacts/atlas-contacts-theme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faChevronUp, faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
 import {
@@ -156,12 +166,12 @@ function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
         width: NODE_WIDTH,
         minHeight: NODE_HEIGHT,
         pointerEvents: 'all',
-        borderRadius: 2,
+        borderRadius: 1.5,
         border: '1px solid',
         borderColor: 'divider',
         borderTop: `3px solid ${bucketBorder}`,
         bgcolor: 'background.paper',
-        boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+        boxShadow: theme => (theme.palette.mode === 'dark' ? 'none' : '0 4px 16px rgba(15, 23, 42, 0.06)'),
         px: 1.5,
         py: 1.5,
         position: 'relative',
@@ -200,29 +210,29 @@ function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
       >
         <Typography
           component='span'
-          variant='subtitle2'
-          fontWeight={800}
-          color='primary.main'
-          noWrap
-          title={row.shortCode}
           sx={{
+            ...atlasContactsCaptionSx,
+            color: 'primary.main',
             display: 'block',
+            fontWeight: 700,
             width: '100%',
             '&:hover': { textDecoration: 'underline' },
           }}
+          noWrap
+          title={row.shortCode}
         >
           {row.shortCode}
         </Typography>
         <Typography
           component='span'
-          variant='caption'
-          color='text.secondary'
           sx={{
+            ...atlasContactsCaptionSx,
+            color: 'text.secondary',
             display: '-webkit-box',
             WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
-            minHeight: 34,
+            minHeight: 30,
             lineHeight: 1.35,
             mt: 0.25,
             width: '100%',
@@ -233,7 +243,7 @@ function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
         </Typography>
       </Box>
 
-      <Typography variant='caption' color='text.secondary' fontWeight={700} sx={{ mt: 0.75 }}>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', fontWeight: 700, mt: 0.75 }}>
         {jurisdiction}
       </Typography>
 
@@ -245,16 +255,18 @@ function EntityHierarchyNode({ id, data }: NodeProps<Node<EntityNodeData>>) {
             alignItems: 'center',
             justifyContent: 'center',
             mt: 1,
-            height: 24,
-            px: 1,
-            borderRadius: 1,
+            height: 22,
+            px: 0.75,
+            borderRadius: '6px',
             border: '1px solid',
             borderColor: kycStyle.border,
             bgcolor: kycStyle.bg,
             color: kycStyle.color,
-            fontSize: '10px',
+            fontFamily: DIH_FONT_FAMILY,
+            fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
             fontWeight: 700,
-            letterSpacing: 0.3,
+            letterSpacing: '0.04em',
+            lineHeight: 1.2,
           }}
         >
           {row.kycReview}
@@ -521,6 +533,44 @@ type AppliedFilters = {
   options: string[];
 };
 
+function HierarchyFilterSelect({
+  label,
+  minWidth,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  minWidth: number;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Box sx={{ flexShrink: 0, minWidth: { xs: '100%', sm: minWidth }, width: { xs: '100%', sm: minWidth } }}>
+      <Typography sx={executiveFilterExternalLabelSx}>{label}</Typography>
+      <FormControl fullWidth size='small'>
+        <Select
+          variant='outlined'
+          value={value}
+          MenuProps={executiveFilterSelectMenuProps}
+          onChange={event => onChange(event.target.value)}
+          inputProps={{
+            style: {
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+              fontWeight: 500,
+            },
+          }}
+          sx={executiveFilterSelectSx}
+        >
+          {children}
+        </Select>
+      </FormControl>
+    </Box>
+  );
+}
+
 interface GroupStructureHierarchyViewProps {
   allRows: GroupStructureRow[];
   filteredRows: GroupStructureRow[];
@@ -580,33 +630,10 @@ export function GroupStructureHierarchyView({
     onCollapseAll();
   };
 
-  const filterFieldLabelSx = {
-    fontSize: '11px',
-    fontWeight: 700,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  };
-
-  const filterOutlinedFieldSx = {
-    '& .MuiInputLabel-root': filterFieldLabelSx,
-    '& .MuiOutlinedInput-root': {
-      bgcolor: 'background.paper',
-      '& .MuiOutlinedInput-notchedOutline': {
-        borderColor: 'divider',
-      },
-      '&:hover .MuiOutlinedInput-notchedOutline': {
-        borderColor: 'neutral.400',
-      },
-      '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-        borderWidth: '1px',
-        borderColor: 'primary.main',
-      },
-    },
-  };
-
-  const filterSelectSx = {
-    minWidth: 120,
-    ...filterOutlinedFieldSx,
+  const filterMenuItemSx = {
+    ...atlasContactsSelectMenuItemSx,
+    minHeight: 32,
+    py: 0.5,
   };
 
   const updateFilter = (key: keyof AppliedFilters, value: string[] | string, checked?: boolean) => {
@@ -624,85 +651,80 @@ export function GroupStructureHierarchyView({
   };
 
   return (
-    <Stack spacing={0} sx={{ height: '100%' }}>
+    <Stack spacing={1.25} sx={{ display: 'flex', flex: 1, flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <Box
         sx={{
-          bgcolor: 'grey.50',
-          border: '1px solid',
-          borderColor: 'divider',
-          borderRadius: 2,
-          px: 2,
-          py: 1.5,
-          mb: 1.5,
+          ...dashboardElevatedCardSx,
+          flexShrink: 0,
+          px: 1.75,
+          py: 1.25,
         }}
       >
         <Stack direction={{ xs: 'column', xl: 'row' }} spacing={1.5} alignItems={{ xl: 'center' }} justifyContent='space-between'>
           <Stack direction='row' flexWrap='wrap' useFlexGap spacing={1.5} alignItems='center'>
-            <FormControl size='small' sx={filterSelectSx}>
-              <InputLabel shrink>LAYER</InputLabel>
-              <Select
-                variant='outlined'
-                label='LAYER'
-                value={appliedFilters.layer[0] ?? 'all'}
-                onChange={event => updateFilter('layer', event.target.value === 'all' ? [] : [event.target.value as string])}
-              >
-                <MenuItem value='all'>All</MenuItem>
-                {layerOptions.map(option => (
-                  <MenuItem key={option} value={option}>
-                    {option}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <HierarchyFilterSelect
+              label='Layer'
+              minWidth={120}
+              value={appliedFilters.layer[0] ?? 'all'}
+              onChange={value => updateFilter('layer', value === 'all' ? [] : [value])}
+            >
+              <MenuItem sx={filterMenuItemSx} value='all'>
+                All
+              </MenuItem>
+              {layerOptions.map(option => (
+                <MenuItem key={option} sx={filterMenuItemSx} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </HierarchyFilterSelect>
 
-            <FormControl size='small' sx={{ ...filterSelectSx, minWidth: 150 }}>
-              <InputLabel shrink>KYC REVIEW</InputLabel>
-              <Select
-                variant='outlined'
-                label='KYC REVIEW'
-                value={appliedFilters.kyc[0] ?? 'all'}
-                onChange={event => updateFilter('kyc', event.target.value === 'all' ? [] : [event.target.value as string])}
-              >
-                <MenuItem value='all'>All</MenuItem>
-                {kycOptions.map(option => (
-                  <MenuItem key={option} value={option}>
-                    {option}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <HierarchyFilterSelect
+              label='KYC review'
+              minWidth={150}
+              value={appliedFilters.kyc[0] ?? 'all'}
+              onChange={value => updateFilter('kyc', value === 'all' ? [] : [value])}
+            >
+              <MenuItem sx={filterMenuItemSx} value='all'>
+                All
+              </MenuItem>
+              {kycOptions.map(option => (
+                <MenuItem key={option} sx={filterMenuItemSx} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </HierarchyFilterSelect>
 
-            <FormControl size='small' sx={{ ...filterSelectSx, minWidth: 140 }}>
-              <InputLabel shrink>LIFECYCLE</InputLabel>
-              <Select
-                variant='outlined'
-                label='LIFECYCLE'
-                value={appliedFilters.lifecycle[0] ?? 'all'}
-                onChange={event => updateFilter('lifecycle', event.target.value === 'all' ? [] : [event.target.value as string])}
-              >
-                <MenuItem value='all'>All</MenuItem>
-                {lifecycleOptions.map(option => (
-                  <MenuItem key={option} value={option}>
-                    {option}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <HierarchyFilterSelect
+              label='Lifecycle'
+              minWidth={140}
+              value={appliedFilters.lifecycle[0] ?? 'all'}
+              onChange={value => updateFilter('lifecycle', value === 'all' ? [] : [value])}
+            >
+              <MenuItem sx={filterMenuItemSx} value='all'>
+                All
+              </MenuItem>
+              {lifecycleOptions.map(option => (
+                <MenuItem key={option} sx={filterMenuItemSx} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </HierarchyFilterSelect>
 
-            <TextField
-              size='small'
-              variant='outlined'
-              label='JURISDICTION'
-              placeholder='DIFC, Serbia...'
-              value={jurisdictionQuery}
-              onChange={event => setJurisdictionQuery(event.target.value)}
-              onBlur={event => applyJurisdictionFilter(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter') applyJurisdictionFilter(jurisdictionQuery);
-              }}
-              InputLabelProps={{ shrink: true }}
-              sx={{ minWidth: 200, ...filterOutlinedFieldSx }}
-            />
+            <Box sx={{ flexShrink: 0, minWidth: { xs: '100%', sm: 200 }, width: { xs: '100%', sm: 200 } }}>
+              <Typography sx={executiveFilterExternalLabelSx}>Jurisdiction</Typography>
+              <TextField
+                size='small'
+                variant='outlined'
+                placeholder='DIFC, Serbia...'
+                value={jurisdictionQuery}
+                onChange={event => setJurisdictionQuery(event.target.value)}
+                onBlur={event => applyJurisdictionFilter(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') applyJurisdictionFilter(jurisdictionQuery);
+                }}
+                sx={executiveFilterOutlinedFieldSx}
+              />
+            </Box>
 
             <FormControlLabel
               control={
@@ -712,7 +734,7 @@ export function GroupStructureHierarchyView({
                   onChange={event => updateFilter('options', 'Has blocker', event.target.checked)}
                 />
               }
-              label={<Typography variant='body2'>Has blocker</Typography>}
+              label={<Typography sx={atlasContactsCaptionSx}>Has blocker</Typography>}
             />
             <FormControlLabel
               control={
@@ -722,7 +744,7 @@ export function GroupStructureHierarchyView({
                   onChange={event => updateFilter('options', 'Exclude external', !event.target.checked)}
                 />
               }
-              label={<Typography variant='body2'>Show external</Typography>}
+              label={<Typography sx={atlasContactsCaptionSx}>Show external</Typography>}
             />
           </Stack>
 
@@ -734,13 +756,11 @@ export function GroupStructureHierarchyView({
 
       <Card
         sx={{
-          flex: 1,
-          minHeight: 0,
-          borderRadius: 2,
-          border: '1px solid',
-          borderColor: 'divider',
+          ...dashboardElevatedCardSx,
           display: 'flex',
+          flex: 1,
           flexDirection: 'column',
+          minHeight: 0,
           overflow: 'hidden',
         }}
       >
@@ -749,23 +769,23 @@ export function GroupStructureHierarchyView({
           alignItems={{ md: 'center' }}
           justifyContent='space-between'
           spacing={1}
-          sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}
+          sx={{ px: 1.75, py: 1.1, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}
         >
-          <Typography variant='body2' color='text.secondary' fontWeight={600}>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', fontWeight: 600 }}>
             {visibleCount} visible · {filteredRows.length} of {allRows.length} entities
           </Typography>
 
           <Stack direction='row' spacing={1} alignItems='center' flexWrap='wrap' useFlexGap>
             <FormControlLabel
               control={<Checkbox size='small' checked={showDeals} onChange={event => setShowDeals(event.target.checked)} />}
-              label='Show deals'
+              label={<Typography sx={atlasContactsCaptionSx}>Show deals</Typography>}
             />
             <Button
               variant='text'
               size='small'
               onClick={handleExpandAll}
-              startIcon={<FontAwesomeIcon icon={faChevronDown} />}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
+              startIcon={<FontAwesomeIcon icon={faChevronDown} style={{ fontSize: 12 }} />}
+              sx={{ ...executiveDrawerActionButtonSx, color: 'text.primary' }}
             >
               Expand all
             </Button>
@@ -773,12 +793,12 @@ export function GroupStructureHierarchyView({
               variant='text'
               size='small'
               onClick={handleCollapseAll}
-              startIcon={<FontAwesomeIcon icon={faChevronUp} />}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
+              startIcon={<FontAwesomeIcon icon={faChevronUp} style={{ fontSize: 12 }} />}
+              sx={{ ...executiveDrawerActionButtonSx, color: 'text.primary' }}
             >
               Collapse all
             </Button>
-            <Button variant='outlined' size='small' sx={{ textTransform: 'none', fontWeight: 600 }}>
+            <Button variant='outlined' size='small' sx={executiveDrawerActionButtonSx}>
               Export
             </Button>
           </Stack>
@@ -788,7 +808,7 @@ export function GroupStructureHierarchyView({
           sx={{
             flex: 1,
             minHeight: 360,
-            bgcolor: 'grey.50',
+            bgcolor: theme => (theme.palette.mode === 'dark' ? 'background.default' : 'grey.50'),
             '& .react-flow__nodes': { overflow: 'visible' },
             '& .react-flow__node': { pointerEvents: 'all', overflow: 'visible' },
             '& .react-flow__edge-label-renderer': { zIndex: 2 },

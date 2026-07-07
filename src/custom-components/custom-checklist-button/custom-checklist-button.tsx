@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Button, Menu, MenuItem, Stack, SvgIcon, Typography, FormControlLabel, Checkbox } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 interface MenuItemInfo {
   title: string;
@@ -61,6 +62,15 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
         disabled={disabledButton}
         startIcon={startIcon && <FontAwesomeIcon icon={startIcon} />}
         style={{ color: buttonColor }}
+        sx={{
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: '0.6875rem',
+          fontWeight: 600,
+          lineHeight: 1.25,
+          minHeight: 32,
+          px: 1.25,
+          textTransform: 'none',
+        }}
         endIcon={
           endIcon && (
             <SvgIcon
@@ -94,7 +104,19 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
         }}
       >
         {menuItems.map((item, index) => (
-          <MenuItem key={item.value || item.title || index}>
+          <MenuItem
+            key={item.value || item.title || index}
+            sx={{
+              minHeight: 32,
+              py: 0.5,
+              '& .MuiFormControlLabel-label, & .MuiTypography-root, & .MuiTypography-body1': {
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: '0.6875rem !important',
+                fontWeight: '500 !important',
+                lineHeight: '1.25 !important',
+              },
+            }}
+          >
             <Stack
               direction='column'
               display='flex'
@@ -105,6 +127,15 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
               <FormControlLabel
                 sx={{
                   mr: 0,
+                  '& .MuiCheckbox-root': {
+                    p: 0.5,
+                  },
+                  '& .MuiFormControlLabel-label, & .MuiTypography-root, & .MuiTypography-body1': {
+                    fontFamily: `${DIH_FONT_FAMILY} !important`,
+                    fontSize: '0.6875rem !important',
+                    fontWeight: '500 !important',
+                    lineHeight: '1.25 !important',
+                  },
                 }}
                 control={
                   <Checkbox
@@ -126,6 +157,16 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
                   />
                 }
                 label={item.title}
+                componentsProps={{
+                  typography: {
+                    sx: {
+                      fontFamily: `${DIH_FONT_FAMILY} !important`,
+                      fontSize: '0.6875rem !important',
+                      fontWeight: '500 !important',
+                      lineHeight: '1.25 !important',
+                    },
+                  },
+                }}
               />
             </Stack>
           </MenuItem>

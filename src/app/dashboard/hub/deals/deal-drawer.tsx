@@ -5,8 +5,19 @@ import { Autocomplete, Box, Button, Collapse, Stack, TextField, Typography, type
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useChartColors } from '@/lib/hooks/use-chart-colors';
+import {
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardSidebarSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
+import {
+  executiveDrawerActionButtonSx,
+  executiveDrawerAutocompleteListboxProps,
+  executiveDrawerAutocompleteSx,
+  executiveDrawerTextFieldSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 import type { DealFormState, LifecycleStatus } from './deal-data';
-import { createLocationAutocompleteSx, createLocationInputSx, drawerPanelSx } from '../drawer-styles';
+import { drawerPanelSx } from '../drawer-styles';
 
 const drawerSectionLabelSx = {
   variant: 'subtitle2' as const,
@@ -72,7 +83,7 @@ function DealDrawerSection({
 }
 
 function DealFormTextField(props: Omit<TextFieldProps, 'sx'>) {
-  return <TextField {...props} sx={createLocationInputSx} />;
+  return <TextField {...props} sx={executiveDrawerTextFieldSx} />;
 }
 
 function DealDropdownField<T extends string>({
@@ -99,8 +110,9 @@ function DealDropdownField<T extends string>({
       }}
       isOptionEqualToValue={(option, current) => option.value === current.value}
       disableClearable
-      sx={createLocationAutocompleteSx}
-      renderInput={params => <TextField {...params} fullWidth label={label} sx={createLocationInputSx} />}
+      ListboxProps={executiveDrawerAutocompleteListboxProps}
+      sx={executiveDrawerAutocompleteSx}
+      renderInput={params => <TextField {...params} fullWidth label={label} sx={executiveDrawerTextFieldSx} />}
     />
   );
 }
@@ -147,16 +159,66 @@ export function DealDrawer({ isOpen, mode, editingCodename, form, onClose, onSav
     <CustomDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title='Deals'
-      subTitle={mode === 'create' ? 'New deal' : (editingCodename ?? 'Edit deal')}
+      hideHeader
+      compactTypography
+      headerContent={
+        <Stack spacing={0.15} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSidebarSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Deals
+          </Typography>
+          <Typography
+            sx={{
+              color: 'text.primary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+              fontStyle: 'italic',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+            noWrap
+          >
+            {mode === 'create' ? 'New Deal' : (editingCodename ?? 'Edit Deal')}
+          </Typography>
+        </Stack>
+      }
       drawerWidth={1100}
       contentPadding={0}
       actionButton={
         <Stack direction='row' alignItems='center' spacing={1}>
-          <Button onClick={onClose} variant='text' sx={{ color: 'inherit' }}>
+          <Button
+            onClick={onClose}
+            size='small'
+            sx={{
+              ...executiveDrawerActionButtonSx,
+              color: 'text.primary',
+              fontWeight: 700,
+            }}
+            variant='text'
+          >
             Cancel
           </Button>
-          <Button onClick={onSave} disabled={isSaveDisabled} color='primary' variant='contained'>
+          <Button
+            onClick={onSave}
+            disabled={isSaveDisabled}
+            size='small'
+            sx={{
+              ...executiveDrawerActionButtonSx,
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
+            }}
+            color='primary'
+            variant='contained'
+          >
             Save
           </Button>
         </Stack>

@@ -20,7 +20,6 @@ import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
@@ -31,8 +30,22 @@ import { useChartColors } from '@/lib/hooks/use-chart-colors';
 import {
   getPrimaryObjectTone,
   getSemanticToneColor,
-  pageTopDividerInsetSx,
 } from '@/lib/theme/dashboard-module-theme';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+  dashboardSidebarSectionTitleSx,
+  getExecutiveDashboardColors,
+} from 'src/components/dashboard/page-layout';
+import {
+  getExecutiveDataGridBodySx,
+  getExecutiveDataGridFillHeightSx,
+  getExecutiveDataGridHeaderSx,
+  getExecutiveDataGridToolbarFooterSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 import { SeverityPill } from 'src/components/severity-pill';
 
 type PrimaryObject = 'DEAL' | 'SUPPLIER' | 'ENTITY';
@@ -238,6 +251,7 @@ function parseRecordDate(value: string) {
 
 export default function Page() {
   const theme = useTheme();
+  const colors = getExecutiveDashboardColors(theme);
   const isMounted = useMounted();
   const kpiAccentColors = useChartColors(QUEUE_KPI_CARDS.length);
   const { setComponent } = useUI<UiContextType>();
@@ -275,6 +289,16 @@ export default function Page() {
   });
 
   const generatedRecords = useMemo(() => buildFiledRecords(), []);
+  const hubGridSx = useMemo(
+    () => [
+      dataGridStylesListView(theme),
+      getExecutiveDataGridFillHeightSx(),
+      getExecutiveDataGridHeaderSx(theme),
+      getExecutiveDataGridBodySx(theme),
+      getExecutiveDataGridToolbarFooterSx(theme),
+    ],
+    [theme]
+  );
 
   useEffect(() => {
     setAllRecords(generatedRecords);
@@ -293,18 +317,45 @@ export default function Page() {
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <Stack>
-              <Typography variant='overline' color='text.secondary'>
-                Email Ops Suite
-              </Typography>
-              <Typography variant='h2'>Operations dashboard</Typography>
-            </Stack>
-          }
-          showProjectInfo
-          subTitle="Live overview of queues, lifecycle moves, and today's filings"
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            Email Ops Suite
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Operations Dashboard
+          </Typography>
+          <Typography
+            sx={{
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+              lineHeight: 1.5,
+              maxWidth: 720,
+              mt: 0.35,
+            }}
+          >
+            Live overview of queues, lifecycle moves, and today's filings.
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
@@ -510,19 +561,34 @@ export default function Page() {
   ];
 
   return (
-    <>
-      <Stack spacing={2.5} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-        <Box sx={pageTopDividerInsetSx} />
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.5}>
 
         <Box>
-          <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1.5 }}>
-            <Typography variant='subtitle2' color='primary.main' fontWeight={700} sx={{ fontSize: '16px', textTransform: 'capitalize' }}>
+          <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1 }}>
+            <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'primary.main' }}>
               Queue status
             </Typography>
             <Button
               variant='outlined'
               color='primary'
               size='small'
+              sx={{
+                borderRadius: '8px',
+                borderColor: alpha(colors.primary, 0.35),
+                bgcolor: 'background.paper',
+                color: 'primary.main',
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.button,
+                fontWeight: 600,
+                minHeight: 34,
+                px: 1.5,
+                textTransform: 'none',
+                '&:hover': {
+                  borderColor: 'primary.main',
+                  bgcolor: 'background.paper',
+                },
+              }}
               startIcon={
                 <SvgIcon fontSize='small'>
                   <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
@@ -536,21 +602,57 @@ export default function Page() {
             sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(5, 1fr)' },
-              gap: 1.5,
+              gap: 1,
             }}
           >
             {QUEUE_KPI_CARDS.map((card, index) => (
-              <Card key={card.title} sx={{ borderLeft: `3px solid ${kpiAccentColors[index]}` }}>
-                <CardContent sx={{ py: '14px !important' }}>
+              <Card
+                key={card.title}
+                sx={{
+                  ...dashboardElevatedCardSx,
+                  borderTop: '4px solid',
+                  borderTopColor: kpiAccentColors[index],
+                  borderLeft: 'none',
+                  height: '100%',
+                }}
+              >
+                <CardContent sx={{ py: '12px !important', px: 1.5 }}>
                   <Stack direction='row' justifyContent='space-between' alignItems='flex-start'>
                     <Box>
-                      <Typography variant='overline' color='text.secondary'>
+                      <Typography
+                        sx={{
+                          color: 'text.secondary',
+                          fontFamily: DIH_FONT_FAMILY,
+                          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                          fontWeight: 700,
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                        }}
+                      >
                         {card.title}
                       </Typography>
-                      <Typography variant='h4' sx={{ lineHeight: 1.2 }}>
+                      <Typography
+                        sx={{
+                          color: 'primary.main',
+                          fontFamily: DIH_FONT_FAMILY,
+                          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.kpiValue,
+                          fontWeight: 700,
+                          lineHeight: 1.1,
+                          mt: 0.75,
+                          mb: 0.35,
+                        }}
+                      >
                         {card.value}
                       </Typography>
-                      <Typography variant='caption' color='text.secondary'>
+                      <Typography
+                        sx={{
+                          color: 'text.secondary',
+                          fontFamily: DIH_FONT_FAMILY,
+                          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                          display: 'block',
+                          lineHeight: 1.4,
+                        }}
+                      >
                         {card.subtitle}
                       </Typography>
                     </Box>
@@ -565,8 +667,8 @@ export default function Page() {
         </Box>
 
         <Box>
-          <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1.5 }}>
-            <Typography variant='h6' sx={{ fontSize: '16px', textTransform: 'capitalize' }}>
+          <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ mb: 1 }}>
+            <Typography sx={{ ...dashboardSidebarSectionTitleSx, color: 'primary.main' }}>
               Recently filed
             </Typography>
             <Stack direction='row' alignItems='center' spacing={1}>
@@ -584,14 +686,14 @@ export default function Page() {
             </Stack>
           </Stack>
 
-          <Card>
-            <Box sx={{ height: 'calc(100dvh - 462px)', minHeight: 420, width: '100%' }}>
+          <Card sx={{ ...dashboardElevatedCardSx, overflow: 'hidden' }}>
+            <Box sx={{ height: 'calc(100dvh - 360px)', minHeight: 480, width: '100%' }}>
               <StyledDataGrid
                 rows={filteredRecords}
                 columns={columns}
                 density={density}
                 onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                sx={dataGridStylesListView}
+                sx={hubGridSx}
                 initialState={{
                   pagination: {
                     paginationModel: {
@@ -605,6 +707,8 @@ export default function Page() {
                 disableRowSelectionOnClick
                 disableAggregation
                 disableRowGrouping
+                rowHeight={38}
+                columnHeaderHeight={40}
                 slots={{
                   toolbar: CustomToolbar,
                   noRowsOverlay: CustomNoRowsOverlay,
@@ -625,17 +729,18 @@ export default function Page() {
                     showEllipsisButton: false,
                     showEllipsisMenuButton: false,
                     showCreateButton: false,
-                    showFilterButton: false,
+                    showFilterButton: true,
                     onCustomFilterButtonClick,
-                    showCustomFilterButton: true,
+                    showCustomFilterButton: false,
                     appliedFilterCount,
                     resetFilters,
                     showSearchBar: true,
-                    searchPlaceholder: 'Filename or location...',
+                    searchPlaceholder: 'Filename or location',
                     searchValue: searchQuery,
                     enableRealTimeFiltering: true,
                     onSearchSubmit: setSearchQuery,
                     showExportButton: true,
+                    compactTypography: true,
                   } as CustomToolbarProps,
                 }}
               />
@@ -643,8 +748,31 @@ export default function Page() {
           </Card>
         </Box>
 
-        <Alert severity='warning' icon={false} sx={{ alignItems: 'center' }}>
-          <Typography variant='body2'>
+        <Alert
+          severity='warning'
+          icon={false}
+          sx={{
+            alignItems: 'center',
+            border: '1px solid',
+            borderColor: alpha(colors.accent, 0.22),
+            borderRadius: '8px',
+            bgcolor: alpha(colors.accent, 0.08),
+            py: 0.25,
+            '& .MuiAlert-message': {
+              width: '100%',
+              py: 0.25,
+            },
+          }}
+        >
+          <Typography
+            sx={{
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+              fontWeight: 500,
+              lineHeight: 1.35,
+            }}
+          >
             <Box component='span' sx={{ fontWeight: 700 }}>
               Operator tip
             </Box>
@@ -665,6 +793,6 @@ export default function Page() {
         onDockChange={handleDockChange}
         appliedFilters={appliedFilters}
       />
-    </>
+    </DashboardPageShell>
   );
 }

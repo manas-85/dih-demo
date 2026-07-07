@@ -2,18 +2,28 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Button, Card, Stack, Typography, useTheme } from '@mui/material';
-import { getStatusBadgeStyle, pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
+import { getStatusBadgeStyle } from '@/lib/theme/dashboard-module-theme';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
 import { faAngleDown } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useGridDensity } from '@/custom-hooks';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
+import {
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  getAtlasContactsGridSx,
+} from '../../atlas/contacts/atlas-contacts-theme';
 
 type LifecycleStatus = 'Pending' | 'Confirmed' | 'Executing' | 'Completed' | 'Failed';
 
@@ -60,6 +70,7 @@ function LifecycleEmptyOverlay() {
 }
 
 export default function Page() {
+  const theme = useTheme();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
@@ -68,13 +79,43 @@ export default function Page() {
   const [isFilterActive, setFilterActive] = useState(false);
   const [selectedStatusFilters, setSelectedStatusFilters] = useState<LifecycleStatus[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const gridSx = useMemo(() => getAtlasContactsGridSx(theme, { minWidth: 980 }), [theme]);
 
   const allRecords = useMemo<LifecycleRecord[]>(() => [], []);
 
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo title='Lifecycle moves' showProjectInfo={true} subTitle='Staged folder reorganisations awaiting human confirmation, in flight, or done' />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Hub
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Lifecycle Moves
+          </Typography>
+          <Typography sx={{ color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption, lineHeight: 1.5 }}>
+            Staged folder reorganisations awaiting human confirmation, in flight, or done.
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
@@ -190,28 +231,25 @@ export default function Page() {
   );
 
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box
-        sx={pageTopDividerInsetSx}
-      />
-      <Box sx={{ pt: 2 }}>
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.25} sx={atlasContactsPageGridStackSx}>
         <Card
           sx={{
-            flex: 1,
-            minHeight: 0,
-            borderRadius: 2,
+            ...dashboardElevatedCardSx,
+            ...atlasContactsGridFillSx,
+            borderRadius: 1.5,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
           }}
         >
-          <Box sx={{ height: 'calc(100dvh - 130px)', minHeight: 420, width: '100%' }}>
+          <Box sx={atlasContactsGridFillSx}>
             <StyledDataGrid
               rows={filteredRecords}
               columns={columns}
               density={density}
               onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-              sx={dataGridStylesListView}
+              sx={gridSx}
               initialState={{
                 pagination: {
                   paginationModel: {
@@ -279,7 +317,7 @@ export default function Page() {
             />
           </Box>
         </Card>
-      </Box>
-    </Stack>
+      </Stack>
+    </DashboardPageShell>
   );
 }

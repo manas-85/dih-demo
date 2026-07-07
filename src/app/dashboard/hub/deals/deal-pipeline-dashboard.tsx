@@ -11,14 +11,22 @@ import { faCalendarDays, faChartSimple } from '@fortawesome/pro-light-svg-icons'
 import type { DealRecord } from './deal-data';
 import { buildDealDetailsPath } from './deal-detail-data';
 import { buildPipelineDashboardData, type PipelineBarRow } from './deal-pipeline-data';
+import { EXECUTIVE_DASHBOARD_TYPOGRAPHY, dashboardElevatedCardSx } from '../../atlas/atlas-proposals-ui';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <Typography
-      variant='caption'
-      color='primary.main'
-      fontWeight={700}
-      sx={{ letterSpacing: 1, textTransform: 'uppercase', display: 'block', mb: 1.5 }}
+      sx={{
+        color: 'primary.main',
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+        fontWeight: 700,
+        letterSpacing: '0.08em',
+        textTransform: 'uppercase',
+        display: 'block',
+        mb: 1.25,
+      }}
     >
       {children}
     </Typography>
@@ -29,46 +37,59 @@ function MetricCard({ label, value, subtext, accent }: { label: string; value: s
   return (
     <Card
       sx={{
-        p: 2,
-        borderRadius: 2,
-        border: '1px solid',
-        borderColor: 'divider',
+        ...dashboardElevatedCardSx,
+        p: 1.75,
+        borderRadius: 1.5,
         borderTop: `3px solid ${accent}`,
         height: '100%',
       }}
     >
-      <Typography variant='caption' color='text.secondary' fontWeight={700} sx={{ letterSpacing: 0.4 }}>
+      <Typography
+        sx={{
+          color: 'text.secondary',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+          fontWeight: 700,
+          letterSpacing: '0.08em',
+        }}
+      >
         {label.toUpperCase()}
       </Typography>
-      <Typography variant='h5' color='text.primary' fontWeight={700} sx={{ mt: 1 }}>
+      <Typography
+        sx={{
+          color: 'primary.main',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.kpiValue,
+          fontWeight: 700,
+          mt: 0.75,
+          lineHeight: 1.1,
+        }}
+      >
         {value}
       </Typography>
-      <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+      <Typography
+        sx={{
+          color: 'text.secondary',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+          mt: 0.5,
+          display: 'block',
+          lineHeight: 1.4,
+        }}
+      >
         {subtext}
       </Typography>
     </Card>
   );
 }
 
-function DashboardPanel({
-  icon,
-  title,
-  subtitle,
-  children,
-}: {
-  icon: IconDefinition;
-  title: string;
-  subtitle: string;
-  children: React.ReactNode;
-}) {
+function DashboardPanel({ icon, title, subtitle, children }: { icon: IconDefinition; title: string; subtitle: string; children: React.ReactNode }) {
   return (
     <Card
       sx={{
-        borderRadius: 2,
-        border: '1px solid',
-        borderColor: 'divider',
+        ...dashboardElevatedCardSx,
+        borderRadius: 1.5,
         overflow: 'hidden',
-        height: '100%',
       }}
     >
       <Box sx={{ px: 2.5, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -89,12 +110,10 @@ function DashboardPanel({
             <FontAwesomeIcon icon={icon} style={{ fontSize: 14 }} />
           </Box>
           <Box>
-            <Typography variant='subtitle1' color='primary.main' fontWeight={700}>
+            <Typography sx={{ color: 'primary.main', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell, fontWeight: 700 }}>
               {title}
             </Typography>
-            <Typography variant='caption' color='text.secondary'>
-              {subtitle}
-            </Typography>
+            <Typography sx={{ color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption }}>{subtitle}</Typography>
           </Box>
         </Stack>
       </Box>
@@ -114,10 +133,14 @@ function HorizontalBarChart({ rows, barColor }: { rows: PipelineBarRow[]; barCol
         return (
           <Stack key={row.id} direction='row' alignItems='center' spacing={1.5}>
             <Typography
-              variant='caption'
-              color='text.secondary'
               noWrap
-              sx={{ width: { xs: 88, sm: 120 }, flexShrink: 0 }}
+              sx={{
+                color: 'text.secondary',
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                width: { xs: 88, sm: 120 },
+                flexShrink: 0,
+              }}
             >
               {row.label || '\u00A0'}
             </Typography>
@@ -141,10 +164,15 @@ function HorizontalBarChart({ rows, barColor }: { rows: PipelineBarRow[]; barCol
               />
             </Box>
             <Typography
-              variant='caption'
-              color='text.primary'
-              fontWeight={700}
-              sx={{ width: 88, textAlign: 'right', flexShrink: 0 }}
+              sx={{
+                color: 'text.primary',
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                fontWeight: 700,
+                width: 88,
+                textAlign: 'right',
+                flexShrink: 0,
+              }}
             >
               {row.displayValue}
             </Typography>
@@ -168,9 +196,10 @@ function OutlineBadge({ label, color }: { label: string; color: string }) {
         border: '1px solid',
         borderColor: color,
         color,
-        fontSize: '10px',
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
         fontWeight: 700,
-        letterSpacing: 0.4,
+        letterSpacing: '0.04em',
         whiteSpace: 'nowrap',
       }}
     >
@@ -215,28 +244,56 @@ function ClosingRow({
       <Typography
         component={NextLink}
         href={buildDealDetailsPath(dealId, 'pipeline')}
-        variant='body2'
-        fontWeight={700}
         color='primary.main'
         noWrap
-        sx={{ width: { md: 140 }, flexShrink: 0, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+        sx={{
+          width: { md: 140 },
+          flexShrink: 0,
+          textDecoration: 'none',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+          fontWeight: 700,
+          '&:hover': { textDecoration: 'underline' },
+        }}
       >
         {codename}
       </Typography>
-      <Typography variant='body2' color='text.secondary' sx={{ width: { md: 130 }, flexShrink: 0 }}>
+      <Typography
+        sx={{ width: { md: 130 }, flexShrink: 0, color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta }}
+      >
         {expectedClose}
       </Typography>
-      <Typography variant='body2' color='text.primary' fontWeight={600} sx={{ width: { md: 72 }, flexShrink: 0 }}>
+      <Typography
+        sx={{
+          width: { md: 72 },
+          flexShrink: 0,
+          color: 'text.primary',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+          fontWeight: 600,
+        }}
+      >
         {amount}
       </Typography>
-      <Typography variant='body2' color='text.secondary' sx={{ width: { md: 88 }, flexShrink: 0 }}>
+      <Typography
+        sx={{ width: { md: 88 }, flexShrink: 0, color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta }}
+      >
         {probability}
       </Typography>
       <Stack direction='row' spacing={0.75} flexWrap='wrap' useFlexGap sx={{ flex: 1 }}>
         <OutlineBadge label={statusLabel} color={theme.palette.primary.main} />
         {secondaryLabel ? <OutlineBadge label={secondaryLabel} color={getSemanticToneColor(theme, 'warning')} /> : null}
       </Stack>
-      <Typography variant='body2' color='text.secondary' noWrap title={description} sx={{ maxWidth: { md: 220 } }}>
+      <Typography
+        color='text.secondary'
+        noWrap
+        title={description}
+        sx={{
+          maxWidth: { md: 220 },
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+        }}
+      >
         {description}
       </Typography>
     </Stack>
@@ -249,7 +306,7 @@ export function DealPipelineDashboard({ activeDeals }: { activeDeals: DealRecord
   const chartAccentColors = useChartColors(2);
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={3} sx={{ pb: 2 }}>
       <Box>
         <SectionHeading>Pipeline overview</SectionHeading>
         <Grid container spacing={2}>
@@ -265,20 +322,12 @@ export function DealPipelineDashboard({ activeDeals }: { activeDeals: DealRecord
         <SectionHeading>Breakdown</SectionHeading>
         <Grid container spacing={2}>
           <Grid xs={12} lg={6}>
-            <DashboardPanel
-              icon={faChartSimple}
-              title='Stage funnel'
-              subtitle='Probability-weighted EV by stage — deal counts in brackets'
-            >
+            <DashboardPanel icon={faChartSimple} title='Stage funnel' subtitle='Probability-weighted EV by stage — deal counts in brackets'>
               <HorizontalBarChart rows={data.stageFunnel} barColor='primary.dark' />
             </DashboardPanel>
           </Grid>
           <Grid xs={12} lg={6}>
-            <DashboardPanel
-              icon={faChartSimple}
-              title='EV by vertical'
-              subtitle='Estimated EV (USD) — unsized deals counted but not summed'
-            >
+            <DashboardPanel icon={faChartSimple} title='EV by vertical' subtitle='Estimated EV (USD) — unsized deals counted but not summed'>
               <HorizontalBarChart rows={data.evByVertical} barColor={chartAccentColors[1] ?? chartAccentColors[0]} />
             </DashboardPanel>
           </Grid>
@@ -287,11 +336,7 @@ export function DealPipelineDashboard({ activeDeals }: { activeDeals: DealRecord
 
       <Box>
         <SectionHeading>Closing calendar</SectionHeading>
-        <DashboardPanel
-          icon={faCalendarDays}
-          title='Expected closings'
-          subtitle='Deals with an expected close — earliest target first'
-        >
+        <DashboardPanel icon={faCalendarDays} title='Expected closings' subtitle='Deals with an expected close — earliest target first'>
           {data.closings.length > 0 ? (
             <Stack>
               {data.closings.map(closing => (

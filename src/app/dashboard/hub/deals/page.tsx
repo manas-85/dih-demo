@@ -3,22 +3,35 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import NextLink from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Box, Card, IconButton, Stack, Tab, Tooltip, Typography, useTheme } from '@mui/material';
+import { Box, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography, useTheme } from '@mui/material';
 import type { GridColumnVisibilityModel, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPenToSquare } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
 import { getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import { SeverityPill } from 'src/components/severity-pill';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  atlasExecutiveTabsSx,
+  atlasContactsCaptionSx,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from '../../atlas/atlas-proposals-ui';
+import {
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  getAtlasContactsGridSx,
+  mergeExecutiveDataGridSlotProps,
+  mergeExecutiveDataGridClasses,
+} from '../../atlas/contacts/atlas-contacts-theme';
 import { buildDefaultDealColumnVisibility } from './deal-column-config';
 import { DealColumnPanelButton } from './deal-column-panel';
 import { DEAL_RECORDS, EMPTY_DEAL_FORM, recordToForm, type DealRecord, type LifecycleStatus } from './deal-data';
@@ -77,6 +90,7 @@ function EditAction({ onEdit }: { onEdit: () => void }) {
 }
 
 export default function Page() {
+  const theme = useTheme();
   const isMounted = useMounted();
   const searchParams = useSearchParams();
   const { setComponent, showSnackbar } = useUI<UiContextType>();
@@ -95,6 +109,7 @@ export default function Page() {
   const [drawerMode, setDrawerMode] = useState<DrawerMode>('create');
   const [editingDeal, setEditingDeal] = useState<DealRecord | null>(null);
   const [dealForm, setDealForm] = useState(EMPTY_DEAL_FORM);
+  const gridSx = useMemo(() => getAtlasContactsGridSx(theme, { minWidth: 1820 }), [theme]);
 
   useEffect(() => {
     const tab = searchParams.get('tab');
@@ -106,15 +121,38 @@ export default function Page() {
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={activeTab === 'pipeline' ? 'Pipeline dashboard' : 'Deals register'}
-          showProjectInfo={false}
-          subTitle={
-            activeTab === 'pipeline'
-              ? 'Financial view of the active deal pipeline — USD-converted at stored FX rates'
-              : 'DIH Pipeline Tracker — toggle column groups to reveal Tier 2-6 metadata, filter per column'
-          }
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Hub
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            {activeTab === 'pipeline' ? 'Pipeline Dashboard' : 'Deals Register'}
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 760, mt: 0.35 }}>
+            {activeTab === 'pipeline'
+              ? 'Financial view of the active deal pipeline — USD-converted at stored FX rates.'
+              : 'DIH Pipeline Tracker — toggle column groups to reveal Tier 2-6 metadata, filter per column.'}
+          </Typography>
+        </Stack>
       );
     }
   }, [activeTab, isMounted, setComponent]);
@@ -233,6 +271,7 @@ export default function Page() {
   );
 
   const gridToolbarProps: CustomToolbarProps = {
+    compactTypography: true,
     loadingState: false,
     showEllipsisButton: false,
     showEllipsisMenuButton: false,
@@ -254,29 +293,26 @@ export default function Page() {
   };
 
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='hub deals tabs'>
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.5} sx={atlasContactsPageGridStackSx}>
+        <Tabs aria-label='hub deals tabs' onChange={handleTabChange} sx={{ ...atlasExecutiveTabsSx, flexShrink: 0 }} value={activeTab}>
           <Tab value='overview' label='Overview' />
           <Tab value='pipeline' label='Pipeline' />
-        </PrimaryUnderlineTabs>
-      </Box>
+        </Tabs>
 
-      <Box sx={{ pt: 2 }}>
         {activeTab === 'pipeline' ? (
           <DealPipelineDashboard activeDeals={activeDeals} />
         ) : (
           <Card
             sx={{
-              flex: 1,
-              minHeight: 0,
-              borderRadius: 2,
+              ...dashboardElevatedCardSx,
+              ...atlasContactsGridFillSx,
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
             }}
           >
-            <Box sx={{ height: 'calc(100dvh - 130px)', minHeight: 420, width: '100%' }}>
+            <Box sx={atlasContactsGridFillSx}>
               <StyledDataGrid
                 rows={filteredDeals}
                 columns={columns}
@@ -284,7 +320,9 @@ export default function Page() {
                 onColumnVisibilityModelChange={handleColumnVisibilityChange}
                 density={density}
                 onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                sx={dataGridStylesListView}
+                sx={gridSx}
+                rowHeight={44}
+                columnHeaderHeight={36}
                 initialState={{
                   pagination: { paginationModel: { pageSize: 25 } },
                   pinnedColumns: { left: ['codename'], right: ['actions'] },
@@ -302,25 +340,26 @@ export default function Page() {
                   ),
                   noResultsOverlay: CustomNoResultOverlay,
                 }}
-                slotProps={{
+                classes={mergeExecutiveDataGridClasses()}
+                slotProps={mergeExecutiveDataGridSlotProps({
                   toolbar: gridToolbarProps,
-                }}
+                })}
               />
             </Box>
           </Card>
         )}
-      </Box>
 
-      <DealDrawer
-        isOpen={drawerOpen}
-        mode={drawerMode}
-        editingCodename={editingDeal?.codename}
-        form={dealForm}
-        onClose={handleCloseDrawer}
-        onSave={handleSaveDeal}
-        onFormChange={setDealForm}
-        isSaveDisabled={isSaveDisabled}
-      />
-    </Stack>
+        <DealDrawer
+          isOpen={drawerOpen}
+          mode={drawerMode}
+          editingCodename={editingDeal?.codename}
+          form={dealForm}
+          onClose={handleCloseDrawer}
+          onSave={handleSaveDeal}
+          onFormChange={setDealForm}
+          isSaveDisabled={isSaveDisabled}
+        />
+      </Stack>
+    </DashboardPageShell>
   );
 }

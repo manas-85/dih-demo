@@ -14,14 +14,30 @@ import {
   Stack,
   TextField,
   Typography,
-  useTheme,
   type TextFieldProps,
 } from '@mui/material';
-import { getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTimes } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardSidebarSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
+import {
+  executiveDrawerActionButtonSx,
+  executiveDrawerAutocompleteListboxProps,
+  executiveDrawerAutocompleteSx,
+  executiveDrawerInlineAutocompleteSx,
+  executiveDrawerInlineFieldLabelSx,
+  executiveDrawerInlineTextFieldSx,
+  executiveDrawerSectionLabelSx,
+  executiveDrawerTagsAutocompleteSx,
+  executiveDrawerTextFieldSx,
+  drawerNestedPanelSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { atlasContactsCaptionSx } from '../../atlas/contacts/atlas-contacts-theme';
 import type { GroupStructureRow } from './group-structure-data';
 import {
   BUCKET_OPTIONS,
@@ -37,40 +53,29 @@ import {
   getEntitySelectOptions,
   type GroupStructureEditFormState,
 } from './group-structure-edit-form-data';
-import {
-  createLocationAutocompleteSx,
-  createLocationInputSx,
-  drawerPanelSx,
-  keywordsAutocompleteSx,
-} from '../drawer-styles';
+import { drawerPanelSx } from '../drawer-styles';
 
-const drawerSectionLabelSx = {
-  variant: 'subtitle2' as const,
-  color: 'primary.main',
-  fontWeight: 700,
-  fontSize: '16px',
-  textTransform: 'capitalize',
-  display: 'block',
-  mb: 0.5,
-};
+const BLOCKER_PRIORITY_OPTIONS = ['P1', 'P2', 'P3'].map(value => ({ label: value, value }));
+const BLOCKER_STATUS_OPTIONS = ['OPEN', 'IN PROGRESS', 'RESOLVED'].map(value => ({ label: value, value }));
 
 const kycTableHeaderSx = {
   px: 1,
-  py: 1,
+  py: 0.75,
   bgcolor: 'primary.main',
   color: 'common.white',
-  borderRadius: 1,
-  fontSize: '11px',
+  borderRadius: '6px',
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
   fontWeight: 700,
-  letterSpacing: 0.4,
+  letterSpacing: '0.06em',
   textTransform: 'uppercase',
-};
+} as const;
 
 function EditDrawerSection({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <Box>
-      <Typography {...drawerSectionLabelSx}>{title}</Typography>
-      <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+      <Typography sx={executiveDrawerSectionLabelSx}>{title}</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mb: 1 }}>
         {subtitle}
       </Typography>
       <Collapse in>
@@ -97,13 +102,85 @@ function FormTextField({ maxLength, showCharacterCount, value, helperText, input
         helperText={helperText}
         rows={displayCount ? 2 : rows}
         inputProps={{ ...inputProps, ...(maxLength != null ? { maxLength } : {}) }}
-        sx={createLocationInputSx}
+        sx={executiveDrawerTextFieldSx}
       />
       {displayCount ? (
-        <Typography variant='caption' sx={{ display: 'block', textAlign: 'right', mt: 0.5, mr: 1.25, fontWeight: 300, color: 'text.secondary' }}>
+        <Typography sx={{ ...atlasContactsCaptionSx, display: 'block', textAlign: 'right', mt: 0.5, mr: 1.25, fontWeight: 300, color: 'text.secondary' }}>
           {`${stringValue.length}/${maxLength}`}
         </Typography>
       ) : null}
+    </Box>
+  );
+}
+
+function InlineFormTextField({ label, ...props }: FormTextFieldProps & { label: string }) {
+  return (
+    <Box>
+      <Typography sx={executiveDrawerInlineFieldLabelSx}>{label}</Typography>
+      <TextField {...props} placeholder={props.placeholder ?? label} sx={executiveDrawerInlineTextFieldSx} />
+    </Box>
+  );
+}
+
+function InlineDropdownField<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { label: string; value: T }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const selectedOption = options.find(option => option.value === value);
+
+  return (
+    <Box>
+      <Typography sx={executiveDrawerInlineFieldLabelSx}>{label}</Typography>
+      <Autocomplete
+        fullWidth
+        options={options}
+        getOptionLabel={option => option.label}
+        value={selectedOption ?? undefined}
+        onChange={(_event, option) => {
+          if (option) onChange(option.value);
+        }}
+        isOptionEqualToValue={(option, current) => option.value === current.value}
+        disableClearable
+        ListboxProps={executiveDrawerAutocompleteListboxProps}
+        sx={executiveDrawerInlineAutocompleteSx}
+        renderInput={params => <TextField {...params} placeholder={`Select ${label.toLowerCase()}`} sx={executiveDrawerInlineTextFieldSx} />}
+      />
+    </Box>
+  );
+}
+
+function ParentEntityField({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { id: string; label: string }[];
+  value: { id: string; label: string } | null;
+  onChange: (option: { id: string; label: string } | null) => void;
+}) {
+  return (
+    <Box>
+      <Typography sx={executiveDrawerInlineFieldLabelSx}>{label}</Typography>
+      <Autocomplete
+        fullWidth
+        options={options}
+        getOptionLabel={option => option.label}
+        value={value}
+        onChange={(_event, option) => onChange(option)}
+        isOptionEqualToValue={(option, current) => option.id === current.id}
+        ListboxProps={executiveDrawerAutocompleteListboxProps}
+        sx={executiveDrawerInlineAutocompleteSx}
+        renderInput={params => <TextField {...params} placeholder='Select parent entity' sx={executiveDrawerInlineTextFieldSx} />}
+      />
     </Box>
   );
 }
@@ -132,34 +209,40 @@ function DropdownField<T extends string>({
       }}
       isOptionEqualToValue={(option, current) => option.value === current.value}
       disableClearable
-      sx={createLocationAutocompleteSx}
-      renderInput={params => <TextField {...params} fullWidth label={label} sx={createLocationInputSx} />}
+      ListboxProps={executiveDrawerAutocompleteListboxProps}
+      sx={executiveDrawerAutocompleteSx}
+      renderInput={params => <TextField {...params} fullWidth label={label} sx={executiveDrawerTextFieldSx} />}
     />
   );
 }
 
-function StatusBadge({ label, tone = 'warning' as const }: { label: string; tone?: 'warning' | 'success' | 'error' | 'info' }) {
-  const theme = useTheme();
-  const color = getSemanticToneColor(theme, tone);
-
+function JurisdictionsField({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
   return (
-    <Box
-      component='span'
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        height: 20,
-        px: 0.75,
-        borderRadius: 1,
-        border: '1px solid',
-        borderColor: color,
-        color,
-        fontSize: '10px',
-        fontWeight: 700,
-        letterSpacing: 0.3,
-      }}
-    >
-      {label}
+    <Box>
+      <Typography sx={{ ...executiveDrawerSectionLabelSx, mb: 1, px: 0.5, textTransform: 'none' }}>Jurisdictions</Typography>
+      <Autocomplete
+        multiple
+        freeSolo
+        fullWidth
+        options={['AE', 'GB', 'KY', 'US', 'IT', 'FR', 'ES', 'PL', 'RS', 'NL', 'JE', 'LU', 'JO', 'SA', 'GR']}
+        value={value}
+        onChange={(_event, newValue) => {
+          const normalized = newValue.map(item => (typeof item === 'string' ? item.trim().toUpperCase() : String(item).trim().toUpperCase())).filter(Boolean);
+          onChange(Array.from(new Set(normalized)));
+        }}
+        filterSelectedOptions
+        disableCloseOnSelect
+        ListboxProps={executiveDrawerAutocompleteListboxProps}
+        sx={executiveDrawerTagsAutocompleteSx}
+        ChipProps={{ size: 'small' }}
+        renderInput={params => <TextField {...params} placeholder='e.g. AE, KY...' />}
+      />
     </Box>
   );
 }
@@ -198,16 +281,62 @@ export function GroupStructureEditDrawer({
     <CustomDrawer
       isOpen={Boolean(row)}
       onClose={onClose}
-      title='Entities'
-      subTitle={`Edit · ${form.canonicalName || row.canonicalName}`}
+      hideHeader
+      compactTypography
+      headerContent={
+        <Stack spacing={0.15} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSidebarSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Entities
+          </Typography>
+          <Typography
+            sx={{
+              color: 'text.primary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+              fontStyle: 'italic',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+            noWrap
+          >
+            {`Edit · ${form.canonicalName || row.canonicalName}`}
+          </Typography>
+        </Stack>
+      }
       drawerWidth={1000}
       contentPadding={0}
       actionButton={
         <Stack direction='row' alignItems='center' spacing={1}>
-          <Button onClick={onClose} variant='text' sx={{ color: 'inherit' }}>
+          <Button
+            onClick={onClose}
+            size='small'
+            sx={{ ...executiveDrawerActionButtonSx, color: 'text.primary', fontWeight: 700 }}
+            variant='text'
+          >
             Close
           </Button>
-          <Button onClick={onSave} disabled={isSaveDisabled} color='primary' variant='contained'>
+          <Button
+            onClick={onSave}
+            disabled={isSaveDisabled}
+            size='small'
+            sx={{
+              ...executiveDrawerActionButtonSx,
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
+            }}
+            color='primary'
+            variant='contained'
+          >
             Save changes
           </Button>
         </Stack>
@@ -363,108 +492,94 @@ export function GroupStructureEditDrawer({
             </EditDrawerSection>
 
             <EditDrawerSection title='Jurisdictions' subtitle='ISO-3166 alpha-2 codes where the entity is registered'>
-              <Autocomplete
-                multiple
-                freeSolo
-                fullWidth
-                options={['AE', 'GB', 'KY', 'US', 'IT', 'FR', 'ES', 'PL', 'RS', 'NL', 'JE', 'LU', 'JO', 'SA', 'GR']}
+              <JurisdictionsField
                 value={form.jurisdictions}
-                onChange={(_event, newValue) => {
-                  const normalized = newValue.map(item => (typeof item === 'string' ? item.trim().toUpperCase() : String(item).trim().toUpperCase())).filter(Boolean);
-                  onFormChange(prev => ({ ...prev, jurisdictions: Array.from(new Set(normalized)) }));
-                }}
-                filterSelectedOptions
-                disableCloseOnSelect
-                sx={keywordsAutocompleteSx}
-                ChipProps={{ size: 'small' }}
-                renderInput={params => <TextField {...params} label='Jurisdictions' placeholder='e.g. AE, KY...' sx={createLocationInputSx} />}
+                onChange={jurisdictions => onFormChange(prev => ({ ...prev, jurisdictions }))}
               />
             </EditDrawerSection>
 
             <EditDrawerSection title='Ownership — parents' subtitle='Parent entities and ownership percentages'>
-              <Stack spacing={2}>
+              <Stack spacing={1.25}>
                 {form.parents.map(parent => {
-                  const selectedEntity = entityOptions.find(option => option.id === parent.entityId);
+                  const selectedEntity = entityOptions.find(option => option.id === parent.entityId) ?? null;
 
                   return (
-                    <Box
-                      key={parent.id}
-                      sx={{
-                        p: 1.5,
-                        border: '1px solid',
-                        borderColor: 'divider',
-                        borderRadius: 1.5,
-                      }}
-                    >
-                      <Stack spacing={1.5}>
-                        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }}>
-                          <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <Autocomplete
-                              fullWidth
-                              options={entityOptions}
-                              getOptionLabel={option => option.label}
-                              value={selectedEntity ?? null}
-                              onChange={(_event, option) => {
-                                onFormChange(prev => ({
-                                  ...prev,
-                                  parents: prev.parents.map(item =>
-                                    item.id === parent.id ? { ...item, entityId: option?.id ?? '' } : item
-                                  ),
-                                }));
-                              }}
-                              sx={createLocationAutocompleteSx}
-                              renderInput={params => <TextField {...params} label='Parent entity' sx={createLocationInputSx} />}
-                            />
-                          </Box>
-                          <Box sx={{ width: { xs: '100%', md: 120 } }}>
-                            <FormTextField
-                              fullWidth
-                              label='Ownership %'
-                              value={parent.ownershipPercent}
-                              onChange={event => {
-                                onFormChange(prev => ({
-                                  ...prev,
-                                  parents: prev.parents.map(item =>
-                                    item.id === parent.id ? { ...item, ownershipPercent: event.target.value } : item
-                                  ),
-                                }));
-                              }}
-                            />
-                          </Box>
-                          <Stack direction='row' alignItems='center' spacing={0.5} sx={{ flexShrink: 0 }}>
-                            <Radio
-                              size='small'
-                              checked={parent.isPrimary}
-                              onChange={() => {
-                                onFormChange(prev => ({
-                                  ...prev,
-                                  parents: prev.parents.map(item => ({ ...item, isPrimary: item.id === parent.id })),
-                                }));
-                              }}
-                            />
-                            <Typography variant='caption' color='text.secondary'>
-                              Primary
-                            </Typography>
-                          </Stack>
-                          <IconButton
-                            size='small'
-                            aria-label='Remove parent'
-                            onClick={() => onFormChange(prev => ({ ...prev, parents: prev.parents.filter(item => item.id !== parent.id) }))}
-                          >
-                            <FontAwesomeIcon icon={faTimes} style={{ fontSize: 14 }} />
-                          </IconButton>
-                        </Stack>
-                        <FormTextField
-                          fullWidth
-                          label='Notes'
-                          value={parent.notes}
-                          onChange={event => {
-                            onFormChange(prev => ({
-                              ...prev,
-                              parents: prev.parents.map(item => (item.id === parent.id ? { ...item, notes: event.target.value } : item)),
-                            }));
-                          }}
-                        />
+                    <Box key={parent.id} sx={drawerNestedPanelSx}>
+                      <Stack direction='row' spacing={1} alignItems='flex-start'>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Grid container spacing={1.25}>
+                            <Grid item xs={12} md={8}>
+                              <Stack spacing={1.25}>
+                                <ParentEntityField
+                                  label='Parent entity'
+                                  options={entityOptions}
+                                  value={selectedEntity}
+                                  onChange={option => {
+                                    onFormChange(prev => ({
+                                      ...prev,
+                                      parents: prev.parents.map(item =>
+                                        item.id === parent.id ? { ...item, entityId: option?.id ?? '' } : item
+                                      ),
+                                    }));
+                                  }}
+                                />
+                                <InlineFormTextField
+                                  fullWidth
+                                  label='Notes'
+                                  placeholder='Notes'
+                                  value={parent.notes}
+                                  onChange={event => {
+                                    onFormChange(prev => ({
+                                      ...prev,
+                                      parents: prev.parents.map(item => (item.id === parent.id ? { ...item, notes: event.target.value } : item)),
+                                    }));
+                                  }}
+                                />
+                              </Stack>
+                            </Grid>
+                            <Grid item xs={6} md={2}>
+                              <InlineFormTextField
+                                fullWidth
+                                label='Ownership %'
+                                placeholder='0'
+                                value={parent.ownershipPercent}
+                                onChange={event => {
+                                  onFormChange(prev => ({
+                                    ...prev,
+                                    parents: prev.parents.map(item =>
+                                      item.id === parent.id ? { ...item, ownershipPercent: event.target.value } : item
+                                    ),
+                                  }));
+                                }}
+                              />
+                            </Grid>
+                            <Grid item xs={6} md={2}>
+                              <Box sx={{ pt: { xs: 0, md: 2.75 } }}>
+                                <Stack direction='row' alignItems='center' spacing={0.5} sx={{ minHeight: 40 }}>
+                                  <Radio
+                                    size='small'
+                                    checked={parent.isPrimary}
+                                    onChange={() => {
+                                      onFormChange(prev => ({
+                                        ...prev,
+                                        parents: prev.parents.map(item => ({ ...item, isPrimary: item.id === parent.id })),
+                                      }));
+                                    }}
+                                  />
+                                  <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>Primary</Typography>
+                                </Stack>
+                              </Box>
+                            </Grid>
+                          </Grid>
+                        </Box>
+                        <IconButton
+                          size='small'
+                          aria-label='Remove parent'
+                          onClick={() => onFormChange(prev => ({ ...prev, parents: prev.parents.filter(item => item.id !== parent.id) }))}
+                          sx={{ color: 'text.secondary', flexShrink: 0, mt: 2.75 }}
+                        >
+                          <FontAwesomeIcon icon={faTimes} style={{ fontSize: 14 }} />
+                        </IconButton>
                       </Stack>
                     </Box>
                   );
@@ -474,12 +589,13 @@ export function GroupStructureEditDrawer({
                   <Button
                     variant='outlined'
                     size='small'
-                    startIcon={<FontAwesomeIcon icon={faPlus} />}
+                    startIcon={<FontAwesomeIcon icon={faPlus} style={{ fontSize: 12 }} />}
                     onClick={() => onFormChange(prev => ({ ...prev, parents: [...prev.parents, createEmptyParentRow()] }))}
+                    sx={executiveDrawerActionButtonSx}
                   >
                     Add parent
                   </Button>
-                  <Typography variant='caption' color='text.secondary' fontWeight={700}>
+                  <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', fontWeight: 700 }}>
                     Total: {parentTotal % 1 === 0 ? parentTotal : parentTotal.toFixed(1)}%
                   </Typography>
                 </Stack>
@@ -503,7 +619,7 @@ export function GroupStructureEditDrawer({
                           }}
                         />
                       }
-                      label={<Typography variant='body2'>{vertical.replace(/\b\w/g, char => char.toUpperCase()).replace(/ /g, ' ')}</Typography>}
+                      label={<Typography sx={atlasContactsCaptionSx}>{vertical.replace(/\b\w/g, char => char.toUpperCase()).replace(/ /g, ' ')}</Typography>}
                     />
                   </Grid>
                 ))}
@@ -627,8 +743,9 @@ export function GroupStructureEditDrawer({
                 <Button
                   variant='outlined'
                   size='small'
-                  startIcon={<FontAwesomeIcon icon={faPlus} />}
+                  startIcon={<FontAwesomeIcon icon={faPlus} style={{ fontSize: 12 }} />}
                   onClick={() => onFormChange(prev => ({ ...prev, kycDocuments: [...prev.kycDocuments, createEmptyKycDocRow()] }))}
+                  sx={executiveDrawerActionButtonSx}
                 >
                   Add document
                 </Button>
@@ -636,18 +753,10 @@ export function GroupStructureEditDrawer({
             </EditDrawerSection>
 
             <EditDrawerSection title='Blockers' subtitle='Open compliance and structural blockers'>
-              <Stack spacing={2}>
+              <Stack spacing={1.25}>
                 {form.blockers.map(blocker => (
-                  <Box
-                    key={blocker.id}
-                    sx={{
-                      p: 1.5,
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      borderRadius: 1.5,
-                    }}
-                  >
-                    <Stack direction='row' spacing={1.5} alignItems='flex-start'>
+                  <Box key={blocker.id} sx={drawerNestedPanelSx}>
+                    <Stack direction='row' spacing={1} alignItems='flex-start'>
                       <Checkbox
                         size='small'
                         checked={blocker.resolved}
@@ -657,52 +766,75 @@ export function GroupStructureEditDrawer({
                             blockers: prev.blockers.map(item => (item.id === blocker.id ? { ...item, resolved } : item)),
                           }));
                         }}
-                        sx={{ mt: 0.25 }}
+                        sx={{ mt: 2.75 }}
                       />
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Stack direction='row' spacing={0.75} alignItems='center' flexWrap='wrap' useFlexGap sx={{ mb: 0.5 }}>
-                          <Typography variant='body2' fontWeight={700} color='primary.main'>
-                            {blocker.title || 'Untitled blocker'}
-                          </Typography>
-                          <StatusBadge label={blocker.priority} />
-                          <StatusBadge label={blocker.status} />
-                        </Stack>
-                        <Typography variant='body2' color='text.secondary' sx={{ mb: 1 }}>
-                          {blocker.description}
-                        </Typography>
-                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                          <FormTextField
-                            fullWidth
-                            label='Title'
-                            value={blocker.title}
-                            onChange={event => {
-                              onFormChange(prev => ({
-                                ...prev,
-                                blockers: prev.blockers.map(item => (item.id === blocker.id ? { ...item, title: event.target.value } : item)),
-                              }));
-                            }}
-                          />
-                          <FormTextField
-                            fullWidth
-                            multiline
-                            minRows={2}
-                            label='Description'
-                            value={blocker.description}
-                            onChange={event => {
-                              onFormChange(prev => ({
-                                ...prev,
-                                blockers: prev.blockers.map(item =>
-                                  item.id === blocker.id ? { ...item, description: event.target.value } : item
-                                ),
-                              }));
-                            }}
-                          />
-                        </Stack>
-                      </Box>
+                      <Stack spacing={1.25} sx={{ flex: 1, minWidth: 0 }}>
+                        <Grid container spacing={1.25} alignItems='flex-start'>
+                          <Grid item xs={12} sm={6}>
+                            <InlineFormTextField
+                              fullWidth
+                              label='Title'
+                              placeholder='Blocker title'
+                              value={blocker.title}
+                              onChange={event => {
+                                onFormChange(prev => ({
+                                  ...prev,
+                                  blockers: prev.blockers.map(item => (item.id === blocker.id ? { ...item, title: event.target.value } : item)),
+                                }));
+                              }}
+                            />
+                          </Grid>
+                          <Grid item xs={6} sm={3}>
+                            <InlineDropdownField
+                              label='Priority'
+                              options={BLOCKER_PRIORITY_OPTIONS}
+                              value={blocker.priority}
+                              onChange={priority => {
+                                onFormChange(prev => ({
+                                  ...prev,
+                                  blockers: prev.blockers.map(item => (item.id === blocker.id ? { ...item, priority } : item)),
+                                }));
+                              }}
+                            />
+                          </Grid>
+                          <Grid item xs={6} sm={3}>
+                            <InlineDropdownField
+                              label='Status'
+                              options={BLOCKER_STATUS_OPTIONS}
+                              value={blocker.status}
+                              onChange={status => {
+                                onFormChange(prev => ({
+                                  ...prev,
+                                  blockers: prev.blockers.map(item => (item.id === blocker.id ? { ...item, status } : item)),
+                                }));
+                              }}
+                            />
+                          </Grid>
+                          <Grid item xs={12}>
+                            <InlineFormTextField
+                              fullWidth
+                              multiline
+                              minRows={2}
+                              label='Description'
+                              placeholder='Description'
+                              value={blocker.description}
+                              onChange={event => {
+                                onFormChange(prev => ({
+                                  ...prev,
+                                  blockers: prev.blockers.map(item =>
+                                    item.id === blocker.id ? { ...item, description: event.target.value } : item
+                                  ),
+                                }));
+                              }}
+                            />
+                          </Grid>
+                        </Grid>
+                      </Stack>
                       <IconButton
                         size='small'
                         aria-label='Remove blocker'
                         onClick={() => onFormChange(prev => ({ ...prev, blockers: prev.blockers.filter(item => item.id !== blocker.id) }))}
+                        sx={{ color: 'text.secondary', mt: 2.25 }}
                       >
                         <FontAwesomeIcon icon={faTimes} style={{ fontSize: 14 }} />
                       </IconButton>
@@ -713,8 +845,9 @@ export function GroupStructureEditDrawer({
                 <Button
                   variant='outlined'
                   size='small'
-                  startIcon={<FontAwesomeIcon icon={faPlus} />}
+                  startIcon={<FontAwesomeIcon icon={faPlus} style={{ fontSize: 12 }} />}
                   onClick={() => onFormChange(prev => ({ ...prev, blockers: [...prev.blockers, createEmptyBlockerRow()] }))}
+                  sx={executiveDrawerActionButtonSx}
                 >
                   New blocker
                 </Button>

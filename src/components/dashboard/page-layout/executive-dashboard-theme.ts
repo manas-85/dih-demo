@@ -818,6 +818,158 @@ export const executiveDrawerAutocompleteSx = {
   },
 } as const;
 
+const executiveDrawerTagsFilledInputRootSx = {
+  minHeight: 40,
+  alignItems: 'center',
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 0.5,
+  pt: '9px !important',
+  pb: '9px !important',
+  pl: `${EXECUTIVE_DRAWER_FIELD_PADDING_X}px !important`,
+  pr: `${EXECUTIVE_DRAWER_FIELD_PADDING_X}px !important`,
+  ...executiveDrawerFieldInputSx,
+  '&:before, &:after': {
+    borderBottom: 'none',
+  },
+  '& .MuiInputAdornment-root.MuiInputAdornment-positionStart': {
+    alignItems: 'center',
+    alignSelf: 'center',
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 0.5,
+    height: 'auto',
+    margin: 0,
+    maxHeight: 'none',
+    mr: 0.5,
+  },
+  '& .MuiAutocomplete-input': {
+    ...executiveDrawerCompactControlFontSx,
+    boxSizing: 'border-box',
+    margin: '0 !important',
+    padding: '0 !important',
+    minWidth: 72,
+    minHeight: 20,
+    flexGrow: 1,
+    height: 'auto',
+    lineHeight: 1.25,
+    alignSelf: 'center',
+  },
+  '& .MuiAutocomplete-input::placeholder': {
+    color: 'text.disabled',
+    opacity: 1,
+  },
+  '& .MuiChip-root, & .MuiAutocomplete-tag': {
+    height: 22,
+    margin: '0 !important',
+    maxWidth: '100%',
+    borderRadius: '6px',
+    '& .MuiChip-label': {
+      ...executiveDrawerCompactControlFontSx,
+      fontWeight: 600,
+      lineHeight: 1.2,
+      px: 0.75,
+    },
+    '& .MuiChip-deleteIcon': {
+      fontSize: '0.875rem',
+      margin: '0 2px 0 -2px',
+    },
+  },
+} as const;
+
+/** Multi-select chip Autocomplete for drawer sections with external labels (no floating label). */
+export const executiveDrawerTagsAutocompleteSx = {
+  '& .MuiFilledInput-root': executiveDrawerTagsFilledInputRootSx,
+  '&.MuiAutocomplete-root': {
+    '&.Mui-focused': {
+      '& .MuiFormLabel-root.Mui-focused': {
+        color: 'primary.main',
+      },
+    },
+  },
+} as const;
+
+const executiveDrawerInlineFilledInputRootSx = {
+  minHeight: 40,
+  alignItems: 'center',
+  display: 'flex',
+  pt: '9px !important',
+  pb: '9px !important',
+  pl: `${EXECUTIVE_DRAWER_FIELD_PADDING_X}px !important`,
+  pr: `${EXECUTIVE_DRAWER_FIELD_PADDING_X}px !important`,
+  ...executiveDrawerFieldInputSx,
+  '&:before, &:after': {
+    borderBottom: 'none',
+  },
+  '& .MuiInputBase-input': {
+    ...executiveDrawerCompactControlFontSx,
+    boxSizing: 'border-box',
+    margin: '0 !important',
+    padding: '0 !important',
+    height: 'auto',
+    lineHeight: 1.25,
+  },
+  '& .MuiInputBase-input::placeholder': {
+    ...executiveDrawerCompactControlFontSx,
+    color: 'text.secondary',
+    opacity: 1,
+  },
+  '&.MuiInputBase-multiline': {
+    alignItems: 'flex-start',
+    pt: '10px !important',
+    pb: '10px !important',
+    '& .MuiInputBase-input': {
+      lineHeight: 1.35,
+      minHeight: 40,
+      padding: '0 !important',
+    },
+  },
+} as const;
+
+/** Drawer TextField with external label — centered placeholder, no floating label overlap. */
+export const executiveDrawerInlineTextFieldSx = {
+  '& .MuiFilledInput-root': executiveDrawerInlineFilledInputRootSx,
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderStyle: 'solid',
+  },
+  '&.MuiTextField-root .MuiInputBase-root:hover': {
+    borderColor: 'neutral.200',
+  },
+  '& .MuiInputBase-root': {
+    overflow: 'hidden',
+  },
+} as const;
+
+/** Drawer Autocomplete with external label — matches inline TextFields. */
+export const executiveDrawerInlineAutocompleteSx = {
+  '& .MuiFilledInput-root': executiveDrawerInlineFilledInputRootSx,
+  '&.MuiAutocomplete-root': {
+    '&.Mui-focused': {
+      '& .MuiFormLabel-root.Mui-focused': {
+        color: 'primary.main',
+      },
+    },
+  },
+} as const;
+
+export const executiveDrawerInlineFieldLabelSx = {
+  ...executiveDrawerCompactControlFontSx,
+  color: 'text.secondary',
+  display: 'block',
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+  fontWeight: 600,
+  letterSpacing: '0.02em',
+  mb: 0.5,
+} as const;
+
+export const drawerNestedPanelSx = {
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: 'divider',
+  borderRadius: '8px',
+  p: 1.25,
+} as const;
+
 export const executiveDrawerAutocompleteListboxProps = {
   sx: {
     '& .MuiAutocomplete-option': {
@@ -838,6 +990,106 @@ export function getExecutiveDrawerPanelSx(colors: ReturnType<typeof getExecutive
     p: 1.5,
   };
 }
+
+export const executiveFilterSelectControlFontSx = {
+  fontFamily: DIH_FONT_FAMILY,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+  fontWeight: 500,
+  lineHeight: 1.25,
+} as const;
+
+const executiveFilterSelectValueSx = {
+  fontFamily: `${DIH_FONT_FAMILY} !important`,
+  fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+  fontWeight: '500 !important',
+  lineHeight: '1.25 !important',
+} as const;
+
+export const executiveFilterSelectLabelSx = {
+  ...executiveFilterSelectControlFontSx,
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+  fontWeight: 700,
+  letterSpacing: '0.06em',
+  textTransform: 'uppercase',
+} as const;
+
+/** External label above compact filter controls — avoids outlined notch misalignment. */
+export const executiveFilterExternalLabelSx = {
+  ...executiveFilterSelectControlFontSx,
+  color: 'text.secondary',
+  display: 'block',
+  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+  fontWeight: 700,
+  letterSpacing: '0.06em',
+  mb: 0.5,
+  textTransform: 'uppercase',
+} as const;
+
+const executiveFilterOutlinedRootSx = {
+  bgcolor: 'background.paper',
+  borderRadius: '8px',
+  minHeight: 36,
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderColor: 'divider',
+    top: 0,
+    '& legend': {
+      display: 'none',
+    },
+  },
+  '&:hover .MuiOutlinedInput-notchedOutline': {
+    borderColor: 'neutral.400',
+  },
+  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+    borderWidth: '1px',
+    borderColor: 'primary.main',
+  },
+} as const;
+
+export const executiveFilterSelectSx = {
+  width: '100%',
+  ...executiveFilterSelectControlFontSx,
+  '& .MuiSelect-select': {
+    ...executiveFilterSelectValueSx,
+    alignItems: 'center',
+    display: 'flex',
+    minHeight: 'unset !important',
+    py: '8px !important',
+    px: '14px !important',
+  },
+  '& .MuiOutlinedInput-input': executiveFilterSelectValueSx,
+  '& .MuiInputBase-input': executiveFilterSelectValueSx,
+  '& .MuiOutlinedInput-root': executiveFilterOutlinedRootSx,
+  '& .MuiSelect-icon': {
+    color: 'text.secondary',
+    fontSize: '0.75rem !important',
+    right: 8,
+  },
+} as const;
+
+export const executiveFilterSelectMenuProps = {
+  PaperProps: {
+    sx: {
+      '& .MuiMenuItem-root': {
+        ...executiveFilterSelectControlFontSx,
+        fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption} !important`,
+        minHeight: 32,
+        py: 0.5,
+      },
+    },
+  },
+} as const;
+
+export const executiveFilterOutlinedFieldSx = {
+  width: '100%',
+  ...executiveFilterSelectControlFontSx,
+  '& .MuiOutlinedInput-input': {
+    ...executiveFilterSelectValueSx,
+    py: 0.875,
+    px: '14px',
+  },
+  '& .MuiInputBase-input': executiveFilterSelectValueSx,
+  '& .MuiOutlinedInput-root': executiveFilterOutlinedRootSx,
+} as const;
 
 export const executiveAdvancedFiltersTabsSx = {
   borderBottom: '1px solid',

@@ -19,12 +19,17 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { RouterLink } from 'src/components/router-link';
 import { StyledDataGrid, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import type { DealRiskScore } from './deal-detail-data';
 import type { DealDetailBadge, DealFundingFacility, DealMilestoneItem } from './deal-detail-profiles';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardSectionTitleSx,
+  dashboardElevatedCardSx,
+} from '../../atlas/atlas-proposals-ui';
 
 export const PANEL_SCROLL_HEIGHT = 320;
 
@@ -52,7 +57,8 @@ export function createTextColumns<T extends { id: number }>(
     return {
       field: column.field,
       headerName: column.headerName,
-      width,
+      width: column.width,
+      flex: 1,
       minWidth,
       sortable: false,
       display: 'flex',
@@ -85,9 +91,10 @@ export function GridStatusBadge({ label }: { label: string }) {
         borderColor: style.border,
         bgcolor: style.bg,
         color: style.color,
-        fontSize: '10px',
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
         fontWeight: 700,
-        letterSpacing: 0.4,
+        letterSpacing: '0.04em',
         whiteSpace: 'nowrap',
       }}
     >
@@ -114,9 +121,10 @@ export function HeaderBadge({ badge }: { badge: DealDetailBadge }) {
           borderColor: style.border,
           bgcolor: style.bg,
           color: style.color,
-          fontSize: '11px',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
           fontWeight: 700,
-          letterSpacing: 0.5,
+          letterSpacing: '0.04em',
           whiteSpace: 'nowrap',
         }}
       >
@@ -137,9 +145,10 @@ export function HeaderBadge({ badge }: { badge: DealDetailBadge }) {
         border: '1px solid',
         borderColor: style.border,
         color: style.color,
-        fontSize: '11px',
+        fontFamily: DIH_FONT_FAMILY,
+        fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
         fontWeight: 700,
-        letterSpacing: 0.5,
+        letterSpacing: '0.04em',
         whiteSpace: 'nowrap',
       }}
     >
@@ -192,13 +201,55 @@ export function useDealDetailNav({
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={
-            <DealDetailBreadcrumb parentLabel={parentLabel} parentHref={parentHref} currentLabel={currentLabel} />
-          }
-          showProjectInfo={true}
-          subTitle={subTitle}
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Hub
+          </Typography>
+          <Stack direction='row' alignItems='center' spacing={1} sx={{ minWidth: 0, flexWrap: 'wrap' }} useFlexGap>
+            <Link
+              color='primary.main'
+              component={RouterLink}
+              href={parentHref}
+              sx={{
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+                fontWeight: 500,
+                lineHeight: 1.2,
+                textDecoration: 'none',
+                '&:hover': { textDecoration: 'underline' },
+              }}
+            >
+              {parentLabel}
+            </Link>
+            <Typography sx={{ color: 'text.secondary', fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle, lineHeight: 1 }}>
+              ›
+            </Typography>
+            <Typography
+              sx={{
+                color: 'text.primary',
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell,
+                fontWeight: 700,
+                lineHeight: 1.3,
+              }}
+            >
+              {currentLabel}
+            </Typography>
+          </Stack>
+          <Typography sx={{ color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption, lineHeight: 1.5, maxWidth: 760 }}>
+            {subTitle}
+          </Typography>
+        </Stack>
       );
     }
   }, [currentLabel, isMounted, parentHref, parentLabel, setComponent, subTitle]);
@@ -243,9 +294,8 @@ export function DealDetailSection({
   return (
     <Card
       sx={{
-        borderRadius: 2,
-        border: '1px solid',
-        borderColor: 'divider',
+        ...dashboardElevatedCardSx,
+        borderRadius: 1.5,
         overflow: 'hidden',
         ...(fillHeight ? { height: '100%', width: '100%', display: 'flex', flexDirection: 'column' } : {}),
       }}
@@ -268,10 +318,10 @@ export function DealDetailSection({
             <FontAwesomeIcon icon={icon} style={{ fontSize: 14 }} />
           </Box>
           <Box>
-            <Typography variant='subtitle1' color='primary.main' fontWeight={700}>
+            <Typography sx={{ color: 'primary.main', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell, fontWeight: 700 }}>
               {title}
             </Typography>
-            <Typography variant='caption' color='text.secondary'>
+            <Typography sx={{ color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption }}>
               {subtitle}
             </Typography>
           </Box>
@@ -301,8 +351,6 @@ export function DealSectionGrid<T extends { id: number }>({
   emptyMessage: string;
   minHeight?: number;
 }) {
-  const tableMinWidth = sumDealGridColumnWidths(columns);
-
   return (
     <Box
       sx={{
@@ -312,16 +360,37 @@ export function DealSectionGrid<T extends { id: number }>({
         WebkitOverflowScrolling: 'touch',
       }}
     >
-      <Box sx={{ height: minHeight, minWidth: tableMinWidth }}>
+      <Box sx={{ height: minHeight, width: '100%', minWidth: 0 }}>
         <StyledDataGrid
           rows={rows}
           columns={columns}
           sx={{
             ...dataGridStylesListView,
-            minWidth: tableMinWidth,
+            width: '100%',
+            minWidth: 0,
             border: 'none',
-            '& .MuiDataGrid-columnHeaderTitle': { overflow: 'visible', textOverflow: 'clip' },
+            '& .MuiDataGrid-columnHeaders': {
+              minHeight: '34px !important',
+              maxHeight: '34px !important',
+            },
+            '& .MuiDataGrid-columnHeader': {
+              alignItems: 'center',
+            },
+            '& .MuiDataGrid-columnHeaderTitle': {
+              fontSize: `${EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableHeader} !important`,
+              lineHeight: '1.25 !important',
+              overflow: 'visible',
+              textOverflow: 'clip',
+            },
+            '& .MuiDataGrid-cell': {
+              display: 'flex',
+              alignItems: 'center',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.tableCell,
+            },
           }}
+          rowHeight={40}
+          columnHeaderHeight={34}
           hideFooter
           disableRowSelectionOnClick
           disableColumnMenu
@@ -382,7 +451,16 @@ export function RiskScoreBlocks({ risks }: { risks: DealRiskScore[] }) {
 
         return (
           <Stack key={risk.id} direction='row' alignItems='center' justifyContent='space-between' spacing={2}>
-            <Typography variant='body2' color='text.primary' fontWeight={isOverall ? 700 : 500} sx={{ flex: 1 }}>
+            <Typography
+              sx={{
+                color: 'text.primary',
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                fontWeight: isOverall ? 700 : 500,
+                lineHeight: 1.3,
+                flex: 1,
+              }}
+            >
               {risk.dimension}
             </Typography>
             <Stack direction='row' spacing={0.5} alignItems='center'>
@@ -397,7 +475,17 @@ export function RiskScoreBlocks({ risks }: { risks: DealRiskScore[] }) {
                   }}
                 />
               ))}
-              <Typography variant='caption' color='text.secondary' fontWeight={700} sx={{ ml: 0.5, minWidth: 12 }}>
+              <Typography
+                sx={{
+                  color: 'text.secondary',
+                  fontFamily: DIH_FONT_FAMILY,
+                  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  ml: 0.5,
+                  minWidth: 12,
+                }}
+              >
                 {risk.score}
               </Typography>
             </Stack>
@@ -405,7 +493,14 @@ export function RiskScoreBlocks({ risks }: { risks: DealRiskScore[] }) {
         );
       })}
       {risks.length === 0 ? (
-        <Typography variant='body2' color='text.secondary'>
+        <Typography
+          sx={{
+            color: 'text.secondary',
+            fontFamily: DIH_FONT_FAMILY,
+            fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+            lineHeight: 1.35,
+          }}
+        >
           No risk scores recorded.
         </Typography>
       ) : null}
@@ -418,7 +513,16 @@ export function MilestoneTimeline({ milestones }: { milestones: DealMilestoneIte
 
   if (milestones.length === 0) {
     return (
-      <Typography variant='body2' color='text.secondary' sx={{ px: 2.5, py: 2 }}>
+      <Typography
+        sx={{
+          color: 'text.secondary',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+          lineHeight: 1.35,
+          px: 2.5,
+          py: 2,
+        }}
+      >
         No milestones recorded.
       </Typography>
     );
@@ -472,21 +576,31 @@ export function MilestoneTimeline({ milestones }: { milestones: DealMilestoneIte
                   </Box>
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant='body2' color='text.primary' fontWeight={600} noWrap title={milestone.title}>
+                  <Typography
+                    color='text.primary'
+                    noWrap
+                    title={milestone.title}
+                    sx={{
+                      fontFamily: DIH_FONT_FAMILY,
+                      fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                      fontWeight: 600,
+                      lineHeight: 1.3,
+                    }}
+                  >
                     {milestone.title}
                   </Typography>
                   <Stack direction='row' spacing={1} alignItems='center' flexWrap='wrap' useFlexGap sx={{ mt: 0.5 }}>
-                    <Typography variant='caption' color='text.secondary'>
+                    <Typography sx={{ color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta }}>
                       {milestone.dueDate}
                     </Typography>
                     {isMilestoneBadgeStatus(milestone.status) ? (
                       <GridStatusBadge label={milestone.status} />
                     ) : (
-                      <Typography variant='caption' color='text.secondary'>
+                      <Typography sx={{ color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta }}>
                         {milestone.status}
                       </Typography>
                     )}
-                    <Typography variant='caption' color='text.secondary'>
+                    <Typography sx={{ color: 'text.secondary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta }}>
                       {milestone.category}
                     </Typography>
                   </Stack>
@@ -514,22 +628,47 @@ export function MetricCard({
   return (
     <Card
       sx={{
-        p: 2,
-        borderRadius: 2,
-        border: '1px solid',
-        borderColor: 'divider',
+        ...dashboardElevatedCardSx,
+        p: 1.75,
+        borderRadius: 1.5,
         borderTop: `3px solid ${accent}`,
         height: '100%',
       }}
     >
-      <Typography variant='caption' color='text.secondary' fontWeight={700} sx={{ letterSpacing: 0.4 }}>
+      <Typography
+        sx={{
+          color: 'text.secondary',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+          fontWeight: 700,
+          letterSpacing: '0.08em',
+        }}
+      >
         {label.toUpperCase()}
       </Typography>
-      <Typography variant='h6' color='text.primary' fontWeight={700} sx={{ mt: 1 }}>
+      <Typography
+        sx={{
+          color: 'primary.main',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.kpiValue,
+          fontWeight: 700,
+          mt: 0.75,
+          lineHeight: 1.1,
+        }}
+      >
         {value}
       </Typography>
       {subtext ? (
-        <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+        <Typography
+          sx={{
+            color: 'text.secondary',
+            fontFamily: DIH_FONT_FAMILY,
+            fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+            mt: 0.5,
+            display: 'block',
+            lineHeight: 1.4,
+          }}
+        >
           {subtext}
         </Typography>
       ) : null}

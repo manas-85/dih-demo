@@ -4,6 +4,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Card, IconButton, Stack, SvgIcon, Tooltip, Typography } from '@mui/material';
 import { useTheme, type Theme } from '@mui/material/styles';
 import { getSemanticBadgeStyle } from '@/lib/theme/dashboard-module-theme';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from 'src/components/dashboard/page-layout';
+import { AtlasInfoBanner, dashboardElevatedCardSx } from '../../atlas/atlas-proposals-ui';
+import {
+  atlasContactsCaptionSx,
+  atlasContactsGridFillSx,
+  getAtlasContactsGridSx,
+  mergeExecutiveDataGridClasses,
+  mergeExecutiveDataGridSlotProps,
+} from '../../atlas/contacts/atlas-contacts-theme';
 import {
   GRID_ROOT_GROUP_ID,
   GRID_TREE_DATA_GROUPING_FIELD,
@@ -18,11 +28,9 @@ import { useGridApiRef, useGridApiContext, useGridSelector, gridFilteredDescenda
 import { useGridRootProps } from '@mui/x-data-grid-pro/hooks/utils/useGridRootProps';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faChevronUp, faPenToSquare, faSitemap, faTable, faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
-import BannerComponent from '@/components/bannercomponent/banner-component';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import AdvancedFiltersPanel, { FilterCategoryMapping, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { useFilterPanel } from '@/custom-hooks';
 import {
@@ -150,13 +158,10 @@ const GroupStructureGroupingCell = React.memo(function GroupStructureGroupingCel
       <Stack direction='row' alignItems='center' spacing={1} sx={{ minWidth: 0, overflow: 'hidden', lineHeight: 1 }}>
         <Typography
           component='button'
-          variant='body2'
-          fontWeight={600}
-          color='primary.main'
-          noWrap
-          title={row.canonicalName}
-          onClick={handleCanonicalNameClick}
           sx={{
+            ...atlasContactsCaptionSx,
+            fontWeight: 600,
+            color: 'primary.main',
             lineHeight: 1.25,
             background: 'none',
             border: 0,
@@ -165,10 +170,13 @@ const GroupStructureGroupingCell = React.memo(function GroupStructureGroupingCel
             textAlign: 'left',
             '&:hover': { textDecoration: 'underline' },
           }}
+          noWrap
+          title={row.canonicalName}
+          onClick={handleCanonicalNameClick}
         >
           {row.canonicalName}
         </Typography>
-        <Typography variant='caption' color='text.secondary' noWrap title={row.shortCode} sx={{ lineHeight: 1.25 }}>
+        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.25 }} noWrap title={row.shortCode}>
           {row.shortCode}
         </Typography>
       </Stack>
@@ -236,23 +244,25 @@ function BlockerCell({ count }: { count: number }) {
 
   return (
     <Stack direction='row' alignItems='center' spacing={0.5}>
-      <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: style.color, fontSize: 14 }} />
+      <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: style.color, fontSize: 12 }} />
       <Box
         component='span'
         sx={{
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minWidth: 22,
-          height: 22,
+          minWidth: 20,
+          height: 20,
           px: 0.5,
           borderRadius: '6px',
           border: '1px solid',
           borderColor: style.border,
           bgcolor: style.bg,
           color: style.color,
-          fontSize: '11px',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
           fontWeight: 700,
+          lineHeight: 1.2,
         }}
       >
         {count}
@@ -262,6 +272,19 @@ function BlockerCell({ count }: { count: number }) {
 }
 
 export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSearchQueryChange }: GroupStructureGridProps) {
+  const theme = useTheme();
+  const gridSx = useMemo(
+    () =>
+      getAtlasContactsGridSx(theme, {
+        minWidth: 1180,
+        [`& .MuiDataGrid-cell[data-field="${GRID_TREE_DATA_GROUPING_FIELD}"]`]: {
+          display: 'flex',
+          alignItems: 'center',
+          py: 0,
+        },
+      }),
+    [theme]
+  );
   const apiRef = useGridApiRef();
   const {
     filterButtonEl,
@@ -309,8 +332,9 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
     setIsBannerClosed(localStorage.getItem('Banner') === 'true');
   }, []);
 
-  const handleBannerStateChange = useCallback((closed: boolean) => {
-    setIsBannerClosed(closed);
+  const handleCloseBanner = useCallback(() => {
+    setIsBannerClosed(true);
+    localStorage.setItem('Banner', 'true');
   }, []);
 
   const [layerFilters, setLayerFilters] = useState<filterHeaderType[]>([]);
@@ -471,11 +495,12 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         startIcon={<FontAwesomeIcon icon={isAllExpanded ? faChevronUp : faChevronDown} style={{ fontSize: 16 }} />}
         sx={{
           textTransform: 'none',
-          fontSize: '14px',
+          fontFamily: DIH_FONT_FAMILY,
+          fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
           fontWeight: 600,
           borderColor: (t: Theme) => t.palette.divider,
-          px: 1.5,
-          height: 36,
+          px: 1.25,
+          minHeight: 32,
           whiteSpace: 'nowrap',
           '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
         }}
@@ -488,41 +513,55 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
 
   const viewModeToggle = useMemo(
     () => (
-      <Box sx={{ borderRadius: '12px', overflow: 'hidden', display: 'flex' }}>
-        <Box sx={{ backgroundColor: viewMode === 'table' ? 'primary.main' : 'neutral.300', display: 'flex' }}>
-          <Tooltip title='Table'>
-            <IconButton
-              aria-label='Table view'
-              sx={{
-                color: viewMode === 'table' ? 'common.white' : 'common.black',
-                width: 50,
-                borderRadius: 0,
-              }}
-              onClick={() => setViewMode('table')}
-            >
-              <SvgIcon fontSize='small'>
-                <FontAwesomeIcon icon={faTable} />
-              </SvgIcon>
-            </IconButton>
-          </Tooltip>
-        </Box>
-        <Box sx={{ backgroundColor: viewMode === 'hierarchy' ? 'primary.main' : 'neutral.300', display: 'flex' }}>
-          <Tooltip title='Hierarchy'>
-            <IconButton
-              aria-label='Hierarchy view'
-              sx={{
-                color: viewMode === 'hierarchy' ? 'common.white' : 'common.black',
-                width: 50,
-                borderRadius: 0,
-              }}
-              onClick={() => setViewMode('hierarchy')}
-            >
-              <SvgIcon fontSize='small'>
-                <FontAwesomeIcon icon={faSitemap} />
-              </SvgIcon>
-            </IconButton>
-          </Tooltip>
-        </Box>
+      <Box
+        sx={{
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: '8px',
+          display: 'flex',
+          overflow: 'hidden',
+        }}
+      >
+        <Tooltip title='Table'>
+          <IconButton
+            aria-label='Table view'
+            onClick={() => setViewMode('table')}
+            sx={{
+              borderRadius: 0,
+              width: 36,
+              height: 32,
+              bgcolor: viewMode === 'table' ? 'primary.main' : 'transparent',
+              color: viewMode === 'table' ? 'common.white' : 'text.secondary',
+              '&:hover': {
+                bgcolor: viewMode === 'table' ? 'primary.dark' : 'action.hover',
+              },
+            }}
+          >
+            <SvgIcon fontSize='small'>
+              <FontAwesomeIcon icon={faTable} />
+            </SvgIcon>
+          </IconButton>
+        </Tooltip>
+        <Tooltip title='Hierarchy'>
+          <IconButton
+            aria-label='Hierarchy view'
+            onClick={() => setViewMode('hierarchy')}
+            sx={{
+              borderRadius: 0,
+              width: 36,
+              height: 32,
+              bgcolor: viewMode === 'hierarchy' ? 'primary.main' : 'transparent',
+              color: viewMode === 'hierarchy' ? 'common.white' : 'text.secondary',
+              '&:hover': {
+                bgcolor: viewMode === 'hierarchy' ? 'primary.dark' : 'action.hover',
+              },
+            }}
+          >
+            <SvgIcon fontSize='small'>
+              <FontAwesomeIcon icon={faSitemap} />
+            </SvgIcon>
+          </IconButton>
+        </Tooltip>
       </Box>
     ),
     [viewMode]
@@ -554,6 +593,12 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         flex: 0.55,
         minWidth: 110,
         sortable: false,
+        display: 'flex',
+        renderCell: params => (
+          <Typography sx={atlasContactsCaptionSx} noWrap title={params.row.jurisdiction}>
+            {params.row.jurisdiction}
+          </Typography>
+        ),
       },
       {
         field: 'ownerPercent',
@@ -566,11 +611,9 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
         headerAlign: 'right',
         renderCell: params =>
           params.row.ownerPercent == null ? (
-            <Typography variant='body2' color='text.secondary'>
-              —
-            </Typography>
+            <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>—</Typography>
           ) : (
-            <Typography variant='body2' fontWeight={600}>
+            <Typography sx={{ ...atlasContactsCaptionSx, fontWeight: 600 }}>
               {params.row.ownerPercent % 1 === 0 ? `${params.row.ownerPercent}%` : `${params.row.ownerPercent}%`}
             </Typography>
           ),
@@ -606,9 +649,7 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
           params.row.blockers > 0 ? (
             <BlockerCell count={params.row.blockers} />
           ) : (
-            <Typography variant='body2' color='text.secondary'>
-              —
-            </Typography>
+            <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>—</Typography>
           ),
       },
       {
@@ -666,37 +707,43 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
     [handleCanonicalNameClick]
   );
 
+  const gridToolbarProps: CustomToolbarProps = {
+    compactTypography: true,
+    setColumnsButtonEl,
+    setFilterButtonEl,
+    setFilterActive,
+    loadingState: false,
+    showEllipsisButton: false,
+    showEllipsisMenuButton: false,
+    showCreateButton: false,
+    showFilterButton: false,
+    onCustomFilterButtonClick,
+    showCustomFilterButton: true,
+    appliedFilterCount,
+    resetFilters,
+    showSearchBar: true,
+    searchPlaceholder: 'Search name / short code...',
+    searchValue: searchQuery,
+    enableRealTimeFiltering: true,
+    onSearchSubmit: onSearchQueryChange,
+    showExportButton: true,
+    showCustomIconButtons: true,
+    customIconButtons: expandCollapseButton,
+    toolbarSwitchView: viewModeToggle,
+  };
+
   return (
-    <Stack spacing={0}>
-      {isBannerClosed === false && viewMode === 'table' && (
-        <Box
-          sx={{
-            flexShrink: 0,
-            mb: 2,
-            '& .MuiStack-root': {
-              marginBottom: '0 !important',
-            },
-          }}
-        >
-          <BannerComponent
-            isButtonsVisible={false}
-            title='Source'
-            bannerText='PPT 23-May-2028 · Ikigai chart 19-May-2028'
-            bannerBorderColor='info.main'
-            onBannerStateChange={handleBannerStateChange}
-          />
-        </Box>
-      )}
+    <Stack spacing={1.25} sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+      {isBannerClosed === false ? (
+        <AtlasInfoBanner
+          label='Source'
+          text='PPT 23-May-2028 · Ikigai chart 19-May-2028'
+          onClose={handleCloseBanner}
+        />
+      ) : null}
 
       {viewMode === 'hierarchy' ? (
-        <Box
-          sx={{
-            height: isBannerClosed ? 'calc(100dvh - 134px)' : 'calc(100dvh - 182px)',
-            minHeight: 420,
-            width: '100%',
-            mt: 0.5,
-          }}
-        >
+        <Box sx={{ ...atlasContactsGridFillSx, flex: 1 }}>
           <GroupStructureHierarchyView
             allRows={GROUP_STRUCTURE_ROWS}
             filteredRows={filteredRows}
@@ -714,22 +761,15 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
       ) : (
       <Card
         sx={{
-          flex: 1,
-          minHeight: 0,
-          mt: isBannerClosed ? 0.5 : 0,
-          borderRadius: 2,
+          ...dashboardElevatedCardSx,
+          ...atlasContactsGridFillSx,
           display: 'flex',
           flexDirection: 'column',
+          flex: 1,
           overflow: 'hidden',
         }}
       >
-        <Box
-          sx={{
-            height: isBannerClosed ? 'calc(100dvh - 134px)' : 'calc(100dvh - 232px)',
-            minHeight: 420,
-            width: '100%',
-          }}
-        >
+        <Box sx={atlasContactsGridFillSx}>
             <StyledDataGrid
               apiRef={apiRef}
               treeData
@@ -739,14 +779,9 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
               groupingColDef={groupingColDef}
               density={density}
               onDensityChange={onDensityChange}
-              sx={{
-                ...dataGridStylesListView,
-                [`& .MuiDataGrid-cell[data-field="${GRID_TREE_DATA_GROUPING_FIELD}"]`]: {
-                  display: 'flex',
-                  alignItems: 'center',
-                  py: 0,
-                },
-              }}
+              sx={gridSx}
+              rowHeight={44}
+              columnHeaderHeight={36}
               defaultGroupingExpansionDepth={1}
               onRowExpansionChange={syncExpansionState}
               initialState={{
@@ -764,36 +799,15 @@ export function GroupStructureGrid({ density, onDensityChange, searchQuery, onSe
                 noRowsOverlay: () => <CustomNoRowsOverlay text='No entities in group structure' description='Adjust filters or search.' />,
                 noResultsOverlay: CustomNoResultOverlay,
               }}
-              slotProps={{
+              classes={mergeExecutiveDataGridClasses()}
+              slotProps={mergeExecutiveDataGridSlotProps({
                 panel: {
                   anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                   ...(isFilterActive === false && { placement: 'bottom-end' }),
                 },
-                toolbar: {
-                  setColumnsButtonEl,
-                  setFilterButtonEl,
-                  setFilterActive,
-                  loadingState: false,
-                  showEllipsisButton: false,
-                  showEllipsisMenuButton: false,
-                  showCreateButton: false,
-                  showFilterButton: false,
-                  onCustomFilterButtonClick,
-                  showCustomFilterButton: true,
-                  appliedFilterCount,
-                  resetFilters,
-                  showSearchBar: true,
-                  searchPlaceholder: 'Search name / short code...',
-                  searchValue: searchQuery,
-                  enableRealTimeFiltering: true,
-                  onSearchSubmit: onSearchQueryChange,
-                  showExportButton: true,
-                  showCustomIconButtons: true,
-                  customIconButtons: expandCollapseButton,
-                  toolbarSwitchView: viewModeToggle,
-              } as CustomToolbarProps,
-            }}
-          />
+                toolbar: gridToolbarProps,
+              })}
+            />
         </Box>
 
         <AdvancedFiltersPanel

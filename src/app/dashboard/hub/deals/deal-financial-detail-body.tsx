@@ -19,6 +19,8 @@ import {
   MilestoneTimeline,
   RiskScoreBlocks,
 } from './deal-detail-shared';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import { EXECUTIVE_DASHBOARD_TYPOGRAPHY } from '../../atlas/atlas-proposals-ui';
 
 const EMPTY = '—';
 
@@ -87,7 +89,7 @@ export function DealFinancialDetailBody({
       {
         field: 'name',
         headerName: 'DOCUMENT',
-        width: 280,
+        flex: 1.6,
         minWidth: 280,
         sortable: false,
         display: 'flex',
@@ -112,9 +114,9 @@ export function DealFinancialDetailBody({
           </Typography>
         ),
       },
-      { field: 'type', headerName: 'TYPE', width: 90, minWidth: 90, sortable: false, display: 'flex' },
-      { field: 'status', headerName: 'STATUS', width: 90, minWidth: 90, sortable: false, display: 'flex' },
-      { field: 'filed', headerName: 'FILED', width: 110, minWidth: 110, sortable: false, display: 'flex' },
+      { field: 'type', headerName: 'TYPE', flex: 0.65, minWidth: 90, sortable: false, display: 'flex' },
+      { field: 'status', headerName: 'STATUS', flex: 0.65, minWidth: 90, sortable: false, display: 'flex' },
+      { field: 'filed', headerName: 'FILED', flex: 0.75, minWidth: 110, sortable: false, display: 'flex' },
     ],
     []
   );
@@ -232,7 +234,15 @@ export function DealFinancialDetailBody({
               <Typography variant='caption' color='primary.main' fontWeight={700} sx={{ letterSpacing: 0.6 }}>
                 NEXT ACTIONS
               </Typography>
-              <Typography variant='body2' color='text.primary' sx={{ mt: 0.75 }}>
+              <Typography
+                sx={{
+                  color: 'text.primary',
+                  fontFamily: DIH_FONT_FAMILY,
+                  fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                  lineHeight: 1.35,
+                  mt: 0.75,
+                }}
+              >
                 {profile.nextActions}
               </Typography>
             </Box>
@@ -252,7 +262,15 @@ export function DealFinancialDetailBody({
             <Typography variant='caption' color='warning.dark' fontWeight={700} sx={{ letterSpacing: 0.6 }}>
               NOTES
             </Typography>
-            <Typography variant='body2' color='text.primary' sx={{ mt: 0.75 }}>
+            <Typography
+              sx={{
+                color: 'text.primary',
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                lineHeight: 1.35,
+                mt: 0.75,
+              }}
+            >
               {profile.notes?.trim() && profile.notes !== EMPTY ? profile.notes : EMPTY}
             </Typography>
           </Box>
@@ -260,18 +278,34 @@ export function DealFinancialDetailBody({
           {showOwnerFields ? (
             <Grid container spacing={2}>
               <Grid xs={12} md={6}>
-                <Typography variant='caption' color='text.secondary' fontWeight={700} sx={{ letterSpacing: 0.5 }}>
+                <Typography
+                  sx={{
+                    color: 'text.secondary',
+                    fontFamily: DIH_FONT_FAMILY,
+                    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+                    fontWeight: 700,
+                    letterSpacing: '0.05em',
+                  }}
+                >
                   OWNER
                 </Typography>
-                <Typography variant='body2' color='text.primary' sx={{ mt: 0.5 }}>
+                <Typography sx={{ color: 'text.primary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption, mt: 0.5 }}>
                   {profile.owner}
                 </Typography>
               </Grid>
               <Grid xs={12} md={6}>
-                <Typography variant='caption' color='text.secondary' fontWeight={700} sx={{ letterSpacing: 0.5 }}>
+                <Typography
+                  sx={{
+                    color: 'text.secondary',
+                    fontFamily: DIH_FONT_FAMILY,
+                    fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.widgetMeta,
+                    fontWeight: 700,
+                    letterSpacing: '0.05em',
+                  }}
+                >
                   SOURCE OF NUMBERS
                 </Typography>
-                <Typography variant='body2' color='text.primary' sx={{ mt: 0.5 }}>
+                <Typography sx={{ color: 'text.primary', fontFamily: DIH_FONT_FAMILY, fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption, mt: 0.5 }}>
                   {profile.sourceOfNumbers}
                 </Typography>
               </Grid>

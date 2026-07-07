@@ -1,30 +1,49 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Autocomplete, Box, Button, Card, Collapse, IconButton, Stack, Tab, TextField, Tooltip, Typography, type TextFieldProps } from '@mui/material';
+import { Autocomplete, Box, Button, Card, Collapse, IconButton, Stack, Tab, Tabs, TextField, Tooltip, Typography, useTheme, type TextFieldProps } from '@mui/material';
 import { GridColDef, GridDensity, GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCompress, faPenToSquare } from '@fortawesome/pro-light-svg-icons';
+import { faPenToSquare } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useGridDensity } from '@/custom-hooks';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  dashboardSidebarSectionTitleSx,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+} from 'src/components/dashboard/page-layout';
+import {
+  executiveDrawerActionButtonSx,
+  executiveDrawerAutocompleteListboxProps,
+  executiveDrawerAutocompleteSx,
+  executiveDrawerSectionLabelSx,
+  executiveDrawerTagsAutocompleteSx,
+  executiveDrawerTextFieldSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import {
+  DashboardPageShell,
+  atlasExecutiveTabsSx,
+  atlasContactsCaptionSx,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from '../../atlas/atlas-proposals-ui';
+import {
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  getAtlasContactsGridSx,
+  mergeExecutiveDataGridClasses,
+  mergeExecutiveDataGridSlotProps,
+} from '../../atlas/contacts/atlas-contacts-theme';
 import { GroupStructureGrid } from './group-structure-grid';
 import { BucketPill, EntityStatusPill, type EntityStatus } from './entity-pill-badges';
-import {
-  createLocationAutocompleteSx,
-  createLocationInputSx,
-  drawerPanelSx,
-  keywordsAutocompleteSx,
-} from '../drawer-styles';
+import { drawerPanelSx } from '../drawer-styles';
 
 type EntityBucket = 'SPVS' | 'OPCOS' | 'GROUP' | 'WINDDOWN';
 type EntityTab = 'routing-register' | 'group-structure';
@@ -75,16 +94,6 @@ const BUCKET_FORM_OPTIONS: { label: string; value: EntityBucket }[] = [
   { label: 'Group', value: 'GROUP' },
   { label: 'Wind down', value: 'WINDDOWN' },
 ];
-
-const drawerSectionLabelSx = {
-  variant: 'subtitle2' as const,
-  color: 'primary.main',
-  fontWeight: 700,
-  fontSize: '16px',
-  textTransform: 'capitalize',
-  display: 'block',
-  mb: 0.5,
-};
 
 const TOTAL_ENTITIES = 57;
 
@@ -283,8 +292,15 @@ const JURISDICTION_SUGGESTIONS = Array.from(new Set(BASE_ENTITIES.flatMap(entity
 function EntityDrawerSection({ title, subtitle, expanded, children }: { title: string; subtitle: string; expanded: boolean; children: ReactNode }) {
   return (
     <Box>
-      <Typography {...drawerSectionLabelSx}>{title}</Typography>
-      <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+      <Typography sx={executiveDrawerSectionLabelSx}>{title}</Typography>
+      <Typography
+        sx={{
+          ...atlasContactsCaptionSx,
+          color: 'text.secondary',
+          display: 'block',
+          mb: 1,
+        }}
+      >
         {subtitle}
       </Typography>
       <Collapse in={expanded}>
@@ -317,12 +333,12 @@ function EntityFormTextField({ maxLength, showCharacterCount, fieldSx, value, he
           ...inputProps,
           ...(maxLength != null ? { maxLength } : {}),
         }}
-        sx={{ ...createLocationInputSx, ...fieldSx }}
+        sx={{ ...executiveDrawerTextFieldSx, ...fieldSx }}
       />
       {displayCount && (
         <Typography
-          variant='caption'
           sx={{
+            ...atlasContactsCaptionSx,
             display: 'block',
             textAlign: 'right',
             mt: 0.5,
@@ -362,8 +378,9 @@ function EntityDropdownField<T extends string>({
       }}
       isOptionEqualToValue={(option, current) => option.value === current.value}
       disableClearable
-      sx={createLocationAutocompleteSx}
-      renderInput={params => <TextField {...params} fullWidth label={label} sx={createLocationInputSx} />}
+      ListboxProps={executiveDrawerAutocompleteListboxProps}
+      sx={executiveDrawerAutocompleteSx}
+      renderInput={params => <TextField {...params} fullWidth label={label} sx={executiveDrawerTextFieldSx} />}
     />
   );
 }
@@ -385,7 +402,14 @@ function EntityKeywordsField({
 }) {
   return (
     <Box>
-      <Typography variant='subtitle1' sx={{ mb: 1, px: 0.5 }}>
+      <Typography
+        sx={{
+          ...executiveDrawerSectionLabelSx,
+          mb: 1,
+          px: 0.5,
+          textTransform: 'none',
+        }}
+      >
         {label}
       </Typography>
       <Autocomplete
@@ -400,12 +424,13 @@ function EntityKeywordsField({
         }}
         filterSelectedOptions
         disableCloseOnSelect
-        sx={keywordsAutocompleteSx}
+        ListboxProps={executiveDrawerAutocompleteListboxProps}
+        sx={executiveDrawerTagsAutocompleteSx}
         ChipProps={{ size: 'small' }}
-        renderInput={params => <TextField {...params} placeholder={placeholder} sx={createLocationInputSx} />}
+        renderInput={params => <TextField {...params} placeholder={placeholder} />}
       />
       {helperText ? (
-        <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mt: 0.5, ml: 0.5 }}>
+        <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mt: 0.5, ml: 0.5 }}>
           {helperText}
         </Typography>
       ) : null}
@@ -427,6 +452,7 @@ function recordToForm(record: EntityRecord): EntityFormState {
 }
 
 export default function Page() {
+  const theme = useTheme();
   const isMounted = useMounted();
   const { setComponent, showSnackbar } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
@@ -445,21 +471,43 @@ export default function Page() {
     classification: true,
     jurisdiction: true,
   });
-
-  const allSectionsExpanded = expandedSections.identity && expandedSections.classification && expandedSections.jurisdiction;
+  const gridSx = useMemo(() => getAtlasContactsGridSx(theme, { minWidth: 980 }), [theme]);
 
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title='Entities'
-          showProjectInfo={false}
-          subTitle={
-            activeTab === 'group-structure'
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Hub
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Entities
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 760, mt: 0.35 }}>
+            {activeTab === 'group-structure'
               ? 'PPT-sourced ownership DAG · 5 layers · KYC checklist · blockers'
-              : 'Routing-classifier keywords + jurisdictions used by the document pipeline'
-          }
-        />
+              : 'Routing-classifier keywords + jurisdictions used by the document pipeline'}
+          </Typography>
+        </Stack>
       );
     }
   }, [activeTab, isMounted, setComponent]);
@@ -488,15 +536,6 @@ export default function Page() {
     },
     [openDrawer]
   );
-
-  const handleToggleAllSections = useCallback(() => {
-    const nextExpanded = !allSectionsExpanded;
-    setExpandedSections({
-      identity: nextExpanded,
-      classification: nextExpanded,
-      jurisdiction: nextExpanded,
-    });
-  }, [allSectionsExpanded]);
 
   const handleSaveEntity = useCallback(() => {
     const canonicalName = entityForm.canonicalName.trim();
@@ -579,7 +618,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' fontWeight={500} noWrap title={params.row.canonicalName}>
+          <Typography sx={{ ...atlasContactsCaptionSx, fontWeight: 500 }} noWrap title={params.row.canonicalName}>
             {params.row.canonicalName}
           </Typography>
         ),
@@ -608,7 +647,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary' noWrap title={params.row.keywords}>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }} noWrap title={params.row.keywords}>
             {params.row.keywords}
           </Typography>
         ),
@@ -616,7 +655,7 @@ export default function Page() {
       {
         field: 'status',
         headerName: 'STATUS',
-        flex: 1,
+        flex: 0.55,
         minWidth: 130,
         sortable: false,
         display: 'flex',
@@ -660,16 +699,35 @@ export default function Page() {
     [handleEditEntity]
   );
 
+  const gridToolbarProps: CustomToolbarProps = {
+    compactTypography: true,
+    setColumnsButtonEl,
+    setFilterButtonEl,
+    setFilterActive,
+    loadingState: false,
+    showEllipsisButton: false,
+    showEllipsisMenuButton: false,
+    showCreateButton: true,
+    buttonText: 'New entity',
+    onCreateButtonClick: handleCreateEntity,
+    showFilterButton: true,
+    showCustomFilterButton: false,
+    showSearchBar: true,
+    searchPlaceholder: 'Search name...',
+    searchValue: searchQuery,
+    enableRealTimeFiltering: true,
+    onSearchSubmit: setSearchQuery,
+    showExportButton: true,
+  };
+
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='hub entities tabs'>
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.5} sx={atlasContactsPageGridStackSx}>
+        <Tabs aria-label='hub entities tabs' onChange={handleTabChange} sx={{ ...atlasExecutiveTabsSx, flexShrink: 0 }} value={activeTab}>
           <Tab value='routing-register' label='Routing register' />
           <Tab value='group-structure' label='Group structure' />
-        </PrimaryUnderlineTabs>
-      </Box>
+        </Tabs>
 
-      <Box sx={{ pt: 2 }}>
         {activeTab === 'group-structure' ? (
           <GroupStructureGrid
             density={density}
@@ -680,21 +738,22 @@ export default function Page() {
         ) : (
           <Card
             sx={{
-              flex: 1,
-              minHeight: 0,
-              borderRadius: 2,
+              ...dashboardElevatedCardSx,
+              ...atlasContactsGridFillSx,
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
             }}
           >
-            <Box sx={{ height: 'calc(100dvh - 130px)', minHeight: 420, width: '100%' }}>
+            <Box sx={atlasContactsGridFillSx}>
               <StyledDataGrid
                 rows={filteredRecords}
                 columns={columns}
                 density={density}
                 onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                sx={dataGridStylesListView}
+                sx={gridSx}
+                rowHeight={44}
+                columnHeaderHeight={36}
                 initialState={{
                   pagination: {
                     paginationModel: {
@@ -713,60 +772,78 @@ export default function Page() {
                   noRowsOverlay: emptyOverlay,
                   noResultsOverlay: CustomNoResultOverlay,
                 }}
-                slotProps={{
+                classes={mergeExecutiveDataGridClasses()}
+                slotProps={mergeExecutiveDataGridSlotProps({
                   panel: {
                     anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                     ...(isFilterActive === false && {
                       placement: 'bottom-end',
                     }),
                   },
-                  toolbar: {
-                    setColumnsButtonEl,
-                    setFilterButtonEl,
-                    setFilterActive,
-                    loadingState: false,
-                    showEllipsisButton: false,
-                    showEllipsisMenuButton: false,
-                    showCreateButton: true,
-                    buttonText: 'New entity',
-                    onCreateButtonClick: handleCreateEntity,
-                    showFilterButton: true,
-                    showCustomFilterButton: false,
-                    showSearchBar: true,
-                    searchPlaceholder: 'Search name...',
-                    searchValue: searchQuery,
-                    enableRealTimeFiltering: true,
-                    onSearchSubmit: setSearchQuery,
-                    showExportButton: true,
-                  } as CustomToolbarProps,
-                }}
+                  toolbar: gridToolbarProps,
+                })}
               />
             </Box>
           </Card>
         )}
-      </Box>
+      </Stack>
 
       <CustomDrawer
         isOpen={drawerOpen}
         onClose={handleCloseDrawer}
-        title='Entities'
-        subTitle={drawerMode === 'create' ? 'New entity' : (editingEntity?.canonicalName ?? 'Edit entity')}
+        hideHeader
+        compactTypography
+        headerContent={
+          <Stack spacing={0.15} sx={{ minWidth: 0 }}>
+            <Typography
+              sx={{
+                ...dashboardSidebarSectionTitleSx,
+                color: 'text.secondary',
+                fontFamily: DIH_FONT_FAMILY,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Entities
+            </Typography>
+            <Typography
+              sx={{
+                color: 'text.primary',
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+                fontStyle: 'italic',
+                fontWeight: 600,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+              noWrap
+            >
+              {drawerMode === 'create' ? 'New Entity' : (editingEntity?.canonicalName ?? 'Edit Entity')}
+            </Typography>
+          </Stack>
+        }
         drawerWidth={1000}
         contentPadding={0}
         actionButton={
           <Stack direction='row' alignItems='center' spacing={1}>
-            {/* <Button
-              onClick={handleToggleAllSections}
-              variant='text'
-              startIcon={<FontAwesomeIcon icon={faCompress} style={{ fontSize: 12 }} />}
-              sx={{ color: 'inherit', textTransform: 'none', fontWeight: 600 }}
+            <Button
+              onClick={handleCloseDrawer}
+              size='small'
+              sx={{
+                ...executiveDrawerActionButtonSx,
+                color: 'text.primary',
+              }}
             >
-              {allSectionsExpanded ? 'Collapse all' : 'Expand all'}
-            </Button> */}
-            <Button onClick={handleCloseDrawer} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button onClick={handleSaveEntity} disabled={isSaveDisabled} color='primary' variant='contained'>
+            <Button
+              onClick={handleSaveEntity}
+              disabled={isSaveDisabled}
+              color='primary'
+              size='small'
+              variant='contained'
+              sx={executiveDrawerActionButtonSx}
+            >
               Save
             </Button>
           </Stack>
@@ -876,6 +953,6 @@ export default function Page() {
           </Scrollbar>
         }
       />
-    </Stack>
+    </DashboardPageShell>
   );
 }

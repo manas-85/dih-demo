@@ -7,6 +7,10 @@ import { DataGrid } from '@mui/x-data-grid';
 import { Typography, Button, Skeleton } from '@mui/material';
 import NextLink from 'next/link';
 import { DataGridPremium } from '@mui/x-data-grid-premium';
+import {
+  mergeExecutiveDataGridClasses,
+  mergeExecutiveDataGridSlotProps,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
 
 export function getHeroGradient(theme: Theme): string {
   return [
@@ -61,7 +65,7 @@ export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
  */
 // MUI X Premium - Commented out due to expired license
 // export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
-export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
+const BaseStyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
   '& .super-app-theme--Inactive': {
     color: convertHexToRGBA(theme.palette.neutral['900'], 0.4),
     '& a': {
@@ -79,6 +83,20 @@ export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
     },
   },
 })) as any; // Cast needed — MUI styled() generic doesn't fully match DataGridPremium props
+
+export const StyledDataGrid = React.forwardRef<any, any>(function StyledDataGrid(props, ref) {
+  const mergedClasses = mergeExecutiveDataGridClasses(props?.classes);
+  const mergedSlotProps = mergeExecutiveDataGridSlotProps((props?.slotProps ?? {}) as Record<string, unknown>);
+
+  return (
+    <BaseStyledDataGrid
+      {...props}
+      ref={ref}
+      classes={mergedClasses}
+      slotProps={mergedSlotProps}
+    />
+  );
+});
 
 /** Centered flex container for empty-state overlays. Theme-aware fill colors mimic Ant Design's empty illustration. */
 export const StyledGridOverlay = styled('div')(({ theme }) => ({

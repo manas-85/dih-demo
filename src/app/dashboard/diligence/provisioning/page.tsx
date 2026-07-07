@@ -35,6 +35,7 @@ import {
   type ProvisioningTabKey,
   type ProvisioningTerminatedDeal,
 } from './provisioning-data';
+import { ProvisionDealDrawer } from './provision-deal-drawer';
 
 const captionSx = {
   fontFamily: DIH_FONT_FAMILY,
@@ -405,6 +406,7 @@ export default function ProvisioningPage() {
   const theme = useTheme();
   const colors = getExecutiveDashboardColors(theme);
   const [activeTab, setActiveTab] = useState<ProvisioningTabKey>('ready');
+  const [provisionDrawerOpen, setProvisionDrawerOpen] = useState(false);
 
   return (
     <DashboardPageShell search={false}>
@@ -436,6 +438,7 @@ export default function ProvisioningPage() {
         </Box>
         <Button
           variant='contained'
+          onClick={() => setProvisionDrawerOpen(true)}
           sx={{
             ...actionButtonSx,
             alignSelf: { xs: 'flex-start', md: 'center' },
@@ -490,6 +493,8 @@ export default function ProvisioningPage() {
         {activeTab === 'terminated' &&
           TERMINATED_DEALS.map(deal => <TerminatedDealCard key={deal.id} deal={deal} />)}
       </Box>
+
+      <ProvisionDealDrawer open={provisionDrawerOpen} onClose={() => setProvisionDrawerOpen(false)} />
     </DashboardPageShell>
   );
 }

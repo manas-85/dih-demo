@@ -449,7 +449,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   showCustomFilterButton = false,
   appliedFilterCount = 0, // Default to 0 if not passed
   resetFilters,
-  compactTypography = false,
+  compactTypography = true,
   // ==========================================================================================-- Drawer Toolbar Ad-ons
 }) => {
   // ── State & Refs ──────────────────────────────────────────
@@ -472,10 +472,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const filterButtonSx = compactTypography ? COMPACT_TOOLBAR_BUTTON_SX : FILTER_BUTTON_SX;
   const columnsButtonSx = compactTypography ? COMPACT_TOOLBAR_BUTTON_SX : COLUMNS_BUTTON_SX;
   const iconOnlyToolbarButtonSx = compactTypography ? ICON_ONLY_TOOLBAR_BUTTON_SX : DENSITY_BUTTON_SX;
-  const toolbarMenuSlotProps = useMemo(
-    () => (compactTypography ? getExecutiveDataGridToolbarMenuSlotProps() : undefined),
-    [compactTypography]
-  );
+  const toolbarMenuSlotProps = useMemo(() => getExecutiveDataGridToolbarMenuSlotProps(), []);
   const menuItemTextSx = useMemo(
     () =>
       compactTypography
@@ -583,12 +580,12 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   const toolbarContainerSx = useMemo(
     () => ({
       ...TOOLBAR_CONTAINER_BASE_SX,
-      height: compactTypography || isTablet ? 'auto' : '70px',
-      minHeight: compactTypography ? 48 : undefined,
+      height: 'auto',
+      minHeight: 48,
       backgroundColor: drawerViewToolbarColor,
       borderBottom: `1px solid ${theme.palette.divider}`,
     }),
-    [compactTypography, isTablet, drawerViewToolbarColor, theme.palette.divider]
+    [drawerViewToolbarColor, theme.palette.divider]
   );
 
   const executiveHeaderSearchFieldSx = useMemo(() => (compactTypography ? getExecutiveHeaderSearchFieldSx(theme) : {}), [compactTypography, theme]);
@@ -628,7 +625,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
   // ── Render ────────────────────────────────────────────────
   return (
     <GridToolbarContainer sx={toolbarContainerSx}>
-      <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding || compactTypography ? 0 : 2} direction='row' sx={{ width: '100%' }}>
+      <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding || compactTypography ? 0 : 1} direction='row' sx={{ width: '100%' }}>
         {/* ── Left panel: primary actions, search, filters, row-selection actions ── */}
         <Grid item xs={isTablet ? 12 : 9} sx={{ display: 'flex', justifyContent: 'flex-start' }}>
           <Stack
@@ -677,7 +674,17 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
                     {/* MUI Tooltip requires a non-disabled wrapper to receive pointer events */}
                     <span>
                       <Button
-                        sx={BUTTON_START_ICON_SX}
+                        sx={{
+                          ...BUTTON_START_ICON_SX,
+                          ...(compactTypography
+                            ? {
+                                ...COMPACT_TOOLBAR_BUTTON_SX,
+                                borderRadius: '8px !important',
+                                minHeight: '36px !important',
+                                px: '14px !important',
+                              }
+                            : {}),
+                        }}
                         variant='contained'
                         startIcon={<FontAwesomeIcon icon={singleButtonIcon} />}
                         onClick={onCreateButtonClick}
@@ -1382,7 +1389,7 @@ const CustomToolbarComponent: React.FC<CustomToolbarProps> = ({
           sx={{
             display: RowSelectionModel && isMobile ? 'none' : 'flex',
             justifyContent: isTablet ? 'flex-start' : 'flex-end',
-            mt: isTablet ? 2 : 0,
+            mt: isTablet ? 1 : 0,
           }}
         >
           <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={2}>

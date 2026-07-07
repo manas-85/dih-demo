@@ -8,13 +8,23 @@ import { faPenToSquare } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
 import { useGridDensity } from '@/custom-hooks';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  atlasContactsCaptionSx,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from '../../atlas/atlas-proposals-ui';
+import {
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  getAtlasContactsGridSx,
+} from '../../atlas/contacts/atlas-contacts-theme';
 import { FUNCTION_RULE_RECORDS, type FunctionRuleRecord } from './function-data';
 import { EMPTY_FUNCTION_RULE_FORM, FunctionRuleDrawer, type FunctionRuleFormState } from './function-rule-drawer';
 
@@ -40,15 +50,41 @@ export default function Page() {
   const [dialogMode, setDialogMode] = useState<DialogMode>('create');
   const [editingRule, setEditingRule] = useState<FunctionRuleRecord | null>(null);
   const [ruleForm, setRuleForm] = useState<FunctionRuleFormState>(EMPTY_FUNCTION_RULE_FORM);
+  const gridSx = useMemo(() => getAtlasContactsGridSx(theme, { minWidth: 980 }), [theme]);
 
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title='Function routing rules'
-          showProjectInfo={true}
-          subTitle='Precedence-5: subject contains a keyword → /Functions/<Function>/<SubFolder>'
-        />
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Hub
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Functions
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 760, mt: 0.35 }}>
+            Precedence-5: subject contains a keyword → /Functions/&lt;Function&gt;/&lt;SubFolder&gt;
+          </Typography>
+        </Stack>
       );
     }
   }, [isMounted, setComponent]);
@@ -125,7 +161,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' fontWeight={700} color='primary.main' noWrap title={params.row.functionName}>
+          <Typography sx={{ ...atlasContactsCaptionSx, fontWeight: 700, color: 'primary.main' }} noWrap title={params.row.functionName}>
             {params.row.functionName}
           </Typography>
         ),
@@ -138,7 +174,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.primary' noWrap title={params.row.subFolder}>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.primary' }} noWrap title={params.row.subFolder}>
             {params.row.subFolder}
           </Typography>
         ),
@@ -151,7 +187,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary' noWrap title={params.row.keywords}>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }} noWrap title={params.row.keywords}>
             {params.row.keywords}
           </Typography>
         ),
@@ -194,66 +230,74 @@ export default function Page() {
     [handleEditRule]
   );
 
+  const gridToolbarProps: CustomToolbarProps = {
+    compactTypography: true,
+    setColumnsButtonEl,
+    loadingState: false,
+    showEllipsisButton: false,
+    showEllipsisMenuButton: false,
+    showCreateButton: true,
+    buttonText: 'New rule',
+    onCreateButtonClick: handleNewRule,
+    showFilterButton: false,
+    showCustomFilterButton: false,
+    showSearchBar: true,
+    searchPlaceholder: 'Search function...',
+    searchValue: searchQuery,
+    enableRealTimeFiltering: true,
+    onSearchSubmit: setSearchQuery,
+    showExportButton: true,
+    showColumnsButton: true,
+    showDensitySelector: true,
+  };
+
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box sx={{ ...pageTopDividerInsetSx, mb: 2 }} />
-      <Card
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          borderRadius: 2,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        <Box sx={{ height: 'calc(100dvh - 114px)', minHeight: 420, width: '100%' }}>
-          <StyledDataGrid
-            rows={filteredRules}
-            columns={columns}
-            density={density}
-            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-            sx={dataGridStylesListView}
-            initialState={{
-              pagination: { paginationModel: { pageSize: 25 } },
-            }}
-            getRowClassName={() => 'super-app-theme--active'}
-            pageSizeOptions={[25, 50, 100]}
-            pagination
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: () => <CustomNoRowsOverlay text='No function rules found' description='Adjust your search or add a new rule.' />,
-              noResultsOverlay: CustomNoResultOverlay,
-            }}
-            slotProps={{
-              panel: {
-                anchorEl: columnsButtonEl,
-                placement: 'bottom-end',
-              },
-              toolbar: {
-                setColumnsButtonEl,
-                loadingState: false,
-                showEllipsisButton: false,
-                showEllipsisMenuButton: false,
-                showCreateButton: true,
-                buttonText: 'New rule',
-                onCreateButtonClick: handleNewRule,
-                showFilterButton: false,
-                showCustomFilterButton: false,
-                showSearchBar: true,
-                searchPlaceholder: 'Search function...',
-                searchValue: searchQuery,
-                enableRealTimeFiltering: true,
-                onSearchSubmit: setSearchQuery,
-                showExportButton: true,
-              } as CustomToolbarProps,
-            }}
-          />
-        </Box>
-      </Card>
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.25} sx={atlasContactsPageGridStackSx}>
+        <Card
+          sx={{
+            ...dashboardElevatedCardSx,
+            ...atlasContactsGridFillSx,
+            borderRadius: 1.5,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          <Box sx={atlasContactsGridFillSx}>
+            <StyledDataGrid
+              rows={filteredRules}
+              columns={columns}
+              density={density}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              sx={gridSx}
+              rowHeight={44}
+              columnHeaderHeight={36}
+              initialState={{
+                pagination: { paginationModel: { pageSize: 25 } },
+              }}
+              getRowClassName={() => 'super-app-theme--active'}
+              pageSizeOptions={[25, 50, 100]}
+              pagination
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: () => <CustomNoRowsOverlay text='No function rules found' description='Adjust your search or add a new rule.' />,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: columnsButtonEl,
+                  placement: 'bottom-end',
+                },
+                toolbar: gridToolbarProps,
+              }}
+            />
+          </Box>
+        </Card>
+      </Stack>
 
       <FunctionRuleDrawer
         isOpen={dialogOpen}
@@ -265,6 +309,6 @@ export default function Page() {
         onFormChange={setRuleForm}
         isSaveDisabled={isSaveDisabled}
       />
-    </Stack>
+    </DashboardPageShell>
   );
 }

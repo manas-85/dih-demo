@@ -1,24 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Card, IconButton, ListItemText, Menu, MenuItem, Stack, Tab, Tooltip, Typography, useTheme } from '@mui/material';
+import { Box, Card, IconButton, ListItemText, Menu, MenuItem, Stack, Tab, Tabs, Tooltip, Typography, useTheme } from '@mui/material';
 import { GridColDef, GridDensity, GridRenderCellParams, GridRowClassNameParams } from '@mui/x-data-grid-premium';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical, faPenToSquare } from '@fortawesome/pro-light-svg-icons';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay, convertHexToRGBA } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { atlasPrimaryTabsContainerSx, PrimaryUnderlineTabs } from 'src/custom-components/primary-tabs/primary-tabs';
 import { useGridDensity } from '@/custom-hooks';
 import { SeverityPill } from 'src/components/severity-pill';
 import { alpha } from '@mui/material/styles';
 import type { Theme } from '@mui/material/styles';
-import { getSemanticToneColor, pageTopDividerInsetSx } from '@/lib/theme/dashboard-module-theme';
+import { getSemanticToneColor } from '@/lib/theme/dashboard-module-theme';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  DashboardPageShell,
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  atlasExecutiveTabsSx,
+  atlasContactsCaptionSx,
+  dashboardElevatedCardSx,
+  dashboardSectionTitleSx,
+} from '../../atlas/atlas-proposals-ui';
+import {
+  atlasContactsGridFillSx,
+  atlasContactsPageGridStackSx,
+  getAtlasContactsGridSx,
+} from '../../atlas/contacts/atlas-contacts-theme';
 import { LLM_SUGGESTED_SUPPLIERS, SUPPLIER_RECORDS, type LlmSuggestedSupplier, type SupplierRecord, type SupplierStatus } from './supplier-data';
 import { EMPTY_SUPPLIER_FORM, SupplierDrawer, type SupplierFormState } from './supplier-drawer';
 
@@ -81,6 +92,7 @@ function LlmBadge() {
 }
 
 export default function Page() {
+  const theme = useTheme();
   const isMounted = useMounted();
   const { setComponent, showSnackbar } = useUI<UiContextType>();
   const [density, setDensity] = useGridDensity();
@@ -95,19 +107,43 @@ export default function Page() {
   const [supplierForm, setSupplierForm] = useState<SupplierFormState>(EMPTY_SUPPLIER_FORM);
   const [llmActionsAnchor, setLlmActionsAnchor] = useState<HTMLElement | null>(null);
   const [llmActionRowId, setLlmActionRowId] = useState<number | null>(null);
+  const gridSx = useMemo(() => getAtlasContactsGridSx(theme, { minWidth: 980 }), [theme]);
 
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title={activeTab === 'supplier' ? 'Supplier panel' : 'LLM-suggested suppliers'}
-          showProjectInfo={false}
-          subTitle={
-            activeTab === 'supplier'
+        <Stack spacing={0.35} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.sectionLabel,
+              letterSpacing: '0.08em',
+              lineHeight: 1.3,
+              textTransform: 'uppercase',
+            }}
+          >
+            DIH Hub
+          </Typography>
+          <Typography
+            sx={{
+              color: 'primary.main',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.pageTitle,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+              lineHeight: 1.2,
+            }}
+          >
+            Suppliers
+          </Typography>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', lineHeight: 1.5, maxWidth: 760, mt: 0.35 }}>
+            {activeTab === 'supplier'
               ? 'Banking, legal, audit-tax, advisory, technology, corporate services, insurance, business services — with sender domains for routing'
-              : 'Proposed supplier paths from LLM classification awaiting human approval'
-          }
-        />
+              : 'Proposed supplier paths from LLM classification awaiting human approval'}
+          </Typography>
+        </Stack>
       );
     }
   }, [activeTab, isMounted, setComponent]);
@@ -243,7 +279,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' fontWeight={600} color='primary.main' noWrap title={params.row.canonicalName}>
+          <Typography sx={{ ...atlasContactsCaptionSx, fontWeight: 600, color: 'primary.main' }} noWrap title={params.row.canonicalName}>
             {params.row.canonicalName}
           </Typography>
         ),
@@ -256,7 +292,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary' noWrap>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }} noWrap>
             {params.row.type}
           </Typography>
         ),
@@ -269,7 +305,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary' noWrap>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }} noWrap>
             {params.row.subtype}
           </Typography>
         ),
@@ -282,7 +318,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary' noWrap title={params.row.domains}>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }} noWrap title={params.row.domains}>
             {params.row.domains}
           </Typography>
         ),
@@ -346,7 +382,7 @@ export default function Page() {
         renderCell: params => (
           <Stack direction='row' alignItems='center' sx={{ minWidth: 0, overflow: 'hidden' }}>
             <LlmBadge />
-            <Typography variant='body2' fontWeight={600} color='primary.main' noWrap title={params.row.proposed}>
+            <Typography sx={{ ...atlasContactsCaptionSx, fontWeight: 600, color: 'primary.main' }} noWrap title={params.row.proposed}>
               {params.row.proposed}
             </Typography>
           </Stack>
@@ -360,7 +396,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary' noWrap title={params.row.suggestedPath}>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }} noWrap title={params.row.suggestedPath}>
             {params.row.suggestedPath}
           </Typography>
         ),
@@ -373,7 +409,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary'>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>
             {params.row.keywords}
           </Typography>
         ),
@@ -386,7 +422,7 @@ export default function Page() {
         sortable: false,
         display: 'flex',
         renderCell: params => (
-          <Typography variant='body2' color='text.secondary'>
+          <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary' }}>
             {params.row.suggestedAt}
           </Typography>
         ),
@@ -424,34 +460,69 @@ export default function Page() {
     [handleOpenLlmActions, llmActionRowId]
   );
 
+  const llmGridSx = useMemo(
+    () => [
+      ...(Array.isArray(gridSx) ? gridSx : [gridSx]),
+      {
+        '& .MuiDataGrid-row.llm-suggestion-row': {
+          bgcolor: 'action.hover',
+        },
+        '& .MuiDataGrid-row.llm-suggestion-row:hover, & .MuiDataGrid-row.llm-suggestion-row.option-menu-open': {
+          bgcolor: (t: Theme) => alpha(t.palette.primary.main, t.palette.mode === 'dark' ? 0.12 : 0.06),
+        },
+        '& .MuiDataGrid-row.option-menu-open .option-cell .MuiIconButton-root': {
+          opacity: 1,
+        },
+      },
+    ],
+    [gridSx]
+  );
+
+  const supplierToolbarBase: CustomToolbarProps = {
+    compactTypography: true,
+    setColumnsButtonEl,
+    loadingState: false,
+    showEllipsisButton: false,
+    showEllipsisMenuButton: false,
+    showFilterButton: false,
+    showCustomFilterButton: false,
+    showSearchBar: true,
+    searchValue: searchQuery,
+    enableRealTimeFiltering: true,
+    onSearchSubmit: setSearchQuery,
+    showExportButton: true,
+    showColumnsButton: true,
+    showDensitySelector: true,
+  };
+
   return (
-    <Stack spacing={0} sx={{ px: { xs: 1.5, md: 2.5 }, py: 2 }}>
-      <Box sx={atlasPrimaryTabsContainerSx}>
-        <PrimaryUnderlineTabs value={activeTab} onChange={handleTabChange} aria-label='hub suppliers tabs'>
+    <DashboardPageShell search={false}>
+      <Stack spacing={1.25} sx={atlasContactsPageGridStackSx}>
+        <Tabs aria-label='hub suppliers tabs' onChange={handleTabChange} sx={{ ...atlasExecutiveTabsSx, flexShrink: 0 }} value={activeTab}>
           <Tab value='supplier' label='Supplier' />
           <Tab value='llm-suggested' label='LLM-suggested Supplier' />
-        </PrimaryUnderlineTabs>
-      </Box>
+        </Tabs>
 
-      <Box sx={{ pt: 2 }}>
         <Card
           sx={{
-            flex: 1,
-            minHeight: 0,
-            borderRadius: 2,
+            ...dashboardElevatedCardSx,
+            ...atlasContactsGridFillSx,
+            borderRadius: 1.5,
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
           }}
         >
           {activeTab === 'supplier' ? (
-            <Box sx={{ height: 'calc(100dvh - 130px)', minHeight: 420, width: '100%' }}>
+            <Box sx={atlasContactsGridFillSx}>
               <StyledDataGrid
                 rows={filteredSuppliers}
                 columns={supplierColumns}
                 density={density}
                 onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                sx={dataGridStylesListView}
+                sx={gridSx}
+                rowHeight={44}
+                columnHeaderHeight={36}
                 initialState={{
                   pagination: { paginationModel: { pageSize: 40 } },
                 }}
@@ -472,44 +543,25 @@ export default function Page() {
                     placement: 'bottom-end',
                   },
                   toolbar: {
-                    setColumnsButtonEl,
-                    loadingState: false,
-                    showEllipsisButton: false,
-                    showEllipsisMenuButton: false,
+                    ...supplierToolbarBase,
                     showCreateButton: true,
                     buttonText: 'New supplier',
                     onCreateButtonClick: handleNewSupplier,
-                    showFilterButton: false,
-                    showCustomFilterButton: false,
-                    showSearchBar: true,
                     searchPlaceholder: 'Search name...',
-                    searchValue: searchQuery,
-                    enableRealTimeFiltering: true,
-                    onSearchSubmit: setSearchQuery,
-                    showExportButton: true,
                   } as CustomToolbarProps,
                 }}
               />
             </Box>
           ) : (
-            <Box sx={{ height: 'calc(100dvh - 130px)', minHeight: 420, width: '100%' }}>
+            <Box sx={atlasContactsGridFillSx}>
               <StyledDataGrid
                 rows={filteredLlmSuggestions}
                 columns={llmColumns}
                 density={density}
                 onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                sx={{
-                  ...dataGridStylesListView,
-                  '& .MuiDataGrid-row.llm-suggestion-row': {
-                    bgcolor: 'action.hover',
-                  },
-                  '& .MuiDataGrid-row.llm-suggestion-row:hover, & .MuiDataGrid-row.llm-suggestion-row.option-menu-open': {
-                    bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.06),
-                  },
-                  '& .MuiDataGrid-row.option-menu-open .option-cell .MuiIconButton-root': {
-                    opacity: 1,
-                  },
-                }}
+                sx={llmGridSx}
+                rowHeight={44}
+                columnHeaderHeight={36}
                 getRowClassName={(params: GridRowClassNameParams) =>
                   llmActionRowId === params.id
                     ? 'super-app-theme--active llm-suggestion-row option-menu-open'
@@ -534,26 +586,16 @@ export default function Page() {
                     placement: 'bottom-end',
                   },
                   toolbar: {
-                    setColumnsButtonEl,
-                    loadingState: false,
-                    showEllipsisButton: false,
-                    showEllipsisMenuButton: false,
+                    ...supplierToolbarBase,
                     showCreateButton: false,
-                    showFilterButton: false,
-                    showCustomFilterButton: false,
-                    showSearchBar: true,
                     searchPlaceholder: 'Search proposed name / path...',
-                    searchValue: searchQuery,
-                    enableRealTimeFiltering: true,
-                    onSearchSubmit: setSearchQuery,
-                    showExportButton: true,
                   } as CustomToolbarProps,
                 }}
               />
             </Box>
           )}
         </Card>
-      </Box>
+      </Stack>
 
       <SupplierDrawer
         isOpen={drawerOpen}
@@ -574,17 +616,24 @@ export default function Page() {
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{
           paper: {
-            sx: { mt: 0.5 },
+            sx: {
+              mt: 0.5,
+              minWidth: 140,
+              '& .MuiMenuItem-root': {
+                fontFamily: DIH_FONT_FAMILY,
+                fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+              },
+            },
           },
         }}
       >
         <MenuItem onClick={handleApproveLlmFromMenu}>
-          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Approve</ListItemText>
+          <ListItemText primaryTypographyProps={{ sx: atlasContactsCaptionSx }}>Approve</ListItemText>
         </MenuItem>
         <MenuItem onClick={handleRejectLlmFromMenu}>
-          <ListItemText primaryTypographyProps={{ variant: 'body2' }}>Reject</ListItemText>
+          <ListItemText primaryTypographyProps={{ sx: atlasContactsCaptionSx }}>Reject</ListItemText>
         </MenuItem>
       </Menu>
-    </Stack>
+    </DashboardPageShell>
   );
 }

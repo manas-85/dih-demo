@@ -4,8 +4,21 @@ import { type ReactNode } from 'react';
 import { Autocomplete, Box, Button, Collapse, Stack, TextField, Typography, type TextFieldProps } from '@mui/material';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
+import { DIH_FONT_FAMILY } from '@/theme/dih/tokens';
+import {
+  EXECUTIVE_DASHBOARD_TYPOGRAPHY,
+  dashboardSidebarSectionTitleSx,
+} from 'src/components/dashboard/page-layout';
+import {
+  executiveDrawerActionButtonSx,
+  executiveDrawerAutocompleteListboxProps,
+  executiveDrawerAutocompleteSx,
+  executiveDrawerSectionLabelSx,
+  executiveDrawerTextFieldSx,
+} from '@/components/dashboard/page-layout/executive-dashboard-theme';
+import { atlasContactsCaptionSx } from '../../atlas/contacts/atlas-contacts-theme';
 import type { InvestorStatus, InvestorType } from './investor-data';
-import { createLocationAutocompleteSx, createLocationInputSx, drawerPanelSx } from '../drawer-styles';
+import { drawerPanelSx } from '../drawer-styles';
 
 export type InvestorFormState = {
   canonicalName: string;
@@ -30,16 +43,6 @@ const TYPE_FORM_OPTIONS: { label: string; value: InvestorType }[] = [
 
 const STATUS_FORM_OPTIONS: { label: string; value: InvestorStatus }[] = [{ label: 'Active', value: 'ACTIVE' }];
 
-const drawerSectionLabelSx = {
-  variant: 'subtitle2' as const,
-  color: 'primary.main',
-  fontWeight: 700,
-  fontSize: '16px',
-  textTransform: 'capitalize',
-  display: 'block',
-  mb: 0.5,
-};
-
 function InvestorDrawerSection({
   title,
   subtitle,
@@ -53,8 +56,8 @@ function InvestorDrawerSection({
 }) {
   return (
     <Box>
-      <Typography {...drawerSectionLabelSx}>{title}</Typography>
-      <Typography variant='caption' color='text.secondary' sx={{ display: 'block', mb: 1 }}>
+      <Typography sx={executiveDrawerSectionLabelSx}>{title}</Typography>
+      <Typography sx={{ ...atlasContactsCaptionSx, color: 'text.secondary', display: 'block', mb: 1 }}>
         {subtitle}
       </Typography>
       <Collapse in={expanded}>
@@ -92,20 +95,10 @@ function InvestorFormTextField({
           ...inputProps,
           ...(maxLength != null ? { maxLength } : {}),
         }}
-        sx={createLocationInputSx}
+        sx={executiveDrawerTextFieldSx}
       />
       {displayCount && (
-        <Typography
-          variant='caption'
-          sx={{
-            display: 'block',
-            textAlign: 'right',
-            mt: 0.5,
-            mr: 1.25,
-            fontWeight: 300,
-            color: 'text.secondary',
-          }}
-        >
+        <Typography sx={{ ...atlasContactsCaptionSx, display: 'block', textAlign: 'right', mt: 0.5, mr: 1.25, fontWeight: 300, color: 'text.secondary' }}>
           {`${stringValue.length}/${maxLength}`}
         </Typography>
       )}
@@ -137,8 +130,9 @@ function InvestorDropdownField<T extends string>({
       }}
       isOptionEqualToValue={(option, current) => option.value === current.value}
       disableClearable
-      sx={createLocationAutocompleteSx}
-      renderInput={params => <TextField {...params} fullWidth label={label} sx={createLocationInputSx} />}
+      ListboxProps={executiveDrawerAutocompleteListboxProps}
+      sx={executiveDrawerAutocompleteSx}
+      renderInput={params => <TextField {...params} fullWidth label={label} sx={executiveDrawerTextFieldSx} />}
     />
   );
 }
@@ -168,16 +162,62 @@ export function InvestorDrawer({
     <CustomDrawer
       isOpen={isOpen}
       onClose={onClose}
-      title='Investors'
-      subTitle={mode === 'create' ? 'New investor' : (editingName ?? 'Edit investor')}
+      hideHeader
+      compactTypography
+      headerContent={
+        <Stack spacing={0.15} sx={{ minWidth: 0 }}>
+          <Typography
+            sx={{
+              ...dashboardSidebarSectionTitleSx,
+              color: 'text.secondary',
+              fontFamily: DIH_FONT_FAMILY,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Investors
+          </Typography>
+          <Typography
+            sx={{
+              color: 'text.primary',
+              fontFamily: DIH_FONT_FAMILY,
+              fontSize: EXECUTIVE_DASHBOARD_TYPOGRAPHY.caption,
+              fontStyle: 'italic',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+            noWrap
+          >
+            {mode === 'create' ? 'New Investor' : (editingName ?? 'Edit Investor')}
+          </Typography>
+        </Stack>
+      }
       drawerWidth={1000}
       contentPadding={0}
       actionButton={
         <Stack direction='row' alignItems='center' spacing={1}>
-          <Button onClick={onClose} variant='text' sx={{ color: 'inherit' }}>
+          <Button
+            onClick={onClose}
+            size='small'
+            sx={{ ...executiveDrawerActionButtonSx, color: 'text.primary', fontWeight: 700 }}
+            variant='text'
+          >
             Cancel
           </Button>
-          <Button onClick={onSave} disabled={isSaveDisabled} color='primary' variant='contained'>
+          <Button
+            onClick={onSave}
+            disabled={isSaveDisabled}
+            size='small'
+            sx={{
+              ...executiveDrawerActionButtonSx,
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
+            }}
+            color='primary'
+            variant='contained'
+          >
             Save
           </Button>
         </Stack>
@@ -185,11 +225,7 @@ export function InvestorDrawer({
       content={
         <Scrollbar sx={{ maxHeight: 'calc(100dvh - 116px)' }}>
           <Stack spacing={2.5} sx={{ px: 3, py: 2.5 }}>
-            <InvestorDrawerSection
-              title='Identity'
-              subtitle='Core naming and investor classification'
-              expanded
-            >
+            <InvestorDrawerSection title='Identity' subtitle='Core naming and investor classification' expanded>
               <Stack spacing={2}>
                 <InvestorFormTextField
                   fullWidth
@@ -223,11 +259,7 @@ export function InvestorDrawer({
               </Stack>
             </InvestorDrawerSection>
 
-            <InvestorDrawerSection
-              title='Email domains'
-              subtitle='Sender domains used for investor routing'
-              expanded
-            >
+            <InvestorDrawerSection title='Email domains' subtitle='Sender domains used for investor routing' expanded>
               <InvestorFormTextField
                 fullWidth
                 label='Domains'
