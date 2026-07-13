@@ -35,6 +35,7 @@ import { AuthInitializer } from 'src/components/auth-initializer';
 import { CookieInitializer } from 'src/components/cookie-initializer';
 import { PasswordExpiryManager } from 'src/components/password-expiry-manager';
 import { PasswordExpiryGuard } from 'src/components/guards/password-expiry-guard';
+import { DemoInitializer } from 'src/lib/demo/demo-initializer';
 
 const SETTINGS_STORAGE_KEY = 'app.settings';
 
@@ -233,6 +234,7 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
         <UiProvider>
           <UnsavedChangesProvider>
             <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DemoInitializer />
               <AuthInitializer />
               <CookieInitializer />
               <NotificationProvider>

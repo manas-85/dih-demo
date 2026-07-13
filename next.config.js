@@ -109,13 +109,15 @@ const getSecurityHeaders = () => {
 
 const securityHeaders = getSecurityHeaders();
 
+const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
 const nextConfig = {
   reactStrictMode: false,
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
   transpilePackages: ['ui'],
-  output: 'standalone',
+  output: isDemoMode ? undefined : 'standalone',
   // Exclude fstream from server external packages to suppress rimraf warning
   // (fstream is a deprecated transitive dependency of exceljs)
   serverExternalPackages: [],

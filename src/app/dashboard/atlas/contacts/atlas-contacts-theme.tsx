@@ -92,11 +92,11 @@ export function getAtlasContactsGridSx(theme: Theme, extension: SxProps<Theme> =
   ];
 }
 
-export function getAtlasContactsAccentPillSx(theme: Theme, accentColor: string): SxProps<Theme> {
+export function getAtlasContactsAccentPillSx(theme: Theme, accentColor: string) {
   return {
     bgcolor: theme.palette.mode === 'dark' ? 'transparent' : alpha(accentColor, 0.1),
     borderColor: accentColor,
-    borderStyle: 'solid',
+    borderStyle: 'solid' as const,
     borderWidth: 1,
     color: accentColor,
     fontFamily: DIH_FONT_FAMILY,
@@ -108,11 +108,11 @@ export function getAtlasContactsAccentPillSx(theme: Theme, accentColor: string):
   };
 }
 
-export function getAtlasContactsOutlinePillSx(theme: Theme, accentColor: string): SxProps<Theme> {
+export function getAtlasContactsOutlinePillSx(theme: Theme, accentColor: string) {
   return {
     bgcolor: theme.palette.mode === 'dark' ? 'transparent' : theme.palette.background.paper,
     borderColor: alpha(accentColor, theme.palette.mode === 'dark' ? 0.72 : 0.4),
-    borderStyle: 'solid',
+    borderStyle: 'solid' as const,
     borderWidth: 1,
     color: accentColor,
     fontFamily: DIH_FONT_FAMILY,

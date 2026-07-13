@@ -425,7 +425,7 @@ export const useSectionsManager = () => {
         {
           title: 'Investors',
 
-          disabled: true,
+          path: paths.dashboard.hubInvestors,
 
           icon: (
             <SvgIcon fontSize='small'>
@@ -439,7 +439,7 @@ export const useSectionsManager = () => {
         {
           title: 'Relationships',
 
-          disabled: true,
+          path: paths.dashboard.relationships,
 
           icon: (
             <SvgIcon fontSize='small'>
@@ -451,7 +451,7 @@ export const useSectionsManager = () => {
         {
           title: 'Legal',
 
-          disabled: true,
+          path: paths.dashboard.legal,
 
           icon: (
             <SvgIcon fontSize='small'>
@@ -465,7 +465,7 @@ export const useSectionsManager = () => {
         {
           title: 'Asset Ops',
 
-          disabled: true,
+          path: paths.dashboard.assetOps,
 
           icon: (
             <SvgIcon fontSize='small'>
@@ -479,7 +479,7 @@ export const useSectionsManager = () => {
         {
           title: 'Market Intel',
 
-          disabled: true,
+          path: paths.dashboard.marketIntel,
 
           icon: (
             <SvgIcon fontSize='small'>
@@ -495,7 +495,7 @@ export const useSectionsManager = () => {
         {
           title: 'Workflow Studio',
 
-          disabled: true,
+          path: paths.dashboard.workflowStudio,
 
           icon: (
             <SvgIcon fontSize='small'>
@@ -523,7 +523,7 @@ export const useSectionsManager = () => {
         {
           title: 'Team',
 
-          disabled: true,
+          path: paths.dashboard.team,
 
           icon: (
             <SvgIcon fontSize='small'>
@@ -535,7 +535,7 @@ export const useSectionsManager = () => {
         {
           title: 'Settings',
 
-          disabled: true,
+          path: paths.dashboard.settings,
 
           icon: (
             <SvgIcon fontSize='small'>

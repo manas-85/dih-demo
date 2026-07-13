@@ -75,6 +75,13 @@ export const paths = {
     hubSuppliers: '/dashboard/hub/suppliers',
     hubInvestors: '/dashboard/hub/investors',
     hubFunctions: '/dashboard/hub/functions',
+    relationships: '/dashboard/relationships',
+    legal: '/dashboard/legal',
+    assetOps: '/dashboard/asset-ops',
+    marketIntel: '/dashboard/market-intel',
+    workflowStudio: '/dashboard/workflow-studio',
+    team: '/dashboard/team',
+    settings: '/dashboard/settings',
     analytics: '/dashboard/analytics',
     blank: '/dashboard/blank',
     blog: {

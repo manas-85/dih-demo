@@ -5,6 +5,7 @@ import { useAuth, useAuthStore } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { SplashScreen } from 'src/components/splash-screen';
+import { DEMO_MODE } from 'src/lib/demo/config';
 
 interface AuthGuardProps {
   children: ReactNode;
@@ -15,10 +16,10 @@ export const AuthGuard: FC<AuthGuardProps> = props => {
   const router = useRouter();
   const { isAuthenticated, isInitializing } = useAuth();
   const [hasHydrated, setHasHydrated] = useState(useAuthStore.persist.hasHydrated());
-  const [checked, setChecked] = useState<boolean>(false);
+  const [checked, setChecked] = useState<boolean>(DEMO_MODE);
 
   useEffect(() => {
-    if (hasHydrated) return;
+    if (DEMO_MODE || hasHydrated) return;
 
     const unsub = useAuthStore.persist.onFinishHydration(() => {
       setHasHydrated(true);
@@ -28,6 +29,7 @@ export const AuthGuard: FC<AuthGuardProps> = props => {
   }, [hasHydrated]);
 
   useEffect(() => {
+    if (DEMO_MODE) return;
     if (!hasHydrated || isInitializing) return;
 
     if (!isAuthenticated) {

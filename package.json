@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:demo": "env-cmd -f .env.demo next build",
+    "dev:demo": "env-cmd -f .env.demo next dev",
     "build:production": "env-cmd -f .env.production next build",
     "build:qa": "env-cmd -f .env.qa next build",
     "lint": "next lint",

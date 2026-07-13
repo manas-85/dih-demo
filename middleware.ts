@@ -27,6 +27,10 @@ function isGuestOnlyRoute(pathname: string): boolean {
 }
 
 export function middleware(request: NextRequest) {
+  if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
+    return NextResponse.next();
+  }
+
   const { pathname } = request.nextUrl;
   const hasSession = request.cookies.has(AUTH_COOKIE);
 

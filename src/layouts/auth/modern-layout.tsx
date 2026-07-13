@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Image from 'next/image';
 import { useState, useEffect, useRef, type FC, type ReactNode } from 'react';
@@ -6,62 +6,46 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
 import Link from '@mui/material/Link';
-import { Button } from '@mui/material';
 import type { Theme } from '@mui/material/styles/createTheme';
 import { usePathname } from 'next/navigation';
 
 import Slider from 'react-slick';
 import { CookieConsentBanner } from 'src/components/cookie-consent-banner';
 import { CookieSettingsModal } from 'src/components/cookie-settings-modal';
-import { paths } from 'src/paths';
-import { Card, CardContent, Divider, useMediaQuery } from '@mui/material';
-import { width } from '@mui/system';
+import { useMediaQuery } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleLeft, faAngleRight } from '@fortawesome/pro-regular-svg-icons';
 
-/** Slider caption stack — forces white text over DIH typography variant colors */
+const SIDEBAR_BG = '#0B192E';
+const PAGE_BG = '#F7F9FC';
+const CARD_RADIUS = 12;
+const CARD_BORDER = '#E2E8F0';
+
 const loginSliderTextSx = {
   maxWidth: '580px',
   width: '100%',
   margin: '0 auto',
   textAlign: 'center' as const,
   color: 'common.white',
-  '& .MuiTypography-root': {
-    color: 'common.white',
-  },
-  '& .MuiTypography-body1': {
-    maxWidth: '80%',
-    margin: '0 auto',
-  },
+  '& .MuiTypography-root': { color: 'common.white' },
+  '& .MuiTypography-body1': { maxWidth: '80%', margin: '0 auto' },
 };
 
 interface LayoutProps {
   children: ReactNode;
 }
 
-// Custom Next Arrow
-const NextArrow = ({ onClick }: any) => {
-  return (
-    <div
-      onClick={onClick}
-      className='arrow-next'
-    >
-      <FontAwesomeIcon icon={faAngleRight} fontSize={18} color='white' />
-    </div>
-  );
-};
+const NextArrow = ({ onClick }: any) => (
+  <div onClick={onClick} className="arrow-next">
+    <FontAwesomeIcon icon={faAngleRight} fontSize={18} color="white" />
+  </div>
+);
 
-// Custom Prev Arrow
-const PrevArrow = ({ onClick }: any) => {
-  return (
-    <div
-      onClick={onClick}
-      className='arrow-prev'
-    >
-      <FontAwesomeIcon icon={faAngleLeft} fontSize={18} color='white' />
-    </div>
-  );
-};
+const PrevArrow = ({ onClick }: any) => (
+  <div onClick={onClick} className="arrow-prev">
+    <FontAwesomeIcon icon={faAngleLeft} fontSize={18} color="white" />
+  </div>
+);
 
 const sliderSettings = {
   arrows: true,
@@ -76,8 +60,98 @@ const sliderSettings = {
   pauseOnFocus: true,
   pauseOnDotsHover: false,
   nextArrow: <NextArrow onClick={undefined} />,
-  prevArrow: <PrevArrow onClick={undefined} />
+  prevArrow: <PrevArrow onClick={undefined} />,
 };
+
+const CopyrightFooter: FC<{
+  variant: 'light' | 'dark';
+  onManageCookies?: (e?: React.MouseEvent) => void;
+}> = ({ variant, onManageCookies }) => {
+  const isLight = variant === 'light';
+  return (
+    <Typography
+      variant="caption"
+      sx={{
+        color: isLight ? 'text.secondary' : 'common.white',
+        fontSize: '13px',
+        textAlign: 'center',
+        fontWeight: 400,
+        fontFamily: 'Arial, Helvetica, sans-serif',
+      }}
+    >
+      &copy; {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved.{' '}
+      <Link href="#" sx={{ color: isLight ? 'primary.main' : 'common.white' }}>
+        Privacy Policy
+      </Link>{' '}
+      |{' '}
+      <Link
+        href="#"
+        onClick={onManageCookies}
+        sx={{ color: isLight ? 'primary.main' : 'common.white', cursor: 'pointer' }}
+      >
+        Manage Cookies
+      </Link>
+    </Typography>
+  );
+};
+
+const DihBranding: FC = () => (
+  <Stack alignItems="center" direction="row" spacing={1.5}>
+    <Box sx={{ display: 'inline-flex', flexShrink: 0, width: 36, height: 36 }}>
+      <Image
+        src="/assets/dih-logo/DIH-Icon.svg"
+        alt="Digital Infrastructure"
+        width={36}
+        height={36}
+        style={{ objectFit: 'contain' }}
+      />
+    </Box>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography
+          sx={{
+            color: '#FFFFFF',
+            fontFamily: 'Arial, Helvetica, sans-serif',
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: 1.2,
+            lineHeight: 1.25,
+            textTransform: 'uppercase',
+          }}
+        >
+          Digital
+        </Typography>
+        <Typography
+          sx={{
+            color: '#FFFFFF',
+            fontFamily: 'Arial, Helvetica, sans-serif',
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: 1.2,
+            lineHeight: 1.25,
+            textTransform: 'uppercase',
+          }}
+        >
+          Infrastructure
+        </Typography>
+      </Box>
+      <Typography
+        sx={{
+          color: '#94A3B8',
+          flexShrink: 0,
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: 10,
+          fontWeight: 700,
+          letterSpacing: 0.8,
+          lineHeight: 1.25,
+          textTransform: 'uppercase',
+        }}
+      >
+        AI OS
+      </Typography>
+    </Box>
+  </Stack>
+);
 
 export const Layout: FC<LayoutProps> = (props) => {
   const { children } = props;
@@ -85,40 +159,28 @@ export const Layout: FC<LayoutProps> = (props) => {
   const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
   const sliderRef = useRef<Slider>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const isForgotPasswordPage = pathname?.includes('/forgot-password');
-  const isRegisterPage = pathname?.includes('/register');
-  const isVerifyPage = pathname?.includes('/verify');
-  const isCreatePasswordPage = pathname?.includes('/create-password');
-  const isProfileSetupPage = pathname?.includes('/profile-setup');
-  const isResetPasswordPage = pathname?.includes('/reset-password');
-  const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down('xl'));
-  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down('xl'));
-  const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down('lg'));
-  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down('lg'));
-  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
-  const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(480));
 
-  // Detect if running on DIH domain
-  const [isDihDomain, setIsDihDomain] = useState(false);
+  const isLoginPage =
+    !pathname?.includes('/forgot-password') &&
+    !pathname?.includes('/register') &&
+    !pathname?.includes('/verify') &&
+    !pathname?.includes('/create-password') &&
+    !pathname?.includes('/profile-setup') &&
+    !pathname?.includes('/reset-password');
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setIsDihDomain(window.location.hostname === 'dih.augmentgroup.ai');
-    }
-  }, []);
+  const tabletDown = useMediaQuery((theme: Theme) => theme.breakpoints.down('lg'));
+  const mobileDown = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  const smallMobileDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(480));
 
-  // Force autoplay to start after component mounts
   useEffect(() => {
     const timer = setTimeout(() => {
       if (sliderRef.current) {
         sliderRef.current.slickPlay();
       }
-    }, 1000); // Start autoplay after 1 second
-
+    }, 1000);
     return () => clearTimeout(timer);
   }, []);
 
-  // Ensure video always plays and never stalls
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -129,16 +191,11 @@ export const Layout: FC<LayoutProps> = (props) => {
       }
     };
 
-    // Force play on mount
     ensurePlaying();
-
-    // Re-play if it ends or stalls
     video.addEventListener('ended', ensurePlaying);
     video.addEventListener('pause', ensurePlaying);
     video.addEventListener('stalled', ensurePlaying);
     video.addEventListener('waiting', ensurePlaying);
-
-    // Periodic check as a safety net
     const interval = setInterval(ensurePlaying, 3000);
 
     return () => {
@@ -160,213 +217,69 @@ export const Layout: FC<LayoutProps> = (props) => {
   };
 
   return (
-    <Box
-      sx={{
-        backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
-        // margin: 'auto',
-      }}
-    >
-      <Stack
-        display="flex"
-        sx={{ minHeight: '100vh' }}
-      >
-        {isRegisterPage || isVerifyPage || isCreatePasswordPage || isProfileSetupPage || isForgotPasswordPage || isResetPasswordPage ? (
-          // Register/Verify Page Layout (Typeform style)
-          <>
-            <Stack
-              direction="row"
-              sx={{ height: '100%', width: '100%' }}
-            >
-
-              {/* Right Panel - Form Section */}
-              <Box
-                sx={{
-                  width: mobileSize ? '100%' : '576px',
-                  margin: '0 auto',
-                  backgroundImage: 'url("/assets/login-images/forgot-password-bg.png")',
-                  backgroundSize: 'contain',
-                  backgroundPosition: SmallMobileSize ? '0 82px' : '0 142px',
-                  backgroundRepeat: 'no-repeat',
-                  '&::before': {
-                    content: '""',
-                    position: 'absolute',
-                    inset: 0,
-                    backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
-                    opacity: (theme) => theme.palette.mode === 'dark' ? 0.85 : 0,
-                    zIndex: 0,
-                  },
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'flex-start',
-                  alignItems: 'center',
-                  height: 'calc(100% + 96px)',
-                  px: mobileSize ? 2.5 : 12,
-                  pt: SmallMobileSize ? 6 : 12,
-                  pb: SmallMobileSize ? 14 : 12,
-                  zIndex: 1,
-                  position: 'relative',
-                }}
-              >
-                <Stack
-                  sx={{
-                    width: '100%',
-                    position: 'relative',
-                    zIndex: 1,
-                  }}
-                >
-                  <Box sx={{ textAlign: 'center' }}>
-                    <Image
-                      src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/dih-logo/DIH.svg'}
-                      width={macDown ? 120 : 175}
-                      height={48}
-                      style={{ width: macDown ? '120px' : '175px', height: 'auto' }}
-                      alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
-                    />
-                  </Box>
-                  {children}
-                </Stack>
-              </Box>
-            </Stack>
-
-            <Typography
-              variant="caption"
-              sx={{
-                position: 'fixed',
-                bottom: 0,
-                left: '50%',
-                width: '100%',
-                py: 3.75,
-                px: 2.5,
-                backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
-                transform: 'translateX(-50%)',
-                color: (theme) => theme.palette.text.secondary,
-                fontSize: '14px',
-                textAlign: 'center',
-                zIndex: 10,
-              }}
-            >
-              © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" onClick={handleOpenCookieSettings} sx={{ color: (theme) => theme.palette.primary.main, cursor: 'pointer' }}>Cookie settings</Link>
-            </Typography>
-          </>
-        ) : (
-          // Login Page Layout (Typeform style with right panel)
-          <Stack
-            direction="row"
-            sx={{ height: '100vh', width: '100%' }}
+    <Box sx={{ backgroundColor: PAGE_BG }}>
+      {isLoginPage ? (
+        /* ── Login Page ─ split layout: branded left, form right ──────── */
+        <Stack direction="row" sx={{ minHeight: '100vh', width: '100%' }}>
+          {/* Left Panel — dark navy branding (mirrors dashboard sidebar) */}
+          <Box
+            sx={{
+              width: tabletDown ? 0 : '40%',
+              display: tabletDown ? 'none' : 'flex',
+              flexDirection: 'column',
+              backgroundColor: SIDEBAR_BG,
+              position: 'relative',
+              overflow: 'hidden',
+            }}
           >
-            {/* Left Panel - Form Section */}
+            {/* Video background */}
             <Box
               sx={{
-                width: TabletSize ? '100%' : '32%',
-                textAlign: TabletSize ? 'center' : 'left',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                px: smallLaptop ? 2.5 : baseLaptopSize ? 4 : 8,
-                py: smallLaptop ? 2.5 : 4,
-                overflow: 'auto',
-                zIndex: 1,
-                position: 'relative',
-                backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
+                position: 'absolute',
+                inset: 0,
+                opacity: 0.4,
+                background: `linear-gradient(135deg, ${SIDEBAR_BG} 0%, #1a1a2e 100%)`,
               }}
             >
-              {/* Logo at top-left */}
-              <Stack
-                sx={{
+              <video
+                ref={videoRef}
+                src="/assets/login-images/augment-loop.mp4"
+                loop
+                preload="auto"
+                muted
+                autoPlay
+                playsInline
+                style={{
                   width: '100%',
-                  py: mobileSize ? '112px' : '0',
+                  height: '100%',
+                  display: 'block',
+                  objectFit: 'cover',
+                  objectPosition: '50% 50%',
                 }}
-              >
-                <Box mb={4}>
-                  <Image
-                    src={isDihDomain ? '/assets/dih-logo/DIH.svg' : '/assets/dih-logo/DIH.svg'}
-                    width={macDown ? 120 : 175}
-                    height={48}
-                    style={{ width: macDown ? '120px' : '175px', height: 'auto' }}
-                    alt={isDihDomain ? 'DIH Logo' : 'Augment Logo'}
-                  />
-                </Box>
-                {children}
-              </Stack>
-
-              {TabletSize && (
-                <>
-                  {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
-                    <Stack sx={{
-                      position: 'fixed',
-                      bottom: 0,
-                      backgroundColor: (theme) => theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.common.white,
-                      py: 3.75,
-                      px: 2.5,
-                      width: '100%',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      zIndex: 10,
-                    }}>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: (theme) => theme.palette.text.secondary,
-                          fontSize: '14px',
-                          textAlign: 'center',
-                        }}
-                      >
-                        © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" onClick={handleOpenCookieSettings} sx={{ color: (theme) => theme.palette.primary.main, cursor: 'pointer' }}>Cookie settings</Link>
-                      </Typography>
-                    </Stack>
-                  )}
-                </>
-              )}
-
-
+              />
             </Box>
 
-            {/* Right Panel - Branded Section */}
-            <Box
+            {/* Branding content */}
+            <Stack
               sx={{
-                width: '68%',
-                display: TabletSize ? 'none' : 'flex',
-                height: '100vh',
-                /* backgroundImage: 'url(/assets/login-images/login-bg.png)',
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                backgroundRepeat: 'no-repeat', */
-                backgroundColor: 'common.black',
                 position: 'relative',
+                zIndex: 1,
+                flex: 1,
+                px: 4,
+                py: 3,
               }}
             >
-              <Box sx={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.5, background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%)' }}>
-                <video
-                  ref={videoRef}
-                  src="/assets/login-images/augment-loop.mp4"
-                  loop
-                  preload="auto"
-                  muted
-                  autoPlay
-                  playsInline
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    display: 'block',
-                    objectFit: 'fill',
-                    objectPosition: '50% 50%',
-                  }}
-                />
-              </Box>
+              {/* DIH logo + text — matches sidebar header */}
+              <DihBranding />
+
+              {/* Carousel */}
               <Box
                 sx={{
-                  width: '60%',
-                  height: 'calc(100dvh - 80px)',
+                  flex: 1,
                   display: 'flex',
-                  margin: '0 auto',
                   flexDirection: 'column',
                   justifyContent: 'center',
-
-                  '& .slick-slide img': {
-                    margin: '0 auto',
-                    maxWidth: '100%',
-                  },
+                  px: 2,
 
                   '& .arrow-next': {
                     position: 'absolute',
@@ -375,7 +288,6 @@ export const Layout: FC<LayoutProps> = (props) => {
                     zIndex: 2,
                     cursor: 'pointer',
                   },
-
                   '& .arrow-prev': {
                     position: 'absolute',
                     left: '34%',
@@ -383,54 +295,31 @@ export const Layout: FC<LayoutProps> = (props) => {
                     zIndex: 2,
                     cursor: 'pointer',
                   },
-
-                  /* '& .slick-list': {
-                        borderRadius: 2,
-                        boxShadow: 12,
-                      }, */
-                  '& .slick-dots': {
-                    bottom: '-40px',
+                  '& .slick-dots': { bottom: '-40px' },
+                  '& .slick-dots li button::before': {
+                    fontSize: 10,
+                    color: 'white',
                   },
-                  '& .slick-dots li button': {
-                    '&:before': {
-                      fontSize: 10,
-                      color: 'common.white',
-                    },
-                  },
-                  '& .slick-dots li.slick-active button': {
-                    '&:before': {
-                      color: 'common.white',
-                    },
+                  '& .slick-dots li.slick-active button::before': {
+                    color: 'white',
                   },
                 }}
               >
                 <Slider ref={sliderRef} {...sliderSettings}>
                   <Stack>
-                    {/* <img
-                            src="/assets/login-images/login-slider-1.png"
-                          /> */}
                     <Stack sx={loginSliderTextSx}>
-                      <Typography
-                        variant="h5"
-                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
-                      >
+                      <Typography variant="h5" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
                         Amplify Human Intelligence with AI
                       </Typography>
                       <Typography variant="body1">
-                        The Augment AI Suite becomes your teams’ insight engine — faster decisions,
-                        clearer focus, stronger performance
+                        The Augment AI Suite becomes your teams&rsquo; insight engine &mdash; faster
+                        decisions, clearer focus, stronger performance
                       </Typography>
                     </Stack>
                   </Stack>
                   <Stack>
-                    {/* <img
-                            src="/assets/login-images/login-slider-1.png"
-                          /> */}
                     <Stack sx={loginSliderTextSx}>
-                      <Typography
-                        variant="h5"
-                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
-                      >
+                      <Typography variant="h5" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
                         A Unified View of Your Organizational Data
                       </Typography>
                       <Typography variant="body1">
@@ -438,16 +327,9 @@ export const Layout: FC<LayoutProps> = (props) => {
                       </Typography>
                     </Stack>
                   </Stack>
-
                   <Stack>
-                    {/* <img
-                            src="/assets/login-images/login-slider-1.png"
-                          /> */}
                     <Stack sx={loginSliderTextSx}>
-                      <Typography
-                        variant="h5"
-                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
-                      >
+                      <Typography variant="h5" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
                         Workflows that Enable Team Productivity
                       </Typography>
                       <Typography variant="body1">
@@ -456,13 +338,9 @@ export const Layout: FC<LayoutProps> = (props) => {
                       </Typography>
                     </Stack>
                   </Stack>
-
                   <Stack>
                     <Stack sx={loginSliderTextSx}>
-                      <Typography
-                        variant="h5"
-                        sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}
-                      >
+                      <Typography variant="h5" sx={{ fontWeight: 600, mt: 3, mb: 1 }}>
                         Timely insights, driven by real-time data
                       </Typography>
                       <Typography variant="body1">
@@ -473,215 +351,103 @@ export const Layout: FC<LayoutProps> = (props) => {
                 </Slider>
               </Box>
 
-              {/* Copyright at bottom center of entire screen */}
-              <Stack
-                sx={{
-                  position: 'absolute',
-                  bottom: 30,
-                  width: 'calc(100% - 40px)',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 10,
-                }}
-              >
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: (theme) => theme.palette.common.white,
-                    fontSize: '14px',
-                    textAlign: 'center',
-                    fontWeight: 400,
-                  }}
-                >
-                  © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved.{' '}
-                  <Link
-                    href="#"
-                    sx={{ color: (theme) => theme.palette.common.white }}
-                  >
-                    Privacy Policy
-                  </Link>{' '}
-                  |{' '}
-                  <Link
-                    href="#"
-                    sx={{ color: (theme) => theme.palette.common.white }}
-                  >
-                    Manage Cookies
-                  </Link>
-                </Typography>
-              </Stack>
-            </Box>
-            {/* <Box
+              {/* Copyright */}
+              <Box sx={{ pt: 6, textAlign: 'center' }}>
+                <CopyrightFooter variant="dark" onManageCookies={handleOpenCookieSettings} />
+              </Box>
+            </Stack>
+          </Box>
+
+          {/* Right Panel — light form area with white card */}
+          <Box
+            sx={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              backgroundColor: PAGE_BG,
+              px: mobileDown ? 2.5 : 6,
+              py: 4,
+              overflow: 'auto',
+              minHeight: '100vh',
+            }}
+          >
+            <Box
               sx={{
-                width: '68%',
-                display: TabletSize ? 'none' : 'flex',
-                height: '100vh',
-                backgroundImage: 'url(/assets/login-images/login-bg.png)',
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                backgroundRepeat: 'no-repeat',
-                position: 'relative',
+                width: '100%',
+                maxWidth: 440,
+                backgroundColor: 'common.white',
+                border: `1px solid ${CARD_BORDER}`,
+                borderRadius: `${CARD_RADIUS}px`,
+                px: mobileDown ? 3 : 5,
+                py: mobileDown ? 4 : 5,
               }}
             >
-              <Box
-                sx={{
-                  width: '60%',
-                  height: 'calc(100dvh - 80px)',
-                  display: 'flex',
-                  margin: '0 auto',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-
-                  '& .slick-slide img': {
-                    margin: '0 auto',
-                    maxWidth: '100%',
-                  },
-
-                  '& .arrow-next': {
-                    position: 'absolute',
-                    right: "34%",
-                    bottom: '-42px',
-                    zIndex: 2,
-                    cursor: 'pointer',
-                  },
-
-                  '& .arrow-prev': {
-                    position: 'absolute',
-                    left: '34%',
-                    bottom: '-42px',
-                    zIndex: 2,
-                    cursor: 'pointer',
-                  },
-
-
-                 '& .slick-list': {
-                    borderRadius: 2,
-                   boxShadow: 12,
-                 }, 
-                  '& .slick-dots': {
-                    bottom: '-40px',
-                  },
-                  '& .slick-dots li button': {
-                    '&:before': {
-                      fontSize: 10,
-                      color: 'common.white',
-                    },
-                  },
-                  '& .slick-dots li.slick-active button': {
-                    '&:before': {
-                      color: 'common.white',
-                    },
-                  },
-                }}
-              >
-                <Slider {...sliderSettings}>
-                  <Stack>
-                    <Image
-                      src="/assets/login-images/login-slider-1.png"
-                      width={580}
-                      height={400}
-                      alt="AutoReports 2.0"
-                      style={{ width: '100%', height: 'auto' }}
-                    />
-                    <Stack sx={loginSliderTextSx}>
-                      <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
-                        Introducing AutoReports 2.0®
-                      </Typography>
-                      <Typography variant="body1">
-                        Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
-                      </Typography>
-                    </Stack>
-                  </Stack>
-                  <Stack>
-                    <Image
-                      src="/assets/login-images/login-slider-1.png"
-                      width={580}
-                      height={400}
-                      alt="AutoReports 2.0"
-                      style={{ width: '100%', height: 'auto' }}
-                    />
-                    <Stack sx={loginSliderTextSx}>
-                      <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
-                        Introducing AutoReports 2.0®
-                      </Typography>
-                      <Typography variant="body1">
-                        Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
-                      </Typography>
-                    </Stack>
-                  </Stack>
-
-                  <Stack>
-                    <Image
-                      src="/assets/login-images/login-slider-1.png"
-                      width={580}
-                      height={400}
-                      alt="AutoReports 2.0"
-                      style={{ width: '100%', height: 'auto' }}
-                    />
-                    <Stack sx={loginSliderTextSx}>
-                      <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
-                        Introducing AutoReports 2.0®
-                      </Typography>
-                      <Typography variant="body1">
-                        Powerful, self-serve product and growth analytics to help you convert, engage, and retain more users.
-                      </Typography>
-                    </Stack>
-                  </Stack>
-                </Slider>
+              <Box sx={{ mb: 4 }}>
+                <Image
+                  src="/assets/dih-logo/DIH.svg"
+                  width={140}
+                  height={40}
+                  style={{ width: '140px', height: 'auto' }}
+                  alt="Digital Infrastructure"
+                />
               </Box>
+              {children}
+            </Box>
 
-              {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
-                <Stack sx={{
-                  position: 'absolute',
-                  bottom: 30,
-                  width: 'calc(100% - 40px)',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 10,
-                }}>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: (theme) => theme.palette.common.white,
-                      fontSize: '14px',
-                      textAlign: 'center',
-                      fontWeight: 400,
-                    }}
-                  >
-                    © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.common.white, }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.common.white, }}>Manage Cookies</Link>
-                  </Typography>
-                </Stack>
-              )}
+            {/* Mobile / tablet footer */}
+            {tabletDown && (
+              <Box sx={{ mt: 4, textAlign: 'center' }}>
+                <CopyrightFooter variant="light" onManageCookies={handleOpenCookieSettings} />
+              </Box>
+            )}
+          </Box>
+        </Stack>
+      ) : (
+        /* ── Secondary auth pages ─ centered card on light background ── */
+        <Stack
+          sx={{
+            minHeight: '100vh',
+            backgroundColor: PAGE_BG,
+            alignItems: 'center',
+            justifyContent: 'center',
+            px: mobileDown ? 2.5 : 4,
+            py: smallMobileDown ? 6 : 8,
+          }}
+        >
+          <Box
+            sx={{
+              width: '100%',
+              maxWidth: 480,
+              backgroundColor: 'common.white',
+              border: `1px solid ${CARD_BORDER}`,
+              borderRadius: `${CARD_RADIUS}px`,
+              px: mobileDown ? 3 : 5,
+              py: mobileDown ? 4 : 5,
+            }}
+          >
+            <Box sx={{ textAlign: 'center', mb: 3 }}>
+              <Image
+                src="/assets/dih-logo/DIH.svg"
+                width={140}
+                height={40}
+                style={{ width: '140px', height: 'auto' }}
+                alt="Digital Infrastructure"
+              />
+            </Box>
+            {children}
+          </Box>
 
-            </Box> */}
-          </Stack>
-        )}
+          {/* Footer */}
+          <Box sx={{ mt: 4, textAlign: 'center' }}>
+            <CopyrightFooter variant="light" onManageCookies={handleOpenCookieSettings} />
+          </Box>
+        </Stack>
+      )}
 
-
-      </Stack>
-
-      {/* Cookie Consent Banner */}
-      <CookieConsentBanner
-        onAccept={() => {
-          // Consent is handled by the banner itself
-        }}
-        onManageSettings={handleOpenCookieSettings}
-      />
-
-      {/* Cookie Settings Modal */}
+      <CookieConsentBanner onAccept={() => {}} onManageSettings={handleOpenCookieSettings} />
       <CookieSettingsModal open={cookieSettingsOpen} onClose={handleCloseCookieSettings} />
     </Box>
   );
 };
-
-{
-  /* <Divider
-              orientation="vertical"
-              variant="middle"
-              flexItem
-              sx={{
-                borderColor: (theme) => theme.palette.grey[400],
-                '&.MuiDivider-root': { margin: '0px' },
-                borderWidth: '1px',
-              }}
-            /> */
-}

@@ -237,6 +237,10 @@ const generateCorrelationId = (): string => {
 // Singleton
 const defaultApiClientImpl = new ApiClientImpl();
 
+// Install demo interceptor when in demo mode (no-ops if DEMO_MODE is false)
+import { installDemoInterceptor } from '@/lib/demo/mock-interceptor';
+installDemoInterceptor(defaultApiClientImpl.instance);
+
 export const apiClient = defaultApiClientImpl.instance;
 
 export const apiClientInstance = defaultApiClientImpl;

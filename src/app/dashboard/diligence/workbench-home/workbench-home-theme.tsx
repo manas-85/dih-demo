@@ -66,10 +66,10 @@ export function extendWorkbenchGridSx(theme: Theme, extension: SxProps<Theme>): 
 
 export function getScrollableWorkbenchGridSx(theme: Theme, extension: SxProps<Theme> = {}): SxProps<Theme> {
   return extendWorkbenchGridSx(theme, {
-    ...getExecutiveDataGridBodySx(theme),
+    ...(getExecutiveDataGridBodySx(theme) as Record<string, any>),
     height: '100%',
     minHeight: 0,
-    ...(typeof extension === 'object' && extension !== null && !Array.isArray(extension) ? extension : {}),
+    ...(typeof extension === 'object' && extension !== null && !Array.isArray(extension) ? (extension as Record<string, any>) : {}),
   });
 }
 

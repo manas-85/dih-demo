@@ -31,7 +31,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import InputAdornment from '@mui/material/InputAdornment';
 import IconButton from '@mui/material/IconButton';
 import { useTheme } from '@mui/material/styles';
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
@@ -44,6 +44,7 @@ import { ClientInfoList, LoginResponsePassBy } from '@/types/auth';
 import { storageApi } from '@/app/api/storage';
 import CountdownTimer from 'src/components/countdown-timer';
 import { RecaptchaEnterprise, type RecaptchaEnterpriseRef } from 'src/components/recaptcha-enterprise';
+import { DEMO_MODE } from 'src/lib/demo/config';
 
 type LoginFormValues = {
   rememberMe: boolean;
@@ -113,6 +114,13 @@ const Page = () => {
   const isMounted = useMounted();
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (DEMO_MODE) {
+      router.replace(paths.dashboard.home);
+    }
+  }, [router]);
+
   const rawReturnTo = searchParams.get('returnTo');
   const returnTo = (() => {
     if (!rawReturnTo) return null;

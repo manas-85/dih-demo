@@ -5,6 +5,7 @@ import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths } from 'src/paths';
+import { DEMO_MODE } from 'src/lib/demo/config';
 
 interface GuestGuardProps {
   children: ReactNode;
@@ -16,7 +17,7 @@ export const GuestGuard: FC<GuestGuardProps> = props => {
   const router = useRouter();
   const pathname = usePathname();
   const [hasHydrated, setHasHydrated] = useState(useAuthStore.persist.hasHydrated());
-  const [checked, setChecked] = useState<boolean>(false);
+  const [checked, setChecked] = useState<boolean>(DEMO_MODE);
 
   useEffect(() => {
     if (hasHydrated) return;
