@@ -11,6 +11,10 @@ export function DemoInitializer() {
     if (!DEMO_MODE || initialized.current) return;
     initialized.current = true;
 
+    if (!localStorage.getItem('changeMenu')) {
+      localStorage.setItem('changeMenu', 'false');
+    }
+
     const store = useAuthStore.getState();
 
     if (!store.isAuthenticated) {
