@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { cookies } from 'next/headers';
 import { Inter } from 'next/font/google';
 
 import 'src/global.css';
@@ -11,8 +10,8 @@ import { Layout as RootLayout } from 'src/layouts/root';
 import type { Settings } from 'src/types/settings';
 import MuiXLicense from './MuiXLicense';
 
-// Force-Dynamic is required otherwise all pages are marked as client-side
-// due to the usage of the "cookies" function.
+const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -45,6 +44,11 @@ const inter = Inter({
 });
 
 const restoreSettings = async (): Promise<Settings | undefined> => {
+  if (isDemoMode) {
+    return undefined;
+  }
+
+  const { cookies } = await import('next/headers');
   const cookieList = await cookies();
 
   let value: Settings | undefined;
@@ -58,8 +62,6 @@ const restoreSettings = async (): Promise<Settings | undefined> => {
       }
     } catch (err) {
       console.error(err);
-      // If stored data is not a strigified JSON this will fail,
-      // that's why we catch the error
     }
   }
 
