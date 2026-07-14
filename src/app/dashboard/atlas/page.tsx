@@ -218,7 +218,7 @@ export default function Page() {
     if (!node) return;
 
     const updateSize = () => {
-      const nextHeight = Math.round(node.clientHeight);
+      const nextHeight = Math.min(Math.round(node.clientHeight), 420);
       if (nextHeight > 0) {
         setChartSize(nextHeight);
       }
